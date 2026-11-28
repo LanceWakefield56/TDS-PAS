@@ -130,6 +130,19 @@ public sealed class HostingBundleStep : IInstallStep
         var repair = hasRuntime && !hasModule;
         if (repair) c.Log.Warn("The .NET 10 runtime is installed but the ASP.NET Core Module is missing from IIS (usually because the Hosting Bundle was installed before IIS). It must be repaired.");
         var installer = Directory.Exists(c.SetupFolder) ? Directory.GetFiles(c.SetupFolder, "dotnet-hosting-10.*-win.exe").OrderDescending().FirstOrDefault() : null;
+        if (installer is null && c.Downloader is not null)
+        {
+            // 0.38: fetch the newest .NET 10 Hosting Bundle from Microsoft (checksum + Microsoft signature checked before it runs).
+            if (c.Options.WhatIf) return StepResult.Planned($"Would download the latest .NET 10 Hosting Bundle from Microsoft and run it {(repair ? "/repair" : "/install")} quietly, then restart IIS.");
+            Dependencies.HostingBundleInfo? info = null;
+            try { info = Dependencies.ParseHostingBundle(await c.Downloader.GetStringAsync(Dependencies.DotNetReleasesUrl, ct)); }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException) { c.Log.Error($"Could not read Microsoft's .NET release list: {ex.Message}", ex); }
+            if (info is null)
+                return StepResult.Fail("The .NET 10 Hosting Bundle is needed but Microsoft's download list could not be read. Check this server can reach the internet (builds.dotnet.microsoft.com), or place 'dotnet-hosting-10.x.x-win.exe' next to Setup.exe and run Setup again.");
+            var (path, error) = await Dependencies.FetchAsync(c, $".NET {info.Version} Hosting Bundle", info.Url, $"dotnet-hosting-{info.Version}-win.exe", info.Sha512, ct);
+            if (path is null) return StepResult.Fail($"Could not get the .NET 10 Hosting Bundle: {error}.");
+            installer = path;
+        }
         if (installer is null && c.Options.WhatIf)
             return StepResult.Planned("The .NET 10 Hosting Bundle will be needed: place 'dotnet-hosting-10.x.x-win.exe' (from dotnet.microsoft.com) next to Setup.exe.");
         if (installer is null)
@@ -150,6 +163,48 @@ public sealed class HostingBundleStep : IInstallStep
         if (!c.Probe.AspNetCoreModuleV2Installed)
             return StepResult.Fail("The Hosting Bundle ran, but the ASP.NET Core Module is still not registered in IIS. " + RepairHelp);
         return StepResult.Done(repair ? "Hosting Bundle repaired; ASP.NET Core Module registered in IIS; IIS restarted." : "Hosting Bundle installed and IIS restarted.");
+    }
+}
+
+/// <summary>
+/// 0.38: installs the Microsoft Visual C++ Redistributable (x64) used by scanned-document text recognition (OCR).
+/// Taken from next to Setup.exe (vc_redist.x64.exe) or downloaded from Microsoft. Not essential: a problem is a warning only.
+/// </summary>
+public sealed class VcRedistStep : IInstallStep
+{
+    public const string FileName = "vc_redist.x64.exe";
+    public string Name => "Install the Visual C++ Redistributable";
+    public string Description => "Needed only for reading the text in scanned documents. The rest of BrightPAS works without it.";
+
+    public async Task<StepResult> RunAsync(InstallContext c, CancellationToken ct)
+    {
+        if (!c.Probe.IsWindows) return StepResult.Skip("Not running on Windows.");
+        if (c.Options.SkipWeb) return StepResult.Skip("Skipped by option --skip-web.");
+        if (c.Probe.VcRedistX64Installed) return StepResult.Already("Visual C++ Redistributable (x64) is installed.");
+        var local = Path.Combine(c.SetupFolder, FileName);
+        var hasLocal = File.Exists(local);
+        if (c.Options.WhatIf) return StepResult.Planned(hasLocal ? $"Would install {FileName} from next to Setup.exe." : c.Downloader is null ? $"Would skip: put {FileName} next to Setup.exe to install it." : "Would download the Visual C++ Redistributable from Microsoft and install it.");
+        string? installer = hasLocal ? local : null;
+        if (installer is not null)
+        {
+            var sig = await c.Processes.RunPowerShellAsync(PowerShellScripts.VerifyMicrosoftSignature(installer), ct);
+            c.Log.Block("Signature check", sig.Output);
+            if (sig.ExitCode != 0) return StepResult.Done($"WARNING: {FileName} next to Setup.exe is not validly signed by Microsoft, so it was not run. Text recognition of scanned documents will not work until it is installed.");
+        }
+        else if (c.Downloader is null)
+            return StepResult.Done($"WARNING: not installed (downloads are off). Put {FileName} (from Microsoft) next to Setup.exe and run Setup again for text recognition of scanned documents.");
+        else
+        {
+            var (path, error) = await Dependencies.FetchAsync(c, "Visual C++ Redistributable", Dependencies.VcRedistUrl, FileName, null, ct);
+            if (path is null) return StepResult.Done($"WARNING: Visual C++ Redistributable not installed ({error}). Only text recognition of scanned documents is affected.");
+            installer = path;
+        }
+        var r = await c.Processes.RunAsync(installer, "/install /quiet /norestart", ct);
+        c.Log.Debug($"Visual C++ Redistributable installer exit code {r.ExitCode}.");
+        if (r.ExitCode == 3010) c.RebootRequired = true;
+        return r.ExitCode is 0 or 3010 or 1638
+            ? StepResult.Done("Visual C++ Redistributable (x64) installed.")
+            : StepResult.Done($"WARNING: Visual C++ Redistributable installer returned code {r.ExitCode}. Only text recognition of scanned documents is affected.");
     }
 }
 

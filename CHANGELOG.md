@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased – **Setup fetches missing software**
+- **Setup.exe installs what is missing**: IIS Windows features (Windows Server, or Windows 10/11 for testing; files from Windows Update or an `sxs` folder next to Setup.exe), the newest **.NET 10 Hosting Bundle** (from Microsoft's release list), the **Visual C++ Redistributable** (for scanned-document text), and on a single server with no SQL Server, **SQL Server Express** after asking (`--install-sql-express` for unattended installs). An existing SQL Server is never changed.
+- Every download is checked before it runs: Microsoft's SHA-512 (Hosting Bundle) and a valid Microsoft Authenticode signature (all). Files next to Setup.exe are used first; `--offline` never downloads (USB/share fallback).
+- `Setup.exe check` now says when Setup will install something for you.
+
 ## 0.37.0 – (not yet released) – **Imaging (PACS)**
 - **Imaging module (ADR 0050, guide H50)** – licence "imaging"; permissions View / File and request / Settings and delete (surgeons and nurses view and file, anaesthetists view, reception files, the system administrator has settings); "Imaging (X-ray, scans)" under Day of surgery.
   - **X-rays and scans (DICOM)** kept as received in the imaging folder and linked to the patient and episode (booking). Each picture is kept once.

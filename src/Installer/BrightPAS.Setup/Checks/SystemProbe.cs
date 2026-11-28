@@ -19,6 +19,8 @@ public abstract class SystemProbeBase : ISystemProbe
     public virtual bool AspNetCoreModuleV2Installed => false;
     public virtual IReadOnlyList<Version> AspNetCoreRuntimeVersions => [];
     public virtual bool? TlsProtocolServerEnabled(string protocol) => null;
+    public virtual IReadOnlyList<string> SqlServerInstances => [];
+    public virtual bool VcRedistX64Installed => true;
     public string TimeZoneId => TimeZoneInfo.Local.Id;
 
     public long? FreeDiskBytes(string drive)
@@ -87,6 +89,24 @@ public sealed class WindowsSystemProbe : SystemProbeBase
             return Directory.GetDirectories(dir)
                 .Select(d => Version.TryParse(Path.GetFileName(d).Split('-')[0], out var v) ? v : null)
                 .OfType<Version>().OrderBy(v => v).ToList();
+        }
+    }
+
+    public override IReadOnlyList<string> SqlServerInstances
+    {
+        get
+        {
+            using var key = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64).OpenSubKey(@"SOFTWARE\Microsoft\Microsoft SQL Server\Instance Names\SQL");
+            return key?.GetValueNames().Order(StringComparer.Ordinal).ToList() ?? [];
+        }
+    }
+
+    public override bool VcRedistX64Installed
+    {
+        get
+        {
+            using var key = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64).OpenSubKey(@"SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64");
+            return key?.GetValue("Installed") is int i && i == 1;
         }
     }
 

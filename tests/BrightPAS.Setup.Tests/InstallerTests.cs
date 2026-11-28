@@ -51,9 +51,11 @@ public class InstallerTests
         var runner = new FakeRunner();
         var ctx = new InstallContext(new InstallOptions { SqlServer = "PAS-SQL", WhatIf = true, DemoData = true }, new WindowsProbe(), runner, new InstallLog(null, false, console: false), TimeProvider.System);
         var records = await Installer.RunAsync(Installer.PlatformSteps(), ctx);
-        Assert.Equal(14, records.Count);
+        Assert.Equal(16, records.Count);
         Assert.Empty(runner.Scripts);
-        Assert.All(records.Skip(1), r => Assert.Equal(StepOutcome.WhatIf, r.Result.Outcome));
+        // SQL Server is on another server (PAS-SQL), so the SQL Server Express step has nothing to do.
+        Assert.All(records.Skip(1).Where(r => r.Step is not (InstallSqlServerStep or VcRedistStep)), r => Assert.Equal(StepOutcome.WhatIf, r.Result.Outcome));
+        Assert.Equal(StepOutcome.Skipped, records.Single(r => r.Step is InstallSqlServerStep).Result.Outcome);
     }
 
     [Fact]
@@ -67,7 +69,7 @@ public class InstallerTests
         Assert.Equal("Install IIS (web server)", records[^1].Step.Name);
         Assert.Contains("exit code 1", records[^1].Result.Message);
         Assert.Contains(log.Lines, l => l.Contains("ERROR: Install-WindowsFeature : access denied") && l.Contains("[INFO ]"));
-        Assert.Contains(log.Lines, l => l.Contains("[DEBUG]") && l.Contains("Install-WindowsFeature -Name $features"));
+        Assert.Contains(log.Lines, l => l.Contains("[DEBUG]") && l.Contains("Install-WindowsFeature -Name $missing"));
         Assert.Single(runner.Scripts);
     }
 
@@ -76,11 +78,12 @@ public class InstallerTests
     {
         var runner = new FakeRunner();
         var ctx = new InstallContext(new InstallOptions { SqlServer = "PAS-SQL", SkipIis = true }, new WindowsProbe(), runner, new InstallLog(null, false, console: false), TimeProvider.System);
-        var steps = Installer.PlatformSteps().Take(4);
+        var steps = Installer.PlatformSteps().Take(5);
         var records = await Installer.RunAsync(steps, ctx);
         Assert.Equal(StepOutcome.Skipped, records[1].Result.Outcome);
-        Assert.Equal(StepOutcome.Done, records[2].Result.Outcome);
-        Assert.Equal(StepOutcome.Skipped, records[3].Result.Outcome);
+        Assert.Equal(StepOutcome.Skipped, records[2].Result.Outcome); // SQL Server is remote
+        Assert.Equal(StepOutcome.Done, records[3].Result.Outcome);
+        Assert.Equal(StepOutcome.Skipped, records[4].Result.Outcome);
         Assert.True(ctx.RebootRequired);
     }
 

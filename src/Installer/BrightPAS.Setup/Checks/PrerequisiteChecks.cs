@@ -6,6 +6,7 @@ public static class PrerequisiteChecks
     public const long GiB = 1024L * 1024 * 1024;
     public static readonly Version MinimumWindowsServer = new(10, 0, 17763); // Windows Server 2019
     public const int RequiredAspNetCoreMajor = 10;
+    public const string SqlReachableName = "SQL Server reachable";
 
     public static IReadOnlyList<IPrerequisiteCheck> All() =>
     [
@@ -51,14 +52,14 @@ public static class PrerequisiteChecks
         {
             if (!p.IsWindows) return CheckResult.Skip("Not running on Windows.");
             return p.IisMajorVersion is >= 10 ? CheckResult.Pass($"IIS {p.IisMajorVersion} installed.")
-                : CheckResult.Fail("IIS is not installed.", "Install the Web Server (IIS) role. A later Setup step can do this for you.");
+                : CheckResult.Fail("IIS is not installed.", "Setup turns on the IIS Windows features for you during installation (files come from Windows Update).");
         }),
         new Check("Web server", ".NET 10 ASP.NET Core runtime", (_, p) =>
         {
             if (!p.IsWindows) return CheckResult.Skip("Not running on Windows.");
             var v = p.AspNetCoreRuntimeVersions.Where(x => x.Major == RequiredAspNetCoreMajor).Max();
             return v is not null ? CheckResult.Pass($"ASP.NET Core {v} installed.")
-                : CheckResult.Fail("ASP.NET Core 10 runtime not found.", "Install the .NET 10 Hosting Bundle (includes the IIS module).");
+                : CheckResult.Fail("ASP.NET Core 10 runtime not found.", "Setup downloads the .NET 10 Hosting Bundle from Microsoft and installs it for you (or put dotnet-hosting-10.x.x-win.exe next to Setup.exe).");
         }),
         new Check("Web server", "ASP.NET Core Module for IIS", (_, p) =>
         {
@@ -73,9 +74,12 @@ public static class PrerequisiteChecks
             return open.Count == 0 ? CheckResult.Pass("SSL 3.0, TLS 1.0 and TLS 1.1 are disabled.")
                 : CheckResult.Warn($"Not explicitly disabled: {string.Join(", ", open)}.", "The security hardening step will disable these (only TLS 1.2 and 1.3 allowed).");
         }),
-        new Check("Database", "SQL Server reachable", (c, p) =>
+        new Check("Database", SqlReachableName, (c, p) =>
         {
             if (string.IsNullOrWhiteSpace(c.SqlServerHost)) return CheckResult.Skip("No SQL Server specified (use --sql-server).");
+            var local = new Install.InstallOptions { SqlServer = c.SqlServerHost }.IsLocalSqlServer();
+            if (p.IsWindows && local && p.SqlServerInstances.Count == 0 && !p.CanConnectTcp(c.SqlServerHost.Split('\\')[0], c.SqlServerPort, TimeSpan.FromSeconds(2)))
+                return CheckResult.Fail("SQL Server is not installed on this server.", "Setup can download and install the free Microsoft SQL Server Express for you during installation (or install SQL Server yourself first).");
             return p.CanConnectTcp(c.SqlServerHost, c.SqlServerPort, TimeSpan.FromSeconds(5))
                 ? CheckResult.Pass($"Connected to {c.SqlServerHost}:{c.SqlServerPort}.")
                 : CheckResult.Fail($"Cannot reach {c.SqlServerHost}:{c.SqlServerPort}.", "Check: (1) the 'SQL Server (MSSQLSERVER)' service is Running (open services.msc); (2) TCP/IP is enabled – SQL Server Configuration Manager → SQL Server Network Configuration → Protocols for MSSQLSERVER → TCP/IP → Enable, then restart the SQL Server service; (3) on a separate SQL server, the firewall allows TCP 1433.");

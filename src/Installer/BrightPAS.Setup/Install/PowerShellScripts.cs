@@ -9,17 +9,97 @@ public static class PowerShellScripts
     /// <summary>Minimal IIS role: only what the PAS needs. No WebDAV, FTP, CGI, ASP or directory browsing.</summary>
     public const string InstallIis = """
         $ErrorActionPreference = 'Stop'
-        Import-Module ServerManager
-        $features = @('Web-Server','Web-WebServer','Web-Common-Http','Web-Default-Doc','Web-Http-Errors','Web-Static-Content',
-                      'Web-Health','Web-Http-Logging','Web-Request-Monitor','Web-Performance','Web-Stat-Compression',
-                      'Web-Security','Web-Filtering','Web-IP-Security','Web-Mgmt-Console','Web-Scripting-Tools','Web-AppInit')
-        $result = Install-WindowsFeature -Name $features
-        if (-not $result.Success) { throw 'IIS feature installation failed.' }
-        foreach ($unwanted in @('Web-DAV-Publishing','Web-Dir-Browsing','Web-Ftp-Server','Web-CGI','Web-ASP')) {
-            if ((Get-WindowsFeature -Name $unwanted).Installed) { Uninstall-WindowsFeature -Name $unwanted | Out-Null }
+        $source = $null
+        __SOURCE__
+        if (Get-Command Install-WindowsFeature -ErrorAction SilentlyContinue) {
+            # Windows Server: Server Manager features. Missing files come from Windows Update, or from -Source (an 'sxs' folder next to Setup.exe).
+            Import-Module ServerManager
+            $features = @('Web-Server','Web-WebServer','Web-Common-Http','Web-Default-Doc','Web-Http-Errors','Web-Static-Content',
+                          'Web-Health','Web-Http-Logging','Web-Request-Monitor','Web-Performance','Web-Stat-Compression',
+                          'Web-Security','Web-Filtering','Web-IP-Security','Web-Mgmt-Console','Web-Scripting-Tools','Web-AppInit')
+            $missing = @($features | Where-Object { -not (Get-WindowsFeature -Name $_).Installed })
+            if ($missing.Count -eq 0) { 'All IIS features are already installed.'; $restart = $false }
+            else {
+                "Turning on Windows features: $($missing -join ', ')"
+                $result = if ($source) { Install-WindowsFeature -Name $missing -Source $source } else { Install-WindowsFeature -Name $missing }
+                if (-not $result.Success) { throw 'IIS feature installation failed. If this server cannot reach Windows Update, copy the Windows Server installation sxs folder next to Setup.exe (folder name: sxs) and run Setup again.' }
+                $restart = $result.RestartNeeded -eq 'Yes'
+            }
+            foreach ($unwanted in @('Web-DAV-Publishing','Web-Dir-Browsing','Web-Ftp-Server','Web-CGI','Web-ASP')) {
+                if ((Get-WindowsFeature -Name $unwanted).Installed) { Uninstall-WindowsFeature -Name $unwanted | Out-Null }
+            }
+        } else {
+            # Windows 10/11 (test machines only): optional features instead of Server Manager.
+            $features = @('IIS-WebServerRole','IIS-WebServer','IIS-CommonHttpFeatures','IIS-DefaultDocument','IIS-HttpErrors','IIS-StaticContent',
+                          'IIS-HealthAndDiagnostics','IIS-HttpLogging','IIS-RequestMonitor','IIS-Performance','IIS-HttpCompressionStatic',
+                          'IIS-Security','IIS-RequestFiltering','IIS-IPSecurity','IIS-WebServerManagementTools','IIS-ManagementConsole','IIS-ManagementScriptingTools','IIS-ApplicationInit')
+            $restart = $false
+            foreach ($f in $features) {
+                if ((Get-WindowsOptionalFeature -Online -FeatureName $f).State -ne 'Enabled') {
+                    "Turning on Windows feature $f"
+                    $r = if ($source) { Enable-WindowsOptionalFeature -Online -FeatureName $f -All -NoRestart -Source $source -LimitAccess } else { Enable-WindowsOptionalFeature -Online -FeatureName $f -All -NoRestart }
+                    if ($r.RestartNeeded) { $restart = $true }
+                }
+            }
+            foreach ($unwanted in @('IIS-WebDAV','IIS-DirectoryBrowsing','IIS-FTPServer','IIS-CGI','IIS-ASP')) {
+                if ((Get-WindowsOptionalFeature -Online -FeatureName $unwanted -ErrorAction SilentlyContinue).State -eq 'Enabled') { Disable-WindowsOptionalFeature -Online -FeatureName $unwanted -NoRestart | Out-Null }
+            }
         }
-        "RestartNeeded=$($result.RestartNeeded)"
+        "RestartNeeded=$(if ($restart) { 'Yes' } else { 'No' })"
         """;
+
+    /// <summary>IIS script with an optional offline source for Windows feature files (the 'sxs' folder next to Setup.exe).</summary>
+    public static string InstallIisFrom(string? source) =>
+        InstallIis.Replace("__SOURCE__", source is null ? "# Windows feature files come from Windows Update." : "$source = " + Q(source) + "\n        \"Using Windows feature files from $source\"");
+
+    /// <summary>Succeeds only when the file has a valid Authenticode signature from Microsoft Corporation (0.38: every download is checked before it runs).</summary>
+    public static string VerifyMicrosoftSignature(string path) => """
+        $ErrorActionPreference = 'Stop'
+        $sig = Get-AuthenticodeSignature -FilePath __PATH__
+        "Signature: $($sig.Status); signer: $($sig.SignerCertificate.Subject)"
+        if ($sig.Status -ne 'Valid') { throw "The file is not validly signed ($($sig.Status))." }
+        if ($sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw 'The file is not signed by Microsoft Corporation.' }
+        'Signed by Microsoft.'
+        """.Replace("__PATH__", Q(path));
+
+    /// <summary>
+    /// 0.38: installs SQL Server Express (database engine only) on this server. <paramref name="source"/> is either
+    /// Microsoft's small web installer (SQL20xx-SSEI-Expr.exe, which first downloads the full package) or the full
+    /// package (SQLEXPR_x64_ENU.exe) copied next to Setup.exe. TCP/IP is turned on and local Administrators plus the
+    /// person running Setup become SQL administrators, so Setup's Windows sign-in works straight away.
+    /// </summary>
+    public static string InstallSqlExpress(string source, string workDir, string instance) => """
+        $ErrorActionPreference = 'Stop'
+        $source = __SOURCE__; $work = __WORK__; $instance = __INSTANCE__
+        New-Item -ItemType Directory -Path $work -Force | Out-Null
+        function Invoke-Exe([string] $file, [string] $arguments, [string] $what) {
+            "Running $what ..."
+            $p = Start-Process -FilePath $file -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
+            "$what exit code $($p.ExitCode)"
+            if ($p.ExitCode -notin 0, 3010) { throw "$what failed with exit code $($p.ExitCode). SQL Server's own log is under '$env:ProgramFiles\Microsoft SQL Server\*\Setup Bootstrap\Log'." }
+            $script:lastExit = $p.ExitCode
+        }
+        $package = $source
+        if ((Split-Path $source -Leaf) -like '*SSEI*') {
+            Invoke-Exe $source "/ACTION=Download /MEDIAPATH=`"$work`" /MEDIATYPE=Core /QUIET" 'SQL Server Express download'
+            $package = (Get-ChildItem -LiteralPath $work -Filter 'SQLEXPR*.exe' -Recurse | Select-Object -First 1).FullName
+            if (-not $package) { throw 'The SQL Server Express web installer did not download the full package.' }
+        }
+        $extract = Join-Path $work 'media'
+        Invoke-Exe $package "/q /x:`"$extract`"" 'SQL Server Express unpack'
+        $setup = Join-Path $extract 'SETUP.EXE'
+        if (-not (Test-Path -LiteralPath $setup)) { throw "SETUP.EXE not found after unpacking $package." }
+        $me = "$env:USERDOMAIN\$env:USERNAME"
+        $setupArgs = "/Q /ACTION=Install /IACCEPTSQLSERVERLICENSETERMS /FEATURES=SQLEngine /INSTANCENAME=$instance /SQLSYSADMINACCOUNTS=`"BUILTIN\Administrators`" `"$me`" " +
+                "/TCPENABLED=1 /NPENABLED=0 /SQLSVCSTARTUPTYPE=Automatic /UPDATEENABLED=0 /INDICATEPROGRESS=0"
+        if ($instance -ne 'MSSQLSERVER') { $setupArgs += ' /BROWSERSVCSTARTUPTYPE=Automatic' }
+        Invoke-Exe $setup $setupArgs 'SQL Server Express setup'
+        $code = $script:lastExit
+        $service = if ($instance -eq 'MSSQLSERVER') { 'MSSQLSERVER' } else { "MSSQL`$$instance" }
+        Start-Service -Name $service -ErrorAction SilentlyContinue
+        "SQL Server Express installed (instance $instance, service $service)."
+        "RestartNeeded=$(if ($code -eq 3010) { 'Yes' } else { 'No' })"
+        """.Replace("__SOURCE__", Q(source)).Replace("__WORK__", Q(workDir)).Replace("__INSTANCE__", Q(instance));
 
     /// <summary>Only TLS 1.2 and 1.3; old protocols disabled for server and client; .NET uses strong crypto.</summary>
     public const string HardenTls = """
