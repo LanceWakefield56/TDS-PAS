@@ -51,6 +51,7 @@ public sealed class MovedDatabaseFactory(string provider, string connectionStrin
 /// "Move the database" (0.38.0, ADR 0051): the full demonstration database is copied to a new SQL Server database and to
 /// PostgreSQL; every row count must match, the audit chain must still verify, and BrightPAS must work on the copy.
 /// </summary>
+[Collection("Demo databases")]
 public class DatabaseMoveTests(InstallerScriptWebFactory factory) : IClassFixture<InstallerScriptWebFactory>
 {
     private static readonly SemaphoreSlim Seeded = new(1, 1);
@@ -62,6 +63,7 @@ public class DatabaseMoveTests(InstallerScriptWebFactory factory) : IClassFixtur
         try
         {
             if (_seeded) return;
+            FellowOakDicom.DicomSetupBuilder.UseServiceProvider(factory.Services); // the demo X-rays use fo-dicom's process-wide provider
             await using var scope = factory.Services.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<DemoDataSeeder>().RunAsync();
             _seeded = true;
