@@ -12,6 +12,8 @@ using BrightPAS.Setup.Support;
 //                            [--install-dir PATH] [--host-name NAME] [--https-port 443] [--no-http-redirect] [--certificate-thumbprint THUMB]
 //                            [--app-windows-login DOMAIN\ACCOUNT$] [--sms-provider Modica|GenericHttp|TestOutbox|Off]
 //                            [--email-provider Smtp|TestOutbox|Off] [--demo-data]   (demo/training: fills a NEW database with invented data)
+//                            [--install-sql-express] (no SQL Server here: install Microsoft SQL Server Express, accepting its licence terms)
+//                            [--offline] (never download; missing installers must be next to Setup.exe, IIS feature files in an 'sxs' folder)
 //   Setup.exe security-test  [--url https://server/] [--sql-server NAME] [--database BrightPAS] [--no-rate-limit-tests]
 //   Setup.exe diagnostics    (collects logs and settings into one zip file to send for help)
 //   Common: --verbose (show every detail on screen), --quiet (no prompts)
@@ -106,6 +108,14 @@ async Task<int> RunInstallAsync()
             Console.WriteLine("Never choose this for a real (production) system.");
             o = o with { DemoData = Ui.YesNo("Load demonstration data?", false) };
         }
+        var sqlProbe = SystemProbeBase.Create();
+        if (!o.InstallSqlExpress && InstallSqlServerStep.WouldInstall(new InstallContext(o, sqlProbe, new ProcessRunner(), log, TimeProvider.System)))
+        {
+            Console.WriteLine("\nSQL Server is not installed on this server. Setup can install the free Microsoft SQL Server Express for you");
+            Console.WriteLine(o.Offline ? "(from the SQLEXPR or SSEI installer next to Setup.exe)." : "(downloaded from Microsoft, about 300 MB). Express suits a sandbox or small site (10 GB per database).");
+            Console.WriteLine("By answering yes you accept Microsoft's SQL Server Express licence terms (published at microsoft.com/sql-server).");
+            o = o with { InstallSqlExpress = Ui.YesNo("Install SQL Server Express?", true) };
+        }
         o = o with { Database = Ui.Ask("Database name", o.DemoData && o.Database == "BrightPAS" ? "BrightPAS_Demo" : o.Database) ?? o.Database };
         if (o.SqlUser is null && !Ui.YesNo("Connect to SQL Server with your Windows account (recommended)?", true))
             o = o with { IntegratedSecurity = false, SqlUser = Ui.Ask("SQL login name", "sa") };
@@ -132,14 +142,15 @@ async Task<int> RunInstallAsync()
     }
     log.AddSecret(o.SqlPassword);
     log.Debug($"Install options: SqlServer={o.SqlServer}; Database={o.Database}; WindowsAuth={o.IntegratedSecurity}; SqlUser={o.SqlUser ?? "-"}; TrustServerCertificate={o.TrustServerCertificate}; " +
-              $"LocalSql={o.IsLocalSqlServer()}; SkipIis={o.SkipIis}; SkipWeb={o.SkipWeb}; WhatIf={o.WhatIf}; IgnorePrerequisites={o.IgnorePrerequisites}; DemoData={o.DemoData}");
+              $"LocalSql={o.IsLocalSqlServer()}; SkipIis={o.SkipIis}; SkipWeb={o.SkipWeb}; WhatIf={o.WhatIf}; IgnorePrerequisites={o.IgnorePrerequisites}; DemoData={o.DemoData}; InstallSqlExpress={o.InstallSqlExpress}; Offline={o.Offline}");
     log.Debug($"Web options: InstallDir={cli.Web.InstallDir}; DataDir={cli.Web.DataDir}; Site={cli.Web.SiteName}; Pool={cli.Web.AppPoolName}; Host={cli.Web.HostName ?? "(this server)"}; " +
               $"Port={cli.Web.HttpsPort}; HttpRedirect={cli.Web.HttpRedirect}; Certificate={cli.Web.CertificateThumbprint ?? "(self-signed)"}; AppWindowsLogin={cli.Web.AppWindowsLogin ?? "(automatic)"}; Package={cli.Web.PackagePath ?? "(search next to Setup.exe)"}; " +
               $"SmsVendor={cli.Web.SmsProvider ?? "(keep; default Modica)"}; EmailSender={cli.Web.EmailProvider ?? "(keep; default Smtp)"}");
 
     var probe = SystemProbeBase.Create();
     LogProbe(log, probe, o.Drive);
-    var context = new InstallContext(o, probe, new ProcessRunner(), log, TimeProvider.System, cli.Web);
+    using var downloader = o.Offline ? null : new HttpDownloader(o.Version);
+    var context = new InstallContext(o, probe, new ProcessRunner(), log, TimeProvider.System, cli.Web, downloader: downloader);
     var records = await Installer.RunAsync(Installer.PlatformSteps(), context);
     if (context.BootstrapCode is not null) log.AddSecret(context.BootstrapCode.Replace("-", string.Empty));
     var failed = records.Any(r => r.Result.Outcome == StepOutcome.Failed);
@@ -277,6 +288,8 @@ internal sealed record Cli(string? Command, InstallOptions Install, WebDeployOpt
                 case "--what-if": o = o with { WhatIf = true }; break;
                 case "--ignore-prerequisites": o = o with { IgnorePrerequisites = true }; break;
                 case "--demo-data": o = o with { DemoData = true }; break;
+                case "--install-sql-express": o = o with { InstallSqlExpress = true }; break;
+                case "--offline": o = o with { Offline = true }; break;
                 case "--drive": o = o with { Drive = Next() }; break;
                 case "--web-package": w = w with { PackagePath = Next() }; break;
                 case "--install-dir": w = w with { InstallDir = Next() }; break;

@@ -8,6 +8,10 @@
 - **Administration › Move the database** (new permission "Move the database", System Administrator): copy everything to an empty database on **another SQL Server** (built with Setup's own scripts) or on **PostgreSQL 14+ (preview)**, check every table's row count, then **switch** (type SWITCH; BrightPAS restarts on the new database). The old database is never changed; changes are paused while copying and until you switch or cancel. Going back: delete appsettings.Database.json and recycle the site.
 - **PostgreSQL support (preview):** `Database:Provider = PostgreSql`; searches ignore upper/lower case as on SQL Server; times kept as the same moments (UTC).
 - Test robot: **Look, tips & database** steps (dark look and larger text kept after reload, tips off/on, Ctrl+K, Move the database administrator-only and a wrong server explained).
+## Unreleased – **Setup fetches missing software**
+- **Setup.exe installs what is missing**: IIS Windows features (Windows Server, or Windows 10/11 for testing; files from Windows Update or an `sxs` folder next to Setup.exe), the newest **.NET 10 Hosting Bundle** (from Microsoft's release list), the **Visual C++ Redistributable** (for scanned-document text), and on a single server with no SQL Server, **SQL Server Express** after asking (`--install-sql-express` for unattended installs). An existing SQL Server is never changed.
+- Every download is checked before it runs: Microsoft's SHA-512 (Hosting Bundle) and a valid Microsoft Authenticode signature (all). Files next to Setup.exe are used first; `--offline` never downloads (USB/share fallback).
+- `Setup.exe check` now says when Setup will install something for you.
 
 ## 0.37.0 – (not yet released) – **Imaging (PACS)**
 - **Imaging module (ADR 0050, guide H50)** – licence "imaging"; permissions View / File and request / Settings and delete (surgeons and nurses view and file, anaesthetists view, reception files, the system administrator has settings); "Imaging (X-ray, scans)" under Day of surgery.
