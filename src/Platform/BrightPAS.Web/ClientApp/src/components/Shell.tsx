@@ -2,6 +2,8 @@ import { Children, ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useSession } from '../App';
 import { Perm } from '../api';
+import DisplayMenu from './DisplayMenu';
+import GoTo from './GoTo';
 
 const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging'];
 
@@ -17,6 +19,7 @@ export default function Shell() {
 
   return (
     <div className="shell">
+      <a className="skip-link" href="#main">Skip to the page</a>
       <header className="topbar">
         <div className="brand">
           <button className="menu-btn" aria-expanded={open} aria-controls="mainnav" onClick={() => setOpen(!open)}>
@@ -25,6 +28,7 @@ export default function Shell() {
           <span className="brand-mark">BP</span><span className="brand-name">BrightPAS</span><span className="brand-org">Tasman Day Surgery</span>
         </div>
         <div className="user">
+          <div className="top-tools"><GoTo /><DisplayMenu /></div>
           <span className="user-name">{me?.displayName}</span>
           <span className="user-role">{me?.roles.join(', ')}</span>
           <button className="btn btn-light btn-small" onClick={signOut}>Sign out</button>
@@ -99,7 +103,7 @@ export default function Shell() {
             {can(Perm.PatientMerge) && <NavLink to="/admin/identity">Identity checks</NavLink>}
             {mod('reporting') && (can(Perm.ResearchBuild) || can(Perm.ResearchApprove)) && <NavLink to="/research">De-identified reports</NavLink>}
           </Group>
-          <Group title={<>Administration{setupCount > 0 && <span className="count">{setupCount}</span>}</>} paths={['/admin/organisation', '/admin/users', '/admin/roles', '/admin/security', '/admin/letters', '/admin/licence', '/admin/modules', '/messaging', '/admin/interfaces', '/audit', '/theatre/templates', '/triage/rules', '/estimates/admin', '/followup/plans', '/forms/designer']}>
+          <Group title={<>Administration{setupCount > 0 && <span className="count">{setupCount}</span>}</>} paths={['/admin/organisation', '/admin/users', '/admin/roles', '/admin/security', '/admin/letters', '/admin/licence', '/admin/modules', '/messaging', '/admin/interfaces', '/admin/appearance', '/admin/database', '/audit', '/theatre/templates', '/triage/rules', '/estimates/admin', '/followup/plans', '/forms/designer']}>
             {can(Perm.OrganisationManage) && <NavLink to="/admin/organisation">Organisation set-up</NavLink>}
             {mod('theatre') && can(Perm.TheatreManage) && <NavLink to="/theatre/templates">Regular theatre lists</NavLink>}
             {mod('triage') && (can(Perm.TriageRules) || can(Perm.TriageApprove)) && <NavLink to="/triage/rules">Triage rules</NavLink>}
@@ -113,10 +117,12 @@ export default function Shell() {
             {can(Perm.ModulesManage) && <NavLink to="/admin/licence">Licence &amp; modules{setupCount > 0 && <span className="count">{setupCount}</span>}</NavLink>}
             {mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)) && <NavLink to="/messaging">Messaging &amp; integration</NavLink>}
             {can(Perm.Integration) && <NavLink to="/admin/interfaces">Lab test import</NavLink>}
+            {can(Perm.OrganisationManage) && <NavLink to="/admin/appearance">Look &amp; tips</NavLink>}
+            {can(Perm.DatabaseMove) && <NavLink to="/admin/database">Move the database</NavLink>}
             {can(Perm.AuditView) && <NavLink to="/audit">Audit log</NavLink>}
           </Group>
         </nav>
-        <main className="content" id="main"><Outlet /></main>
+        <main className="content" id="main" tabIndex={-1}><Outlet /></main>
       </div>
     </div>
   );

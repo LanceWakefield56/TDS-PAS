@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api, ApiError, ETHNICITY_QUICK, formatDate } from '../api';
+import { Tip } from '../components/Tip';
 
 interface Dup { id: string; mrn: string; nhi: string | null; familyName: string; givenNames: string; dateOfBirth: string }
 
@@ -60,7 +61,7 @@ export default function PatientRegister() {
       )}
 
       <section className="card form-grid">
-        <h2 className="span-all">Identity</h2>
+        <h2 className="span-all">Identity<Tip>Search first so nobody is registered twice. If an NHI is entered it is checked before saving; BrightPAS gives the record number itself.</Tip></h2>
         <label>Family name *<input value={f.familyName} onChange={set('familyName')} required autoFocus /></label>
         <label>Given name(s) *<input value={f.givenNames} onChange={set('givenNames')} required /></label>
         <label>Preferred name<input value={f.preferredName} onChange={set('preferredName')} /></label>

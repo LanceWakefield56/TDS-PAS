@@ -6,6 +6,7 @@ import PatientPicker from '../components/PatientPicker';
 import ExportButton from '../components/ExportButton';
 import { TriageBadge } from './Triage';
 import { findProcedure, RefLists, useRefData, ClinicianSelect } from '../components/RefData';
+import { PageTip } from '../components/Tip';
 
 interface Booking {
   id: string; patientId: string; patientName: string; nhi: string | null; mrn: string; dateOfBirth: string; order: number; procedure: string; laterality: string;
@@ -76,6 +77,7 @@ export default function TheatreLists() {
     <div className="stack-lg">
       <RefLists {...ref} />
       <div className="row-between">
+        <PageTip id="theatre-lists">Each card is one theatre list. Use <strong>Add booking</strong> on a list to book a patient onto it.</PageTip>
         <div className="page-head"><h1>Theatre lists</h1><p className="muted">{new Date(date + 'T00:00').toLocaleDateString('en-NZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
         <div className="row no-print">
           <button className="btn btn-light btn-small" onClick={() => go(addDays(date, -1))}>← Previous day</button>

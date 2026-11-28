@@ -70,7 +70,7 @@ public class EndpointSecurityTests(PasWebFactory factory) : IClassFixture<PasWeb
     ];
 
     /// <summary>Signed-in users without a specific permission are allowed only here.</summary>
-    private static readonly string[] AnySignedInUser = ["/api/me", "/api/export-policy", "/api/organisation/locations", "/api/organisation/clinicians", "/api/organisation/procedures"];
+    private static readonly string[] AnySignedInUser = ["/api/me", "/api/me/preferences", "/api/export-policy", "/api/organisation/locations", "/api/organisation/clinicians", "/api/organisation/procedures"];
 
     /// <summary>Each module's URL prefix and the licence module it must be gated by.</summary>
     private static readonly (string Prefix, string? Module)[] Areas =

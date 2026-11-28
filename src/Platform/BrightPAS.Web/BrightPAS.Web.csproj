@@ -55,6 +55,8 @@
     <EmbeddedResource Include="Pdf\Fonts\*.ttf" />
     <EmbeddedResource Include="Pdf\Estimates\*.png" />
     <EmbeddedResource Include="Demo\Estimates\*.xlsx" />
+    <!-- 0.38.0: Setup's own database scripts, so "Move the database" builds a new SQL Server database exactly as Setup does. -->
+    <EmbeddedResource Include="..\..\Installer\BrightPAS.Setup\Database\*.sql" LogicalName="DbScripts.%(Filename)%(Extension)" Link="Database\Scripts\%(Filename)%(Extension)" />
     <None Include="Pdf\Fonts\OFL-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="tessdata\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

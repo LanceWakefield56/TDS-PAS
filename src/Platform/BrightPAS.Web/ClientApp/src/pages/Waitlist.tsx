@@ -6,6 +6,7 @@ import { useSession } from '../App';
 import PatientPicker from '../components/PatientPicker';
 import { findProcedure, RefLists, useRefData, ClinicianSelect } from '../components/RefData';
 import { ANAES, FUNDERS, label, PRIORITIES, SIDES } from './Referrals';
+import { PageTip } from '../components/Tip';
 
 export interface WaitRow {
   id: string; referralId: string | null; referralNumber: string | null; patientId: string; patientName: string; mrn: string; nhi: string | null; dateOfBirth: string;
@@ -50,6 +51,7 @@ export default function Waitlist() {
     <div className="stack-lg">
       <RefLists {...ref} />
       <div className="row-between">
+        <PageTip id="waitlist">The list is sorted by target date, so the patient at the top has waited longest against their target. Book from here and the entry is marked Booked.</PageTip>
         <div className="page-head"><h1>Waitlist</h1><p className="muted">Patients accepted for a procedure, oldest target first. Book them onto a theatre list from here.</p></div>
         <div className="row">
           <Link className="btn btn-light" to="/referrals">Referrals{summary?.toTriage ? <span className="count">{summary.toTriage}</span> : null}</Link>

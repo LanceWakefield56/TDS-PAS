@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api, ApiError, errText, nzDateTime } from '../api';
 import Modal from '../components/Modal';
+import { PageTip } from '../components/Tip';
 
 const errs = (e: unknown) => (e instanceof ApiError && e.body?.errors ? e.body.errors as string[] : [errText(e)]);
 const TABS: [string, string][] = [['mine', 'My tasks'], ['overdue', 'Late'], ['all', 'All open'], ['done', 'Finished']];
@@ -23,6 +24,7 @@ export default function Tasks() {
 
   return (
     <div className="stack-lg">
+      <PageTip id="tasks">Press <strong>I'll do it</strong> to take a task so others know it is in hand, then <strong>Done</strong> when it is finished.</PageTip>
       <div className="page-head"><h1>Tasks</h1><p className="muted">Jobs for you and your role – from message flows (for example an abnormal result to review) or from colleagues. Late tasks go to the person named to take over.</p>
         <div className="row"><button className="btn btn-primary" onClick={() => setAdd({ title: '', detail: '', role: roles[0] ?? '', dueMinutes: '60', escalateToRole: '', priority: 'Normal' })}>New task</button></div></div>
       <nav className="tabs" aria-label="Task views">{TABS.map(([k, t]) => <button key={k} className={tab === k ? 'active' : ''} aria-pressed={tab === k} onClick={() => setSp({ tab: k })}>{t}</button>)}</nav>

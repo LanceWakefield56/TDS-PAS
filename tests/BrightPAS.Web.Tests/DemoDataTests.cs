@@ -45,6 +45,7 @@ public sealed class InstallerScriptWebFactory : WebApplicationFactory<Program>, 
         builder.UseSetting("ConnectionStrings:Pas", ConnectionString);
         builder.UseSetting("Licensing:MachineId", "test-machine");
         builder.UseSetting("DataProtection:KeysPath", Path.Combine(Path.GetTempPath(), _db, "keys"));
+        builder.UseSetting("Database:SwitchFile", Path.Combine(Path.GetTempPath(), _db, "appsettings.Database.json")); // never the source folder
     }
 
     public HttpClient NewClient()
