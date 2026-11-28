@@ -20,6 +20,10 @@ public sealed record InstallOptions
     public bool IgnorePrerequisites { get; init; }
     /// <summary>Demonstration / training system: fill the NEW database with invented demonstration data (0.12.3). Never for production.</summary>
     public bool DemoData { get; init; }
+    /// <summary>0.38: never download anything; missing software must be placed next to Setup.exe (USB/share fallback).</summary>
+    public bool Offline { get; init; }
+    /// <summary>0.38: permission to install Microsoft SQL Server Express (and accept its licence terms) when this server has no SQL Server.</summary>
+    public bool InstallSqlExpress { get; init; }
     public string Drive { get; init; } = OperatingSystem.IsWindows() ? @"C:\" : "/";
     public string Version { get; init; } = typeof(InstallOptions).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
@@ -69,7 +73,7 @@ public sealed record StepResult(StepOutcome Outcome, string Message)
 }
 
 /// <summary>Everything a step needs; external effects go through replaceable interfaces so steps are testable.</summary>
-public sealed class InstallContext(InstallOptions options, ISystemProbe probe, IProcessRunner processes, IInstallLog log, TimeProvider clock, WebDeployOptions? web = null, string? setupFolder = null)
+public sealed class InstallContext(InstallOptions options, ISystemProbe probe, IProcessRunner processes, IInstallLog log, TimeProvider clock, WebDeployOptions? web = null, string? setupFolder = null, IDownloader? downloader = null)
 {
     public InstallOptions Options { get; } = options;
     public ISystemProbe Probe { get; } = probe;
@@ -77,6 +81,8 @@ public sealed class InstallContext(InstallOptions options, ISystemProbe probe, I
     public IInstallLog Log { get; } = log;
     public TimeProvider Clock { get; } = clock;
     public WebDeployOptions Web { get; } = web ?? new WebDeployOptions();
+    /// <summary>Downloads missing software from Microsoft (0.38). Null when downloads are off (--offline) – then files next to Setup.exe are used.</summary>
+    public IDownloader? Downloader { get; } = downloader;
     /// <summary>Folder containing Setup.exe (where the web package and Hosting Bundle installer are looked for).</summary>
     public string SetupFolder { get; } = setupFolder ?? AppContext.BaseDirectory;
     /// <summary>Connection string for the web application's own least-privilege login (never logged).</summary>

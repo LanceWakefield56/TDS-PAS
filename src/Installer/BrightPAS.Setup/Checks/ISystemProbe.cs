@@ -20,5 +20,9 @@ public interface ISystemProbe
     /// <summary>Server-side enabled state of a TLS protocol: true/false if configured, null if not set (OS default).</summary>
     bool? TlsProtocolServerEnabled(string protocol);
     string TimeZoneId { get; }
+    /// <summary>SQL Server instances installed on this machine (0.38; e.g. MSSQLSERVER, SQLEXPRESS). Empty when none.</summary>
+    IReadOnlyList<string> SqlServerInstances => [];
+    /// <summary>Microsoft Visual C++ 2015–2022 Redistributable (x64), needed for scanned-document text recognition (0.38).</summary>
+    bool VcRedistX64Installed => true;
     bool CanConnectTcp(string host, int port, TimeSpan timeout);
 }
