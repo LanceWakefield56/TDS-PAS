@@ -936,3 +936,8 @@ input, select, textarea { color: inherit; }
 :root[data-text="large"] .brand-org, :root[data-text="larger"] .brand-org { display: none; }
 @media (max-width: 1200px) { .user-role, .brand-org { display: none; } }
 :root[data-tips="off"] .tip, :root[data-tips="off"] .page-tip { display: none; }
+/* 0.39.0 ward and nursing: short half hours, overdue loans and not-done pathway steps; handover entries by priority. */
+tr.short td { background: var(--danger-bg); }
+.handover-entry { border-left: 4px solid var(--light); padding: .4rem .7rem; margin: .4rem 0; }
+.handover-entry.Watch { border-left-color: var(--warn); }
+.handover-entry.Urgent { border-left-color: var(--danger); background: var(--danger-bg); }

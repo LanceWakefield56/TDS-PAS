@@ -71,13 +71,14 @@ export default function Shell() {
             {mod('portal') && can(Perm.PortalSpecialist) && <NavLink to="/portal" end>My TDS patients</NavLink>}
             {mod('portal') && can(Perm.PortalManage) && <NavLink to="/portal/requests">Portal requests</NavLink>}
           </Group>
-          <Group title="Day of surgery" paths={['/theatre', '/emr', '/medicines', '/prescribing', '/endoscopy', '/imaging', '/scribe', '/devices', '/cssd']}>
+          <Group title="Day of surgery" paths={['/theatre', '/emr', '/medicines', '/prescribing', '/endoscopy', '/imaging', '/nursing', '/scribe', '/devices', '/cssd']}>
             {mod('theatre') && can(Perm.TheatreView) && <NavLink to="/theatre" end>Theatre lists</NavLink>}
             {mod('emr') && can(Perm.EmrView) && <NavLink to="/emr">Clinical record</NavLink>}
             {mod('medicines') && (can(Perm.MedicinesView) || can(Perm.MedicinesCatalogue) || can(Perm.MedicinesRules) || can(Perm.MedicinesApprove)) && <NavLink to="/medicines">Medicines</NavLink>}
             {mod('prescribing') && [Perm.RxView, Perm.RxPrescribe, Perm.RxManage].some(can) && <NavLink to="/prescribing">Prescribing</NavLink>}
             {mod('endoscopy') && can(Perm.EndoView) && <NavLink to="/endoscopy">Endoscopy</NavLink>}
             {mod('imaging') && [Perm.ImagingView, Perm.ImagingImport, Perm.ImagingManage].some(can) && <NavLink to="/imaging">Imaging (X-ray, scans)</NavLink>}
+            {mod('nursing') && [Perm.NursingView, Perm.NursingWrite, Perm.NursingManage, Perm.NursingStaff, Perm.NursingStaffHealth].some(can) && <NavLink to="/nursing">Ward &amp; nursing</NavLink>}
             {mod('scribe') && (can(Perm.ScribeUse) || can(Perm.ScribeManage) || can(Perm.ScribeApprove)) && <NavLink to="/scribe">Scribe</NavLink>}
             {mod('devices') && (can(Perm.DevicesUse) || can(Perm.DevicesManage)) && <NavLink to="/devices">Monitors &amp; SaferSleep</NavLink>}
             {mod('assets') && can(Perm.AssetsView) && <NavLink to="/cssd">Sterile services (CSSD)</NavLink>}

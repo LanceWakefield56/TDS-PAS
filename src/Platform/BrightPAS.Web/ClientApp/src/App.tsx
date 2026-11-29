@@ -76,6 +76,7 @@ import Imaging, { ImagingStudy } from './pages/Imaging';
 import Prescribing from './pages/Prescribing';
 import { MessagingDashboard, MessagingInterfaces, MessagingMessage, MessagingMessages, MessagingSettings, MessagingTables } from './pages/Messaging';
 import { FlowEditor, MessagingFlows } from './pages/FlowDesigner';
+import Nursing from './pages/Nursing';
 import { MappingEditor, MessagingMappings } from './pages/MappingDesigner';
 
 interface Session { me: Me | null; refresh: () => Promise<void>; signOut: () => Promise<void>; can: (perm: string) => boolean; mod: (id: string) => boolean; writable: (id: string) => boolean }
@@ -183,6 +184,7 @@ export default function App() {
           <Route path="/triage" element={allowed(mod('triage') && triageAny, <Triage />)} />
           <Route path="/payments" element={allowed(mod('payments') && onlinePayAny, <Payments />)} />
           <Route path="/imaging" element={allowed(mod('imaging') && [Perm.ImagingView, Perm.ImagingImport, Perm.ImagingManage].some(can), <Imaging />)} />
+          <Route path="/nursing" element={allowed(mod('nursing') && [Perm.NursingView, Perm.NursingWrite, Perm.NursingManage, Perm.NursingStaff, Perm.NursingStaffHealth].some(can), <Nursing />)} />
           <Route path="/imaging/studies/:id" element={allowed(mod('imaging') && (can(Perm.ImagingView) || can(Perm.ImagingImport)), <ImagingStudy />)} />
           <Route path="/prescribing" element={allowed(mod('prescribing') && rxAny, <Prescribing />)} />
           <Route path="/consent" element={allowed(mod('consent') && consentAny, <Consent />)} />

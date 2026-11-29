@@ -28,6 +28,7 @@ using Rem = BrightPAS.Modules.Reminders;
 using Ros = BrightPAS.Modules.Rostering;
 using Meds = BrightPAS.Modules.Medicines;
 using EB = BrightPAS.Modules.EBookings;
+using Nur = BrightPAS.Modules.Nursing;
 
 namespace BrightPAS.Web.Demo;
 
@@ -138,6 +139,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await ConsentAsync(ct);
         await PaymentsAsync(ct);
         await ImagingAsync(ct);
+        await NursingAsync(ct);
         await PrescribingAsync(ct);
         await SafetyFormsResearchAsync(ct);
         await ClaimsAsync(ct);
@@ -1626,6 +1628,181 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         // 4. A request still waiting for images (for the next booking).
         if (next is not null)
             Ok((await svc.CreateRequestAsync(new(next.PatientId, next.Id, "DX", "Chest PA (demonstration)", "CHEST", "Demonstration request – invented.", null), "nurse", ct)).Errors, "imaging request 2");
+    }
+
+    // ------------------------------------------------------------------ Nursing workforce and ward care (0.39.0)
+    /// <summary>
+    /// Staffing rules, staff record types and records (some overdue, one due soon, one missing), confidential staff health, two approved pathways and a draft,
+    /// handover, food orders and pathways for the next list day, discharge delay reasons and finished pathways on recent past lists, and loan equipment.
+    /// Dates come from the lists found, so nothing depends on the weekday.
+    /// </summary>
+    private async Task NursingAsync(CancellationToken ct)
+    {
+        var staffing = S<Nur.StaffingService>();
+        var s = await staffing.SettingsAsync(ct);
+        Ok(await staffing.SaveSettingsAsync(new(s.TheatreNurses, s.AnaestheticTechnicians, s.Stage1PatientsPerNurse, s.SedationPatientsPerNurse, s.WardPatientsPerNurse, s.AdmitMinutesBefore,
+            s.Stage1MinutesGeneral, s.Stage1MinutesRegional, s.Stage1MinutesSedation, s.Stage1MinutesLocal, s.Stage2MinutesGeneral, s.Stage2MinutesRegional, s.Stage2MinutesSedation,
+            s.Stage2MinutesLocal, s.ExtraCareAge, s.ExtraCareFactor, s.MinimumNurses, 8, s.LateDischargeMinutes, false, s.DueSoonDays), "admin", ct), "nursing settings");
+
+        // Staff record types and records.
+        var records = S<Nur.StaffRecordsService>();
+        async Task<Guid> Type(string name, Nur.StaffItemCategory c, int? months, string? required, string? skill)
+        {
+            var (t, errors) = await records.SaveTypeAsync(new(null, name, c, months, required, skill, true), "roster", ct);
+            return Must(t, errors, "staff record type " + name).Id;
+        }
+        var apc = await Type("Annual practising certificate (APC)", Nur.StaffItemCategory.Registration, 12, "Nurse,Manager", null);
+        var bls = await Type("Basic life support (BLS)", Nur.StaffItemCategory.Training, 12, "Nurse,Manager,AnaestheticTechnician,HealthCareAssistant", "Resuscitation");
+        var als = await Type("Advanced life support (ALS)", Nur.StaffItemCategory.Training, 24, null, "Resuscitation");
+        var sedation = await Type("Sedation competency", Nur.StaffItemCategory.Competency, 24, null, "Sedation");
+        var pacu = await Type("Recovery (PACU) competency", Nur.StaffItemCategory.Competency, 36, null, "Recovery");
+        var endo = await Type("Endoscopy competency", Nur.StaffItemCategory.Competency, 36, null, "Endoscopy");
+        var atReg = await Type("Anaesthetic technician registration", Nur.StaffItemCategory.Registration, 12, "AnaestheticTechnician", "Anaesthetic assistance");
+        var review = await Type("Annual performance review", Nur.StaffItemCategory.Review, 12, "Nurse,AnaestheticTechnician,HealthCareAssistant", null);
+        await Type("Hand hygiene in-service", Nur.StaffItemCategory.Training, null, null, null);
+        async Task Item(string staff, Guid type, int daysAgo, string? reference = null, decimal? hours = null, decimal? cost = null) =>
+            Ok((await records.AddItemAsync(new(_staff[staff], type, _today.AddDays(-daysAgo), null, reference, hours, cost, null), "roster", ct)).Errors, "staff record " + staff);
+        foreach (var n in new[] { "julie", "hana", "claire", "ana" })
+        {
+            await Item(n, apc, n == "claire" ? 340 : 120, "NCNZ " + (40000 + _rng.Next(9999)));
+            await Item(n, bls, 90 + _rng.Next(150), "BLS course", 4, 95);
+            await Item(n, review, 60 + _rng.Next(200));
+        }
+        await Item("julie", als, 300, "NZRC CORE Advanced", 8, 420);
+        await Item("ana", als, 200, "NZRC CORE Advanced", 8, 420);
+        await Item("ana", pacu, 400);
+        await Item("hana", pacu, 700);
+        await Item("claire", sedation, 150);
+        await Item("ana", sedation, 500);
+        await Item("claire", endo, 600);
+        await Item("mark", atReg, 100, "MRTB AT");
+        await Item("mark", bls, 50, "BLS course", 4, 95);
+        await Item("mark", review, 100);
+        await Item("tia", atReg, 200, "MRTB AT");
+        await Item("tia", bls, 400, "BLS course", 4, 95); // expired – shows as overdue
+        await Item("tia", review, 30);
+        await Item("sue", bls, 120, "BLS course", 4, 95); // no annual review – shows as missing
+        foreach (var n in new[] { "hana", "claire", "ana", "sue" }) await Item(n, (await records.TypesAsync(ct)).Single(t => t.Name.StartsWith("Hand hygiene", StringComparison.Ordinal)).Id, 20, null, 1, 0);
+        Ok((await records.AddHealthAsync(new(_staff["hana"], Nur.StaffHealthKind.Immunisation, _today.AddDays(-45), "Influenza vaccine 2026 (demonstration).", null), "roster", ct)).Errors, "staff health 1");
+        Ok((await records.AddHealthAsync(new(_staff["sue"], Nur.StaffHealthKind.Injury, _today.AddDays(-10), "Strained lower back moving a recliner – light duties for two weeks (demonstration).", _today.AddDays(4)), "roster", ct)).Errors, "staff health 2");
+
+        // Pathways: written by the charge nurse, approved by the nurse manager.
+        var paths = S<Nur.PathwayService>();
+        Nur.StepInput St(Nur.PathwayPhase ph, string text, string? patient = null, bool required = true) => new(ph, text, required, patient, null);
+        var (endoPath, e1) = await paths.CreateTemplateAsync(new("Colonoscopy and gastroscopy (sedation)", "colonoscopy,gastroscopy,endoscopy,polypectomy", "Demonstration pathway – invented.",
+        [
+            St(Nur.PathwayPhase.PreAdmission, "Bowel preparation instructions sent and understood", "Follow the bowel preparation instructions we send you."),
+            St(Nur.PathwayPhase.Admission, "Fasting, escort and overnight carer confirmed", "Bring someone to take you home and stay with you overnight."),
+            St(Nur.PathwayPhase.Admission, "IV cannula; allergies and anticoagulants checked"),
+            St(Nur.PathwayPhase.Recovery, "Observations within range for 30 minutes after sedation"),
+            St(Nur.PathwayPhase.Ward, "Eating and drinking without nausea", "You can eat and drink once you are awake."),
+            St(Nur.PathwayPhase.Discharge, "Results and written instructions given to patient and escort", "We will explain what was found and give you written instructions."),
+            St(Nur.PathwayPhase.FollowUp, "Next-day phone call", "A nurse will phone you the next working day.", false),
+        ]), "nurse", ct);
+        Ok(e1, "pathway 1");
+        Ok(await paths.ApproveAsync(endoPath!.Value, "roster", ct), "approve pathway 1");
+        var (kneePath, e2) = await paths.CreateTemplateAsync(new("Knee and shoulder arthroscopy (general anaesthetic)", "arthroscopy,knee,shoulder,menisc,acl", "Demonstration pathway – invented.",
+        [
+            St(Nur.PathwayPhase.Admission, "Site marked and consent checked"),
+            St(Nur.PathwayPhase.Admission, "VTE risk assessed and stockings fitted"),
+            St(Nur.PathwayPhase.Recovery, "Pain score 3 or less before stage 2", "We will keep you comfortable before you move to the lounge."),
+            St(Nur.PathwayPhase.Recovery, "Circulation and sensation checked below the operation"),
+            St(Nur.PathwayPhase.Ward, "Walking safely with crutches if needed", "A nurse will check you can walk safely, with crutches if you need them."),
+            St(Nur.PathwayPhase.Discharge, "Ice, elevation and pain relief explained", "Use ice and keep your leg or arm up; take pain relief as written."),
+        ]), "nurse", ct);
+        Ok(e2, "pathway 2");
+        Ok(await paths.ApproveAsync(kneePath!.Value, "roster", ct), "approve pathway 2");
+        Ok((await paths.CreateTemplateAsync(new("Carpal tunnel release (local)", "carpal tunnel", "Draft waiting for approval (demonstration).",
+            [St(Nur.PathwayPhase.Admission, "Site marked"), St(Nur.PathwayPhase.Discharge, "Hand elevation and dressing care explained", "Keep your hand up and the dressing dry.")]), "nurse", ct)).Errors, "pathway 3 draft");
+
+        var ward = S<Nur.WardService>();
+        var theatre = S<TheatreDbContext>();
+        var listDays = await theatre.Sessions.AsNoTracking().Where(x => !x.IsCancelled && x.Bookings.Any()).Select(x => x.Date).Distinct().OrderBy(d => d).ToListAsync(ct);
+
+        // Recent past lists: delay reasons for late discharges, finished pathways (one left unmarked for the audit list).
+        var leftUnmarked = false;
+        foreach (var day in listDays.Where(d => d < _today).TakeLast(12))
+        {
+            foreach (var p in await staffing.PlansAsync(day, ct))
+            {
+                if (p.LateMinutes is not null)
+                    using (At(day, 15)) Ok(await ward.SaveDischargeAsync(new(p.BookingId, null, false, Pick(Nur.WardService.DelayReasons.Where(r => r != "Other").ToList()), null), "nurse3", ct), "delay reason");
+                var template = p.Procedure.Contains("scop", StringComparison.OrdinalIgnoreCase) && !p.Procedure.Contains("arthro", StringComparison.OrdinalIgnoreCase) ? endoPath
+                    : p.Procedure.Contains("arthroscop", StringComparison.OrdinalIgnoreCase) ? kneePath : (Guid?)null;
+                if (template is null || p.DischargedAt is null) continue;
+                Guid pw;
+                using (At(day, 7, 30)) { var (id, err) = await paths.StartAsync(new(p.BookingId, template.Value), "nurse", ct); Ok(err, "start pathway"); pw = id!.Value; }
+                var view = (await paths.PathwayAsync(pw, ct))!;
+                var skip = !leftUnmarked;
+                using (At(day, 13))
+                {
+                    foreach (var step in view.Steps.Where(x => x.StepId is not null))
+                    {
+                        if (skip && step.Phase == nameof(Nur.PathwayPhase.Discharge)) continue;
+                        var notDone = _rng.Next(8) == 0;
+                        Ok(await paths.MarkAsync(pw, new(step.StepId, null, notDone ? Nur.StepOutcome.NotDone : Nur.StepOutcome.Done,
+                            notDone ? Pick(Nur.PathwayService.VarianceCauses.Where(c => c != "Other").ToList()) : null, notDone ? "Demonstration variance." : null), "nurse3", ct), "mark pathway");
+                    }
+                    if (skip) leftUnmarked = true;
+                    else Ok(await paths.EndAsync(pw, false, null, "nurse3", ct), "complete pathway");
+                }
+            }
+        }
+
+        // The next list day from today: handover, food orders, a pathway and a nurse-set discharge time.
+        var next = listDays.FirstOrDefault(d => d >= _today);
+        if (next != default)
+        {
+            var plans = await staffing.PlansAsync(next, ct);
+            using (At(next < _today.AddDays(1) ? _today : next.AddDays(-1), 16))
+            {
+                Ok((await ward.AddHandoverAsync(new(null, null, next, Nur.HandoverArea.Shift, Nur.HandoverPriority.Watch, "Recliner 3 footrest sticking – reported to maintenance (demonstration).",
+                    null, null, "Use recliners 1, 2 and 4–8 until fixed.", true), "nurse", ct)).Errors, "handover shift");
+                var i = 0;
+                foreach (var p in plans.Take(5))
+                {
+                    Ok(await ward.SaveDietAsync(new(p.BookingId, i % 3 == 1 ? "Vegetarian" : i % 3 == 2 ? "Light" : "Normal", i == 2 ? ["Gluten free"] : null, i % 2 == 0 ? "Tea, milk" : "Water", false, null), "nurse", ct), "food order");
+                    if (i == 0)
+                        Ok((await ward.AddHandoverAsync(new(null, p.BookingId, next, Nur.HandoverArea.Admission, Nur.HandoverPriority.Urgent, "Lives alone – escort confirmed but overnight carer not yet arranged (demonstration).",
+                            "Pre-admission call yesterday.", "Otherwise well.", "Confirm overnight carer before sedation.", false), "nurse", ct)).Errors, "handover urgent");
+                    if (i == 1)
+                    {
+                        Ok((await ward.AddHandoverAsync(new(null, p.BookingId, next, Nur.HandoverArea.Ward, Nur.HandoverPriority.Routine, "Hard of hearing – speak on the left side (demonstration).",
+                            null, null, null, true), "nurse", ct)).Errors, "handover ongoing");
+                        Ok(await ward.SaveDischargeAsync(new(p.BookingId, p.ExpectedDischarge.AddMinutes(30), true, null, null), "nurse", ct), "discharge plan");
+                    }
+                    var t = p.Procedure.Contains("arthroscop", StringComparison.OrdinalIgnoreCase) ? kneePath
+                        : p.Procedure.Contains("scop", StringComparison.OrdinalIgnoreCase) ? endoPath : (Guid?)null;
+                    if (t is not null && (await paths.ForBookingAsync(p.BookingId, ct)).Count == 0) Ok((await paths.StartAsync(new(p.BookingId, t.Value), "nurse", ct)).Error, "next-day pathway");
+                    i++;
+                }
+            }
+        }
+
+        // Equipment lent to patients.
+        var loans = S<Nur.LoanService>();
+        var items = new List<Guid>();
+        foreach (var (name, cat, tag) in new[] { ("Crutches (pair)", "Mobility", "CR-01"), ("Crutches (pair)", "Mobility", "CR-02"), ("Crutches (pair)", "Mobility", "CR-03"),
+                     ("Cold therapy unit", "Cold therapy", "CT-01"), ("Cold therapy unit", "Cold therapy", "CT-02"), ("Arm sling", "Support and slings", "SL-01"),
+                     ("Arm sling", "Support and slings", "SL-02"), ("Shower stool", "Bathroom", "SH-01") })
+        {
+            var (item, errors) = await loans.SaveItemAsync(new(null, name, cat, tag, null), "nurse", ct);
+            items.Add(Must(item, errors, "loan item " + tag).Id);
+        }
+        var discharged = await (from b in theatre.Bookings.AsNoTracking()
+                                join se in theatre.Sessions.AsNoTracking() on b.SessionId equals se.Id
+                                where se.Date < _today && b.Status == BookingStatus.Discharged
+                                orderby se.Date descending
+                                select new { b.Id, b.PatientId, se.Date }).Take(3).ToListAsync(ct);
+        if (discharged.Count == 3)
+        {
+            using (At(discharged[0].Date, 14)) Ok(await loans.LendAsync(new(items[0], discharged[0].PatientId, discharged[0].Id, discharged[0].Date.AddDays(14), null), "nurse3", ct), "loan 1");
+            using (At(discharged[2].Date, 14)) Ok(await loans.LendAsync(new(items[3], discharged[2].PatientId, discharged[2].Id, discharged[2].Date.AddDays(1), "Return the next day (demonstration)."), "nurse3", ct), "loan 2");
+            using (At(discharged[1].Date, 14)) Ok(await loans.LendAsync(new(items[5], discharged[1].PatientId, discharged[1].Id, discharged[1].Date.AddDays(7), null), "nurse3", ct), "loan 3");
+            var back = (await loans.LoansAsync(discharged[1].PatientId, ct)).First(l => l.ReturnedAt is null);
+            Ok(await loans.ReturnAsync(back.Id, new("Good", false, null), "nurse", ct), "loan return");
+        }
+        Ok(await loans.WithdrawAsync(items[7], "Leg cracked – replace (demonstration).", "nurse", ct), "loan withdraw");
     }
 
     // ------------------------------------------------------------------ Prescribing and barcode medicine checks (0.31.0)
