@@ -1,9 +1,9 @@
-# ADR 0056 – From day-surgery unit to multi-campus hospital: where BrightPAS stands and what is still needed
+# ADR 0056 – From day-surgery unit to multi-campus hospital: where BrightHMS stands and what is still needed
 
-Status: Accepted as the plan (0.39.0). Each item below becomes its own release with its own ADR.
+Status: Accepted as the plan (0.39.0); rename done in 0.39. Each item below becomes its own release with its own ADR.
 
 ## Context
-Lance (29 Nov 2026): BrightPAS is a product for sale. Tasman Day Surgery is the pilot. It has to work for a small day-stay unit and for a large hospital group with several campuses, and he suggested renaming it (e.g. BrightHMS) because it is more than a patient administration system. This ADR records what already scales, what 0.39 adds, and the gaps, in priority order, so later releases are built toward the same target.
+Lance (29 Nov 2026): BrightHMS (then BrightPAS) is a product for sale. Tasman Day Surgery is the pilot. It has to work for a small day-stay unit and for a large hospital group with several campuses, and he asked for it to be renamed BrightHMS because it is more than a patient administration system. This ADR records what already scales, what 0.39 adds, and the gaps, in priority order, so later releases are built toward the same target.
 
 ## Already in place
 - **Organisation › Site (campus) › Facility › Location** in Core; theatre sessions are booked against locations, so every list already belongs to a campus.
@@ -28,7 +28,7 @@ Lance (29 Nov 2026): BrightPAS is a product for sale. Tasman Day Surgery is the 
 8. **Standards for buyers:** HL7 FHIR R4 API (Patient, Encounter, Appointment, Observation…), national system links per country, accessibility statement (WCAG 2.2 AA), ISO 27001 / SOC 2 evidence, independent pen test, high-availability and disaster-recovery runbook, per-bed / per-campus licensing.
 
 ## Naming
-The product name shown to users, buyers, the installer and documents can change (BrightHMS was suggested) without renaming the code projects (`BrightPAS.*`), the database schemas or the service name. A full code rename buys nothing a customer sees and risks every upgrade. The decision is Lance's (asked 29 Nov 2026).
+Decided by Lance (29 Nov 2026): rename fully from BrightPAS to **BrightHMS** (hospital management system), code included: projects and namespaces (`BrightHMS.*`), installer, default database, IIS site and services, licence label, documents and screens. Licence files with the old label still load. Kept on purpose: the server name BRIGHTPAS-SRV, the `PAS_TEST_SQLSERVER` variable and internal `Pas…` identifiers. The GitHub repository name is Lance's to change.
 
 ## Consequences
 - New features are designed campus-aware from the start (a nullable campus, where blank means every campus, so single-site installs see no change).

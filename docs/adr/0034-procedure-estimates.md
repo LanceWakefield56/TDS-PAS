@@ -1,13 +1,13 @@
-# ADR 0034 – Procedure estimates (TDS Estimates moved into BrightPAS)
+# ADR 0034 – Procedure estimates (TDS Estimates moved into BrightHMS)
 
 Status: Accepted (0.21.0)
 
 ## Context
 TDS built a standalone estimate app, **TDS Estimates v1.5** (ASP.NET Core 8, Blazor Server, SQLite/SQL Server), that prices every specialty from the
 "Estimates - Facility & Anaesthetist.xlsx" price list and prints the estimate layout of the specialty workbooks. Its handover brief (23 Nov 2026) asked for it to
-become a BrightPAS module. BrightPAS already had a generic Billing module ("Estimates & invoices": fee items, GST, fee splits, invoices, payments), but not TDS's
+become a BrightHMS module. BrightHMS already had a generic Billing module ("Estimates & invoices": fee items, GST, fee splits, invoices, payments), but not TDS's
 pricing rules: per-procedure facility/anaesthetist/consumables, surgeon fees per procedure and surgeon, add-ons with "included" codes, special packages,
-extended theatre time, "if required" lines and the printed layout. The brief proposed a Blazor component library dropped into BrightPAS; BrightPAS's screens
+extended theatre time, "if required" lines and the printed layout. The brief proposed a Blazor component library dropped into BrightHMS; BrightHMS's screens
 are React with a strict content security policy, its own sign-in with MFA, permissions, audit, secure exports and test robot.
 
 ## Decision
@@ -26,7 +26,7 @@ are React with a strict content security policy, its own sign-in with MFA, permi
 - **Email:** recipient Patient / Insurer / Other; right-recipient checks (an email used for a different patient, an NHI seen with another email or name, an
   address without the patient's name, insurer address list, patient's own address sent as "insurer"); staff must tick to confirm; only issued estimates; the PDF
   password defaults to the DOB as DDMMYY for patients and none for insurers, chosen per send; the email states the rule, never the password. Two modes:
-  **Outlook draft** (.eml marked X-Unsent) or **send from BrightPAS** through the Reminders mail server with a **hold period** (default 10 minutes) in an
+  **Outlook draft** (.eml marked X-Unsent) or **send from BrightHMS** through the Reminders mail server with a **hold period** (default 10 minutes) in an
   Outbox – stop or send now; editing or cancelling an estimate stops its held email; failures retry up to 5 times. The message and PDF are encrypted at rest
   while held and the PDF is removed once sent. This is the estimate-specific part of spec 7.19–7.20 (delayed send, right recipient).
 - **Imports keep the spreadsheet layouts** (ClosedXML 0.105, MIT – with DocumentFormat.OpenXml, MIT, and SixLabors.Fonts 1.0, Apache-2.0; no known vulnerabilities): pricing "Export" tab (headings row 3, data row 4; optional "Surgeon Fees" and "Add-ons"), with a
@@ -38,11 +38,11 @@ are React with a strict content security policy, its own sign-in with MFA, permi
   patient is registered and linked later (the NHI must match). Patient merge moves estimates.
 - **Templates** (starter set of seven seeded once), favourites, order, surgeon visibility; safe delete everywhere – anything used by an estimate or template
   can only be hidden. **Incisive export** writes the PDF to the scans folder (share) with the file-name pattern; only issued estimates.
-- **Dropped from the standalone app** because BrightPAS provides them: app user accounts, Windows sign-in, the audit table, backups, storage/database moves,
+- **Dropped from the standalone app** because BrightHMS provides them: app user accounts, Windows sign-in, the audit table, backups, storage/database moves,
   SQLite. Times are stored as instants; estimate and procedure dates are NZ calendar dates (`NzTime.Today`), so month ends and leap years follow DateOnly rules.
 
 ## Consequences
-- The standalone app is **not yet** running on this code: the module's data model and services depend on BrightPAS.Core (audit, NZ time). Sharing one library
+- The standalone app is **not yet** running on this code: the module's data model and services depend on BrightHMS.Core (audit, NZ time). Sharing one library
   with the standalone app would need those behind small interfaces – a later decision; until then a pricing rule change is made in both, and the unit tests
   (the v1.5 self-test scenarios, run against TDS's real price list) are the check that both agree.
 - Billing remains for invoices and payments; turning an issued procedure estimate into a Billing invoice is planned with the claims work.

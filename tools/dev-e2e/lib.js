@@ -2,7 +2,7 @@ const crypto = require('crypto');
 function b32(s){const a='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';s=s.replace(/[=\s]/g,'').toUpperCase();let bits='';for(const c of s)bits+=a.indexOf(c).toString(2).padStart(5,'0');const out=[];for(let i=0;i+8<=bits.length;i+=8)out.push(parseInt(bits.slice(i,i+8),2));return Buffer.from(out);}
 function totp(key,offset=0){const t=Math.floor(Date.now()/30000)+offset;const b=Buffer.alloc(8);b.writeBigUInt64BE(BigInt(t));const h=crypto.createHmac('sha1',b32(key)).update(b).digest();const o=h[h.length-1]&15;return String(((h.readUInt32BE(o)&0x7fffffff)%1000000)).padStart(6,'0');}
 const BASE='https://localhost:5001';
-const H={'X-BrightPAS-Request':'1'};
+const H={'X-BrightHMS-Request':'1'};
 async function post(req,path,data){const r=await req.post(BASE+path,{data,headers:H});let j=null;try{j=await r.json();}catch{}return {status:r.status(),json:j};}
 const fs=require('fs');
 const STATE='/home/claude/devtools/e2e/state.json';

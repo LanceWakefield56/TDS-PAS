@@ -7,7 +7,7 @@ TDS asked that everything accounts for daylight saving and leap years. Wall-cloc
 
 ## Decision
 - **Instants are stored in UTC** (`DateTimeOffset`); dates are `DateOnly`, times of day `TimeOnly`.
-- **One helper, `BrightPAS.Core.NzTime`**, turns NZ wall-clock times into instants and back, using the operating system's time-zone data (Pacific/Auckland / "New Zealand Standard Time", updated by Windows Update):
+- **One helper, `BrightHMS.Core.NzTime`**, turns NZ wall-clock times into instants and back, using the operating system's time-zone data (Pacific/Auckland / "New Zealand Standard Time", updated by Windows Update):
   - missing hour (last Sunday of September, 02:00–03:00) → moved forward by the gap;
   - repeated hour (first Sunday of April, 02:00–03:00) → first (NZDT) occurrence, or the later one when an end must follow a start (`EndAfter`);
   - day boundaries (`StartOfDay`) for every date filter, so a "day" is 23 or 25 hours on change days.

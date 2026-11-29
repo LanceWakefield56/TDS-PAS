@@ -16,6 +16,6 @@ Spec 7.11 asks for a coder workbench in ICD-10-AM/ACHI/ACS with edit checks, and
 - Files leave through the secure export (AES-256 ZIP by default) and every download is audited. Patient merge moves coded events and NBRS entries.
 
 ## Consequences
-- The ICD/ACHI content and Health NZ code tables (purchaser, specialty, facility, domicile, CPAC tools) must be obtained from Health NZ; the demo uses a small sample with BrightPAS's own descriptions.
+- The ICD/ACHI content and Health NZ code tables (purchaser, specialty, facility, domicile, CPAC tools) must be obtained from Health NZ; the demo uses a small sample with BrightHMS's own descriptions.
 - NBRS is usually reported by the District for its own bookings; TDS uses it only where a contract says so. The checks are local – Health NZ's acknowledgement remains the authority.
 - Not yet: AR-DRG/WIES grouping, ACC and insurer claims (planned "claims" module), HQSC/Medsafe registry submissions (incident module records notifications), NBSP extract layout (awaiting Health NZ), NNPAC.

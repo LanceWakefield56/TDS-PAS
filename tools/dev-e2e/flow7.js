@@ -1,7 +1,7 @@
 // 0.12.3 demonstration data: sign in through the screens as several demo accounts and visit every main area.
 const { chromium } = require('playwright');
 const { totp, BASE } = require('./lib');
-const KEY = 'BRIGHTPASDEMOKEY', PW = 'Demo-Passphrase-2026';
+const KEY = 'BRIGHTHMSDEMOKEY', PW = 'Demo-Passphrase-2026';
 const shot = (p, n) => p.screenshot({ path: `/tmp/e7-${n}.png`, fullPage: false });
 async function signIn(browser, user) {
   const ctx = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1366, height: 900 } });

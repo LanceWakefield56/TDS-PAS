@@ -1,0 +1,60 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.14" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.14" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Labs\BrightHMS.Modules.Labs.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Theatre\BrightHMS.Modules.Theatre.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Forms\BrightHMS.Modules.Forms.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Billing\BrightHMS.Modules.Billing.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Reminders\BrightHMS.Modules.Reminders.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Referrals\BrightHMS.Modules.Referrals.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Letters\BrightHMS.Modules.Letters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Rostering\BrightHMS.Modules.Rostering.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Credentialing\BrightHMS.Modules.Credentialing.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Assets\BrightHMS.Modules.Assets.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Emr\BrightHMS.Modules.Emr.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Endoscopy\BrightHMS.Modules.Endoscopy.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Scribe\BrightHMS.Modules.Scribe.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Devices\BrightHMS.Modules.Devices.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Quality\BrightHMS.Modules.Quality.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Estimates\BrightHMS.Modules.Estimates.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Triage\BrightHMS.Modules.Triage.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Medicines\BrightHMS.Modules.Medicines.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.EBookings\BrightHMS.Modules.EBookings.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Consent\BrightHMS.Modules.Consent.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Payments\BrightHMS.Modules.Payments.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Pacs\BrightHMS.Modules.Pacs.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Nursing\BrightHMS.Modules.Nursing.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Prescribing\BrightHMS.Modules.Prescribing.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.FollowUp\BrightHMS.Modules.FollowUp.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Research\BrightHMS.Modules.Research.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Claims\BrightHMS.Modules.Claims.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Coding\BrightHMS.Modules.Coding.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Portal\BrightHMS.Modules.Portal.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightHMS.Modules.Messaging\BrightHMS.Modules.Messaging.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

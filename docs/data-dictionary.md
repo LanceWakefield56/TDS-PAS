@@ -148,7 +148,7 @@ Planned: NHI, contact and address columns encrypted with SQL Server Always Encry
 AddressLine1/2, Suburb, City, Postcode, Phone, Email – the clinic letterhead and {Clinic…} placeholders.
 
 ## core.Clinicians
-Name (unique, as printed), Type (Surgeon/Anaesthetist/Endoscopist/Physician/Other), Specialty, HpiCpn (2 digits + 4 letters), Phone, Email, PracticeName, UserName (optional link to a BrightPAS account), IsActive.
+Name (unique, as printed), Type (Surgeon/Anaesthetist/Endoscopist/Physician/Other), Specialty, HpiCpn (2 digits + 4 letters), Phone, Email, PracticeName, UserName (optional link to a BrightHMS account), IsActive.
 
 ## core.Procedures
 Code (unique), Name, Service (Surgical/Endoscopy), DefaultMinutes, DefaultAnaesthetic, SideRequired, FeeCode, IsActive.
@@ -255,7 +255,7 @@ Clinic appointment: PatientId, Date, StartTime, DurationMinutes, Kind (Consultat
 Colour – calendar colour index 0–11.
 
 ## roster.Staff
-Name (unique), Role, UserName (link to BrightPAS account), Colour (0–11), ContractedHours (per week), Phone, IsActive.
+Name (unique), Role, UserName (link to BrightHMS account), Colour (0–11), ContractedHours (per week), Phone, IsActive.
 
 ## roster.Shifts
 StaffId, Date, AllDay, Start, End, BreakMinutes, Area, IsTentative, Note, CreatedAt/By. No overlapping timed shifts per person.
@@ -330,7 +330,7 @@ Access: PatientId, TokenHash (SHA-256; token never stored), CreatedAt/By, Expire
 - **forms.Flags** (RequestId, Sequence) PK; Level, Text – replaces Requests.FlagsJson (flags as shown to the triage nurse). R
 - **cred.RequiredTypes** (Type) PK – replaces Settings.RequiredTypes (comma-separated). P
 - **patients.Printers**: + Language (Zpl/Dymo), MediaCode (DYMO stock). P
-- **reporting.*** views/procedures and **maintenance.*** procedures: see 90-reporting.sql (was 14-reporting.sql); role brightpas_reporting.
+- **reporting.*** views/procedures and **maintenance.*** procedures: see 90-reporting.sql (was 14-reporting.sql); role brighthms_reporting.
 
 ### Normal-form review
 All tables have a single-purpose primary key; repeating groups removed (1NF); no partial dependencies on composite keys (2NF). Intentional point-in-time copies (not 3NF violations in meaning, as they record what was true then): billing.Documents.Surgeon/Anaesthetist and Lines.Description, patients.Corrections.Before, patients.Merges.DuplicateSummary, letters.Letters.Author/RecipientName/RecipientAddress. Closed in 0.10.2: clinicians and rooms are referenced by id only – see below.
@@ -377,7 +377,7 @@ Cross-schema FKs (90-reporting.sql): msg.Messages.PatientId and msg.Tasks.Patien
 ## 0.13.0 – Assets & CSSD (schema assets)
 Classification letters as above (P = public/configuration, I = internal, R = restricted patient-linked). Cross-schema keys (90-reporting.sql): Equipment.LocationId → core.Locations; TrayIssues, ScopeEvents, StockMovements, Implants PatientId → patients.Patients and BookingId → theatre.Bookings; LoanSets.BookingId → theatre.Bookings.
 - **assets.Suppliers**: Name (unique), ContactName, Email, Phone, XeroContactName (name used on Xero bills), IsActive. I
-- **assets.Equipment**: AssetNumber (unique, upper case), Name, Category (Electromedical, Monitor, Washer, Steriliser, Aer, DryingCabinet, Endoscope, EndoscopyTower, Instrument, Furniture, It, Other), Make, Model, SerialNumber, LocationId, Owner, SupplierId, PurchasedOn, Value, WarrantyUntil, Risk (Low/Medium/High), Status (InService/OutOfService/Retired), OutOfServiceReason, LockedOutBy/At, NetworkAddress (devices that connect to BrightPAS), Notes, CreatedAt. I
+- **assets.Equipment**: AssetNumber (unique, upper case), Name, Category (Electromedical, Monitor, Washer, Steriliser, Aer, DryingCabinet, Endoscope, EndoscopyTower, Instrument, Furniture, It, Other), Make, Model, SerialNumber, LocationId, Owner, SupplierId, PurchasedOn, Value, WarrantyUntil, Risk (Low/Medium/High), Status (InService/OutOfService/Retired), OutOfServiceReason, LockedOutBy/At, NetworkAddress (devices that connect to BrightHMS), Notes, CreatedAt. I
 - **assets.MaintenancePlans** (EquipmentId, Kind) unique: Kind (Ppm, Calibration, TestAndTag, BiomedicalSafety, Validation), IntervalMonths, NextDue, DoneBy. I
 - **assets.MaintenanceRecords**: EquipmentId, Kind (+ Repair), DoneOn, DoneBy, Passed, TagNumber, Notes, RecordedBy/At. A failed test-and-tag, biomedical check or calibration locks the equipment out. I
 - **assets.TraySets** (Code unique, Name, Specialty, ShelfLifeDays, IsActive) / **assets.TrayItems** (TraySetId, Sort, Description, Quantity): tray catalogue and count sheet. P
@@ -432,9 +432,9 @@ Cross-schema keys (90-reporting.sql): Procedures.PatientId → patients.Patients
 - endo.Media: AnnotatedFromId → endo.Media (annotated copy of), OriginalFileName, OriginalContentType (e.g. the TIFF a PNG was made from).
 - **letters.LetterAttachments**: LetterId (PK, FK letters.Letters), FileName, ContentType, Content (varbinary) – PDF sent with a letter (OBX ED in HealthLink). R
 
-## 0.16.0 – BrightPAS Scribe (schema scribe)
+## 0.16.0 – BrightHMS Scribe (schema scribe)
 Cross-schema keys (90-reporting.sql): Sessions.PatientId → patients.Patients, BookingId → theatre.Bookings, NoteId → emr.Notes, DocumentId → patients.Documents; Consents.PatientId → patients.Patients. All tables R unless marked.
-- **scribe.Settings** (single row): Provider (Off, BrightPas, Medow), Speech (Off, OnSite, Cloud), SpeechUrl, SpeechModel, SpeechKey (encrypted), Draft (TemplateOnly, OnSite, CloudClaude), DraftUrl, DraftModel, DraftKey (encrypted), CloudPrivacyReference, CloudApprovedBy/At, MedowPiaReference, MedowSupplierAssessment, MedowAgreementReference, MedowLaunchUrl, InboundTokenHash (SHA-256), MedowApprovedBy/At, AudioRetentionDays, UpdatedBy/At. P
+- **scribe.Settings** (single row): Provider (Off, BrightHms, Medow), Speech (Off, OnSite, Cloud), SpeechUrl, SpeechModel, SpeechKey (encrypted), Draft (TemplateOnly, OnSite, CloudClaude), DraftUrl, DraftModel, DraftKey (encrypted), CloudPrivacyReference, CloudApprovedBy/At, MedowPiaReference, MedowSupplierAssessment, MedowAgreementReference, MedowLaunchUrl, InboundTokenHash (SHA-256), MedowApprovedBy/At, AudioRetentionDays, UpdatedBy/At. P
 - **scribe.Templates**: Code (unique), Name, Context, Sections ("Heading: instruction" per line), Version, Status (Draft, Approved, Retired), ApprovedBy/At, UpdatedBy/At. P
 - **scribe.DictionaryTerms**: Term (unique), SoundsLike (comma-separated), Category, UpdatedBy/At. P
 - **scribe.Consents**: PatientId, Given, Standing, Product, RecordedBy/At, WithdrawnBy/At.
@@ -606,7 +606,7 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 ## 0.37.0 – Imaging (PACS) (schema `imaging`)
 | Table | Purpose | Key columns |
 |---|---|---|
-| Requests | Imaging requests made in BrightPAS (accession numbers for the radiology form or a later worklist) | Id, PatientId → patients.Patients, BookingId → theatre.Bookings, AccessionNumber (unique, X + yyMMdd + 4 digits), StudyInstanceUid, Modality, Examination, BodyPart, ClinicalNotes, WantedOn, Status (Requested/Done/Cancelled), StudyId, RequestedAt/By, CancelledAt/By |
+| Requests | Imaging requests made in BrightHMS (accession numbers for the radiology form or a later worklist) | Id, PatientId → patients.Patients, BookingId → theatre.Bookings, AccessionNumber (unique, X + yyMMdd + 4 digits), StudyInstanceUid, Modality, Examination, BodyPart, ClinicalNotes, WantedOn, Status (Requested/Done/Cancelled), StudyId, RequestedAt/By, CancelledAt/By |
 | Studies | One DICOM study | Id, StudyInstanceUid (unique), Status (Unmatched/Filed/Deleted), PatientId → patients.Patients, BookingId → theatre.Bookings, RequestId → Requests, MatchedBy (Accession/PatientIdAndBirthDate/Person), AccessionNumber, StudyDate, Description, Modalities, BodyPart, ReferringPhysician, Institution, FilePatientId/Name/BirthDate/Sex (as in the images), Source (Upload/Folder/Network/Demo), ReceivedAt/By, FiledAt/By, ImageCount, Bytes, Report, ReportAt/By, DeletedAt/By/Reason |
 | Series | DICOM series in a study | Id, StudyId → Studies, SeriesInstanceUid (unique), Modality, SeriesNumber, Description, BodyPart, ImageCount |
 | Images | One DICOM object; the original file is in the imaging folder | Id, StudyId, SeriesId → Series, SopInstanceUid (unique), SopClassUid, InstanceNumber, Rows, Columns, Frames, Photometric, TransferSyntax, Viewable, WindowCentre, WindowWidth, PixelSpacing, FileName, Bytes, Sha256, ReceivedAt |

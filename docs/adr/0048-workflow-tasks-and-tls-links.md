@@ -23,7 +23,7 @@ on so the whole flow can be checked. A flow must reach at least one Output or Ta
 and loses its assignee; the move is audited (user "system"). Held messages whose time is up are released in the same cycle.
 
 **TLS.** Interfaces with MLLP (listen or send) or DICOM listen can be encrypted: TLS 1.2 or 1.3 only. Certificates come from the Windows certificate
-store by thumbprint (LocalMachine then CurrentUser, private key required) – BrightPAS never stores private keys. A listener needs its own certificate
+store by thumbprint (LocalMachine then CurrentUser, private key required) – BrightHMS never stores private keys. A listener needs its own certificate
 and the partner's thumbprint (mutual TLS, pinned); a sender may pin the server and present its own certificate. Endoscopy settings get the same
 switch for the DICOM node. Other transports already use https.
 

@@ -1,4 +1,4 @@
-# BrightPAS source style. `dotnet format whitespace BrightPAS.slnx --verify-no-changes` must pass before a release.
+# BrightHMS source style. `dotnet format whitespace BrightHMS.slnx --verify-no-changes` must pass before a release.
 root = true
 
 [*]
