@@ -5,7 +5,7 @@ import type { PatientSummary } from '../api';
 import { useSession } from '../App';
 import Modal from '../components/Modal';
 import PatientPicker from '../components/PatientPicker';
-import { Errors, errs, nursingMeta, ROLE } from './Nursing';
+import { Errors, errs, nursingMeta, ROLE, sq, useSite } from './Nursing';
 
 /** Nursing pathways, staff records and equipment loans (0.39.0, ADR 0055). Split from Nursing.tsx to keep files readable. */
 const PHASE: Record<string, string> = { PreAdmission: 'Before admission', Admission: 'Admission', Theatre: 'Theatre', Recovery: 'Recovery', Ward: 'Ward', Discharge: 'Discharge', FollowUp: 'Follow-up' };
@@ -414,7 +414,7 @@ function Types() {
   return (
     <section className="card stack">
       <div className="row-between"><h2>Record types</h2><button className="btn btn-primary" onClick={() => open()}>Add record type</button></div>
-      <p className="muted">What TDS keeps for staff (APC, BLS, sedation competency, annual review…), who must hold it and how often it is renewed. A skill links a record to the "who on shift can do it" check.</p>
+      <p className="muted">What you keep for staff (APC, BLS, sedation competency, annual review…), who must hold it and how often it is renewed. A skill links a record to the "who on shift can do it" check.</p>
       {!edit && <Errors list={errors} />}
       {!rows ? <p>Loading…</p> : (
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Record types">
@@ -546,7 +546,8 @@ export function Loans() {
   const [back, setBack] = useState<any | null>(null);
   const [withdraw, setWithdraw] = useState<any | null>(null);
   const [history, setHistory] = useState<any[] | null>(null);
-  const load = useCallback(() => { setErrors([]); api<any[]>(`/api/nursing/loan-items?view=${view}`).then(setRows).catch((e) => setErrors(errs(e))); }, [view]);
+  const site = useSite();
+  const load = useCallback(() => { setErrors([]); api<any[]>(`/api/nursing/loan-items?view=${view}${sq(site)}`).then(setRows).catch((e) => setErrors(errs(e))); }, [view, site]);
   useEffect(load, [load]);
   useEffect(() => { api<any[]>('/api/nursing/loans').then(setHistory).catch(() => undefined); }, [rows]);
   const restore = async (id: string) => { setErrors([]); try { await api(`/api/nursing/loan-items/${id}/restore`, { method: 'POST' }); load(); } catch (e) { setErrors(errs(e)); } };
@@ -556,7 +557,7 @@ export function Loans() {
       <section className="card stack">
         <div className="row-between">
           <h2>Equipment lent to patients</h2>
-          {write && <button className="btn btn-primary" onClick={() => setItem({ id: null, name: '', category: '', assetTag: '', notes: '' })}>Add item</button>}
+          {write && <button className="btn btn-primary" onClick={() => setItem({ id: null, name: '', category: '', assetTag: '', notes: '', siteId: site || null })}>Add item</button>}
         </div>
         <div className="row" role="group" aria-label="Which items">{views.map(([k, t]) => <button key={k} className={`btn btn-small ${view === k ? '' : 'btn-light'}`} aria-pressed={view === k} onClick={() => setView(k)}>{t}</button>)}</div>
         <Errors list={errors} />
@@ -572,7 +573,7 @@ export function Loans() {
                   <td className="row">
                     {write && r.status === 'Available' && <button className="btn btn-small" onClick={() => setLend(r)}>Lend</button>}
                     {write && r.status === 'OnLoan' && <button className="btn btn-small" onClick={() => setBack(r)}>Take back</button>}
-                    {write && r.status !== 'OnLoan' && <button className="btn btn-light btn-small" onClick={() => setItem({ id: r.id, name: r.name, category: r.category ?? '', assetTag: r.assetTag, notes: r.notes ?? '' })}>Edit</button>}
+                    {write && r.status !== 'OnLoan' && <button className="btn btn-light btn-small" onClick={() => setItem({ id: r.id, name: r.name, category: r.category ?? '', assetTag: r.assetTag, notes: r.notes ?? '', siteId: r.siteId ?? null })}>Edit</button>}
                     {write && r.status === 'Available' && <button className="btn btn-light btn-small" onClick={() => setWithdraw(r)}>Withdraw</button>}
                     {manage && r.status === 'Withdrawn' && <button className="btn btn-light btn-small" onClick={() => restore(r.id)}>Restore</button>}
                   </td>

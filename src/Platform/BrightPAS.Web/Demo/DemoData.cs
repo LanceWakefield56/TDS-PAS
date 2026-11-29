@@ -69,6 +69,7 @@ public static class DemoAccounts
         new("loconnor", "Dr Liam O'Connor", [DefaultRoles.SpecialistPortal], "Visiting urologist (portal only)"),
         new("quality", "Morgan Hayes (Quality Manager)", [DefaultRoles.QualityManager], "Incidents, complaints, risks, actions, policies, indicators"),
         new("coder", "Ana Fale (Clinical Coder)", [DefaultRoles.ClinicalCoder], "Clinical coding, NMDS and NBRS files"),
+        new("physio", "Sam Tane (Physiotherapist)", [DefaultRoles.AlliedHealth], "Allied health: referrals and contacts"),
     ];
 }
 
@@ -1803,6 +1804,29 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
             Ok(await loans.ReturnAsync(back.Id, new("Good", false, null), "nurse", ct), "loan return");
         }
         Ok(await loans.WithdrawAsync(items[7], "Leg cracked – replace (demonstration).", "nurse", ct), "loan withdraw");
+
+        // Allied health and specialist nurse registers: services, referrals (urgent, waiting, being seen, closed), contacts incl. a not-done one and a group class.
+        var care = S<Nur.CareTeamService>();
+        Guid Svc((Nur.CareService? s, IReadOnlyList<string> e) r, string what) => Must(r.s, r.e, what).Id;
+        var physio = Svc(await care.SaveServiceAsync(new(null, "Physiotherapy", Nur.CareDiscipline.AlliedHealth, "Assessment,Treatment,Education,Group session,Phone or video contact", null, true), "admin", ct), "physio");
+        Svc(await care.SaveServiceAsync(new(null, "Occupational therapy", Nur.CareDiscipline.AlliedHealth, null, null, true), "admin", ct), "OT");
+        var diet = Svc(await care.SaveServiceAsync(new(null, "Dietitian", Nur.CareDiscipline.AlliedHealth, null, null, true), "admin", ct), "dietitian");
+        var stoma = Svc(await care.SaveServiceAsync(new(null, "Stoma nurse", Nur.CareDiscipline.SpecialistNurse, null, null, true), "admin", ct), "stoma");
+        Svc(await care.SaveServiceAsync(new(null, "Wound care nurse", Nur.CareDiscipline.SpecialistNurse, null, null, true), "admin", ct), "wound");
+        Svc(await care.SaveServiceAsync(new(null, "Infection prevention nurse", Nur.CareDiscipline.SpecialistNurse, null, null, true), "admin", ct), "IPC");
+        Guid Ref((Nur.CareReferral? r, IReadOnlyList<string> e) x, string what) => Must(x.r, x.e, what).Id;
+        Guid r1, r2, r3, r4;
+        using (At(_today.AddDays(-6), 10)) r1 = Ref(await care.ReferAsync(new(physio, _patients[3].Id, null, Nur.CarePriority.Routine, "Mobilise and crutch training after knee arthroscopy (demonstration)."), "nurse", ct), "ref 1");
+        using (At(_today.AddDays(-5), 11)) r2 = Ref(await care.ReferAsync(new(diet, _patients[8].Id, null, Nur.CarePriority.Soon, "Low appetite and weight loss before bowel surgery (demonstration)."), "nurse", ct), "ref 2");
+        using (At(_today.AddDays(-3), 9)) r3 = Ref(await care.ReferAsync(new(stoma, _patients[12].Id, null, Nur.CarePriority.Routine, "Stoma siting and teaching (demonstration)."), "hreid", ct), "ref 3");
+        using (At(_today.AddDays(-1), 15)) r4 = Ref(await care.ReferAsync(new(physio, _patients[19].Id, null, Nur.CarePriority.Urgent, "Falls risk – unsteady after sedation (demonstration)."), "nurse", ct), "ref 4");
+        using (At(_today.AddDays(-5), 14)) Ok((await care.RecordAsync(new(physio, r1, null, null, null, _today.AddDays(-5), "Assessment", 45, 1, true, null, "Crutches fitted", null, null), "physio", ct)).Errors, "contact 1");
+        using (At(_today.AddDays(-2), 14)) Ok((await care.RecordAsync(new(physio, r1, null, null, null, _today.AddDays(-2), "Treatment", 30, 1, true, null, null, null, "Stairs practised."), "physio", ct)).Errors, "contact 2");
+        using (At(_today.AddDays(-4), 10)) Ok((await care.RecordAsync(new(diet, r2, null, null, null, _today.AddDays(-4), "Assessment", 0, 1, false, Nur.CareTeamService.NotDoneReasons[0], null, null, null), "nurse", ct)).Errors, "contact 3");
+        using (At(_today.AddDays(-2), 11)) Ok((await care.RecordAsync(new(stoma, r3, null, null, null, _today.AddDays(-2), "Education", 60, 1, true, null, "Stoma starter kit", 45m, null), "nurse", ct)).Errors, "contact 4");
+        using (At(_today.AddDays(-1), 9)) Ok(await care.CloseAsync(r3, false, "Confident with stoma care; community stoma nurse informed (demonstration).", "nurse", ct), "close ref 3");
+        using (At(_today.AddDays(-3), 16)) Ok((await care.RecordAsync(new(physio, null, null, null, null, _today.AddDays(-3), "Group session", 60, 6, true, null, null, null, "Pre-operative knee class (demonstration)."), "physio", ct)).Errors, "group class");
+        _ = r4;
     }
 
     // ------------------------------------------------------------------ Prescribing and barcode medicine checks (0.31.0)

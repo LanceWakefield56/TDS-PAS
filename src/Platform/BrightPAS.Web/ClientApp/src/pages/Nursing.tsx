@@ -4,6 +4,7 @@ import { addDays, api, ApiError, errText, formatDate, nzDateTime, Perm, todayIso
 import { useSession } from '../App';
 import Modal from '../components/Modal';
 import { Loans, Pathways, PatientPathway, Staff } from './NursingMore';
+import CareTeam from './NursingCare';
 
 /** Nursing workforce and ward care (0.39.0, ADR 0055): staffing for the day, handover sheet, kitchen sheet, pathways, staff records, loans, reports, settings. */
 export const errs = (e: unknown) => (e instanceof ApiError && e.body?.errors ? e.body.errors as string[] : [errText(e)]);
@@ -16,6 +17,19 @@ export const ROLE: Record<string, string> = { Nurse: 'Nurse', AnaestheticTechnic
 
 let metaCache: Promise<any> | null = null;
 export const nursingMeta = () => (metaCache ??= api<any>('/api/nursing/meta').catch((e) => { metaCache = null; throw e; }));
+
+/** Campus chosen in the page address (blank = every campus). The picker only shows when there is more than one campus. */
+export function useSite() { const [p] = useSearchParams(); return p.get('site') ?? ''; }
+export const sq = (site: string) => (site ? `&site=${site}` : '');
+
+function CampusPicker() {
+  const [params, setParams] = useSearchParams();
+  const [sites, setSites] = useState<any[]>([]);
+  useEffect(() => { nursingMeta().then((m) => setSites(m.sites ?? [])).catch(() => undefined); }, []);
+  if (sites.length < 2) return null;
+  const set = (v: string) => { const n = new URLSearchParams(params); if (v) n.set('site', v); else n.delete('site'); setParams(n); };
+  return <label className="inline no-print">Campus <select value={params.get('site') ?? ''} onChange={(e) => set(e.target.value)}><option value="">All campuses</option>{sites.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>;
+}
 
 export function DayPicker({ date, onChange, label = 'Day' }: { date: string; onChange: (d: string) => void; label?: string }) {
   return (
@@ -37,15 +51,18 @@ export default function Nursing() {
   const tabs: [string, string][] = [];
   if (workforce) tabs.push(['today', 'Staffing']);
   if (ward) tabs.push(['handover', 'Handover sheet'], ['kitchen', 'Kitchen sheet'], ['pathways', 'Pathways'], ['loans', 'Equipment loans'], ['reports', 'Capacity & discharges']);
+  if ([Perm.NursingCareTeam, Perm.NursingView, Perm.NursingManage].some(can)) tabs.push(['care', 'Allied health & specialist nurses']);
   if (staffRecords) tabs.push(['staff', 'Staff records']);
   if (can(Perm.NursingManage)) tabs.push(['settings', 'Settings']);
   const tab = params.get('tab') ?? tabs[0]?.[0];
   const current = tabs.some(([k]) => k === tab) ? tab : tabs[0]?.[0];
   const date = params.get('date') ?? todayIso();
-  const go = (t: string, d = date) => setParams({ tab: t, date: d });
+  const site = params.get('site');
+  const go = (t: string, d = date) => setParams(site ? { tab: t, date: d, site } : { tab: t, date: d });
   return (
     <div className="stack-lg">
       <div className="page-head"><h1>Ward &amp; nursing</h1><p className="muted">How many nurses each part of the day needs from the theatre lists, against the roster and staff skills; the handover and kitchen sheets; nursing pathways; staff training and health; equipment lent to patients. BrightPAS suggests – the nurse in charge decides.</p></div>
+      <CampusPicker />
       <div className="tabs" role="tablist">{tabs.map(([k, t]) => <button key={k} role="tab" aria-selected={current === k} className={current === k ? 'on' : ''} onClick={() => go(k)}>{t}</button>)}</div>
       {current === 'today' && <Today date={date} onDate={(d) => go('today', d)} />}
       {current === 'handover' && <Handover date={date} onDate={(d) => go('handover', d)} />}
@@ -54,6 +71,7 @@ export default function Nursing() {
       {current === 'loans' && <Loans />}
       {current === 'reports' && <Capacity />}
       {current === 'staff' && <Staff />}
+      {current === 'care' && <CareTeam />}
       {current === 'settings' && <Settings />}
     </div>
   );
@@ -65,7 +83,8 @@ function Today({ date, onDate }: { date: string; onDate: (d: string) => void }) 
   const [day, setDay] = useState<any | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [action, setAction] = useState<{ kind: string; p: any } | null>(null);
-  const load = useCallback(() => { setErrors([]); api<any>(`/api/nursing/day?date=${date}`).then(setDay).catch((e) => setErrors(errs(e))); }, [date]);
+  const site = useSite();
+  const load = useCallback(() => { setErrors([]); api<any>(`/api/nursing/day?date=${date}${sq(site)}`).then(setDay).catch((e) => setErrors(errs(e))); }, [date, site]);
   useEffect(() => { setDay(null); load(); }, [load]);
   const write = can(Perm.NursingWrite);
   const shortSlots = day?.slots.filter((s: any) => s.short).length ?? 0;
@@ -219,12 +238,13 @@ function HandoverForm({ date, patient, onClose, onSaved }: { date: string; patie
   const [meta, setMeta] = useState<any | null>(null);
   const [f, setF] = useState({ area: patient ? 'Ward' : 'Shift', priority: 'Routine', situation: '', background: '', assessment: '', recommendation: '', ongoing: false });
   const [errors, setErrors] = useState<string[]>([]);
+  const site = useSite();
   useEffect(() => { nursingMeta().then(setMeta).catch((e) => setErrors(errs(e))); }, []);
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); setErrors([]);
     try {
       await api('/api/nursing/handover', { body: { patientId: patient?.patientId ?? null, bookingId: patient?.bookingId ?? null, date, area: f.area, priority: f.priority, situation: f.situation,
-        background: f.background || null, assessment: f.assessment || null, recommendation: f.recommendation || null, ongoing: f.ongoing } });
+        background: f.background || null, assessment: f.assessment || null, recommendation: f.recommendation || null, ongoing: f.ongoing, siteId: site || null } });
       onSaved();
     } catch (x) { setErrors(errs(x)); }
   };
@@ -270,7 +290,8 @@ function Handover({ date, onDate }: { date: string; onDate: (d: string) => void 
   const [sheet, setSheet] = useState<any | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [adding, setAdding] = useState<any | 'unit' | null>(null);
-  const load = useCallback(() => { api<any>(`/api/nursing/handover?date=${date}`).then(setSheet).catch((e) => setErrors(errs(e))); }, [date]);
+  const site = useSite();
+  const load = useCallback(() => { api<any>(`/api/nursing/handover?date=${date}${sq(site)}`).then(setSheet).catch((e) => setErrors(errs(e))); }, [date, site]);
   useEffect(() => { setSheet(null); setErrors([]); load(); }, [load]);
   const act = async (path: string) => { setErrors([]); try { await api(path, { body: {} }); load(); } catch (e) { setErrors(errs(e)); } };
   const ack = write ? (id: string) => act(`/api/nursing/handover/${id}/acknowledge`) : undefined;
@@ -306,7 +327,8 @@ function Kitchen({ date, onDate }: { date: string; onDate: (d: string) => void }
   const [rows, setRows] = useState<any[] | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [editing, setEditing] = useState<any | null>(null);
-  const load = useCallback(() => { api<any[]>(`/api/nursing/kitchen?date=${date}`).then(setRows).catch((e) => setErrors(errs(e))); }, [date]);
+  const site = useSite();
+  const load = useCallback(() => { api<any[]>(`/api/nursing/kitchen?date=${date}${sq(site)}`).then(setRows).catch((e) => setErrors(errs(e))); }, [date, site]);
   useEffect(() => { setRows(null); setErrors([]); load(); }, [load]);
   const served = async (id: string) => { setErrors([]); try { await api(`/api/nursing/diet/${id}/served`, { body: {} }); load(); } catch (e) { setErrors(errs(e)); } };
   return (
@@ -342,7 +364,8 @@ function Capacity() {
   const [range, setRange] = useState({ from: addDays(todayIso(), -27), to: todayIso() });
   const [r, setR] = useState<any | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
-  const load = useCallback(() => { setErrors([]); setR(null); api<any>(`/api/nursing/capacity?from=${range.from}&to=${range.to}`).then(setR).catch((e) => setErrors(errs(e))); }, [range]);
+  const site = useSite();
+  const load = useCallback(() => { setErrors([]); setR(null); api<any>(`/api/nursing/capacity?from=${range.from}&to=${range.to}${sq(site)}`).then(setR).catch((e) => setErrors(errs(e))); }, [range, site]);
   useEffect(() => { load(); }, [load]);
   const totals = r ? r.days.reduce((a: any, d: any) => ({ patients: a.patients + d.patients, late: a.late + d.late, onTime: a.onTime + d.onTime, dna: a.dna + d.didNotAttend, cancelled: a.cancelled + d.cancelledOnDay }), { patients: 0, late: 0, onTime: 0, dna: 0, cancelled: 0 }) : null;
   return (
@@ -398,18 +421,20 @@ function Settings() {
   const [f, setF] = useState<any | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
-  useEffect(() => { api<any>('/api/nursing/settings').then(setF).catch((e) => setErrors(errs(e))); }, []);
+  const site = useSite();
+  useEffect(() => { setF(null); api<any>(`/api/nursing/settings${site ? `?site=${site}` : ''}`).then(setF).catch((e) => setErrors(errs(e))); }, [site]);
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); setErrors([]); setSaved(false);
     const body: any = { dietOrderRequired: f.dietOrderRequired };
     for (const [k] of SETTINGS) body[k] = Number(f[k]);
-    try { await api('/api/nursing/settings', { method: 'PUT', body }); setSaved(true); } catch (x) { setErrors(errs(x)); }
+    try { await api(`/api/nursing/settings${site ? `?site=${site}` : ''}`, { method: 'PUT', body }); setSaved(true); } catch (x) { setErrors(errs(x)); }
   };
   if (!f) return <section className="card"><Errors list={errors} />{errors.length === 0 && <p>Loading…</p>}</section>;
   return (
     <section className="card stack">
       <h2>Staffing rules and ward settings</h2>
-      <p className="muted">BrightPAS uses these to suggest how many nurses each half hour needs. They are TDS's own numbers – set them with the nurse manager. Clinical judgement always comes first.</p>
+      <p className="muted">BrightPAS uses these to suggest how many nurses each half hour needs. They are your own numbers – set them with the nurse manager. Clinical judgement always comes first.</p>
+      <p className="muted">{site ? (f.siteId ? 'These rules are for the chosen campus.' : 'This campus uses the default rules; saving here gives it its own.') : 'These are the default rules, used by every campus without its own.'}</p>
       <form className="stack" onSubmit={save}>
         <div className="form-grid">{SETTINGS.map(([k, label, step]) => <label key={k}>{label}<input type="number" step={step} min="0" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}</div>
         <label className="check"><input type="checkbox" checked={f.dietOrderRequired} onChange={(e) => setF({ ...f, dietOrderRequired: e.target.checked })} /> Warn on the handover sheet when a patient has no food and drink order</label>

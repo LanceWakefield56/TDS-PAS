@@ -22,6 +22,10 @@ public static class RosterEndpoints
         var g = app.MapGroup("/api/roster").RequireModule(RosteringModule.Id);
         g.MapGet("/me", async (ClaimsPrincipal u, RosterService svc) => Results.Ok(new { staff = await svc.StaffForUserAsync(Me(u)), manager = Manager(u) }))
             .RequireAuthorization(Permissions.RosterView);
+        // Campuses for the shift form (0.39.0); the campus field only shows when there is more than one.
+        g.MapGet("/sites", async (BrightPAS.Core.Data.PasDbContext core) =>
+            Results.Ok(await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(core.Sites.Where(x => x.IsActive).OrderBy(x => x.Name).Select(x => new { x.Id, x.Name }))))
+            .RequireAuthorization(Permissions.RosterView);
         g.MapGet("/staff", async (bool? all, ClaimsPrincipal u, RosterService svc) =>
             Results.Ok((await svc.StaffAsync(activeOnly: all != true || !Manager(u))).Select(s => new
             {

@@ -18,6 +18,7 @@ public sealed partial class Scenarios
         await Step(NursingArea, "A handover note is acknowledged by a second nurse, not the writer", NursingHandoverAsync);
         await Step(NursingArea, "Pathways and the variance report show; kitchen sheet opens", NursingPathwaysAsync);
         await Step(NursingArea, "An item is lent to a patient and taken back", NursingLoanAsync);
+        await Step(NursingArea, "Physiotherapist records a contact on a referral; workload report counts it", NursingCareTeamAsync);
         await Step(NursingArea, "Reception cannot see ward screens; a nurse cannot read staff health", NursingGuardAsync);
     }
 
@@ -112,4 +113,42 @@ public sealed partial class Scenarios
         return health.Status == 403 && day.Status == 403 ? (Outcome.Pass, "Staff health refused to the nurse and the handover sheet refused to reception (403).")
             : (Outcome.Fail, $"Expected 403s: nurse staff health {health.Status}, reception handover {day.Status}.");
     }
+
+    private async Task<(Outcome, string)> NursingCareTeamAsync()
+    {
+        var physio = await As("physio");
+        var list = await physio.GetAsync("/api/nursing/care/worklist?discipline=AlliedHealth");
+        if (list.Status != 200) return (Outcome.Skip, $"Allied health register is not available (HTTP {list.Status}).");
+        var referral = Find(list.Json, x => Str(x, "service") == "Physiotherapy");
+        if (referral is null) return (Outcome.Fail, "No open physiotherapy referral in the demo data.");
+        var before = await physio.GetAsync("/api/nursing/care/workload?discipline=AlliedHealth");
+        var minutesBefore = Minutes(before.Json);
+        var r = await physio.PostAsync("/api/nursing/care/contacts", new
+        {
+            serviceId = Str(referral.Value, "serviceId"),
+            referralId = Str(referral.Value, "id"),
+            patientId = (string?)null,
+            bookingId = (string?)null,
+            siteId = (string?)null,
+            date = NzNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            activity = "Treatment",
+            minutes = 25,
+            groupSize = 1,
+            completed = true,
+            notDoneReason = (string?)null,
+            consumables = (string?)null,
+            consumablesCost = (decimal?)null,
+            notes = "Robot contact",
+        });
+        if (r.Status != 200) return (Outcome.Fail, $"Recording the contact gave HTTP {r.Status}: {Report.Trim(r.Text, 200)}");
+        var after = Minutes((await physio.GetAsync("/api/nursing/care/workload?discipline=AlliedHealth")).Json);
+        await physio.Page.GotoAsync($"{bot.O.Url}/nursing?tab=care");
+        await physio.Page.GetByRole(AriaRole.Region, new() { Name = "Open referrals" }).WaitForAsync(new() { Timeout = 15000 });
+        R.Gallery("/nursing?tab=care — allied health and specialist nurse referrals", await physio.ShotAsync("nursing-careteam", true));
+        return after - minutesBefore == 25 ? (Outcome.Pass, "25-minute physiotherapy contact recorded on the demo referral and counted in the workload report.")
+            : (Outcome.Fail, $"Workload minutes went from {minutesBefore} to {after}, expected +25.");
+    }
+
+    private static int Minutes(System.Text.Json.JsonElement? report) =>
+        report is { } j && j.TryGetProperty("byService", out var rows) ? rows.EnumerateArray().Sum(x => x.GetProperty("minutes").GetInt32()) : 0;
 }

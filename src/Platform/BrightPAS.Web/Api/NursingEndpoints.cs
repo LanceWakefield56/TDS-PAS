@@ -171,7 +171,13 @@ public static class NursingEndpoints
         // Allied health and specialist nurse registers
         g.MapGet("/care/services", async (bool? all, CareTeamService svc) => Results.Ok((await svc.ServicesAsync(all == true)).Select(x => new
         {
-            x.Id, x.Name, discipline = x.Discipline.ToString(), x.Activities, activityList = CareTeamService.ActivitiesOf(x), x.SiteId, x.IsActive,
+            x.Id,
+            x.Name,
+            discipline = x.Discipline.ToString(),
+            x.Activities,
+            activityList = CareTeamService.ActivitiesOf(x),
+            x.SiteId,
+            x.IsActive,
         }))).RequireAuthorization(Permissions.NursingCareAny);
         g.MapPost("/care/services", async (CareServiceInput r, ClaimsPrincipal u, CareTeamService svc) =>
         {

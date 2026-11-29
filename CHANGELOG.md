@@ -9,8 +9,11 @@
   - **Nursing pathways** per procedure: versioned, approved by a second person; marked step by step with reasons when not done; patient copy; variance report and pathways left unmarked.
   - **Staff records:** registrations, training, competencies and reviews with expiry and who must hold them; due/overdue/missing list; sick leave and hours/training cost. **Staff health** kept separately with its own permission, every look recorded.
   - **Equipment loans** (crutches, cold therapy units, slings…): lend, due back, overdue, take back with condition, withdraw/restore.
+  - **Allied health and specialist nurse registers:** services (physiotherapy, dietitian, stoma nurse… per campus or all), referrals with priority and waiting days, contacts with time, activity, consumables and cost or why not done, group sessions, workload by service, clinician and activity. New role **Allied Health Professional** and permission "Allied health and specialist nurse records" (nurses get it too).
+  - **Several campuses:** a campus picker (only when there is more than one) on every Ward & nursing screen; each campus can have its own staffing rules; roster shifts and regular shifts carry a campus (blank = counts everywhere, with a warning on multi-campus sites).
+  - **Plan for large hospitals (ADR 0056):** what already scales and the gaps in order – inpatient wards and beds, campus-scoped access, time zone/country packs, single sign-on, running on several servers, hospital clinical modules, FHIR and standards.
   - Set-up wizard, demo data, patient merge, self-test entries, reporting foreign keys.
-- Test robot: **Ward & nursing** steps (staffing screen, handover acknowledged by a second nurse, pathways and kitchen sheet, lend and take back, permission limits).
+- Test robot: **Ward & nursing** steps (staffing screen, handover acknowledged by a second nurse, pathways and kitchen sheet, lend and take back, physiotherapy contact counted in workload, permission limits). New demo account **physio**.
 
 ## 0.38.0 – (not yet released) – **Look & tips for everyone; move the database**
 - **Display & help** (top bar, everyone): look **Automatic** (follows Windows light/dark), **Light**, **Dark** or **Bold** (strongest contrast), **text size** Normal / Large / Larger, and **tips** on or off. Applied at once and saved for the person's account, so it follows them to any computer (ADR 0051, guide H51).

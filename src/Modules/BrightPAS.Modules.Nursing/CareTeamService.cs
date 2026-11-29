@@ -137,9 +137,22 @@ public sealed class CareTeamService(NursingDbContext db, PatientsDbContext patie
         if (errors.Count > 0) return (null, errors);
         var c = new CareIntervention
         {
-            ServiceId = r.ServiceId, ReferralId = referral?.Id, PatientId = patientId, BookingId = bookingId, SiteId = r.SiteId ?? service.SiteId, Date = r.Date, Activity = activity,
-            Minutes = r.Minutes, GroupSize = r.GroupSize, Completed = r.Completed, NotDoneReason = r.Completed ? null : r.NotDoneReason!.Trim(), Consumables = Trim(r.Consumables),
-            ConsumablesCost = r.ConsumablesCost, Notes = Trim(r.Notes), Clinician = user, RecordedAt = clock.GetUtcNow(),
+            ServiceId = r.ServiceId,
+            ReferralId = referral?.Id,
+            PatientId = patientId,
+            BookingId = bookingId,
+            SiteId = r.SiteId ?? service.SiteId,
+            Date = r.Date,
+            Activity = activity,
+            Minutes = r.Minutes,
+            GroupSize = r.GroupSize,
+            Completed = r.Completed,
+            NotDoneReason = r.Completed ? null : r.NotDoneReason!.Trim(),
+            Consumables = Trim(r.Consumables),
+            ConsumablesCost = r.ConsumablesCost,
+            Notes = Trim(r.Notes),
+            Clinician = user,
+            RecordedAt = clock.GetUtcNow(),
         };
         db.CareInterventions.Add(c);
         if (referral is { Status: CareReferralStatus.Waiting } && r.Completed) { referral.Status = CareReferralStatus.Seeing; referral.AssignedTo ??= user; }

@@ -6,13 +6,22 @@ import CalendarGrid, { AllDayItem, CalendarNav, CalItem, daysFor, weekStart } fr
 import Modal from '../components/Modal';
 
 interface Staff { id: string; name: string; role: string; colour: number; isActive: boolean; userName: string | null; contractedHours: number | null; phone: string | null }
-interface ShiftV { id: string; staffId: string; staffName: string; role: string; colour: number; date: string; allDay: boolean; start: string | null; end: string | null; breakMinutes: number; hours: number; area: string | null; isTentative: boolean; note: string | null; onLeave: boolean }
+interface ShiftV { id: string; staffId: string; staffName: string; role: string; colour: number; date: string; allDay: boolean; start: string | null; end: string | null; breakMinutes: number; hours: number; area: string | null; siteId?: string | null; isTentative: boolean; note: string | null; onLeave: boolean }
 interface LeaveV { id: string; staffId: string; staffName: string; from: string; to: string; type: string; status: string; note: string | null; requestedAt: string; requestedBy: string; decidedBy: string | null }
 const AREAS = ['Theatre', 'Anaesthetics', 'Recovery', 'Endoscopy', 'CSSD', 'Reception', 'Office', 'On call'];
 const ROLES: [string, string][] = [['Nurse', 'Nurse'], ['AnaestheticTechnician', 'Anaesthetic technician'], ['HealthCareAssistant', 'Health care assistant'], ['Reception', 'Reception'], ['Cssd', 'CSSD'], ['Administration', 'Administration'], ['Manager', 'Manager'], ['Other', 'Other']];
 const LEAVE: [string, string][] = [['Annual', 'Annual leave'], ['Sick', 'Sick leave'], ['Training', 'Training / study'], ['Parental', 'Parental leave'], ['Other', 'Other']];
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const errsOf = (x: any) => x?.body?.errors ?? [errText(x)];
+function useSites() {
+  const [sites, setSites] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => { api<{ id: string; name: string }[]>('/api/roster/sites').then(setSites).catch(() => undefined); }, []);
+  return sites;
+}
+function CampusField({ sites, value, onChange }: { sites: { id: string; name: string }[]; value: string | null | undefined; onChange: (v: string | null) => void }) {
+  if (sites.length < 2) return null;
+  return <label>Campus<select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}><option value="">Not set (counts at every campus)</option>{sites.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>;
+}
 function Errs({ list }: { list: string[] }) { return list.length ? <div className="error" role="alert">{list.map((e) => <div key={e}>{e}</div>)}</div> : null; }
 const roleLabel = (r: string) => ROLES.find(([k]) => k === r)?.[1] ?? r;
 
@@ -86,6 +95,7 @@ function RosterCalendar({ manager, myId }: { manager: boolean; myId: string | nu
 const addHours = (t: string, h: number) => { const [a, b] = t.split(':').map(Number); return `${String(Math.min(a + h, 21)).padStart(2, '0')}:${String(b).padStart(2, '0')}`; };
 
 function ShiftEditor({ value, staff, onDone, onCancel }: { value: any; staff: Staff[]; onDone: () => void; onCancel: () => void }) {
+  const sites = useSites();
   const [f, setF] = useState(value);
   const [errors, setErrors] = useState<string[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -94,7 +104,7 @@ function ShiftEditor({ value, staff, onDone, onCancel }: { value: any; staff: St
     setErrors([]);
     try {
       await api('/api/roster/shifts', { body: { id: f.id ?? null, staffId: f.staffId, date: f.date, allDay: f.allDay, start: f.allDay ? null : f.start + ':00', end: f.allDay ? null : f.end + ':00',
-        breakMinutes: Number(f.breakMinutes ?? 0), area: f.area, isTentative: f.isTentative, note: f.note, acceptWarnings: accept } });
+        breakMinutes: Number(f.breakMinutes ?? 0), area: f.area, isTentative: f.isTentative, note: f.note, acceptWarnings: accept, siteId: f.siteId ?? null } });
       onDone();
     } catch (x: any) { setWarnings(x?.body?.warnings ?? []); setErrors(x?.body?.errors ?? (x?.body?.warnings?.length ? [] : [errText(x)])); }
   };
@@ -112,6 +122,7 @@ function ShiftEditor({ value, staff, onDone, onCancel }: { value: any; staff: St
           <label>Break (minutes)<input type="number" min={0} max={120} step={5} value={f.breakMinutes} onChange={(e) => setF({ ...f, breakMinutes: e.target.value })} /></label>
         </>}
         <label>Area<input list="dl-areas" value={f.area ?? ''} onChange={(e) => setF({ ...f, area: e.target.value })} /></label>
+        <CampusField sites={sites} value={f.siteId} onChange={(v) => setF({ ...f, siteId: v })} />
         <label className="check"><input type="checkbox" checked={f.isTentative} onChange={(e) => setF({ ...f, isTentative: e.target.checked })} /> Tentative (not confirmed)</label>
       </div>
       <datalist id="dl-areas">{AREAS.map((a) => <option key={a} value={a} />)}</datalist>
@@ -224,6 +235,7 @@ function StaffTab() {
 }
 
 function RegularTab() {
+  const sites = useSites();
   const [rows, setRows] = useState<any[] | null>(null);
   const [staff, setStaff] = useState<Staff[]>([]);
   const [edit, setEdit] = useState<any | null>(null);
@@ -252,6 +264,7 @@ function RegularTab() {
               <label>Finish<input type="time" value={(edit.end ?? '').slice(0, 5)} onChange={(e) => setEdit({ ...edit, end: e.target.value })} /></label>
               <label>Break<input type="number" min={0} max={120} value={edit.breakMinutes} onChange={(e) => setEdit({ ...edit, breakMinutes: e.target.value })} /></label></>}
             <label>Area<input value={edit.area ?? ''} onChange={(e) => setEdit({ ...edit, area: e.target.value })} /></label>
+            <CampusField sites={sites} value={edit.siteId} onChange={(v) => setEdit({ ...edit, siteId: v })} />
             <label>Repeat<select value={edit.everyWeeks} onChange={(e) => setEdit({ ...edit, everyWeeks: e.target.value })}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n === 1 ? 'Every week' : `Every ${n} weeks`}</option>)}</select></label>
             <label>From<input type="date" value={edit.startsOn} onChange={(e) => setEdit({ ...edit, startsOn: e.target.value })} /></label>
             <label>Until (optional)<input type="date" value={edit.endsOn ?? ''} onChange={(e) => setEdit({ ...edit, endsOn: e.target.value })} /></label>
