@@ -6,11 +6,11 @@ using BrightPAS.Modules.Theatre;
 
 namespace BrightPAS.Modules.Nursing;
 
-public sealed record LoanItemInput(Guid? Id, string? Name, string? Category, string? AssetTag, string? Notes);
+public sealed record LoanItemInput(Guid? Id, string? Name, string? Category, string? AssetTag, string? Notes, Guid? SiteId = null);
 public sealed record LendInput(Guid ItemId, Guid PatientId, Guid? BookingId, DateOnly? DueBack, string? Notes);
 public sealed record ReturnInput(string? Condition, bool Withdraw, string? WithdrawReason);
 public sealed record LoanItemRow(Guid Id, string Name, string? Category, string AssetTag, string Status, string? Notes, string? WithdrawnReason, Guid? LoanId,
-    string? Patient, Guid? PatientId, DateOnly? DueBack, bool Overdue);
+    string? Patient, Guid? PatientId, DateOnly? DueBack, bool Overdue, Guid? SiteId = null);
 public sealed record LoanRow(Guid Id, Guid ItemId, string Item, string AssetTag, Guid PatientId, string Patient, string Mrn, DateTimeOffset LoanedAt, string LoanedBy,
     DateOnly? DueBack, DateTimeOffset? ReturnedAt, string? ReturnedBy, string? ReturnCondition, string? Notes, bool Overdue);
 
@@ -36,7 +36,7 @@ public sealed class LoanService(NursingDbContext db, PatientsDbContext patients,
         var item = r.Id is { } id ? await db.LoanItems.SingleOrDefaultAsync(x => x.Id == id, ct) : null;
         if (r.Id is not null && item is null) return (null, ["Item not found."]);
         if (item is null) { item = new LoanItem(); db.LoanItems.Add(item); }
-        item.Name = name; item.AssetTag = tag; item.Category = r.Category is { Length: > 0 } ? r.Category : null; item.Notes = r.Notes?.Trim() is { Length: > 0 } n ? n : null;
+        item.Name = name; item.AssetTag = tag; item.SiteId = r.SiteId; item.Category = r.Category is { Length: > 0 } ? r.Category : null; item.Notes = r.Notes?.Trim() is { Length: > 0 } n ? n : null;
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(user, r.Id is null ? "Create" : "Update", "LoanItem", item.Id.ToString(), reason: $"{name} ({tag})", ct: ct);
         return (item, []);
@@ -113,9 +113,9 @@ public sealed class LoanService(NursingDbContext db, PatientsDbContext patients,
     }
 
     /// <summary>All items with who has them (view: all, available, onloan, overdue, withdrawn).</summary>
-    public async Task<IReadOnlyList<LoanItemRow>> ItemsAsync(string? view, CancellationToken ct = default)
+    public async Task<IReadOnlyList<LoanItemRow>> ItemsAsync(string? view, Guid? siteId = null, CancellationToken ct = default)
     {
-        var items = await db.LoanItems.AsNoTracking().OrderBy(x => x.Name).ThenBy(x => x.AssetTag).ToListAsync(ct);
+        var items = await db.LoanItems.AsNoTracking().Where(x => siteId == null || x.SiteId == null || x.SiteId == siteId).OrderBy(x => x.Name).ThenBy(x => x.AssetTag).ToListAsync(ct);
         var open = await db.Loans.AsNoTracking().Where(l => l.ReturnedAt == null).ToListAsync(ct);
         var pids = open.Select(l => l.PatientId).Distinct().ToList();
         var names = await patients.Patients.AsNoTracking().Where(p => pids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => $"{p.FamilyName.ToUpperInvariant()}, {p.GivenNames} ({p.Mrn})", ct);
@@ -124,7 +124,7 @@ public sealed class LoanService(NursingDbContext db, PatientsDbContext patients,
         {
             var l = open.FirstOrDefault(x => x.ItemId == i.Id);
             return new LoanItemRow(i.Id, i.Name, i.Category, i.AssetTag, i.Status.ToString(), i.Notes, i.WithdrawnReason, l?.Id, l is null ? null : names.GetValueOrDefault(l.PatientId, "?"),
-                l?.PatientId, l?.DueBack, l?.DueBack is { } d && d < today);
+                l?.PatientId, l?.DueBack, l?.DueBack is { } d && d < today, i.SiteId);
         });
         return (view switch
         {

@@ -111,6 +111,9 @@ namespace BrightPAS.Modules.Rostering.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<Guid?>("SiteId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("StaffId")
                         .HasColumnType("uniqueidentifier");
 
@@ -118,6 +121,8 @@ namespace BrightPAS.Modules.Rostering.Migrations
                         .HasColumnType("time");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SiteId");
 
                     b.HasIndex("StaffId");
 
@@ -159,6 +164,9 @@ namespace BrightPAS.Modules.Rostering.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("SiteId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("StaffId")
                         .HasColumnType("uniqueidentifier");
 
@@ -169,6 +177,8 @@ namespace BrightPAS.Modules.Rostering.Migrations
                         .HasColumnType("date");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SiteId");
 
                     b.HasIndex("StaffId");
 

@@ -495,3 +495,221 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    ALTER TABLE [nursing].[Settings] ADD [SiteId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    ALTER TABLE [nursing].[LoanItems] ADD [SiteId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    ALTER TABLE [nursing].[Handover] ADD [SiteId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE TABLE [nursing].[CareServices] (
+        [Id] uniqueidentifier NOT NULL,
+        [Name] nvarchar(80) NOT NULL,
+        [Discipline] nvarchar(20) NOT NULL,
+        [Activities] nvarchar(500) NULL,
+        [SiteId] uniqueidentifier NULL,
+        [IsActive] bit NOT NULL,
+        CONSTRAINT [PK_CareServices] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE TABLE [nursing].[CareReferrals] (
+        [Id] uniqueidentifier NOT NULL,
+        [ServiceId] uniqueidentifier NOT NULL,
+        [PatientId] uniqueidentifier NOT NULL,
+        [BookingId] uniqueidentifier NULL,
+        [Priority] nvarchar(20) NOT NULL,
+        [Reason] nvarchar(1000) NOT NULL,
+        [ReferredAt] datetimeoffset NOT NULL,
+        [ReferredBy] nvarchar(100) NOT NULL,
+        [Status] nvarchar(20) NOT NULL,
+        [AssignedTo] nvarchar(100) NULL,
+        [ClosedAt] datetimeoffset NULL,
+        [ClosedBy] nvarchar(100) NULL,
+        [Outcome] nvarchar(500) NULL,
+        CONSTRAINT [PK_CareReferrals] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_CareReferrals_CareServices_ServiceId] FOREIGN KEY ([ServiceId]) REFERENCES [nursing].[CareServices] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE TABLE [nursing].[CareInterventions] (
+        [Id] uniqueidentifier NOT NULL,
+        [ServiceId] uniqueidentifier NOT NULL,
+        [ReferralId] uniqueidentifier NULL,
+        [PatientId] uniqueidentifier NULL,
+        [BookingId] uniqueidentifier NULL,
+        [SiteId] uniqueidentifier NULL,
+        [Date] date NOT NULL,
+        [Activity] nvarchar(80) NOT NULL,
+        [Minutes] int NOT NULL,
+        [GroupSize] int NOT NULL,
+        [Completed] bit NOT NULL,
+        [NotDoneReason] nvarchar(200) NULL,
+        [Consumables] nvarchar(300) NULL,
+        [ConsumablesCost] decimal(10,2) NULL,
+        [Notes] nvarchar(1000) NULL,
+        [Clinician] nvarchar(100) NOT NULL,
+        [RecordedAt] datetimeoffset NOT NULL,
+        CONSTRAINT [PK_CareInterventions] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_CareInterventions_CareReferrals_ReferralId] FOREIGN KEY ([ReferralId]) REFERENCES [nursing].[CareReferrals] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_CareInterventions_CareServices_ServiceId] FOREIGN KEY ([ServiceId]) REFERENCES [nursing].[CareServices] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Settings_SiteId] ON [nursing].[Settings] ([SiteId]) WHERE [SiteId] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE INDEX [IX_LoanItems_SiteId] ON [nursing].[LoanItems] ([SiteId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE INDEX [IX_Handover_SiteId] ON [nursing].[Handover] ([SiteId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE INDEX [IX_CareInterventions_BookingId] ON [nursing].[CareInterventions] ([BookingId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE INDEX [IX_CareInterventions_Date] ON [nursing].[CareInterventions] ([Date]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE INDEX [IX_CareInterventions_PatientId] ON [nursing].[CareInterventions] ([PatientId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE INDEX [IX_CareInterventions_ReferralId] ON [nursing].[CareInterventions] ([ReferralId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE INDEX [IX_CareInterventions_ServiceId_Date] ON [nursing].[CareInterventions] ([ServiceId], [Date]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE INDEX [IX_CareInterventions_SiteId] ON [nursing].[CareInterventions] ([SiteId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE INDEX [IX_CareReferrals_BookingId] ON [nursing].[CareReferrals] ([BookingId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE INDEX [IX_CareReferrals_PatientId] ON [nursing].[CareReferrals] ([PatientId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE INDEX [IX_CareReferrals_ServiceId_Status] ON [nursing].[CareReferrals] ([ServiceId], [Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_CareServices_Name] ON [nursing].[CareServices] ([Name]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    CREATE INDEX [IX_CareServices_SiteId] ON [nursing].[CareServices] ([SiteId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095543_CareTeamAndCampuses'
+)
+BEGIN
+    INSERT INTO [nursing].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261129095543_CareTeamAndCampuses', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

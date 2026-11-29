@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using BrightPAS.Core;
 using BrightPAS.Core.Data;
+using BrightPAS.Core.Organisation;
 using BrightPAS.Modules.Emr;
 using BrightPAS.Modules.Nursing;
 using BrightPAS.Modules.Patients;
@@ -329,5 +330,126 @@ public sealed class NursingTests
         Assert.Equal("Withdrawn", Assert.Single(await loans.ItemsAsync("withdrawn")).Status);
         Assert.Null(await loans.RestoreAsync(item.Id, "cnm"));
         Assert.Single(await loans.ItemsAsync("available"));
+    }
+
+    [Fact]
+    public async Task Allied_health_and_specialist_nurse_registers_refer_record_contacts_and_report_workload()
+    {
+        await using var h = new ModulesHost();
+        await using var scope = h.Scope();
+        var sp = scope.ServiceProvider;
+        var p = await h.PatientAsync();
+        var q = await h.PatientAsync("Smith", "Jo", null, new DateOnly(1960, 5, 5));
+        var svc = sp.GetRequiredService<CareTeamService>();
+        var today = NzTime.Today(h.Clock);
+
+        var (physio, e1) = await svc.SaveServiceAsync(new(null, "Physiotherapy", CareDiscipline.AlliedHealth, "Assessment, Treatment, Group session", null, true), "admin");
+        Assert.Empty(e1);
+        var (stoma, _) = await svc.SaveServiceAsync(new(null, "Stoma nurse", CareDiscipline.SpecialistNurse, null, null, true), "admin");
+        Assert.Contains("There is already a service with that name.", (await svc.SaveServiceAsync(new(null, "Physiotherapy", CareDiscipline.AlliedHealth, null, null, true), "admin")).Errors);
+        Assert.Equal(CareTeamService.DefaultActivities, CareTeamService.ActivitiesOf(stoma!));
+
+        // Refer: reason needed; one open referral per service and patient.
+        Assert.Contains("Say why the patient is being referred (up to 1000 characters).", (await svc.ReferAsync(new(physio!.Id, p.Id, null, CarePriority.Soon, " "), "nurse")).Errors);
+        var (r1, _) = await svc.ReferAsync(new(physio.Id, p.Id, null, CarePriority.Routine, "Mobilise after knee arthroscopy; crutch training"), "nurse");
+        Assert.Contains("The patient already has an open referral to Physiotherapy.", (await svc.ReferAsync(new(physio.Id, p.Id, null, CarePriority.Urgent, "Again"), "nurse")).Errors);
+        var (r2, _) = await svc.ReferAsync(new(physio.Id, q.Id, null, CarePriority.Urgent, "Falls risk"), "nurse");
+        var (r3, _) = await svc.ReferAsync(new(stoma!.Id, q.Id, null, CarePriority.Routine, "New stoma teaching"), "nurse");
+
+        // Worklist: urgent first; filter by discipline.
+        var work = await svc.WorklistAsync(null, CareDiscipline.AlliedHealth, null, null);
+        Assert.Equal([r2!.Id, r1!.Id], work.Select(x => x.Id).ToArray());
+        Assert.Single(await svc.WorklistAsync(null, CareDiscipline.SpecialistNurse, null, null));
+
+        // Contacts: activity from the service's list; not done needs a reason; group sessions need no patient; future dates refused.
+        Assert.Contains("Choose an activity from the list.", (await svc.RecordAsync(new(physio.Id, r1.Id, null, null, null, today, "Education", 30, 1, true, null, null, null, null), "physio")).Errors);
+        Assert.Contains("Say why it could not be done.", (await svc.RecordAsync(new(physio.Id, r1.Id, null, null, null, today, "Treatment", 0, 1, false, null, null, null, null), "physio")).Errors);
+        Assert.Contains("The date cannot be in the future.", (await svc.RecordAsync(new(physio.Id, r1.Id, null, null, null, today.AddDays(1), "Treatment", 20, 1, true, null, null, null, null), "physio")).Errors);
+        Assert.Contains("Choose the patient (only a group session can be recorded without one).", (await svc.RecordAsync(new(physio.Id, null, null, null, null, today, "Treatment", 20, 1, true, null, null, null, null), "physio")).Errors);
+        var (c1, ce) = await svc.RecordAsync(new(physio.Id, r1.Id, null, null, null, today, "Assessment", 40, 1, true, null, "Crutches", 12.50m, null), "physio");
+        Assert.Empty(ce);
+        Assert.Equal(p.Id, c1!.PatientId); // patient taken from the referral
+        Assert.Empty((await svc.RecordAsync(new(physio.Id, r2.Id, null, null, null, today, "Treatment", 0, 1, false, CareTeamService.NotDoneReasons[0], null, null, null), "physio")).Errors);
+        Assert.Empty((await svc.RecordAsync(new(physio.Id, null, null, null, null, today, "Group session", 60, 5, true, null, null, null, "Pre-op knee class"), "physio")).Errors);
+        Assert.Empty((await svc.RecordAsync(new(stoma.Id, r3!.Id, null, null, null, today, "Education", 45, 1, true, null, "Stoma bags", 30m, null), "stomanurse")).Errors);
+
+        var seeing = (await svc.WorklistAsync(physio.Id, null, null, null)).Single(x => x.Id == r1.Id);
+        Assert.Equal(("Seeing", "physio", 1), (seeing.Status, seeing.AssignedTo, seeing.Contacts));
+        Assert.Equal("Waiting", (await svc.WorklistAsync(physio.Id, null, null, null)).Single(x => x.Id == r2.Id).Status); // not-done contact does not start care
+        Assert.Null(await svc.TakeAsync(r2.Id, "physio2"));
+        Assert.Single(await svc.WorklistAsync(null, null, null, "physio2"));
+
+        Assert.Equal("Say why the referral is declined.", await svc.CloseAsync(r3.Id, true, null, "stomanurse"));
+        Assert.Null(await svc.CloseAsync(r3.Id, false, "Independent with stoma care", "stomanurse"));
+        Assert.Contains("The referral is closed.", (await svc.RecordAsync(new(stoma.Id, r3.Id, q.Id, null, null, today, "Review", 15, 1, true, null, null, null, null), "stomanurse")).Errors);
+
+        var w = await svc.WorkloadAsync(today.AddDays(-7), today, null, null);
+        Assert.Equal((3, 1, 2, 0.0), (w.NewReferrals, w.Closed, w.WaitingNow, w.AverageDaysToFirstContact));
+        var line = w.ByService.Single(x => x.Name == "Physiotherapy");
+        Assert.Equal((2, 100, 1, 12.50m), (line.Contacts, line.Minutes, line.NotCompleted, line.Cost));
+        Assert.Equal(7, line.Patients); // two patients plus a group of five
+        Assert.Equal(CareTeamService.NotDoneReasons[0], Assert.Single(w.NotDone).Reason);
+        Assert.Single((await svc.WorkloadAsync(today.AddDays(-7), today, CareDiscipline.SpecialistNurse, null)).ByService);
+
+        var (refs, contacts) = await svc.PatientAsync(q.Id);
+        Assert.Equal(2, refs.Count);
+        Assert.Equal(2, contacts.Count);
+        Assert.Equal(4, await svc.MergeAsync(p.Id, q.Id));
+        Assert.Empty((await svc.PatientAsync(q.Id)).Referrals);
+    }
+
+    [Fact]
+    public async Task Each_campus_has_its_own_lists_roster_rules_and_shift_notes()
+    {
+        await using var h = new ModulesHost();
+        await using var scope = h.Scope();
+        var sp = scope.ServiceProvider;
+        var core = sp.GetRequiredService<PasDbContext>();
+        var org = await core.Organisations.FirstAsync();
+        var north = new Site { OrganisationId = org.Id, Name = "North campus" };
+        var fac = new Facility { SiteId = north.Id, Name = "North theatres", Type = FacilityType.SurgicalSuite };
+        var loc = new Location { FacilityId = fac.Id, Code = "N1", Name = "North theatre 1", Type = LocationType.Theatre };
+        core.Sites.Add(north); core.Facilities.Add(fac); core.Locations.Add(loc);
+        await core.SaveChangesAsync();
+        var main = (await core.Sites.FirstAsync(x => x.Id != north.Id)).Id;
+
+        var p = await h.PatientAsync();
+        var q = await h.PatientAsync("Smith", "Jo", null, new DateOnly(1960, 5, 5));
+        await ListAsync(sp, p.Id, Day, AnaestheticType.General);
+        var th = sp.GetRequiredService<TheatreService>();
+        var (ns, err) = await th.CreateSessionAsync(new(loc.Id, Day, new(8, 0), new(12, 0), SessionType.Surgical, Doc.Id("Dr Ben Hall"), null, null), "rec");
+        Assert.Null(err);
+        await ListAsync(sp, q.Id, Day, AnaestheticType.Local, sessionId: ns!.Id);
+
+        var staffing = sp.GetRequiredService<StaffingService>();
+        Assert.Equal(2, (await staffing.PlansAsync(Day)).Count);
+        Assert.Equal(p.Id, Assert.Single(await staffing.PlansAsync(Day, main)).PatientId);
+        Assert.Equal(q.Id, Assert.Single(await staffing.PlansAsync(Day, north.Id)).PatientId);
+
+        // Roster: a shift at North counts only there; a shift with no campus counts everywhere (with a warning when there are campuses).
+        var roster = sp.GetRequiredService<RosterDbContext>();
+        var a = await StaffAsync(sp, "Ana North", StaffRole.Nurse, Day, new(7, 0), new(15, 0));
+        (await roster.Shifts.SingleAsync(x => x.StaffId == a)).SiteId = north.Id;
+        await roster.SaveChangesAsync();
+        await StaffAsync(sp, "Bo Anywhere", StaffRole.Nurse, Day, new(7, 0), new(15, 0));
+        var northDay = await staffing.DayAsync(Day, north.Id);
+        Assert.Equal(2, northDay.Staff.Count);
+        var mainDay = await staffing.DayAsync(Day, main);
+        Assert.Equal("Bo Anywhere", Assert.Single(mainDay.Staff).Name);
+        Assert.Contains(mainDay.Warnings, w => w.Contains("have no campus", StringComparison.Ordinal));
+
+        // Rules: North has its own; the main campus keeps the default.
+        var s = await staffing.SettingsAsync();
+        Assert.Empty(await staffing.SaveSettingsAsync(Input(s), "admin"));
+        Assert.Empty(await staffing.SaveSettingsAsync(Input(s) with { WardPlaces = 20 }, "admin", north.Id));
+        Assert.Equal((20, s.WardPlaces), ((await staffing.SettingsAsync(north.Id)).WardPlaces, (await staffing.SettingsAsync(main)).WardPlaces));
+        Assert.Equal(["Campus not found."], await staffing.SaveSettingsAsync(Input(s), "admin", Guid.NewGuid()));
+
+        // Shift notes for the unit belong to their campus.
+        var ward = sp.GetRequiredService<WardService>();
+        Assert.Empty((await ward.AddHandoverAsync(new(null, null, Day, HandoverArea.Shift, HandoverPriority.Routine, "North lift out of order", null, null, null, false, north.Id), "nurse")).Errors);
+        Assert.Single((await ward.SheetAsync(Day, "nurse", north.Id)).ShiftNotes);
+        Assert.Empty((await ward.SheetAsync(Day, "nurse", main)).ShiftNotes);
+        Assert.Single((await ward.SheetAsync(Day, "nurse")).ShiftNotes);
     }
 }

@@ -120,7 +120,7 @@ public sealed class StaffRecordsService(NursingDbContext db, RosterDbContext ros
     /// <summary>Every required item for every active staff member (by roster role), with its state today. Optionally only the ones needing action.</summary>
     public async Task<IReadOnlyList<DueRow>> DueAsync(bool actionOnly, CancellationToken ct = default)
     {
-        var settings = await db.Settings.AsNoTracking().SingleOrDefaultAsync(ct) ?? new NursingSettings();
+        var settings = await db.Settings.AsNoTracking().Where(x => x.SiteId == null).OrderBy(x => x.Id).FirstOrDefaultAsync(ct) ?? new NursingSettings();
         var today = NzTime.Today(clock);
         var staff = await roster.Staff.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync(ct);
         var types = await db.ItemTypes.AsNoTracking().Where(x => x.IsActive && x.RequiredFor != null).ToListAsync(ct);

@@ -315,3 +315,48 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095715_ShiftCampus'
+)
+BEGIN
+    ALTER TABLE [roster].[Templates] ADD [SiteId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095715_ShiftCampus'
+)
+BEGIN
+    ALTER TABLE [roster].[Shifts] ADD [SiteId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095715_ShiftCampus'
+)
+BEGIN
+    CREATE INDEX [IX_Templates_SiteId] ON [roster].[Templates] ([SiteId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095715_ShiftCampus'
+)
+BEGIN
+    CREATE INDEX [IX_Shifts_SiteId] ON [roster].[Shifts] ([SiteId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129095715_ShiftCampus'
+)
+BEGIN
+    INSERT INTO [roster].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261129095715_ShiftCampus', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

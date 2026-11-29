@@ -77,6 +77,8 @@ public sealed class Shift
     public int BreakMinutes { get; set; }
     /// <summary>Where or what: Theatre, Recovery, Endoscopy, CSSD, Reception, Office…</summary>
     public string? Area { get; set; }
+    /// <summary>Campus the shift is at (blank = the only campus, or not set).</summary>
+    public Guid? SiteId { get; set; }
     public bool IsTentative { get; set; }
     public string? Note { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
@@ -93,6 +95,7 @@ public sealed class ShiftTemplate
     public TimeOnly? End { get; set; }
     public int BreakMinutes { get; set; }
     public string? Area { get; set; }
+    public Guid? SiteId { get; set; }
     public int EveryWeeks { get; set; } = 1;
     public DateOnly StartsOn { get; set; }
     public DateOnly? EndsOn { get; set; }
@@ -168,9 +171,11 @@ public sealed class RosterDbContext(DbContextOptions<RosterDbContext> options) :
             e.Property(x => x.Note).HasMaxLength(300);
             e.Property(x => x.CreatedBy).HasMaxLength(100);
             e.HasIndex(x => new { x.Date, x.StaffId });
+            e.HasIndex(x => x.SiteId);
         });
         b.Entity<ShiftTemplate>(e =>
         {
+            e.HasIndex(x => x.SiteId);
             e.Property(x => x.DayOfWeek).HasConversion<string>().HasMaxLength(10);
             e.Property(x => x.Area).HasMaxLength(50);
         });
@@ -199,14 +204,14 @@ public sealed record SwapCreate(Guid ShiftId, Guid? ToStaffId, Guid? OfferedShif
 public sealed record SwapView(Guid Id, Guid ShiftId, string ShiftText, Guid FromStaffId, string FromName, Guid? ToStaffId, string? ToName, Guid? OfferedShiftId, string? OfferedText,
     string Status, string? Note, DateTimeOffset RequestedAt, string RequestedBy, string? AcceptedBy, string? DecidedBy, string? DecisionNote);
 public sealed record ShiftEdit(Guid? Id, Guid StaffId, DateOnly Date, bool AllDay, TimeOnly? Start, TimeOnly? End, int BreakMinutes, string? Area, bool IsTentative,
-    string? Note, bool AcceptWarnings = false);
+    string? Note, bool AcceptWarnings = false, Guid? SiteId = null);
 public sealed record ShiftTemplateEdit(Guid? Id, Guid StaffId, DayOfWeek DayOfWeek, bool AllDay, TimeOnly? Start, TimeOnly? End, int BreakMinutes, string? Area,
-    int EveryWeeks, DateOnly StartsOn, DateOnly? EndsOn, bool IsActive);
+    int EveryWeeks, DateOnly StartsOn, DateOnly? EndsOn, bool IsActive, Guid? SiteId = null);
 public sealed record LeaveRequest(Guid StaffId, DateOnly From, DateOnly To, LeaveType Type, string? Note);
 public sealed record ShiftResult(Shift? Shift, IReadOnlyList<string> Errors, IReadOnlyList<string> Warnings);
 
 public sealed record ShiftView(Guid Id, Guid StaffId, string StaffName, string Role, int Colour, DateOnly Date, bool AllDay, TimeOnly? Start, TimeOnly? End,
-    int BreakMinutes, decimal Hours, string? Area, bool IsTentative, string? Note, bool OnLeave);
+    int BreakMinutes, decimal Hours, string? Area, bool IsTentative, string? Note, bool OnLeave, Guid? SiteId = null);
 public sealed record LeaveView(Guid Id, Guid StaffId, string StaffName, DateOnly From, DateOnly To, string Type, string Status, string? Note,
     DateTimeOffset RequestedAt, string RequestedBy, string? DecidedBy);
 public sealed record HoursRow(Guid StaffId, string StaffName, string Role, decimal Rostered, decimal? Contracted, int Shifts, int LeaveDays);
@@ -284,7 +289,7 @@ public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimePro
         if (e.Id is { } id) row = await db.Shifts.SingleAsync(x => x.Id == id, ct);
         else { row = new Shift { CreatedAt = clock.GetUtcNow(), CreatedBy = user }; db.Shifts.Add(row); }
         row.StaffId = e.StaffId; row.Date = e.Date; row.AllDay = e.AllDay; row.Start = e.AllDay ? null : e.Start; row.End = e.AllDay ? null : e.End;
-        row.BreakMinutes = e.AllDay ? 0 : e.BreakMinutes; row.Area = string.IsNullOrWhiteSpace(e.Area) ? null : e.Area.Trim(); row.IsTentative = e.IsTentative;
+        row.BreakMinutes = e.AllDay ? 0 : e.BreakMinutes; row.Area = string.IsNullOrWhiteSpace(e.Area) ? null : e.Area.Trim(); row.IsTentative = e.IsTentative; row.SiteId = e.SiteId;
         row.Note = string.IsNullOrWhiteSpace(e.Note) ? null : e.Note.Trim();
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(user, e.Id is null ? "Create" : "Update", "Shift", row.Id.ToString(),
@@ -312,7 +317,7 @@ public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimePro
         {
             var s = staff.GetValueOrDefault(x.StaffId);
             return new ShiftView(x.Id, x.StaffId, s?.Name ?? "?", s?.Role.ToString() ?? "", s?.Colour ?? 0, x.Date, x.AllDay, x.Start, x.End, x.BreakMinutes,
-                Hours(x.Date, x.AllDay, x.Start, x.End, x.BreakMinutes), x.Area, x.IsTentative, x.Note, leave.Any(l => l.StaffId == x.StaffId && l.From <= x.Date && l.To >= x.Date));
+                Hours(x.Date, x.AllDay, x.Start, x.End, x.BreakMinutes), x.Area, x.IsTentative, x.Note, leave.Any(l => l.StaffId == x.StaffId && l.From <= x.Date && l.To >= x.Date), x.SiteId);
         }).ToList();
     }
 
@@ -354,7 +359,7 @@ public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimePro
         if (t.Id is { } id) row = await db.Templates.SingleAsync(x => x.Id == id, ct);
         else { row = new ShiftTemplate(); db.Templates.Add(row); }
         row.StaffId = t.StaffId; row.DayOfWeek = t.DayOfWeek; row.AllDay = t.AllDay; row.Start = t.AllDay ? null : t.Start; row.End = t.AllDay ? null : t.End;
-        row.BreakMinutes = t.BreakMinutes; row.Area = string.IsNullOrWhiteSpace(t.Area) ? null : t.Area.Trim(); row.EveryWeeks = t.EveryWeeks; row.StartsOn = t.StartsOn;
+        row.BreakMinutes = t.BreakMinutes; row.Area = string.IsNullOrWhiteSpace(t.Area) ? null : t.Area.Trim(); row.SiteId = t.SiteId; row.EveryWeeks = t.EveryWeeks; row.StartsOn = t.StartsOn;
         row.EndsOn = t.EndsOn; row.IsActive = t.IsActive;
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(user, t.Id is null ? "Create" : "Update", "ShiftTemplate", row.Id.ToString(), reason: $"{row.DayOfWeek} every {row.EveryWeeks} week(s)", ct: ct);
@@ -388,6 +393,7 @@ public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimePro
                     End = t.End,
                     BreakMinutes = t.BreakMinutes,
                     Area = t.Area,
+                    SiteId = t.SiteId,
                     CreatedAt = clock.GetUtcNow(),
                     CreatedBy = user
                 };

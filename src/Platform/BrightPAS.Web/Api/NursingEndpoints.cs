@@ -16,15 +16,17 @@ public static class NursingEndpoints
 
     public sealed record EndRequest(bool Stop, string? Reason);
     public sealed record ReasonRequest(string? Reason);
+    public sealed record CloseReferralRequest(bool Decline, string? Outcome);
 
     public static void MapNursingEndpoints(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/nursing").RequireModule(NursingModule.Id);
         DateOnly Day(DateOnly? d, TimeProvider clock) => d ?? NzTime.Today(clock);
 
-        g.MapGet("/meta", async (StaffingService staffing) =>
+        g.MapGet("/meta", async (Guid? site, StaffingService staffing) =>
         {
-            var s = await staffing.SettingsAsync();
+            var s = await staffing.SettingsAsync(site);
+            var sites = await staffing.SitesAsync();
             return Results.Ok(new
             {
                 diets = WardService.Diets,
@@ -41,21 +43,26 @@ public static class NursingEndpoints
                 priorities = Enum.GetNames<HandoverPriority>(),
                 dietRequired = s.DietOrderRequired,
                 wardPlaces = s.WardPlaces,
+                sites = sites.Select(x => new { id = x.Id, name = x.Name }),
+                disciplines = Enum.GetNames<CareDiscipline>(),
+                carePriorities = Enum.GetNames<CarePriority>(),
+                careActivities = CareTeamService.DefaultActivities,
+                notDoneReasons = CareTeamService.NotDoneReasons,
             });
-        }).RequireAuthorization(Permissions.NursingWorkforce);
+        }).RequireAuthorization(Permissions.NursingAnyUse);
 
         // Settings
-        g.MapGet("/settings", async (StaffingService svc) => Results.Ok(await svc.SettingsAsync())).RequireAuthorization(Permissions.NursingManage);
-        g.MapPut("/settings", async (SettingsInput r, ClaimsPrincipal u, StaffingService svc) => Errs(await svc.SaveSettingsAsync(r, Me(u)))).RequireAuthorization(Permissions.NursingManage);
+        g.MapGet("/settings", async (Guid? site, StaffingService svc) => Results.Ok(await svc.SettingsAsync(site))).RequireAuthorization(Permissions.NursingManage);
+        g.MapPut("/settings", async (Guid? site, SettingsInput r, ClaimsPrincipal u, StaffingService svc) => Errs(await svc.SaveSettingsAsync(r, Me(u), site))).RequireAuthorization(Permissions.NursingManage);
 
         // Staffing
-        g.MapGet("/day", async (DateOnly? date, StaffingService svc, TimeProvider clock) => Results.Ok(await svc.DayAsync(Day(date, clock)))).RequireAuthorization(Permissions.NursingWorkforce);
+        g.MapGet("/day", async (DateOnly? date, Guid? site, StaffingService svc, TimeProvider clock) => Results.Ok(await svc.DayAsync(Day(date, clock), site))).RequireAuthorization(Permissions.NursingWorkforce);
         g.MapGet("/skills", async (DateOnly? date, string? skill, StaffRecordsService svc, TimeProvider clock) =>
             string.IsNullOrWhiteSpace(skill) ? Results.BadRequest(new { errors = new[] { "Choose a skill." } }) : Results.Ok(await svc.SkillOnShiftAsync(Day(date, clock), skill.Trim())))
             .RequireAuthorization(Permissions.NursingWorkforce);
 
         // Handover
-        g.MapGet("/handover", async (DateOnly? date, ClaimsPrincipal u, WardService svc, TimeProvider clock) => Results.Ok(await svc.SheetAsync(Day(date, clock), Me(u))))
+        g.MapGet("/handover", async (DateOnly? date, Guid? site, ClaimsPrincipal u, WardService svc, TimeProvider clock) => Results.Ok(await svc.SheetAsync(Day(date, clock), Me(u), site)))
             .RequireAuthorization(Permissions.NursingAny);
         g.MapPost("/handover", async (HandoverInput r, ClaimsPrincipal u, WardService svc) =>
         {
@@ -67,14 +74,14 @@ public static class NursingEndpoints
         g.MapGet("/patients/{patientId:guid}/handover", async (Guid patientId, WardService svc) => Results.Ok(await svc.PatientHandoverAsync(patientId))).RequireAuthorization(Permissions.NursingAny);
 
         // Food and drink, discharge, capacity
-        g.MapGet("/kitchen", async (DateOnly? date, WardService svc, TimeProvider clock) => Results.Ok(await svc.KitchenAsync(Day(date, clock)))).RequireAuthorization(Permissions.NursingAny);
+        g.MapGet("/kitchen", async (DateOnly? date, Guid? site, WardService svc, TimeProvider clock) => Results.Ok(await svc.KitchenAsync(Day(date, clock), site))).RequireAuthorization(Permissions.NursingAny);
         g.MapPut("/diet", async (DietInput r, ClaimsPrincipal u, WardService svc) => Errs(await svc.SaveDietAsync(r, Me(u)))).RequireAuthorization(Permissions.NursingWrite);
         g.MapPost("/diet/{bookingId:guid}/served", async (Guid bookingId, ClaimsPrincipal u, WardService svc) => Err(await svc.ServedAsync(bookingId, Me(u)))).RequireAuthorization(Permissions.NursingWrite);
         g.MapPut("/discharge", async (DischargeInput r, ClaimsPrincipal u, WardService svc) => Errs(await svc.SaveDischargeAsync(r, Me(u)))).RequireAuthorization(Permissions.NursingWrite);
-        g.MapGet("/capacity", async (DateOnly? from, DateOnly? to, WardService svc, TimeProvider clock) =>
+        g.MapGet("/capacity", async (DateOnly? from, DateOnly? to, Guid? site, WardService svc, TimeProvider clock) =>
         {
             var end = to ?? NzTime.Today(clock);
-            return Results.Ok(await svc.CapacityAsync(from ?? end.AddDays(-27), end));
+            return Results.Ok(await svc.CapacityAsync(from ?? end.AddDays(-27), end, site));
         }).RequireAuthorization(Permissions.NursingAny);
 
         // Pathways
@@ -149,7 +156,7 @@ public static class NursingEndpoints
         g.MapPost("/staff-health/{id:guid}/close", async (Guid id, ClaimsPrincipal u, StaffRecordsService svc) => Err(await svc.CloseHealthAsync(id, Me(u)))).RequireAuthorization(Permissions.NursingStaffHealth);
 
         // Equipment lent to patients
-        g.MapGet("/loan-items", async (string? view, LoanService svc) => Results.Ok(await svc.ItemsAsync(view))).RequireAuthorization(Permissions.NursingAny);
+        g.MapGet("/loan-items", async (string? view, Guid? site, LoanService svc) => Results.Ok(await svc.ItemsAsync(view, site))).RequireAuthorization(Permissions.NursingAny);
         g.MapPost("/loan-items", async (LoanItemInput r, ClaimsPrincipal u, LoanService svc) =>
         {
             var (i, errors) = await svc.SaveItemAsync(r, Me(u));
@@ -160,5 +167,46 @@ public static class NursingEndpoints
         g.MapGet("/loans", async (Guid? patientId, LoanService svc) => Results.Ok(await svc.LoansAsync(patientId))).RequireAuthorization(Permissions.NursingAny);
         g.MapPost("/loans", async (LendInput r, ClaimsPrincipal u, LoanService svc) => Errs(await svc.LendAsync(r, Me(u)))).RequireAuthorization(Permissions.NursingWrite);
         g.MapPost("/loans/{id:guid}/return", async (Guid id, ReturnInput r, ClaimsPrincipal u, LoanService svc) => Errs(await svc.ReturnAsync(id, r, Me(u)))).RequireAuthorization(Permissions.NursingWrite);
+
+        // Allied health and specialist nurse registers
+        g.MapGet("/care/services", async (bool? all, CareTeamService svc) => Results.Ok((await svc.ServicesAsync(all == true)).Select(x => new
+        {
+            x.Id, x.Name, discipline = x.Discipline.ToString(), x.Activities, activityList = CareTeamService.ActivitiesOf(x), x.SiteId, x.IsActive,
+        }))).RequireAuthorization(Permissions.NursingCareAny);
+        g.MapPost("/care/services", async (CareServiceInput r, ClaimsPrincipal u, CareTeamService svc) =>
+        {
+            var (x, errors) = await svc.SaveServiceAsync(r, Me(u));
+            return x is null ? Errs(errors) : Results.Ok(new { x.Id });
+        }).RequireAuthorization(Permissions.NursingManage);
+        g.MapGet("/care/worklist", async (Guid? serviceId, CareDiscipline? discipline, Guid? site, bool? mine, ClaimsPrincipal u, CareTeamService svc) =>
+            Results.Ok(await svc.WorklistAsync(serviceId, discipline, site, mine == true ? Me(u) : null))).RequireAuthorization(Permissions.NursingCareAny);
+        g.MapPost("/care/referrals", async (ReferralInput r, ClaimsPrincipal u, CareTeamService svc) =>
+        {
+            var (x, errors) = await svc.ReferAsync(r, Me(u));
+            return x is null ? Errs(errors) : Results.Ok(new { x.Id });
+        }).RequireAuthorization(Permissions.NursingCareTeam);
+        g.MapPost("/care/referrals/{id:guid}/take", async (Guid id, ClaimsPrincipal u, CareTeamService svc) => Err(await svc.TakeAsync(id, Me(u)))).RequireAuthorization(Permissions.NursingCareTeam);
+        g.MapPost("/care/referrals/{id:guid}/close", async (Guid id, CloseReferralRequest r, ClaimsPrincipal u, CareTeamService svc) => Err(await svc.CloseAsync(id, r.Decline, r.Outcome, Me(u))))
+            .RequireAuthorization(Permissions.NursingCareTeam);
+        g.MapPost("/care/contacts", async (InterventionInput r, ClaimsPrincipal u, CareTeamService svc) =>
+        {
+            var (x, errors) = await svc.RecordAsync(r, Me(u));
+            return x is null ? Errs(errors) : Results.Ok(new { x.Id });
+        }).RequireAuthorization(Permissions.NursingCareTeam);
+        g.MapGet("/care/contacts", async (DateOnly? from, DateOnly? to, Guid? serviceId, CareTeamService svc, TimeProvider clock) =>
+        {
+            var end = to ?? NzTime.Today(clock);
+            return Results.Ok(await svc.ContactsAsync(from ?? end.AddDays(-6), end, serviceId));
+        }).RequireAuthorization(Permissions.NursingCareAny);
+        g.MapGet("/patients/{patientId:guid}/care", async (Guid patientId, CareTeamService svc) =>
+        {
+            var (referrals, contacts) = await svc.PatientAsync(patientId);
+            return Results.Ok(new { referrals, contacts });
+        }).RequireAuthorization(Permissions.NursingCareAny);
+        g.MapGet("/care/workload", async (DateOnly? from, DateOnly? to, CareDiscipline? discipline, Guid? site, CareTeamService svc, TimeProvider clock) =>
+        {
+            var end = to ?? NzTime.Today(clock);
+            return Results.Ok(await svc.WorkloadAsync(from ?? end.AddDays(-27), end, discipline, site));
+        }).RequireAuthorization(Permissions.NursingCareAny);
     }
 }

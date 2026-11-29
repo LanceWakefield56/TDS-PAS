@@ -8,7 +8,7 @@ using BrightPAS.Modules.Theatre;
 namespace BrightPAS.Modules.Nursing;
 
 public sealed record HandoverInput(Guid? PatientId, Guid? BookingId, DateOnly Date, HandoverArea Area, HandoverPriority Priority, string? Situation, string? Background,
-    string? Assessment, string? Recommendation, bool Ongoing);
+    string? Assessment, string? Recommendation, bool Ongoing, Guid? SiteId = null);
 public sealed record HandoverRow(Guid Id, Guid? PatientId, Guid? BookingId, DateOnly Date, string Area, string Priority, string Situation, string? Background, string? Assessment,
     string? Recommendation, bool Ongoing, DateTimeOffset WrittenAt, string WrittenBy, DateTimeOffset? AcknowledgedAt, string? AcknowledgedBy, DateTimeOffset? EndedAt);
 public sealed record SheetPatient(PatientPlan Plan, IReadOnlyList<string> Alerts, string? Diet, bool NilByMouth, string? Pathway, int PathwayOutstanding,
@@ -62,6 +62,7 @@ public sealed class WardService(NursingDbContext db, StaffingService staffing, T
         if (errors.Count > 0) return (null, errors);
         var n2 = new HandoverNote
         {
+            SiteId = patientId is null ? r.SiteId : null,
             PatientId = patientId,
             BookingId = r.BookingId,
             Date = r.Date,
@@ -118,14 +119,14 @@ public sealed class WardService(NursingDbContext db, StaffingService staffing, T
     /// The handover sheet for a day: every patient on the lists with their times, alerts, food order, pathway, equipment on loan and the day's entries plus
     /// their ongoing ones; and the shift entries for the unit. The same data prints as the paper sheet.
     /// </summary>
-    public async Task<HandoverSheet> SheetAsync(DateOnly date, string user, CancellationToken ct = default)
+    public async Task<HandoverSheet> SheetAsync(DateOnly date, string user, Guid? siteId = null, CancellationToken ct = default)
     {
-        var s = await staffing.SettingsAsync(ct);
-        var plans = await staffing.PlansAsync(date, ct);
+        var s = await staffing.SettingsAsync(siteId, ct);
+        var plans = await staffing.PlansAsync(date, siteId, ct);
         var ids = plans.Select(p => p.BookingId).ToList();
         var pids = plans.Select(p => p.PatientId).Distinct().ToList();
         var notes = await db.Handover.AsNoTracking()
-            .Where(x => x.Date == date || (x.Ongoing && x.EndedAt == null && x.Date <= date && (x.PatientId == null || pids.Contains(x.PatientId.Value))))
+            .Where(x => (x.Date == date || (x.Ongoing && x.EndedAt == null && x.Date <= date)) && (x.PatientId == null ? siteId == null || x.SiteId == null || x.SiteId == siteId : pids.Contains(x.PatientId.Value)))
             .OrderBy(x => x.WrittenAt).ToListAsync(ct);
         var alerts = await patients.Alerts.AsNoTracking().Where(a => pids.Contains(a.PatientId) && a.IsActive).ToListAsync(ct);
         var diets = await db.Diets.AsNoTracking().Where(d => ids.Contains(d.BookingId)).ToDictionaryAsync(d => d.BookingId, ct);
@@ -193,9 +194,9 @@ public sealed class WardService(NursingDbContext db, StaffingService staffing, T
     }
 
     /// <summary>The kitchen sheet: every patient on the day's lists, their order (or their last order at TDS as a suggestion) and allergy alerts.</summary>
-    public async Task<IReadOnlyList<KitchenRow>> KitchenAsync(DateOnly date, CancellationToken ct = default)
+    public async Task<IReadOnlyList<KitchenRow>> KitchenAsync(DateOnly date, Guid? siteId = null, CancellationToken ct = default)
     {
-        var plans = await staffing.PlansAsync(date, ct);
+        var plans = await staffing.PlansAsync(date, siteId, ct);
         var ids = plans.Select(p => p.BookingId).ToList();
         var pids = plans.Select(p => p.PatientId).Distinct().ToList();
         var diets = await db.Diets.AsNoTracking().Where(d => ids.Contains(d.BookingId)).ToDictionaryAsync(d => d.BookingId, ct);
@@ -244,12 +245,14 @@ public sealed class WardService(NursingDbContext db, StaffingService staffing, T
     /// ward, discharges on time and late (late = more than the set minutes after the expected time), late reasons, late by surgeon, average stay by
     /// anaesthetic and the average ward patients for each hour of the day.
     /// </summary>
-    public async Task<CapacityReport> CapacityAsync(DateOnly dateFrom, DateOnly dateTo, CancellationToken ct = default)
+    public async Task<CapacityReport> CapacityAsync(DateOnly dateFrom, DateOnly dateTo, Guid? siteId = null, CancellationToken ct = default)
     {
         if (dateTo < dateFrom) (dateFrom, dateTo) = (dateTo, dateFrom);
         if (dateTo.DayNumber - dateFrom.DayNumber > 366) dateTo = dateFrom.AddDays(366);
-        var s = await staffing.SettingsAsync(ct);
-        var sessions = await theatre.Sessions.AsNoTracking().Where(x => x.Date >= dateFrom && x.Date <= dateTo && !x.IsCancelled).Include(x => x.Bookings).ToListAsync(ct);
+        var s = await staffing.SettingsAsync(siteId, ct);
+        var locs = await staffing.SiteLocationsAsync(siteId, ct);
+        var sessions = (await theatre.Sessions.AsNoTracking().Where(x => x.Date >= dateFrom && x.Date <= dateTo && !x.IsCancelled).Include(x => x.Bookings).ToListAsync(ct))
+            .Where(x => locs is null || locs.Contains(x.LocationId)).ToList();
         var bookingIds = sessions.SelectMany(x => x.Bookings).Select(b => b.Id).ToList();
         var episodes = new HashSet<Guid>();
         foreach (var chunk in bookingIds.Chunk(500))
@@ -262,9 +265,9 @@ public sealed class WardService(NursingDbContext db, StaffingService staffing, T
         foreach (var date in sessions.Select(x => x.Date).Distinct().Order())
         {
             var bookings = sessions.Where(x => x.Date == date).SelectMany(x => x.Bookings).ToList();
-            var plans = await staffing.PlansAsync(date, ct);
+            var plans = await staffing.PlansAsync(date, siteId, ct);
             allPlans.AddRange(plans);
-            var day = await staffing.DayAsync(date, ct);
+            var day = await staffing.DayAsync(date, siteId, ct);
             var peak = day.Slots.OrderByDescending(x => x.WardPatients).ThenBy(x => x.Start).FirstOrDefault();
             var cancelledOnDay = bookings.Count(b => b.Status == BookingStatus.Cancelled && b.StatusAt.NzDate() == date);
             days.Add(new(date, plans.Count, bookings.Count(b => b.Status == BookingStatus.DidNotAttend), cancelledOnDay, bookings.Count(b => episodes.Contains(b.Id)),

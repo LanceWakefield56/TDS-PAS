@@ -38,10 +38,24 @@ public sealed class StaffingService(NursingDbContext db, TheatreDbContext theatr
 {
     public const int SlotMinutes = 30;
 
-    public async Task<NursingSettings> SettingsAsync(CancellationToken ct = default) =>
-        await db.Settings.AsNoTracking().SingleOrDefaultAsync(ct) ?? new NursingSettings();
+    /// <summary>The campus's own rules, else the default (row with no campus), else built-in defaults.</summary>
+    public async Task<NursingSettings> SettingsAsync(Guid? siteId = null, CancellationToken ct = default) =>
+        (siteId is { } site ? await db.Settings.AsNoTracking().SingleOrDefaultAsync(x => x.SiteId == site, ct) : null)
+        ?? await db.Settings.AsNoTracking().Where(x => x.SiteId == null).OrderBy(x => x.Id).FirstOrDefaultAsync(ct) ?? new NursingSettings();
 
-    public async Task<IReadOnlyList<string>> SaveSettingsAsync(SettingsInput r, string user, CancellationToken ct = default)
+    /// <summary>Theatres and rooms on one campus (null = every campus).</summary>
+    public async Task<HashSet<Guid>?> SiteLocationsAsync(Guid? siteId, CancellationToken ct = default)
+    {
+        if (siteId is not { } site) return null;
+        var facilities = await core.Facilities.AsNoTracking().Where(f => f.SiteId == site).Select(f => f.Id).ToListAsync(ct);
+        return (await core.Locations.AsNoTracking().Where(l => facilities.Contains(l.FacilityId)).Select(l => l.Id).ToListAsync(ct)).ToHashSet();
+    }
+
+    /// <summary>Active campuses (sites) – the campus picker shows only when there is more than one.</summary>
+    public async Task<IReadOnlyList<(Guid Id, string Name)>> SitesAsync(CancellationToken ct = default) =>
+        (await core.Sites.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Name).Select(x => new { x.Id, x.Name }).ToListAsync(ct)).Select(x => (x.Id, x.Name)).ToList();
+
+    public async Task<IReadOnlyList<string>> SaveSettingsAsync(SettingsInput r, string user, Guid? siteId = null, CancellationToken ct = default)
     {
         var errors = new List<string>();
         if (r.TheatreNurses is < 0 or > 10) errors.Add("Theatre nurses per room must be 0 to 10.");
@@ -57,8 +71,14 @@ public sealed class StaffingService(NursingDbContext db, TheatreDbContext theatr
         if (r.LateDischargeMinutes is < 0 or > 480) errors.Add("Late discharge must be 0 to 480 minutes.");
         if (r.DueSoonDays is < 0 or > 365) errors.Add("Due soon must be 0 to 365 days.");
         if (errors.Count > 0) return errors;
-        var s = await db.Settings.SingleOrDefaultAsync(ct);
-        if (s is null) { s = new NursingSettings(); db.Settings.Add(s); }
+        if (siteId is { } sid && !await core.Sites.AnyAsync(x => x.Id == sid, ct)) return ["Campus not found."];
+        var s = siteId is { } site ? await db.Settings.SingleOrDefaultAsync(x => x.SiteId == site, ct) : await db.Settings.Where(x => x.SiteId == null).OrderBy(x => x.Id).FirstOrDefaultAsync(ct);
+        if (s is null)
+        {
+            var nextId = siteId is null && !await db.Settings.AnyAsync(x => x.Id == 1, ct) ? 1 : (await db.Settings.MaxAsync(x => (int?)x.Id, ct) ?? 0) + 1;
+            s = new NursingSettings { Id = nextId, SiteId = siteId };
+            db.Settings.Add(s);
+        }
         s.TheatreNurses = r.TheatreNurses; s.AnaestheticTechnicians = r.AnaestheticTechnicians; s.Stage1PatientsPerNurse = r.Stage1PatientsPerNurse;
         s.SedationPatientsPerNurse = r.SedationPatientsPerNurse; s.WardPatientsPerNurse = r.WardPatientsPerNurse; s.AdmitMinutesBefore = r.AdmitMinutesBefore;
         s.Stage1MinutesGeneral = r.Stage1MinutesGeneral; s.Stage1MinutesRegional = r.Stage1MinutesRegional; s.Stage1MinutesSedation = r.Stage1MinutesSedation; s.Stage1MinutesLocal = r.Stage1MinutesLocal;
@@ -67,7 +87,7 @@ public sealed class StaffingService(NursingDbContext db, TheatreDbContext theatr
         s.LateDischargeMinutes = r.LateDischargeMinutes; s.DietOrderRequired = r.DietOrderRequired; s.DueSoonDays = r.DueSoonDays;
         s.UpdatedAt = clock.GetUtcNow(); s.UpdatedBy = user;
         await db.SaveChangesAsync(ct);
-        await audit.WriteAsync(user, "Settings", "NursingSettings", "1", reason: $"Theatre {r.TheatreNurses}/room; recovery 1:{r.Stage1PatientsPerNurse}; ward 1:{r.WardPatientsPerNurse}; minimum {r.MinimumNurses}", ct: ct);
+        await audit.WriteAsync(user, "Settings", "NursingSettings", s.Id.ToString(), reason: $"{(siteId is null ? "" : "Campus; ")}Theatre {r.TheatreNurses}/room; recovery 1:{r.Stage1PatientsPerNurse}; ward 1:{r.WardPatientsPerNurse}; minimum {r.MinimumNurses}", ct: ct);
         return [];
     }
 
@@ -88,10 +108,12 @@ public sealed class StaffingService(NursingDbContext db, TheatreDbContext theatr
     private static readonly BookingStatus[] NotComing = [BookingStatus.Cancelled, BookingStatus.DidNotAttend];
 
     /// <summary>Every patient on the day's lists with their worked-out times (theatre in/out once entered, otherwise list order and booked length).</summary>
-    public async Task<IReadOnlyList<PatientPlan>> PlansAsync(DateOnly date, CancellationToken ct = default)
+    public async Task<IReadOnlyList<PatientPlan>> PlansAsync(DateOnly date, Guid? siteId = null, CancellationToken ct = default)
     {
-        var s = await SettingsAsync(ct);
-        var sessions = await theatre.Sessions.AsNoTracking().Where(x => x.Date == date && !x.IsCancelled).Include(x => x.Bookings).OrderBy(x => x.StartTime).ToListAsync(ct);
+        var s = await SettingsAsync(siteId, ct);
+        var locs = await SiteLocationsAsync(siteId, ct);
+        var sessions = (await theatre.Sessions.AsNoTracking().Where(x => x.Date == date && !x.IsCancelled).Include(x => x.Bookings).OrderBy(x => x.StartTime).ToListAsync(ct))
+            .Where(x => locs is null || locs.Contains(x.LocationId)).ToList();
         var bookings = sessions.SelectMany(x => x.Bookings).Where(b => !NotComing.Contains(b.Status)).ToList();
         if (bookings.Count == 0) return [];
         var ids = bookings.Select(b => b.Id).ToList();
@@ -131,13 +153,16 @@ public sealed class StaffingService(NursingDbContext db, TheatreDbContext theatr
     }
 
     /// <summary>The staffing picture for one day: needed against rostered for each half hour, the patients, the people rostered and what to look at.</summary>
-    public async Task<StaffingDay> DayAsync(DateOnly date, CancellationToken ct = default)
+    public async Task<StaffingDay> DayAsync(DateOnly date, Guid? siteId = null, CancellationToken ct = default)
     {
-        var s = await SettingsAsync(ct);
-        var plans = await PlansAsync(date, ct);
-        var sessions = await theatre.Sessions.AsNoTracking().Where(x => x.Date == date && !x.IsCancelled && x.Bookings.Any(b => !NotComing.Contains(b.Status))).ToListAsync(ct);
+        var s = await SettingsAsync(siteId, ct);
+        var plans = await PlansAsync(date, siteId, ct);
+        var locs = await SiteLocationsAsync(siteId, ct);
+        var sessions = (await theatre.Sessions.AsNoTracking().Where(x => x.Date == date && !x.IsCancelled && x.Bookings.Any(b => !NotComing.Contains(b.Status))).ToListAsync(ct))
+            .Where(x => locs is null || locs.Contains(x.LocationId)).ToList();
         var onLeave = await roster.Leave.AsNoTracking().Where(l => l.Status == LeaveStatus.Approved && l.From <= date && l.To >= date).Select(l => l.StaffId).ToListAsync(ct);
-        var shifts = await roster.Shifts.AsNoTracking().Where(x => x.Date == date && !onLeave.Contains(x.StaffId)).ToListAsync(ct);
+        // A shift with no campus counts at every campus (single-campus sites never set it).
+        var shifts = await roster.Shifts.AsNoTracking().Where(x => x.Date == date && !onLeave.Contains(x.StaffId) && (siteId == null || x.SiteId == null || x.SiteId == siteId)).ToListAsync(ct);
         var staffIds = shifts.Select(x => x.StaffId).Distinct().ToList();
         var staff = await roster.Staff.AsNoTracking().Where(x => staffIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, ct);
         var records = await StaffRecordsService.StatusForAsync(db, staffIds, staff.Values.ToDictionary(x => x.Id, x => x.Role.ToString()), date, s.DueSoonDays, ct);
@@ -209,6 +234,8 @@ public sealed class StaffingService(NursingDbContext db, TheatreDbContext theatr
         foreach (var p in people.Where(p => p.OutOfDate.Count > 0))
             warnings.Add($"{p.Name}: {string.Join(", ", p.OutOfDate)}.");
         if (plans.Count > 0 && shifts.Count == 0) warnings.Add("No one is rostered on this day yet.");
+        if (siteId is not null && shifts.Any(x => x.SiteId == null) && await core.Sites.CountAsync(x => x.IsActive, ct) > 1)
+            warnings.Add($"{shifts.Count(x => x.SiteId == null)} shift(s) on the roster have no campus, so they count at every campus – set the campus on the roster.");
         return new(date, slots, plans, people, warnings, slots.Count == 0 ? 0 : slots.Max(x => x.NursesNeeded), slots.Count == 0 ? 0 : slots.Max(x => x.WardPatients), s.WardPlaces);
     }
 

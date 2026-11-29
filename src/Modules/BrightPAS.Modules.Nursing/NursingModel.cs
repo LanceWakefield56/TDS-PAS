@@ -26,6 +26,7 @@ public sealed class NursingModule : IPasModule
         services.AddScoped<PathwayService>();
         services.AddScoped<StaffRecordsService>();
         services.AddScoped<LoanService>();
+        services.AddScoped<CareTeamService>();
     }
 }
 
@@ -33,6 +34,8 @@ public sealed class NursingModule : IPasModule
 public sealed class NursingSettings
 {
     public int Id { get; set; } = 1;
+    /// <summary>Campus these rules are for; blank = the default for every campus without its own (row 1).</summary>
+    public Guid? SiteId { get; set; }
     /// <summary>Nurses needed in each running theatre or endoscopy room (scrub + circulating).</summary>
     public int TheatreNurses { get; set; } = 2;
     /// <summary>Anaesthetic technicians needed in each room while an anaesthetist is on the list.</summary>
@@ -80,6 +83,8 @@ public enum HandoverPriority { Routine = 1, Watch = 2, Urgent = 3 }
 public sealed class HandoverNote
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>Campus of a note about the whole unit (patient notes follow the patient's list).</summary>
+    public Guid? SiteId { get; set; }
     public Guid? PatientId { get; set; }
     public Guid? BookingId { get; set; }
     public DateOnly Date { get; set; }
@@ -263,6 +268,8 @@ public sealed class LoanItem
     public string? Category { get; set; }
     public string AssetTag { get; set; } = "";
     public LoanItemStatus Status { get; set; } = LoanItemStatus.Available;
+    /// <summary>Campus that holds the item (blank = not set).</summary>
+    public Guid? SiteId { get; set; }
     public string? Notes { get; set; }
     public string? WithdrawnReason { get; set; }
     public DateTimeOffset? WithdrawnAt { get; set; }
@@ -300,6 +307,9 @@ public sealed class NursingDbContext(DbContextOptions<NursingDbContext> options)
     public DbSet<StaffHealthEntry> StaffHealth => Set<StaffHealthEntry>();
     public DbSet<LoanItem> LoanItems => Set<LoanItem>();
     public DbSet<PatientLoan> Loans => Set<PatientLoan>();
+    public DbSet<CareService> CareServices => Set<CareService>();
+    public DbSet<CareReferral> CareReferrals => Set<CareReferral>();
+    public DbSet<CareIntervention> CareInterventions => Set<CareIntervention>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
     {
@@ -315,6 +325,7 @@ public sealed class NursingDbContext(DbContextOptions<NursingDbContext> options)
         {
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.UpdatedBy).HasMaxLength(100);
+            e.HasIndex(x => x.SiteId).IsUnique().HasFilter("[SiteId] IS NOT NULL");
         });
         b.Entity<HandoverNote>(e =>
         {
@@ -328,6 +339,7 @@ public sealed class NursingDbContext(DbContextOptions<NursingDbContext> options)
             e.Property(x => x.AcknowledgedBy).HasMaxLength(100);
             e.Property(x => x.EndedBy).HasMaxLength(100);
             e.HasIndex(x => x.Date);
+            e.HasIndex(x => x.SiteId);
             e.HasIndex(x => x.PatientId);
             e.HasIndex(x => x.BookingId);
         });
@@ -418,6 +430,7 @@ public sealed class NursingDbContext(DbContextOptions<NursingDbContext> options)
             e.Property(x => x.Category).HasMaxLength(60);
             e.Property(x => x.AssetTag).HasMaxLength(40);
             e.HasIndex(x => x.AssetTag).IsUnique();
+            e.HasIndex(x => x.SiteId);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Notes).HasMaxLength(500);
             e.Property(x => x.WithdrawnReason).HasMaxLength(300);
@@ -433,6 +446,45 @@ public sealed class NursingDbContext(DbContextOptions<NursingDbContext> options)
             e.HasIndex(x => x.PatientId);
             e.HasIndex(x => x.BookingId);
             e.HasOne<LoanItem>().WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<CareService>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(80);
+            e.HasIndex(x => x.Name).IsUnique();
+            e.Property(x => x.Discipline).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Activities).HasMaxLength(500);
+            e.HasIndex(x => x.SiteId);
+        });
+        b.Entity<CareReferral>(e =>
+        {
+            e.Property(x => x.Priority).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Reason).HasMaxLength(1000);
+            e.Property(x => x.ReferredBy).HasMaxLength(100);
+            e.Property(x => x.AssignedTo).HasMaxLength(100);
+            e.Property(x => x.ClosedBy).HasMaxLength(100);
+            e.Property(x => x.Outcome).HasMaxLength(500);
+            e.HasIndex(x => new { x.ServiceId, x.Status });
+            e.HasIndex(x => x.PatientId);
+            e.HasIndex(x => x.BookingId);
+            e.HasOne<CareService>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<CareIntervention>(e =>
+        {
+            e.Property(x => x.Activity).HasMaxLength(80);
+            e.Property(x => x.NotDoneReason).HasMaxLength(200);
+            e.Property(x => x.Consumables).HasMaxLength(300);
+            e.Property(x => x.Notes).HasMaxLength(1000);
+            e.Property(x => x.Clinician).HasMaxLength(100);
+            e.HasIndex(x => new { x.ServiceId, x.Date });
+            e.HasIndex(x => x.ReferralId);
+            e.HasIndex(x => x.PatientId);
+            e.HasIndex(x => x.BookingId);
+            e.HasIndex(x => x.SiteId);
+            e.HasIndex(x => x.Date);
+            e.HasIndex(x => x.SiteId);
+            e.HasOne<CareService>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<CareReferral>().WithMany().HasForeignKey(x => x.ReferralId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

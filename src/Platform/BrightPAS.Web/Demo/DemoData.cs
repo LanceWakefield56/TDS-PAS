@@ -1639,10 +1639,10 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     private async Task NursingAsync(CancellationToken ct)
     {
         var staffing = S<Nur.StaffingService>();
-        var s = await staffing.SettingsAsync(ct);
+        var s = await staffing.SettingsAsync(ct: ct);
         Ok(await staffing.SaveSettingsAsync(new(s.TheatreNurses, s.AnaestheticTechnicians, s.Stage1PatientsPerNurse, s.SedationPatientsPerNurse, s.WardPatientsPerNurse, s.AdmitMinutesBefore,
             s.Stage1MinutesGeneral, s.Stage1MinutesRegional, s.Stage1MinutesSedation, s.Stage1MinutesLocal, s.Stage2MinutesGeneral, s.Stage2MinutesRegional, s.Stage2MinutesSedation,
-            s.Stage2MinutesLocal, s.ExtraCareAge, s.ExtraCareFactor, s.MinimumNurses, 8, s.LateDischargeMinutes, false, s.DueSoonDays), "admin", ct), "nursing settings");
+            s.Stage2MinutesLocal, s.ExtraCareAge, s.ExtraCareFactor, s.MinimumNurses, 8, s.LateDischargeMinutes, false, s.DueSoonDays), "admin", ct: ct), "nursing settings");
 
         // Staff record types and records.
         var records = S<Nur.StaffRecordsService>();
@@ -1723,7 +1723,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         var leftUnmarked = false;
         foreach (var day in listDays.Where(d => d < _today).TakeLast(12))
         {
-            foreach (var p in await staffing.PlansAsync(day, ct))
+            foreach (var p in await staffing.PlansAsync(day, ct: ct))
             {
                 if (p.LateMinutes is not null)
                     using (At(day, 15)) Ok(await ward.SaveDischargeAsync(new(p.BookingId, null, false, Pick(Nur.WardService.DelayReasons.Where(r => r != "Other").ToList()), null), "nurse3", ct), "delay reason");
@@ -1753,7 +1753,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         var next = listDays.FirstOrDefault(d => d >= _today);
         if (next != default)
         {
-            var plans = await staffing.PlansAsync(next, ct);
+            var plans = await staffing.PlansAsync(next, ct: ct);
             using (At(next < _today.AddDays(1) ? _today : next.AddDays(-1), 16))
             {
                 Ok((await ward.AddHandoverAsync(new(null, null, next, Nur.HandoverArea.Shift, Nur.HandoverPriority.Watch, "Recliner 3 footrest sticking – reported to maintenance (demonstration).",
