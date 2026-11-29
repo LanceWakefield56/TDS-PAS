@@ -431,6 +431,7 @@ public sealed class NursingDbContext(DbContextOptions<NursingDbContext> options)
             e.Property(x => x.Notes).HasMaxLength(500);
             e.HasIndex(x => x.ItemId);
             e.HasIndex(x => x.PatientId);
+            e.HasIndex(x => x.BookingId);
             e.HasOne<LoanItem>().WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict);
         });
     }

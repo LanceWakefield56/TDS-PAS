@@ -615,4 +615,17 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 | PlanInvoices (0.32.0) | Invoices on a plan | Id, PlanId → Plans, InvoiceId → billing.Documents (unique per plan) |
 | Overdue (0.32.0) | Overdue reminders sent (once per invoice and stage) | Id, InvoiceId → billing.Documents, PatientId → patients.Patients, InvoiceNumber, Stage (1/2), Balance, SentAt, Messages |
 
+## 0.39.0 – Ward & nursing (schema `nursing`)
+| Table | Purpose | Key columns |
+|---|---|---|
+| Settings | One row: staffing ratios and times | TheatreNurses, AnaestheticTechnicians, Stage1PatientsPerNurse, SedationPatientsPerNurse, WardPatientsPerNurse, AdmitMinutesBefore, Stage1Minutes*/Stage2Minutes* (General/Regional/Sedation/Local), ExtraCareAge, ExtraCareFactor, MinimumNurses, WardPlaces, LateDischargeMinutes, DietOrderRequired, DueSoonDays |
+| Handover | Handover notes (ISBAR) | Id, PatientId → patients.Patients, BookingId → theatre.Bookings, Date, Area, Priority (Routine/Watch/Urgent), Situation, Background, Assessment, Recommendation, Ongoing, WrittenAt/By, AcknowledgedAt/By, EndedAt/By |
+| Diets | Food and drink order per booking | Id, BookingId (unique) → theatre.Bookings, PatientId → patients.Patients, Diet, Extras, Drink, NilByMouth, Notes, OrderedAt/By, ServedAt/By |
+| Discharges | Expected home time and delay reason per booking | Id, BookingId (unique) → theatre.Bookings, PatientId, ExpectedAt, ExtraCare, DelayReason, DelayNote, UpdatedAt/By |
+| Templates / Steps | Versioned nursing pathways and their steps | Id, Name, Match, Version, Status (Draft/Approved/Retired), Notes, CreatedAt/By, ApprovedAt/By; Steps: TemplateId, Phase, Order, Text, Required, PatientText, PolicyLink |
+| Pathways / Entries | A pathway in use for a booking; each step marked | Id, BookingId → theatre.Bookings, PatientId → patients.Patients, TemplateId, TemplateName, Version, Status (Active/Completed/Stopped), StopReason, StartedAt/By, EndedAt/By; Entries: PatientPathwayId, StepId, AddedText, Outcome (Done/NotDone/NotApplicable), VarianceCause, Note, At, By |
+| ItemTypes / StaffItems | Kinds of staff record and each person's records | Name, Category, RenewMonths, RequiredFor (roles), Skill, IsActive; StaffItems: StaffId → roster.Staff, TypeId, AchievedOn, ExpiresOn, Reference, Hours, Cost, Notes, IsActive, RecordedAt/By |
+| StaffHealth | Confidential staff health (own permission; reads audited) | Id, StaffId → roster.Staff, Kind, Date, Details, FollowUpOn, ClosedOn, RecordedAt/By |
+| LoanItems / Loans | Equipment lent to patients | Name, Category, AssetTag (unique), Status (Available/OnLoan/Withdrawn), Notes, Withdrawn*; Loans: ItemId, PatientId → patients.Patients, BookingId → theatre.Bookings, LoanedAt/By, DueBack, ReturnedAt/By, ReturnCondition, Notes |
+
 0.32.0 also adds: Settings – NextRefundNumber, NextPlanNumber, AutoStatementDay, AutoSendStatements, OverdueFirstDays, OverdueSecondDays, IncludeShortfalls, PlanReminderDays, LastAutomationOn; Links – PlanId → Plans; Payments – TransactionId, Refunded; Allocations – Refunded.

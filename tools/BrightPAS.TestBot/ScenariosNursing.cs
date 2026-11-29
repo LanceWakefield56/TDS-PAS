@@ -40,8 +40,16 @@ public sealed partial class Scenarios
         var today = NzNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var added = await nurse.PostAsync("/api/nursing/handover", new
         {
-            patientId = (string?)null, bookingId = (string?)null, date = today, area = "Shift", priority = "Urgent",
-            situation = "Robot: oxygen cylinder in bay 3 is low", background = (string?)null, assessment = (string?)null, recommendation = "Swap before the afternoon list", ongoing = false,
+            patientId = (string?)null,
+            bookingId = (string?)null,
+            date = today,
+            area = "Shift",
+            priority = "Urgent",
+            situation = "Robot: oxygen cylinder in bay 3 is low",
+            background = (string?)null,
+            assessment = (string?)null,
+            recommendation = "Swap before the afternoon list",
+            ongoing = false,
         });
         if (added.Status != 200) return (Outcome.Fail, $"Adding a handover note gave HTTP {added.Status}.");
         var id = Str(added.Json!.Value, "id");

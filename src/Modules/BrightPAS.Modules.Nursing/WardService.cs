@@ -62,8 +62,18 @@ public sealed class WardService(NursingDbContext db, StaffingService staffing, T
         if (errors.Count > 0) return (null, errors);
         var n2 = new HandoverNote
         {
-            PatientId = patientId, BookingId = r.BookingId, Date = r.Date, Area = r.Area, Priority = r.Priority, Situation = situation, Background = Trim(r.Background),
-            Assessment = Trim(r.Assessment), Recommendation = Trim(r.Recommendation), Ongoing = r.Ongoing, WrittenAt = clock.GetUtcNow(), WrittenBy = user,
+            PatientId = patientId,
+            BookingId = r.BookingId,
+            Date = r.Date,
+            Area = r.Area,
+            Priority = r.Priority,
+            Situation = situation,
+            Background = Trim(r.Background),
+            Assessment = Trim(r.Assessment),
+            Recommendation = Trim(r.Recommendation),
+            Ongoing = r.Ongoing,
+            WrittenAt = clock.GetUtcNow(),
+            WrittenBy = user,
         };
         db.Handover.Add(n2);
         await db.SaveChangesAsync(ct);

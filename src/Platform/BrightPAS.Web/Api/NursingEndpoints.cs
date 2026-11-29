@@ -27,10 +27,20 @@ public static class NursingEndpoints
             var s = await staffing.SettingsAsync();
             return Results.Ok(new
             {
-                diets = WardService.Diets, extras = WardService.Extras, delayReasons = WardService.DelayReasons, varianceCauses = PathwayService.VarianceCauses,
-                skills = StaffRecordsService.Skills, loanCategories = LoanService.Categories, roles = Enum.GetNames<StaffRole>(), categories = Enum.GetNames<StaffItemCategory>(),
-                healthKinds = Enum.GetNames<StaffHealthKind>(), phases = Enum.GetNames<PathwayPhase>(), areas = Enum.GetNames<HandoverArea>(), priorities = Enum.GetNames<HandoverPriority>(),
-                dietRequired = s.DietOrderRequired, wardPlaces = s.WardPlaces,
+                diets = WardService.Diets,
+                extras = WardService.Extras,
+                delayReasons = WardService.DelayReasons,
+                varianceCauses = PathwayService.VarianceCauses,
+                skills = StaffRecordsService.Skills,
+                loanCategories = LoanService.Categories,
+                roles = Enum.GetNames<StaffRole>(),
+                categories = Enum.GetNames<StaffItemCategory>(),
+                healthKinds = Enum.GetNames<StaffHealthKind>(),
+                phases = Enum.GetNames<PathwayPhase>(),
+                areas = Enum.GetNames<HandoverArea>(),
+                priorities = Enum.GetNames<HandoverPriority>(),
+                dietRequired = s.DietOrderRequired,
+                wardPlaces = s.WardPlaces,
             });
         }).RequireAuthorization(Permissions.NursingWorkforce);
 

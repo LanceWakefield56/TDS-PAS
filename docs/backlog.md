@@ -135,6 +135,8 @@ Status: ☐ to do · ◐ in progress · ☑ done
 ## Later phases
 See the specification, section 11 (Delivery roadmap).
 - ☑ Imaging (PACS): DICOM X-rays/scans with patient and episode, upload/CD/ZIP and watched folder, matching by request number or NHI + date of birth, To match, requests, browser viewer, export – 0.37.0 (ADR 0050)
+- ☑ Ward & nursing: staffing per list against the roster, handover sheet, food orders and kitchen sheet, discharge delays and capacity report, nursing pathways with variances, staff records and confidential staff health, equipment loans – 0.39.0 (ADR 0055)
+- ☐ Later for nursing: allied health and specialist nurse registers (not needed at TDS now)
 - ☑ Look & tips (themes, text size, tip bubbles, Ctrl+K Go to) and Move the database (another SQL Server or PostgreSQL preview) – 0.38.0 (ADR 0051)
 - ☐ PostgreSQL next: upgrade scripts for PostgreSQL (so upgrades need no move), reporting views on PostgreSQL, full robot run on PostgreSQL before any clinic uses it; Setup option to install against PostgreSQL
 - ☐ Imaging next: GE (or other) DICOM link – C-STORE in, Modality Worklist from requests, MPPS; fo-dicom.Codecs for JPEG lossless/2000; measuring with pixel spacing; radiology report import (HL7 ORU); send images to a GE PACS (C-STORE out) or query/retrieve

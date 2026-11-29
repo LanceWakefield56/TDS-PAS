@@ -260,7 +260,7 @@ public static class DefaultRoles
             [IntegrationAdministrator] = ("Manages interfaces, message flows, mappings and translation tables; sees message content (audited).",
                 [Permissions.IntegrationManage, Permissions.MessagingView, Permissions.LettersView, Permissions.QualityReport]),
             [RosterManager] = ("Writes the staff roster and approves leave (no patient access).",
-                [Permissions.RosterView, Permissions.RosterManage, Permissions.QualityReport, Permissions.NursingStaff, Permissions.NursingStaffHealth]),
+                [Permissions.RosterView, Permissions.RosterManage, Permissions.QualityReport, Permissions.NursingStaff, Permissions.NursingStaffHealth, Permissions.NursingManage]),
             [SpecialistPortal] = ("Visiting specialist or PA: sees only their own TDS patients' lists, appointments, waitlist and documents, and sends booking requests.",
                 [Permissions.PortalSpecialist, Permissions.EBookingsSend]),
             [QualityManager] = ("Runs the quality system: triages and investigates incidents, handles complaints, keeps the risk, hazard, action and policy registers and the quality indicators.",

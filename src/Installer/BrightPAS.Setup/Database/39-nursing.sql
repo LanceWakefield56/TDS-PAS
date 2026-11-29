@@ -474,3 +474,24 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129022626_LoanBookingIndex'
+)
+BEGIN
+    CREATE INDEX [IX_Loans_BookingId] ON [nursing].[Loans] ([BookingId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [nursing].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129022626_LoanBookingIndex'
+)
+BEGIN
+    INSERT INTO [nursing].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261129022626_LoanBookingIndex', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

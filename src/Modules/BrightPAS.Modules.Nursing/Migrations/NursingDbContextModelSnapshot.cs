@@ -511,6 +511,8 @@ namespace BrightPAS.Modules.Nursing.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BookingId");
+
                     b.HasIndex("ItemId");
 
                     b.HasIndex("PatientId");

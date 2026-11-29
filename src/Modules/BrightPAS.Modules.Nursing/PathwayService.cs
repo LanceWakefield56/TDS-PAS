@@ -80,8 +80,13 @@ public sealed class PathwayService(NursingDbContext db, TheatreDbContext theatre
             order[s.Phase] = order.GetValueOrDefault(s.Phase) + 1;
             return new PathwayStep
             {
-                TemplateId = t.Id, Phase = s.Phase, Order = order[s.Phase], Text = s.Text!.Trim(), Required = s.Required,
-                PatientText = s.PatientText?.Trim() is { Length: > 0 } p ? p : null, PolicyLink = s.PolicyLink?.Trim() is { Length: > 0 } l ? l : null,
+                TemplateId = t.Id,
+                Phase = s.Phase,
+                Order = order[s.Phase],
+                Text = s.Text!.Trim(),
+                Required = s.Required,
+                PatientText = s.PatientText?.Trim() is { Length: > 0 } p ? p : null,
+                PolicyLink = s.PolicyLink?.Trim() is { Length: > 0 } l ? l : null,
             };
         }).ToList();
     }
@@ -204,8 +209,14 @@ public sealed class PathwayService(NursingDbContext db, TheatreDbContext theatre
         if (errors.Count > 0) return errors;
         var e = new PathwayEntry
         {
-            PatientPathwayId = pathwayId, StepId = r.StepId, AddedText = r.StepId is null ? r.AddedText!.Trim() : null, Outcome = r.Outcome, VarianceCause = cause,
-            Note = r.Note?.Trim() is { Length: > 0 } n ? n : null, At = clock.GetUtcNow(), By = user,
+            PatientPathwayId = pathwayId,
+            StepId = r.StepId,
+            AddedText = r.StepId is null ? r.AddedText!.Trim() : null,
+            Outcome = r.Outcome,
+            VarianceCause = cause,
+            Note = r.Note?.Trim() is { Length: > 0 } n ? n : null,
+            At = clock.GetUtcNow(),
+            By = user,
         };
         db.Entries.Add(e);
         await db.SaveChangesAsync(ct);

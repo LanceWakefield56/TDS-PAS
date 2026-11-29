@@ -79,8 +79,16 @@ public sealed class StaffRecordsService(NursingDbContext db, RosterDbContext ros
         var expires = r.ExpiresOn ?? (type!.RenewMonths is { } m ? r.AchievedOn.AddMonths(m) : null);
         var item = new StaffItem
         {
-            StaffId = r.StaffId, TypeId = r.TypeId, AchievedOn = r.AchievedOn, ExpiresOn = expires, Reference = Trim(r.Reference, 100), Hours = r.Hours, Cost = r.Cost,
-            Notes = Trim(r.Notes, 500), RecordedAt = clock.GetUtcNow(), RecordedBy = user,
+            StaffId = r.StaffId,
+            TypeId = r.TypeId,
+            AchievedOn = r.AchievedOn,
+            ExpiresOn = expires,
+            Reference = Trim(r.Reference, 100),
+            Hours = r.Hours,
+            Cost = r.Cost,
+            Notes = Trim(r.Notes, 500),
+            RecordedAt = clock.GetUtcNow(),
+            RecordedBy = user,
         };
         db.StaffItems.Add(item);
         await db.SaveChangesAsync(ct);

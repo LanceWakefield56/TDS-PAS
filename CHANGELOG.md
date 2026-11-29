@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.39.0 – (not yet released) – **Ward & nursing**
+- **Nursing workforce and ward care module (ADR 0055, guide H55)** – licence "nursing"; "Ward & nursing" under Day of surgery. Ideas from a review of a nursing workforce product; nothing copied.
+  - **Staffing:** nurses needed for each half hour of the day, worked out from the theatre lists (admission, theatre, recovery, ward stay by anaesthetic type, extra care for older patients), against nurses rostered (leave taken off). Shows short half hours, ward places running out, and whether someone on shift holds a current recovery, sedation or endoscopy record. Ratios and times in Settings.
+  - **Handover sheet** per day: patients, alerts, food, outstanding pathway steps, loans and ISBAR notes (routine / watch / urgent, ongoing notes carry over). Urgent notes acknowledged by a second nurse. Prints.
+  - **Food and drink orders** and a **kitchen sheet** with allergies; "served" blocked while nil by mouth. Requiring an order is a gate, off by default.
+  - **Discharge times and delays:** expected home time per patient, delay reasons; **capacity report** (late reasons, late by surgeon, stay by anaesthetic, patients per hour).
+  - **Nursing pathways** per procedure: versioned, approved by a second person; marked step by step with reasons when not done; patient copy; variance report and pathways left unmarked.
+  - **Staff records:** registrations, training, competencies and reviews with expiry and who must hold them; due/overdue/missing list; sick leave and hours/training cost. **Staff health** kept separately with its own permission, every look recorded.
+  - **Equipment loans** (crutches, cold therapy units, slings…): lend, due back, overdue, take back with condition, withdraw/restore.
+  - Set-up wizard, demo data, patient merge, self-test entries, reporting foreign keys.
+- Test robot: **Ward & nursing** steps (staffing screen, handover acknowledged by a second nurse, pathways and kitchen sheet, lend and take back, permission limits).
+
 ## 0.38.0 – (not yet released) – **Look & tips for everyone; move the database**
 - **Display & help** (top bar, everyone): look **Automatic** (follows Windows light/dark), **Light**, **Dark** or **Bold** (strongest contrast), **text size** Normal / Large / Larger, and **tips** on or off. Applied at once and saved for the person's account, so it follows them to any computer (ADR 0051, guide H51).
 - **Tips:** small **?** bubbles beside headings and fields, and short tips at the top of key screens (Home, patient search and registration, theatre lists, invoices, waitlist, tasks, user accounts, licence) – "Got it" hides one; Display & help brings them back.
