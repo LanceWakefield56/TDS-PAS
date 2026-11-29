@@ -150,6 +150,19 @@ EXEC [maintenance].[usp_EnsureForeignKey] N'FK_imaging_Studies_Patient', N'[imag
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_imaging_Studies_Booking', N'[imaging].[Studies]', N'BookingId', N'[theatre].[Bookings]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_imaging_Requests_Patient', N'[imaging].[Requests]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_imaging_Requests_Booking', N'[imaging].[Requests]', N'BookingId', N'[theatre].[Bookings]';
+-- Nursing workforce and ward care (0.39.0)
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Handover_Patient', N'[nursing].[Handover]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Handover_Booking', N'[nursing].[Handover]', N'BookingId', N'[theatre].[Bookings]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Diets_Booking', N'[nursing].[Diets]', N'BookingId', N'[theatre].[Bookings]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Diets_Patient', N'[nursing].[Diets]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Discharges_Booking', N'[nursing].[Discharges]', N'BookingId', N'[theatre].[Bookings]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Discharges_Patient', N'[nursing].[Discharges]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Pathways_Booking', N'[nursing].[Pathways]', N'BookingId', N'[theatre].[Bookings]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Pathways_Patient', N'[nursing].[Pathways]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Loans_Patient', N'[nursing].[Loans]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Loans_Booking', N'[nursing].[Loans]', N'BookingId', N'[theatre].[Bookings]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_StaffItems_Staff', N'[nursing].[StaffItems]', N'StaffId', N'[roster].[Staff]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_StaffHealth_Staff', N'[nursing].[StaffHealth]', N'StaffId', N'[roster].[Staff]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_payments_Refunds_Patient', N'[payments].[Refunds]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_payments_Plans_Patient', N'[payments].[Plans]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_payments_PlanInvoices_Invoice', N'[payments].[PlanInvoices]', N'InvoiceId', N'[billing].[Documents]';

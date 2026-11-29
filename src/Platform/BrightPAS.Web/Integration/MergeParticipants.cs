@@ -206,3 +206,10 @@ public sealed class ImagingMerge(BrightPAS.Modules.Pacs.ImagingService svc) : IP
     public string Name => "Imaging (PACS)";
     public Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => svc.MergeAsync(to, from, ct);
 }
+
+/// <summary>0.39.0: handover entries, food orders, discharge plans, pathways and equipment loans move to the kept record.</summary>
+public sealed class NursingMerge(BrightPAS.Modules.Nursing.WardService svc) : IPatientMergeParticipant
+{
+    public string Name => "Nursing and ward care";
+    public Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => svc.MergeAsync(to, from, ct);
+}

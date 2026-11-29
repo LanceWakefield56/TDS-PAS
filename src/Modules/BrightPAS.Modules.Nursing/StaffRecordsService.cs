@@ -27,6 +27,12 @@ public sealed class StaffRecordsService(NursingDbContext db, RosterDbContext ros
 {
     public static readonly string[] Skills = ["Recovery", "Sedation", "Endoscopy", "Paediatrics", "Resuscitation", "Scrub", "Anaesthetic assistance"];
 
+    public sealed record StaffOption(Guid Id, string Name, string Role, bool IsActive);
+
+    /// <summary>Staff from the roster, for choosing whose record it is.</summary>
+    public async Task<IReadOnlyList<StaffOption>> StaffAsync(CancellationToken ct = default) =>
+        (await roster.Staff.AsNoTracking().OrderBy(x => x.Name).ToListAsync(ct)).Select(x => new StaffOption(x.Id, x.Name, x.Role.ToString(), x.IsActive)).ToList();
+
     // ---------------------------------------------------------------- record types
     public async Task<IReadOnlyList<StaffItemType>> TypesAsync(CancellationToken ct = default) =>
         await db.ItemTypes.AsNoTracking().OrderBy(x => x.Category).ThenBy(x => x.Name).ToListAsync(ct);

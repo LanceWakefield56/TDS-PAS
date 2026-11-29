@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -78,6 +78,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "consent" => await ConsentChecksAsync(ct),
         "payments" => await PaymentsChecksAsync(ct),
         "imaging" => await ImagingChecksAsync(ct),
+        "nursing" => await NursingChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -405,6 +406,30 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 watched, s.ImportFolder is null ? "Not set – staff upload files." : watched ? s.ImportFolder : $"{s.ImportFolder} not found or not readable by the BrightPAS service account.", true, "Open settings", "/imaging?tab=settings", Permissions.ImagingManage),
             new("staff", "Staff who view and file images", "Surgeons, anaesthetists and nurses view images; nurses, surgeons and reception file pictures that could not be matched (adjust in roles).",
                 viewers > 0 && filers > 0, $"{viewers} can view, {filers} can file.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> NursingChecksAsync(CancellationToken ct)
+    {
+        var db = Svc<BrightPAS.Modules.Nursing.NursingDbContext>();
+        var settingsSaved = await db.Settings.AnyAsync(ct);
+        var rostered = await Svc<BrightPAS.Modules.Rostering.RosterDbContext>().Staff.CountAsync(s => s.IsActive, ct);
+        var types = await db.ItemTypes.CountAsync(t => t.IsActive && t.RequiredFor != null, ct);
+        var pathways = await db.Templates.CountAsync(t => t.Status == BrightPAS.Modules.Nursing.TemplateStatus.Approved, ct);
+        var nurses = await UsersWithAsync(Permissions.NursingWrite, ct);
+        var keepers = await UsersWithAsync(Permissions.NursingStaff, ct);
+        return
+        [
+            new("rules", "Staffing rules", "Nurses per theatre, patients per nurse in recovery and on the ward, recovery times by anaesthetic, minimum nurses and ward places. BrightPAS uses these to suggest how many nurses each half hour needs – the nurse in charge decides.",
+                settingsSaved, settingsSaved ? "Saved." : "Not saved yet – the defaults are being used.", false, "Open settings", "/nursing?tab=settings", Permissions.NursingManage),
+            new("roster", "Staff on the roster", "The staffing screen compares what the lists need with the people rostered (Rostering module).",
+                rostered > 0, $"{rostered} active staff.", false, "Open roster", "/roster", Permissions.RosterManage),
+            new("records", "Required staff records", "Which records each role must hold (APC, BLS, competencies, annual review…) so BrightPAS can show what is due and warn about people rostered with something out of date.",
+                types > 0, $"{types} required record type(s).", true, "Open staff records", "/nursing?tab=staff", Permissions.NursingStaff),
+            new("pathways", "Nursing pathways (optional)", "Approved nursing pathways for your common procedures. A second person approves each one.",
+                pathways > 0, $"{pathways} approved.", true, "Open pathways", "/nursing?tab=pathways", Permissions.NursingManage),
+            new("staff", "Who uses it", "Nurses write handover, food orders and pathways; the roster manager keeps staff records and confidential staff health (adjust in roles).",
+                nurses > 0 && keepers > 0, $"{nurses} can write ward records, {keepers} keep staff records.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
         ];
     }
 

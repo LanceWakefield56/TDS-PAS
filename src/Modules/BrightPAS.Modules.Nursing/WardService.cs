@@ -49,7 +49,7 @@ public sealed class WardService(NursingDbContext db, StaffingService staffing, T
         foreach (var (v, n) in new[] { (r.Background, "Background"), (r.Assessment, "Assessment"), (r.Recommendation, "Recommendation") })
             if (v?.Length > 2000) errors.Add($"{n} is too long (2000 characters).");
         if (!Enum.IsDefined(r.Area) || !Enum.IsDefined(r.Priority)) errors.Add("Choose the area and priority.");
-        if (r.PatientId is null && r.Area != HandoverArea.Shift) errors.Add("Choose a patient, or use the Shift area for a note about the whole unit.");
+        if (r.PatientId is null && r.BookingId is null && r.Area != HandoverArea.Shift) errors.Add("Choose a patient, or use the Shift area for a note about the whole unit.");
         var patientId = r.PatientId;
         if (r.BookingId is { } bid)
         {

@@ -140,6 +140,14 @@ public static class Permissions
     public const string ImagingView = "imaging.view";
     public const string ImagingImport = "imaging.import";
     public const string ImagingManage = "imaging.manage";
+    // Nursing workforce and ward care (0.39.0)
+    public const string NursingView = "nursing.view";
+    public const string NursingWrite = "nursing.write";
+    public const string NursingManage = "nursing.manage";
+    /// <summary>Staff training, competency and registration records (not health).</summary>
+    public const string NursingStaff = "nursing.staff";
+    /// <summary>Confidential staff health records; every read is audited.</summary>
+    public const string NursingStaffHealth = "nursing.staffhealth";
     /// <summary>Refund card payments back to the card – online (0.32.0) and EFTPOS (0.34.0).</summary>
     public const string OnlinePayRefund = "onlinepay.refund";
     /// <summary>See and do the tasks for your roles (0.35.0 workflow). Every default role has it.</summary>
@@ -155,7 +163,7 @@ public static class Permissions
     public static string AnyOf(params string[] permissions) => string.Join('|', permissions);
 
     /// <summary>Every "any of" policy used by an endpoint; each part must be a real permission (checked by the endpoint security test).</summary>
-    public static readonly IReadOnlyList<string> AnyOfPolicies = [AnyOf(FormsSend, FormsTriage), AnyOf(ScribeUse, ScribeApprove, ScribeManage), AnyOf(DevicesUse, DevicesManage), AnyOf(QualityView, QualityManage), AnyOf(CodingCode, CodingSubmit, CodingManage), AnyOf(EstimatesBuild, EstimatesManage), AnyOf(TriageView, TriageAssess, TriageReview, TriageRules), AnyOf(FollowUpView, FollowUpRecord, FollowUpPlans, FollowUpSsi, FollowUpReport), AnyOf(RemindersView, LettersView), AnyOf(ResearchBuild, ResearchApprove), AnyOf(FormsDesign, FormsFill, FormsApprove), AnyOf(FormsDesign, FormsApprove), AnyOf(ClaimsView, ClaimsManage, ClaimsAdmin), AnyOf(ClaimsManage, PaymentsTake), AnyOf(ClaimsManage, ClaimsAdmin), AnyOf(ClaimsManage, PaymentsTake, ClaimsAdmin), AnyOf(IdentityLookup, LettersTemplates), AnyOf(MedicinesView, MedicinesCatalogue, MedicinesRules, MedicinesApprove), AnyOf(MedicinesRules, MedicinesApprove), AnyOf(ConsentView, ConsentManage, ConsentConfirm, ConsentSheets, ConsentApprove), AnyOf(ConsentSheets, ConsentApprove), AnyOf(OnlinePayView, OnlinePayManage, OnlinePaySettings), AnyOf(RxView, RxPrescribe, RxManage), AnyOf(ImagingView, ImagingImport, ImagingManage), AnyOf(ImagingView, ImagingImport)];
+    public static readonly IReadOnlyList<string> AnyOfPolicies = [AnyOf(FormsSend, FormsTriage), AnyOf(ScribeUse, ScribeApprove, ScribeManage), AnyOf(DevicesUse, DevicesManage), AnyOf(QualityView, QualityManage), AnyOf(CodingCode, CodingSubmit, CodingManage), AnyOf(EstimatesBuild, EstimatesManage), AnyOf(TriageView, TriageAssess, TriageReview, TriageRules), AnyOf(FollowUpView, FollowUpRecord, FollowUpPlans, FollowUpSsi, FollowUpReport), AnyOf(RemindersView, LettersView), AnyOf(ResearchBuild, ResearchApprove), AnyOf(FormsDesign, FormsFill, FormsApprove), AnyOf(FormsDesign, FormsApprove), AnyOf(ClaimsView, ClaimsManage, ClaimsAdmin), AnyOf(ClaimsManage, PaymentsTake), AnyOf(ClaimsManage, ClaimsAdmin), AnyOf(ClaimsManage, PaymentsTake, ClaimsAdmin), AnyOf(IdentityLookup, LettersTemplates), AnyOf(MedicinesView, MedicinesCatalogue, MedicinesRules, MedicinesApprove), AnyOf(MedicinesRules, MedicinesApprove), AnyOf(ConsentView, ConsentManage, ConsentConfirm, ConsentSheets, ConsentApprove), AnyOf(ConsentSheets, ConsentApprove), AnyOf(OnlinePayView, OnlinePayManage, OnlinePaySettings), AnyOf(RxView, RxPrescribe, RxManage), AnyOf(ImagingView, ImagingImport, ImagingManage), AnyOf(ImagingView, ImagingImport), AnyOf(NursingView, NursingWrite, NursingManage), AnyOf(NursingStaff, NursingManage), AnyOf(NursingView, NursingStaff, NursingManage)];
     /// <summary>Claims, approvals and remittances can be read by anyone with a claims permission.</summary>
     public static string ClaimsAny => AnyOf(ClaimsView, ClaimsManage, ClaimsAdmin);
     /// <summary>Scribe templates and dictionary can be read by clinicians, approvers and scribe administrators.</summary>
@@ -179,6 +187,12 @@ public static class Permissions
     /// <summary>The pictures themselves: clinicians who view and staff who file them (not the settings-only administrator).</summary>
     public static string ImagingSee => AnyOf(ImagingView, ImagingImport);
     public static string RxAny => AnyOf(RxView, RxPrescribe, RxManage);
+    /// <summary>The day's staffing, handover, kitchen sheet, pathways and loans can be read by anyone with a ward permission.</summary>
+    public static string NursingAny => AnyOf(NursingView, NursingWrite, NursingManage);
+    /// <summary>Staff records and record types: staff record keepers and nursing administrators.</summary>
+    public static string NursingStaffAny => AnyOf(NursingStaff, NursingManage);
+    /// <summary>The roster-and-skills side (staffing day, skills on shift, reports) is also for roster managers who keep staff records.</summary>
+    public static string NursingWorkforce => AnyOf(NursingView, NursingStaff, NursingManage);
     public static string FollowUpAny => AnyOf(FollowUpView, FollowUpRecord, FollowUpPlans, FollowUpSsi, FollowUpReport);
     /// <summary>The medicines list and the rules can be read by anyone with a medicines permission.</summary>
     public static string MedicinesAny => AnyOf(MedicinesView, MedicinesCatalogue, MedicinesRules, MedicinesApprove);
@@ -193,7 +207,7 @@ public static class Permissions
         BillingView, BillingManage, BillingFees, RemindersView, RemindersManage, ReferralsView, ReferralsManage, ReferralsTriage, LettersView, LettersWrite, LettersTemplates, RosterView, RosterManage,
         CredentialingView, CredentialingManage, PortalSpecialist, PortalManage, MessagingView,
         AssetsView, AssetsManage, CssdProcess, CssdRelease, StockManage, PurchasingApprove, EmrView, EmrWrite, EmrControlledDrugs,
-        EndoView, EndoWrite, EndoSign, EndoManage, ScribeUse, ScribeApprove, ScribeManage, DevicesUse, DevicesManage, QualityReport, QualityView, QualityManage, CodingCode, CodingSubmit, CodingManage, EstimatesBuild, EstimatesManage, EBookingsSend, EBookingsManage, ConsentView, ConsentManage, ConsentConfirm, ConsentSheets, ConsentApprove, OnlinePayView, OnlinePayManage, OnlinePaySettings, OnlinePayRefund, OnlinePayPlans, TasksWork, RxView, RxPrescribe, RxManage, ImagingView, ImagingImport, ImagingManage, TriageView, TriageAssess, TriageReview, TriageRules, TriageApprove, FollowUpView, FollowUpRecord, FollowUpPlans, FollowUpSsi, FollowUpReport, ResearchBuild, ResearchApprove, FormsDesign, FormsApprove, FormsFill, ClaimsView, ClaimsManage, ClaimsAdmin, PaymentsTake, IdentityLookup, MedicinesView, MedicinesCatalogue, MedicinesRules, MedicinesApprove
+        EndoView, EndoWrite, EndoSign, EndoManage, ScribeUse, ScribeApprove, ScribeManage, DevicesUse, DevicesManage, QualityReport, QualityView, QualityManage, CodingCode, CodingSubmit, CodingManage, EstimatesBuild, EstimatesManage, EBookingsSend, EBookingsManage, ConsentView, ConsentManage, ConsentConfirm, ConsentSheets, ConsentApprove, OnlinePayView, OnlinePayManage, OnlinePaySettings, OnlinePayRefund, OnlinePayPlans, TasksWork, RxView, RxPrescribe, RxManage, ImagingView, ImagingImport, ImagingManage, NursingView, NursingWrite, NursingManage, NursingStaff, NursingStaffHealth, TriageView, TriageAssess, TriageReview, TriageRules, TriageApprove, FollowUpView, FollowUpRecord, FollowUpPlans, FollowUpSsi, FollowUpReport, ResearchBuild, ResearchApprove, FormsDesign, FormsApprove, FormsFill, ClaimsView, ClaimsManage, ClaimsAdmin, PaymentsTake, IdentityLookup, MedicinesView, MedicinesCatalogue, MedicinesRules, MedicinesApprove
     ];
 }
 
@@ -224,7 +238,7 @@ public static class DefaultRoles
         {
             [SystemAdministrator] = ("Manages users, organisation set-up and modules. No routine clinical access.",
                 [Permissions.UsersManage, Permissions.OrganisationManage, Permissions.ModulesManage, Permissions.DatabaseMove, Permissions.RxManage, Permissions.TheatreManage, Permissions.RemindersView, Permissions.RemindersManage,
-                 Permissions.LettersTemplates, Permissions.CredentialingView, Permissions.CredentialingManage, Permissions.AssetsView, Permissions.AssetsManage, Permissions.EndoManage, Permissions.ScribeManage, Permissions.DevicesManage, Permissions.QualityReport, Permissions.CodingManage, Permissions.ClaimsAdmin, Permissions.MedicinesCatalogue, Permissions.ImagingManage]),
+                 Permissions.LettersTemplates, Permissions.CredentialingView, Permissions.CredentialingManage, Permissions.AssetsView, Permissions.AssetsManage, Permissions.EndoManage, Permissions.ScribeManage, Permissions.DevicesManage, Permissions.QualityReport, Permissions.CodingManage, Permissions.ClaimsAdmin, Permissions.MedicinesCatalogue, Permissions.ImagingManage, Permissions.NursingManage]),
             [PrivacyOfficer] = ("Reviews break-glass use and audit reports; handles privacy requests; second-person check for identity corrections and merges.",
                 [Permissions.AuditView, Permissions.BreakGlassReview, Permissions.PatientView, Permissions.PatientMerge, Permissions.QualityReport, Permissions.QualityView, Permissions.ResearchBuild, Permissions.ResearchApprove]),
             [Reception] = ("Registers patients and manages bookings.",
@@ -233,7 +247,7 @@ public static class DefaultRoles
                  Permissions.ReferralsView, Permissions.ReferralsManage, Permissions.LettersView, Permissions.LettersWrite, Permissions.RosterView, Permissions.PortalManage, Permissions.QualityReport, Permissions.EstimatesBuild, Permissions.ClaimsView, Permissions.ClaimsManage, Permissions.PaymentsTake, Permissions.IdentityLookup, Permissions.EBookingsManage, Permissions.ConsentView, Permissions.ConsentManage, Permissions.OnlinePayView, Permissions.OnlinePayManage, Permissions.ImagingImport]),
             [Nurse] = ("Clinical nursing access.", [.. Clinical, Permissions.IdentityLookup, Permissions.FormsFill, Permissions.TriageView, Permissions.TriageAssess, Permissions.FollowUpView, Permissions.FollowUpRecord, Permissions.PatientRegister, Permissions.TheatreBook, Permissions.FormsSend,
                  Permissions.FormsTriage, Permissions.LabsMatch, Permissions.RemindersView, Permissions.ReferralsView, Permissions.ReferralsManage,
-                 Permissions.LettersView, Permissions.LettersWrite, Permissions.RosterView, Permissions.AssetsView, Permissions.CssdProcess, Permissions.StockManage, Permissions.EmrView, Permissions.EmrWrite, Permissions.EmrControlledDrugs, Permissions.EndoView, Permissions.EndoWrite, Permissions.ScribeUse, Permissions.DevicesUse, Permissions.MedicinesView, Permissions.ConsentView, Permissions.ConsentManage, Permissions.ConsentConfirm, Permissions.RxView, Permissions.ImagingView, Permissions.ImagingImport]),
+                 Permissions.LettersView, Permissions.LettersWrite, Permissions.RosterView, Permissions.AssetsView, Permissions.CssdProcess, Permissions.StockManage, Permissions.EmrView, Permissions.EmrWrite, Permissions.EmrControlledDrugs, Permissions.EndoView, Permissions.EndoWrite, Permissions.ScribeUse, Permissions.DevicesUse, Permissions.MedicinesView, Permissions.ConsentView, Permissions.ConsentManage, Permissions.ConsentConfirm, Permissions.RxView, Permissions.ImagingView, Permissions.ImagingImport, Permissions.NursingView, Permissions.NursingWrite]),
             [Anaesthetist] = ("Clinical access for anaesthetists.", [.. Clinical, Permissions.FormsFill, Permissions.FormsApprove, Permissions.FollowUpView, Permissions.TriageView, Permissions.TriageAssess, Permissions.TriageReview, Permissions.TriageRules, Permissions.TriageApprove, Permissions.EmrView, Permissions.EmrWrite, Permissions.EmrControlledDrugs, Permissions.EndoView, Permissions.ScribeUse, Permissions.DevicesUse, Permissions.FormsTriage, Permissions.ReferralsView, Permissions.LettersView, Permissions.RosterView, Permissions.PortalSpecialist, Permissions.MedicinesView, Permissions.MedicinesCatalogue, Permissions.MedicinesRules, Permissions.MedicinesApprove, Permissions.ConsentView, Permissions.ConsentConfirm, Permissions.RxView, Permissions.RxPrescribe, Permissions.RxManage, Permissions.ImagingView]),
             [Surgeon] = ("Clinical access for surgeons and endoscopists.", [.. Clinical, Permissions.FormsFill, Permissions.FollowUpView, Permissions.FollowUpRecord, Permissions.TriageView, Permissions.EmrView, Permissions.EmrWrite, Permissions.EndoView, Permissions.EndoWrite, Permissions.EndoSign, Permissions.ScribeUse, Permissions.ScribeApprove, Permissions.TheatreBook, Permissions.ReferralsView, Permissions.ReferralsManage, Permissions.ReferralsTriage,
                  Permissions.LettersView, Permissions.LettersWrite, Permissions.PortalSpecialist, Permissions.MedicinesView, Permissions.EBookingsSend, Permissions.ConsentView, Permissions.ConsentManage, Permissions.ConsentConfirm, Permissions.ConsentSheets, Permissions.ConsentApprove, Permissions.RxView, Permissions.RxPrescribe, Permissions.ImagingView, Permissions.ImagingImport]),
@@ -246,11 +260,11 @@ public static class DefaultRoles
             [IntegrationAdministrator] = ("Manages interfaces, message flows, mappings and translation tables; sees message content (audited).",
                 [Permissions.IntegrationManage, Permissions.MessagingView, Permissions.LettersView, Permissions.QualityReport]),
             [RosterManager] = ("Writes the staff roster and approves leave (no patient access).",
-                [Permissions.RosterView, Permissions.RosterManage, Permissions.QualityReport]),
+                [Permissions.RosterView, Permissions.RosterManage, Permissions.QualityReport, Permissions.NursingStaff, Permissions.NursingStaffHealth]),
             [SpecialistPortal] = ("Visiting specialist or PA: sees only their own TDS patients' lists, appointments, waitlist and documents, and sends booking requests.",
                 [Permissions.PortalSpecialist, Permissions.EBookingsSend]),
             [QualityManager] = ("Runs the quality system: triages and investigates incidents, handles complaints, keeps the risk, hazard, action and policy registers and the quality indicators.",
-                [Permissions.QualityReport, Permissions.QualityView, Permissions.QualityManage, Permissions.PatientView, Permissions.AssetsView, Permissions.FollowUpView, Permissions.FollowUpPlans, Permissions.FollowUpSsi, Permissions.FollowUpReport, Permissions.ResearchBuild, Permissions.FormsDesign, Permissions.FormsApprove, Permissions.FormsFill]),
+                [Permissions.QualityReport, Permissions.QualityView, Permissions.QualityManage, Permissions.PatientView, Permissions.AssetsView, Permissions.FollowUpView, Permissions.FollowUpPlans, Permissions.FollowUpSsi, Permissions.FollowUpReport, Permissions.ResearchBuild, Permissions.FormsDesign, Permissions.FormsApprove, Permissions.FormsFill, Permissions.NursingView]),
             [ClinicalCoder] = ("Codes discharged events in ICD-10-AM/ACHI/ACS, prepares and sends the NMDS and NBRS files to Health NZ and corrects returned errors (reads the clinical record).",
                 [Permissions.CodingCode, Permissions.CodingSubmit, Permissions.PatientView, Permissions.EmrView, Permissions.EndoView, Permissions.LabsView, Permissions.TheatreView, Permissions.ReferralsView, Permissions.QualityReport]),
         });
