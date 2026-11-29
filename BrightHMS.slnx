@@ -1,0 +1,60 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Installer/">
+    <Project Path="src/Installer/BrightHMS.Setup/BrightHMS.Setup.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/BrightHMS.Modules.Assets/BrightHMS.Modules.Assets.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Billing/BrightHMS.Modules.Billing.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Credentialing/BrightHMS.Modules.Credentialing.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.EBookings/BrightHMS.Modules.EBookings.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Consent/BrightHMS.Modules.Consent.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Payments/BrightHMS.Modules.Payments.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Pacs/BrightHMS.Modules.Pacs.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Nursing/BrightHMS.Modules.Nursing.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Prescribing/BrightHMS.Modules.Prescribing.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Emr/BrightHMS.Modules.Emr.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Endoscopy/BrightHMS.Modules.Endoscopy.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Scribe/BrightHMS.Modules.Scribe.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Devices/BrightHMS.Modules.Devices.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Quality/BrightHMS.Modules.Quality.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Coding/BrightHMS.Modules.Coding.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Estimates/BrightHMS.Modules.Estimates.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Triage/BrightHMS.Modules.Triage.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Medicines/BrightHMS.Modules.Medicines.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.FollowUp/BrightHMS.Modules.FollowUp.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Research/BrightHMS.Modules.Research.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Claims/BrightHMS.Modules.Claims.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Forms/BrightHMS.Modules.Forms.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Labs/BrightHMS.Modules.Labs.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Letters/BrightHMS.Modules.Letters.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Patients/BrightHMS.Modules.Patients.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Portal/BrightHMS.Modules.Portal.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Referrals/BrightHMS.Modules.Referrals.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Reminders/BrightHMS.Modules.Reminders.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Rostering/BrightHMS.Modules.Rostering.csproj" />
+    <Project Path="src/Modules/BrightHMS.Modules.Theatre/BrightHMS.Modules.Theatre.csproj" />
+  </Folder>
+  <Folder Name="/src/Platform/">
+    <Project Path="src/Platform/BrightHMS.Core/BrightHMS.Core.csproj" />
+    <Project Path="src/Platform/BrightHMS.Identity/BrightHMS.Identity.csproj" />
+    <Project Path="src/Platform/BrightHMS.Licensing/BrightHMS.Licensing.csproj" />
+    <Project Path="src/Platform/BrightHMS.Messaging/BrightHMS.Messaging.csproj" />
+    <Project Path="src/Platform/BrightHMS.Shared/BrightHMS.Shared.csproj" />
+    <Project Path="src/Platform/BrightHMS.Web/BrightHMS.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BrightHMS.Core.Tests/BrightHMS.Core.Tests.csproj" />
+    <Project Path="tests/BrightHMS.Identity.Tests/BrightHMS.Identity.Tests.csproj" />
+    <Project Path="tests/BrightHMS.Licensing.Tests/BrightHMS.Licensing.Tests.csproj" />
+    <Project Path="tests/BrightHMS.Modules.Patients.Tests/BrightHMS.Modules.Patients.Tests.csproj" />
+    <Project Path="tests/BrightHMS.Modules.Tests/BrightHMS.Modules.Tests.csproj" />
+    <Project Path="tests/BrightHMS.Setup.Tests/BrightHMS.Setup.Tests.csproj" />
+    <Project Path="tests/BrightHMS.Web.Tests/BrightHMS.Web.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/BrightHMS.LicenceManager/BrightHMS.LicenceManager.csproj" />
+    <Project Path="tools/BrightHMS.LicenceServer/BrightHMS.LicenceServer.csproj" />
+    <Project Path="tools/BrightHMS.TestBot/BrightHMS.TestBot.csproj" />
+  </Folder>
+</Solution>

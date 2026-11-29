@@ -7,10 +7,10 @@ TDS's consent is on paper, signed in the surgeon's rooms or on admission, and th
 mixed written information. Competitor systems offer electronic consent with procedure information. It was suggested as 0.29 after 0.28 and Lance
 asked for it on 25 Nov 2026. NZ Code of Rights (rights 6 and 7) requires the information a reasonable patient would expect – the procedure,
 benefits, risks, alternatives and what happens without it – and a chance to ask questions; written consent is required for surgery and
-anaesthesia. Consent is a process with the surgeon: BrightPAS records it, it does not replace the discussion.
+anaesthesia. Consent is a process with the surgeon: BrightHMS records it, it does not replace the discussion.
 
 ## Decision
-Module `BrightPAS.Modules.Consent` (schema `consent`, licence `consent`, depends on `theatre` and `reminders`).
+Module `BrightHMS.Modules.Consent` (schema `consent`, licence `consent`, depends on `theatre` and `reminders`).
 
 **Information sheets.** Versioned per code (e.g. LAPCHOLE v2): what it is, benefits, alternatives, without the procedure, anaesthetic, getting
 ready, recovery, risks (text, frequency Common/Uncommon/Rare/Very rare with the numbers, serious flag – serious risks are always shown first) and
@@ -44,5 +44,5 @@ signed by a representative (authority), interpreter. Optional booking gate (`IBo
 - Patients read consistent, clinician-approved information at home, can ask questions, and sign before the day; the record shows exactly what
   they read.
 - TDS's surgeons must write and approve their own sheets with their own figures before use (the examples are not clinically reviewed).
-- Not yet: translated sheets (te reo Māori, other languages), video hosting inside BrightPAS, consent for anaesthesia as a separate sheet,
+- Not yet: translated sheets (te reo Māori, other languages), video hosting inside BrightHMS, consent for anaesthesia as a separate sheet,
   surgeon e-signature on the form, consent from the specialist portal.

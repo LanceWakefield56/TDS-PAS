@@ -12,7 +12,7 @@ const get=async(ctx,p)=>{const r=await ctx.request.get(BASE+p,{headers:H});let j
 const ok=(r,what)=>{if(r.status>=300){console.log('FAIL',what,r.status,JSON.stringify(r.json));}return r;};
 process.on('unhandledRejection',()=>{});(async()=>{const b=await chromium.launch();const admin=await adminContext(b,process.argv[2]);const errs=ERR;
 const watch=(pg,n)=>{pg.on('response',async r=>{if(r.url().includes('/api/')&&r.status()>=400){let t='';try{t=await r.text();}catch{}errs.push(n+' '+r.status()+' '+r.request().method()+' '+r.url().replace(BASE,'')+' '+t.slice(0,200));}});pg.on('pageerror',e=>errs.push(n+': '+e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(n+': '+m.text())});};
-ok(await post(admin.request,'/api/admin/licence',{text:fs.readFileSync('/home/claude/repo/TDS-PAS/licensing/sandbox/BrightPAS-Sandbox-Licence.lic','utf8')}),'licence');
+ok(await post(admin.request,'/api/admin/licence',{text:fs.readFileSync('/home/claude/repo/TDS-PAS/licensing/sandbox/BrightHMS-Sandbox-Licence.lic','utf8')}),'licence');
 await post(admin.request,'/api/admin/organisation/procedures/examples',{});
 const rec=await userCtx(b,admin,'sam.reception','Sam Reception','Reception / Booking');
 const priv=await userCtx(b,admin,'lance.privacy','Lance Privacy','Privacy Officer');
@@ -137,7 +137,7 @@ await rp.check('.export-box label:has-text("PDF") input');await rp.locator('.exp
 const [dl4]=await Promise.all([rp.waitForEvent('download'),rp.click('.export-box button:has-text("Download")')]);await dl4.saveAs('/tmp/e5-transfer.pdf');console.log('transfer pdf',dl4.suggestedFilename(),fs.readFileSync('/tmp/e5-transfer.pdf').includes('/AESV3'));
 // OCR: upload a scanned image, wait for the background reader, search inside it
 await rp.goto(BASE+'/patients/'+p1);await rp.waitForSelector('h2:has-text("Documents")');
-await rp.setInputFiles('input[type=file] >> nth=0','/home/claude/repo/TDS-PAS/tests/BrightPAS.Web.Tests/Resources/ocr-sample.png');await rp.waitForSelector('a:has-text("ocr-sample")');
+await rp.setInputFiles('input[type=file] >> nth=0','/home/claude/repo/TDS-PAS/tests/BrightHMS.Web.Tests/Resources/ocr-sample.png');await rp.waitForSelector('a:has-text("ocr-sample")');
 for(let i=0;i<20;i++){await rp.waitForTimeout(4000);await rp.reload();await rp.waitForSelector('h2:has-text("Documents")');if(await rp.locator('.badge:has-text("Searchable")').count()>=1)break;}
 await rp.locator('label:has-text("Search inside documents") input').fill('penicillin');await rp.click('button:has-text("Search")');await rp.waitForTimeout(800);
 console.log('ocr hits',await rp.locator('text=match').count());await shot(rp,'20-document-search');

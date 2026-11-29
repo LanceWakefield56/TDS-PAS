@@ -19,7 +19,7 @@ without exposing patients; and one no-code designer for every form, with import 
   wrong-recipient reports are audited and counted by the Quality indicator **"Misdirection near misses"**.
 - Email and portal content were already link-based (Section 6) and portal access can be revoked; recall therefore disables links rather than content.
 
-**De-identified reporting (7.21)** – module `BrightPAS.Modules.Research` (schema `research`), licensed with Coding & statutory reporting.
+**De-identified reporting (7.21)** – module `BrightHMS.Modules.Research` (schema `research`), licensed with Coding & statutory reporting.
 - Datasets (operations, SSIs, follow-up) are supplied by the web app (`IDatasetSource`) with each column classified: direct identifier (never released),
   birth date (age / 5-year band), date (exact / month), place (region), clinician (coded A, B…), free text (removed unless pseudonymised), ethnicity
   (prioritised level 1; released only with a Māori data governance note), category, number.
@@ -40,4 +40,4 @@ without exposing patients; and one no-code designer for every form, with import 
 ## Consequences / not yet done
 - Scanned/flat PDF and Word forms with AI field detection, handwriting extraction from completed paper forms, SharePoint bulk import, body maps, photo
   fields, drawn signatures, the patient-portal/kiosk channel for designer forms, scheduled saved reports and running reports from a replica are in the backlog.
-- Outbox holds apply to messages sent through BrightPAS SMS & email; letters already need an explicit send.
+- Outbox holds apply to messages sent through BrightHMS SMS & email; letters already need an explicit send.

@@ -1,6 +1,6 @@
 # Licensing keys
 
-BrightPAS licence files are signed with the vendor's **private key** (ECDSA P-256) and checked with the matching **public key** built into BrightPAS.
+BrightHMS licence files are signed with the vendor's **private key** (ECDSA P-256) and checked with the matching **public key** built into BrightHMS.
 
 | File | What | Where it lives |
 |---|---|---|
@@ -9,4 +9,4 @@ BrightPAS licence files are signed with the vendor's **private key** (ECDSA P-25
 | `vendor-public-key.pem` | **Production** public key – add before the first production build | This repository |
 | production private key | Signs real customer licences | **Never in the repository.** Encrypted file on an offline USB drive + backup in a safe; password in the TDS password manager. |
 
-Create the production key pair once with `BrightPAS-LicenceManager keygen`, then copy only `vendor-public-key.pem` here and rebuild. A production build can be set to refuse development-key licences (`Licensing:AllowDevelopmentKey=false`).
+Create the production key pair once with `BrightHMS-LicenceManager keygen`, then copy only `vendor-public-key.pem` here and rebuild. A production build can be set to refuse development-key licences (`Licensing:AllowDevelopmentKey=false`).

@@ -10,7 +10,7 @@ const monday=(iso)=>{const d=new Date(iso+'T00:00Z');const off=(d.getUTCDay()+6)
 const add=(iso,n)=>{const d=new Date(iso+'T00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 (async()=>{const b=await chromium.launch();const admin=await adminContext(b,process.argv[2]);const errs=[];
 const watch=(pg,n)=>{pg.on('pageerror',e=>errs.push(n+': '+e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(n+': '+m.text())});};
-await post(admin.request,'/api/admin/licence',{text:fs.readFileSync('/home/claude/repo/TDS-PAS/licensing/sandbox/BrightPAS-Sandbox-Licence.lic','utf8')});
+await post(admin.request,'/api/admin/licence',{text:fs.readFileSync('/home/claude/repo/TDS-PAS/licensing/sandbox/BrightHMS-Sandbox-Licence.lic','utf8')});
 for(const c of [['Dr Ben Hall','Surgeon'],['Dr Kate Ford','Anaesthetist'],['Dr Ana Lee','Endoscopist'],['Dr Mia Grant','Surgeon']]) await post(admin.request,'/api/admin/organisation/clinicians',{name:c[0],type:c[1],isActive:true});
 await post(admin.request,'/api/admin/organisation/procedures/examples',{});
 const CL=Object.fromEntries((await (await admin.request.get(BASE+'/api/organisation/clinicians',{headers:H})).json()).map(c=>[c.name,c.id]));

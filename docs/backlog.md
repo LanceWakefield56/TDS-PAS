@@ -20,7 +20,7 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☐ Developer guide and data dictionary generation
 
 ## Increment 0.5.0 (done)
-- ☑ Renamed to **BrightPAS**
+- ☑ Renamed to **BrightHMS**
 - ☑ Licensing: signed licence files, installation code, online activation + licence server, read-only safety rule, Licence Manager (ADR 0009)
 - ☑ Lab results module: HL7 ORU via MLLP/import, safe matching, unmatched queue, inbox + acknowledgement (ADR 0010)
 - ☑ Theatre bookings module: lists, bookings, planned times, overrun/double-booking warnings, status flow, print
@@ -74,7 +74,7 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☑ Endoscopy – 0.15.0 (ADR 0027)
 - ☑ Endoscopy follow-ups – 0.15.1: NBSP extract, report to GP by HealthLink, drawing on pictures, 4K/MP4, TIFF
 - ☐ Confirm CV-1500 DICOM options with Olympus NZ; confirm NBSP extract layout with the National Screening Unit
-- ☑ BrightPAS Scribe foundations – 0.16.0 (ADR 0028)
+- ☑ BrightHMS Scribe foundations – 0.16.0 (ADR 0028)
 - ☐ Scribe next: PAS-SPEECH server build and accuracy testing, NZMT dose checking, speaker diarisation, confirm Medow API
 - ☑ Devices & SaferSleep foundations – 0.17.0 (ADR 0029)
 - ☑ Monitor feed checked against the CARESCAPE Gateway Technical Manual: GE mnemonics/units, back-collection, DST repeated hour – 0.19.1
@@ -89,7 +89,7 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☑ E-consent and patient education: versioned clinician-approved information sheets, consent per booking sent by secure link, read/ask/sign (or representative, interpreter), paper scan, signed PDF in the record, confirm on the day (theatre check), withdraw, optional gate – 0.29.0 (ADR 0042)
 - ☐ Consent next: TDS surgeons write and approve their own sheets; translated sheets (te reo Māori and others); anaesthesia consent sheet; surgeon e-signature; consent started from the specialist portal; clinical and legal review of the wording and process
 - ☑ Online payments and statements: payment links (date of birth), Windcave hosted page or simulator, results read back from the provider, applied to invoices oldest first, needs-attention list, statement runs by email/text/post with payment links – 0.30.0 (ADR 0043)
-- ☑ Refunds from BrightPAS, payment plans, automatic monthly statement runs, overdue reminders, insurer shortfall statements – 0.32.0 (ADR 0045)
+- ☑ Refunds from BrightHMS, payment plans, automatic monthly statement runs, overdue reminders, insurer shortfall statements – 0.32.0 (ADR 0045)
 - ☐ Payments next: Windcave merchant agreement and UAT test (including the refund permission on the REST user)
 - ☐ Rooms bookings next: rooms pick a theatre slot from TDS's free time; HL7 ACK/RRI back to practice systems
 - ☑ Prescribing and barcode medicine checks: medicine chart (orders), barcode check when giving (wristband, GS1 pack, expiry, order; Off/Advise/Enforce), report, take-home prescriptions with NZePS barcode, NZePS client (FHIR) / simulator / folder copy – 0.31.0 (ADR 0044)
@@ -135,6 +135,9 @@ Status: ☐ to do · ◐ in progress · ☑ done
 ## Later phases
 See the specification, section 11 (Delivery roadmap).
 - ☑ Imaging (PACS): DICOM X-rays/scans with patient and episode, upload/CD/ZIP and watched folder, matching by request number or NHI + date of birth, To match, requests, browser viewer, export – 0.37.0 (ADR 0050)
+- ☑ Ward & nursing: staffing per list against the roster, handover sheet, food orders and kitchen sheet, discharge delays and capacity report, nursing pathways with variances, staff records and confidential staff health, equipment loans – 0.39.0 (ADR 0055)
+- ☑ Allied health and specialist nurse registers; Ward & nursing per campus; roster shifts carry a campus – 0.39.0 (ADR 0055)
+- ☐ Enterprise path (ADR 0056): inpatient wards and beds (ADT, bed board), campus-scoped access, time zone/country packs, single sign-on, several web servers with worker leases, outpatient clinics, eMAR, ED, pharmacy, FHIR R4 API
 - ☑ Look & tips (themes, text size, tip bubbles, Ctrl+K Go to) and Move the database (another SQL Server or PostgreSQL preview) – 0.38.0 (ADR 0051)
 - ☐ PostgreSQL next: upgrade scripts for PostgreSQL (so upgrades need no move), reporting views on PostgreSQL, full robot run on PostgreSQL before any clinic uses it; Setup option to install against PostgreSQL
 - ☐ Imaging next: GE (or other) DICOM link – C-STORE in, Modality Worklist from requests, MPPS; fo-dicom.Codecs for JPEG lossless/2000; measuring with pixel spacing; radiology report import (HL7 ORU); send images to a GE PACS (C-STORE out) or query/retrieve

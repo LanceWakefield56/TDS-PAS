@@ -9,7 +9,7 @@ assistants linked to their specialists), referrals, the waitlist and theatre boo
 referral as HL7 v2 (REF^I12); others cannot, so a file route and the portal are both needed (every connection has a file fallback).
 
 ## Decision
-Module `BrightPAS.Modules.EBookings` (schema `ebookings`, licence `ebookings`, depends on `referrals` and `portal`).
+Module `BrightHMS.Modules.EBookings` (schema `ebookings`, licence `ebookings`, depends on `referrals` and `portal`).
 
 **Request.** Patient as sent (NHI, names, date of birth, sex, contact, address, interpreter), specialist (clinician register), procedure (TDS
 procedure list item or free text), side, anaesthetic, minutes, service, urgency, funding (insurer + approval number, ACC claim, Health NZ,
@@ -36,7 +36,7 @@ patient record (source Portal). Booking a date stays on the waitlist screen (the
 booked date in the portal.
 
 **Files from practice systems.** Upload, or a watched folder checked every two minutes (imported files move to `imported`, failures to `problems`
-with a note). BrightPAS booking JSON (one, an array or `{"bookings":[…]}`; example file downloadable) or HL7 v2 REF^I12: PID (NHI from the
+with a note). BrightHMS booking JSON (one, an array or `{"bookings":[…]}`; example file downloadable) or HL7 v2 REF^I12: PID (NHI from the
 identifier with authority NHI), PRD RT/RP (specialist by HPI CPN or name; rooms contact), RF1 (priority, referral id), PR1 (procedure; code
 matched to the procedure list), DG1/NTE (notes), AL1 (allergies), OBX (weight 29463-7, height 8302-2, ASA; ED base64 attachments), IN1
 (insurer/ACC and approval). The same rooms reference for the same specialist is never imported twice.

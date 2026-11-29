@@ -3,7 +3,7 @@
 Status: Accepted (0.23.0)
 
 ## Context
-By 0.22.0 BrightPAS had 21 modules and about 45 menu items. Each module worked, but staff had to know which module held the next job for a patient
+By 0.22.0 BrightHMS had 21 modules and about 45 menu items. Each module worked, but staff had to know which module held the next job for a patient
 (referrals → waitlist → estimate → questionnaire → triage → booking → reminders → admission → theatre → recovery → discharge → follow-up → invoice → coding).
 TDS asked for a system "anyone can use", following the patient's journey rather than the software's structure.
 

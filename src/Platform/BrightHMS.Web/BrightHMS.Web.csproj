@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\BrightHMS.Core\BrightHMS.Core.csproj" />
+    <ProjectReference Include="..\BrightHMS.Messaging\BrightHMS.Messaging.csproj" />
+    <ProjectReference Include="..\BrightHMS.Identity\BrightHMS.Identity.csproj" />
+    <ProjectReference Include="..\BrightHMS.Licensing\BrightHMS.Licensing.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Patients\BrightHMS.Modules.Patients.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Labs\BrightHMS.Modules.Labs.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Theatre\BrightHMS.Modules.Theatre.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Forms\BrightHMS.Modules.Forms.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Billing\BrightHMS.Modules.Billing.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Reminders\BrightHMS.Modules.Reminders.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Referrals\BrightHMS.Modules.Referrals.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Letters\BrightHMS.Modules.Letters.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Rostering\BrightHMS.Modules.Rostering.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Credentialing\BrightHMS.Modules.Credentialing.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Assets\BrightHMS.Modules.Assets.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Emr\BrightHMS.Modules.Emr.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Endoscopy\BrightHMS.Modules.Endoscopy.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Scribe\BrightHMS.Modules.Scribe.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Devices\BrightHMS.Modules.Devices.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Quality\BrightHMS.Modules.Quality.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Coding\BrightHMS.Modules.Coding.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Estimates\BrightHMS.Modules.Estimates.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Triage\BrightHMS.Modules.Triage.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Medicines\BrightHMS.Modules.Medicines.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.EBookings\BrightHMS.Modules.EBookings.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Consent\BrightHMS.Modules.Consent.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Payments\BrightHMS.Modules.Payments.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Pacs\BrightHMS.Modules.Pacs.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Nursing\BrightHMS.Modules.Nursing.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Prescribing\BrightHMS.Modules.Prescribing.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.FollowUp\BrightHMS.Modules.FollowUp.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Research\BrightHMS.Modules.Research.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Claims\BrightHMS.Modules.Claims.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Portal\BrightHMS.Modules.Portal.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightHMS.Modules.Messaging\BrightHMS.Modules.Messaging.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.0" />
+    <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="SharpZipLib" Version="1.4.2" />
+    <PackageReference Include="Tesseract" Version="5.2.0" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Pdf\Fonts\*.ttf" />
+    <EmbeddedResource Include="Pdf\Estimates\*.png" />
+    <EmbeddedResource Include="Demo\Estimates\*.xlsx" />
+    <!-- 0.38.0: Setup's own database scripts, so "Move the database" builds a new SQL Server database exactly as Setup does. -->
+    <EmbeddedResource Include="..\..\Installer\BrightHMS.Setup\Database\*.sql" LogicalName="DbScripts.%(Filename)%(Extension)" Link="Database\Scripts\%(Filename)%(Extension)" />
+    <None Include="Pdf\Fonts\OFL-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="tessdata\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

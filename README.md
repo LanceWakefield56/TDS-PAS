@@ -1,9 +1,9 @@
-# BrightPAS – Patient Administration System
+# BrightHMS – Hospital Management System
 
-Tasman Day Surgery's locally hosted patient administration system, with eMR, billing, rostering, assets/CSSD, quality management, endoscopy, and a TDS-developed messaging and workflow engine.
+A locally hosted hospital management system (formerly BrightPAS), piloted at Tasman Day Surgery, with eMR, billing, rostering, assets/CSSD, quality management, endoscopy, and a TDS-developed messaging and workflow engine.
 
-- **Specification:** v1.9 (BrightPAS). The master copy is kept as section files in the TDS-PAS OneDrive folder (`Specification\v1.9\`); Appendix C there records what each release has built. Earlier Word versions are in `docs/spec/`.
-- **Status:** 0.38.0 in progress (0.37 Imaging, 0.38 look & tips and Move the database incl. PostgreSQL preview); latest release 0.36.0 – a test build on demonstration data. **Nothing is live.** Every module still needs sandbox testing on Windows, an independent security review and clinical sign-off before real patient data (see "Before production" below).
+- **Specification:** v1.9 (BrightHMS). The master copy is kept as section files in the TDS-PAS OneDrive folder (`Specification\v1.9\`); Appendix C there records what each release has built. Earlier Word versions are in `docs/spec/`.
+- **Status:** 0.39.0 in progress (0.37 Imaging, 0.38 look & tips and Move the database incl. PostgreSQL preview, 0.39 Ward & nursing); latest release 0.36.0 – a test build on demonstration data. **Nothing is live.** Every module still needs sandbox testing on Windows, an independent security review and clinical sign-off before real patient data (see "Before production" below).
 - **Owner:** Tasman Day Surgery. Product owner: Lance Wakefield.
 - **What is built:** see `CHANGELOG.md` (one entry per release), `docs/adr/` (one decision record per module or design decision) and `docs/spec-traceability.md` (every specification section → code → tests, and where the build differs from the specification).
 
@@ -11,13 +11,13 @@ Tasman Day Surgery's locally hosted patient administration system, with eMR, bil
 
 | Folder | Contents |
 |---|---|
-| `src/Platform/BrightPAS.Core` | Shared core: identity, audit, organisation model, patients, module framework |
-| `src/Platform/BrightPAS.Identity` | Accounts, MFA, roles/permissions, break-glass, first-admin set-up |
-| `src/Platform/BrightPAS.Shared` | Small shared helpers (also used by Setup) |
-| `src/Platform/BrightPAS.Messaging` | Messaging and workflow engine (HL7, FHIR, DICOM, workflows) |
-| `src/Platform/BrightPAS.Web` | Web host (IIS / ASP.NET Core) |
+| `src/Platform/BrightHMS.Core` | Shared core: identity, audit, organisation model, patients, module framework |
+| `src/Platform/BrightHMS.Identity` | Accounts, MFA, roles/permissions, break-glass, first-admin set-up |
+| `src/Platform/BrightHMS.Shared` | Small shared helpers (also used by Setup) |
+| `src/Platform/BrightHMS.Messaging` | Messaging and workflow engine (HL7, FHIR, DICOM, workflows) |
+| `src/Platform/BrightHMS.Web` | Web host (IIS / ASP.NET Core) |
 | `src/Modules/` | One self-contained project per module |
-| `src/Installer/BrightPAS.Setup` | Guided platform and module installers |
+| `src/Installer/BrightHMS.Setup` | Guided platform and module installers |
 | `tools/` | Test robot (virtual devices), Licence Manager, developer end-to-end helpers |
 | `tests/` | Automated tests (SQL Server integration tests run when `PAS_TEST_SQLSERVER` is set) |
 | `scripts/` | Build helpers (e.g. regenerate installer schema scripts) |
@@ -31,11 +31,11 @@ C# / .NET 10 (LTS), ASP.NET Core minimal APIs on IIS, EF Core with one database 
 
 | Step | Command |
 |---|---|
-| Build | `dotnet build BrightPAS.slnx` (0 warnings; .NET code analysis with all security and reliability rules fails the build on any finding); UI: `npm ci && npm run build` in `src/Platform/BrightPAS.Web/ClientApp` |
-| Tests | `dotnet test BrightPAS.slnx` – set `PAS_TEST_SQLSERVER` to also run the SQL Server tests (required before a release) |
-| Source style | `dotnet format whitespace BrightPAS.slnx --verify-no-changes` (rules in `.editorconfig`) |
+| Build | `dotnet build BrightHMS.slnx` (0 warnings; .NET code analysis with all security and reliability rules fails the build on any finding); UI: `npm ci && npm run build` in `src/Platform/BrightHMS.Web/ClientApp` |
+| Tests | `dotnet test BrightHMS.slnx` – set `PAS_TEST_SQLSERVER` to also run the SQL Server tests (required before a release) |
+| Source style | `dotnet format whitespace BrightHMS.slnx --verify-no-changes` (rules in `.editorconfig`) |
 | Database scripts | `scripts/generate-db-scripts.sh` after any EF migration (idempotent scripts the installer runs) |
-| Test robot | `tools/BrightPAS.TestBot` against a fresh demonstration database – every page, role, form and virtual device (README there) |
+| Test robot | `tools/BrightHMS.TestBot` against a fresh demonstration database – every page, role, form and virtual device (README there) |
 | Release | `scripts/build-release.sh` – stops if any dependency has a known vulnerability or the source style check fails |
 
 New module: follow the checklist in `docs/developer-guide.md` (licence gate, named permissions, set-up wizard, patient merge, demonstration data, standards self-test, tests, test robot).

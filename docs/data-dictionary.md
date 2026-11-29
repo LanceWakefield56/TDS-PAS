@@ -148,7 +148,7 @@ Planned: NHI, contact and address columns encrypted with SQL Server Always Encry
 AddressLine1/2, Suburb, City, Postcode, Phone, Email – the clinic letterhead and {Clinic…} placeholders.
 
 ## core.Clinicians
-Name (unique, as printed), Type (Surgeon/Anaesthetist/Endoscopist/Physician/Other), Specialty, HpiCpn (2 digits + 4 letters), Phone, Email, PracticeName, UserName (optional link to a BrightPAS account), IsActive.
+Name (unique, as printed), Type (Surgeon/Anaesthetist/Endoscopist/Physician/Other), Specialty, HpiCpn (2 digits + 4 letters), Phone, Email, PracticeName, UserName (optional link to a BrightHMS account), IsActive.
 
 ## core.Procedures
 Code (unique), Name, Service (Surgical/Endoscopy), DefaultMinutes, DefaultAnaesthetic, SideRequired, FeeCode, IsActive.
@@ -255,7 +255,7 @@ Clinic appointment: PatientId, Date, StartTime, DurationMinutes, Kind (Consultat
 Colour – calendar colour index 0–11.
 
 ## roster.Staff
-Name (unique), Role, UserName (link to BrightPAS account), Colour (0–11), ContractedHours (per week), Phone, IsActive.
+Name (unique), Role, UserName (link to BrightHMS account), Colour (0–11), ContractedHours (per week), Phone, IsActive.
 
 ## roster.Shifts
 StaffId, Date, AllDay, Start, End, BreakMinutes, Area, IsTentative, Note, CreatedAt/By. No overlapping timed shifts per person.
@@ -330,7 +330,7 @@ Access: PatientId, TokenHash (SHA-256; token never stored), CreatedAt/By, Expire
 - **forms.Flags** (RequestId, Sequence) PK; Level, Text – replaces Requests.FlagsJson (flags as shown to the triage nurse). R
 - **cred.RequiredTypes** (Type) PK – replaces Settings.RequiredTypes (comma-separated). P
 - **patients.Printers**: + Language (Zpl/Dymo), MediaCode (DYMO stock). P
-- **reporting.*** views/procedures and **maintenance.*** procedures: see 90-reporting.sql (was 14-reporting.sql); role brightpas_reporting.
+- **reporting.*** views/procedures and **maintenance.*** procedures: see 90-reporting.sql (was 14-reporting.sql); role brighthms_reporting.
 
 ### Normal-form review
 All tables have a single-purpose primary key; repeating groups removed (1NF); no partial dependencies on composite keys (2NF). Intentional point-in-time copies (not 3NF violations in meaning, as they record what was true then): billing.Documents.Surgeon/Anaesthetist and Lines.Description, patients.Corrections.Before, patients.Merges.DuplicateSummary, letters.Letters.Author/RecipientName/RecipientAddress. Closed in 0.10.2: clinicians and rooms are referenced by id only – see below.
@@ -377,7 +377,7 @@ Cross-schema FKs (90-reporting.sql): msg.Messages.PatientId and msg.Tasks.Patien
 ## 0.13.0 – Assets & CSSD (schema assets)
 Classification letters as above (P = public/configuration, I = internal, R = restricted patient-linked). Cross-schema keys (90-reporting.sql): Equipment.LocationId → core.Locations; TrayIssues, ScopeEvents, StockMovements, Implants PatientId → patients.Patients and BookingId → theatre.Bookings; LoanSets.BookingId → theatre.Bookings.
 - **assets.Suppliers**: Name (unique), ContactName, Email, Phone, XeroContactName (name used on Xero bills), IsActive. I
-- **assets.Equipment**: AssetNumber (unique, upper case), Name, Category (Electromedical, Monitor, Washer, Steriliser, Aer, DryingCabinet, Endoscope, EndoscopyTower, Instrument, Furniture, It, Other), Make, Model, SerialNumber, LocationId, Owner, SupplierId, PurchasedOn, Value, WarrantyUntil, Risk (Low/Medium/High), Status (InService/OutOfService/Retired), OutOfServiceReason, LockedOutBy/At, NetworkAddress (devices that connect to BrightPAS), Notes, CreatedAt. I
+- **assets.Equipment**: AssetNumber (unique, upper case), Name, Category (Electromedical, Monitor, Washer, Steriliser, Aer, DryingCabinet, Endoscope, EndoscopyTower, Instrument, Furniture, It, Other), Make, Model, SerialNumber, LocationId, Owner, SupplierId, PurchasedOn, Value, WarrantyUntil, Risk (Low/Medium/High), Status (InService/OutOfService/Retired), OutOfServiceReason, LockedOutBy/At, NetworkAddress (devices that connect to BrightHMS), Notes, CreatedAt. I
 - **assets.MaintenancePlans** (EquipmentId, Kind) unique: Kind (Ppm, Calibration, TestAndTag, BiomedicalSafety, Validation), IntervalMonths, NextDue, DoneBy. I
 - **assets.MaintenanceRecords**: EquipmentId, Kind (+ Repair), DoneOn, DoneBy, Passed, TagNumber, Notes, RecordedBy/At. A failed test-and-tag, biomedical check or calibration locks the equipment out. I
 - **assets.TraySets** (Code unique, Name, Specialty, ShelfLifeDays, IsActive) / **assets.TrayItems** (TraySetId, Sort, Description, Quantity): tray catalogue and count sheet. P
@@ -432,9 +432,9 @@ Cross-schema keys (90-reporting.sql): Procedures.PatientId → patients.Patients
 - endo.Media: AnnotatedFromId → endo.Media (annotated copy of), OriginalFileName, OriginalContentType (e.g. the TIFF a PNG was made from).
 - **letters.LetterAttachments**: LetterId (PK, FK letters.Letters), FileName, ContentType, Content (varbinary) – PDF sent with a letter (OBX ED in HealthLink). R
 
-## 0.16.0 – BrightPAS Scribe (schema scribe)
+## 0.16.0 – BrightHMS Scribe (schema scribe)
 Cross-schema keys (90-reporting.sql): Sessions.PatientId → patients.Patients, BookingId → theatre.Bookings, NoteId → emr.Notes, DocumentId → patients.Documents; Consents.PatientId → patients.Patients. All tables R unless marked.
-- **scribe.Settings** (single row): Provider (Off, BrightPas, Medow), Speech (Off, OnSite, Cloud), SpeechUrl, SpeechModel, SpeechKey (encrypted), Draft (TemplateOnly, OnSite, CloudClaude), DraftUrl, DraftModel, DraftKey (encrypted), CloudPrivacyReference, CloudApprovedBy/At, MedowPiaReference, MedowSupplierAssessment, MedowAgreementReference, MedowLaunchUrl, InboundTokenHash (SHA-256), MedowApprovedBy/At, AudioRetentionDays, UpdatedBy/At. P
+- **scribe.Settings** (single row): Provider (Off, BrightHms, Medow), Speech (Off, OnSite, Cloud), SpeechUrl, SpeechModel, SpeechKey (encrypted), Draft (TemplateOnly, OnSite, CloudClaude), DraftUrl, DraftModel, DraftKey (encrypted), CloudPrivacyReference, CloudApprovedBy/At, MedowPiaReference, MedowSupplierAssessment, MedowAgreementReference, MedowLaunchUrl, InboundTokenHash (SHA-256), MedowApprovedBy/At, AudioRetentionDays, UpdatedBy/At. P
 - **scribe.Templates**: Code (unique), Name, Context, Sections ("Heading: instruction" per line), Version, Status (Draft, Approved, Retired), ApprovedBy/At, UpdatedBy/At. P
 - **scribe.DictionaryTerms**: Term (unique), SoundsLike (comma-separated), Category, UpdatedBy/At. P
 - **scribe.Consents**: PatientId, Given, Standing, Product, RecordedBy/At, WithdrawnBy/At.
@@ -606,7 +606,7 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 ## 0.37.0 – Imaging (PACS) (schema `imaging`)
 | Table | Purpose | Key columns |
 |---|---|---|
-| Requests | Imaging requests made in BrightPAS (accession numbers for the radiology form or a later worklist) | Id, PatientId → patients.Patients, BookingId → theatre.Bookings, AccessionNumber (unique, X + yyMMdd + 4 digits), StudyInstanceUid, Modality, Examination, BodyPart, ClinicalNotes, WantedOn, Status (Requested/Done/Cancelled), StudyId, RequestedAt/By, CancelledAt/By |
+| Requests | Imaging requests made in BrightHMS (accession numbers for the radiology form or a later worklist) | Id, PatientId → patients.Patients, BookingId → theatre.Bookings, AccessionNumber (unique, X + yyMMdd + 4 digits), StudyInstanceUid, Modality, Examination, BodyPart, ClinicalNotes, WantedOn, Status (Requested/Done/Cancelled), StudyId, RequestedAt/By, CancelledAt/By |
 | Studies | One DICOM study | Id, StudyInstanceUid (unique), Status (Unmatched/Filed/Deleted), PatientId → patients.Patients, BookingId → theatre.Bookings, RequestId → Requests, MatchedBy (Accession/PatientIdAndBirthDate/Person), AccessionNumber, StudyDate, Description, Modalities, BodyPart, ReferringPhysician, Institution, FilePatientId/Name/BirthDate/Sex (as in the images), Source (Upload/Folder/Network/Demo), ReceivedAt/By, FiledAt/By, ImageCount, Bytes, Report, ReportAt/By, DeletedAt/By/Reason |
 | Series | DICOM series in a study | Id, StudyId → Studies, SeriesInstanceUid (unique), Modality, SeriesNumber, Description, BodyPart, ImageCount |
 | Images | One DICOM object; the original file is in the imaging folder | Id, StudyId, SeriesId → Series, SopInstanceUid (unique), SopClassUid, InstanceNumber, Rows, Columns, Frames, Photometric, TransferSyntax, Viewable, WindowCentre, WindowWidth, PixelSpacing, FileName, Bytes, Sha256, ReceivedAt |
@@ -614,5 +614,22 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 | Plans (0.32.0) | Payment plans | Id, Number (unique, PP000001), PatientId → patients.Patients, Total, Instalment, Frequency (Weekly/Fortnightly/Monthly), FirstDue, PaidAtStart, Status (Active/Completed/Cancelled), Note, CreatedAt/By, EndedAt/By, EndReason, LastReminderFor |
 | PlanInvoices (0.32.0) | Invoices on a plan | Id, PlanId → Plans, InvoiceId → billing.Documents (unique per plan) |
 | Overdue (0.32.0) | Overdue reminders sent (once per invoice and stage) | Id, InvoiceId → billing.Documents, PatientId → patients.Patients, InvoiceNumber, Stage (1/2), Balance, SentAt, Messages |
+
+## 0.39.0 – Ward & nursing (schema `nursing`)
+| Table | Purpose | Key columns |
+|---|---|---|
+| Settings | One row: staffing ratios and times | TheatreNurses, AnaestheticTechnicians, Stage1PatientsPerNurse, SedationPatientsPerNurse, WardPatientsPerNurse, AdmitMinutesBefore, Stage1Minutes*/Stage2Minutes* (General/Regional/Sedation/Local), ExtraCareAge, ExtraCareFactor, MinimumNurses, WardPlaces, LateDischargeMinutes, DietOrderRequired, DueSoonDays |
+| Handover | Handover notes (ISBAR) | Id, PatientId → patients.Patients, BookingId → theatre.Bookings, Date, Area, Priority (Routine/Watch/Urgent), Situation, Background, Assessment, Recommendation, Ongoing, WrittenAt/By, AcknowledgedAt/By, EndedAt/By |
+| Diets | Food and drink order per booking | Id, BookingId (unique) → theatre.Bookings, PatientId → patients.Patients, Diet, Extras, Drink, NilByMouth, Notes, OrderedAt/By, ServedAt/By |
+| Discharges | Expected home time and delay reason per booking | Id, BookingId (unique) → theatre.Bookings, PatientId, ExpectedAt, ExtraCare, DelayReason, DelayNote, UpdatedAt/By |
+| Templates / Steps | Versioned nursing pathways and their steps | Id, Name, Match, Version, Status (Draft/Approved/Retired), Notes, CreatedAt/By, ApprovedAt/By; Steps: TemplateId, Phase, Order, Text, Required, PatientText, PolicyLink |
+| Pathways / Entries | A pathway in use for a booking; each step marked | Id, BookingId → theatre.Bookings, PatientId → patients.Patients, TemplateId, TemplateName, Version, Status (Active/Completed/Stopped), StopReason, StartedAt/By, EndedAt/By; Entries: PatientPathwayId, StepId, AddedText, Outcome (Done/NotDone/NotApplicable), VarianceCause, Note, At, By |
+| ItemTypes / StaffItems | Kinds of staff record and each person's records | Name, Category, RenewMonths, RequiredFor (roles), Skill, IsActive; StaffItems: StaffId → roster.Staff, TypeId, AchievedOn, ExpiresOn, Reference, Hours, Cost, Notes, IsActive, RecordedAt/By |
+| StaffHealth | Confidential staff health (own permission; reads audited) | Id, StaffId → roster.Staff, Kind, Date, Details, FollowUpOn, ClosedOn, RecordedAt/By |
+| LoanItems / Loans | Equipment lent to patients | Name, Category, AssetTag (unique), Status (Available/OnLoan/Withdrawn), Notes, Withdrawn*; Loans: ItemId, PatientId → patients.Patients, BookingId → theatre.Bookings, LoanedAt/By, DueBack, ReturnedAt/By, ReturnCondition, Notes |
+| CareServices | Allied health and specialist nurse services | Id, Name (unique), Discipline (AlliedHealth/SpecialistNurse), Activities, SiteId → core.Sites (blank = all), IsActive |
+| CareReferrals | Referrals to a service | Id, ServiceId → CareServices, PatientId → patients.Patients, BookingId → theatre.Bookings, Priority (Routine/Soon/Urgent), Reason, ReferredAt/By, Status (Waiting/Seeing/Closed/Declined), AssignedTo, ClosedAt/By, Outcome |
+| CareInterventions | Contacts (interventions) | Id, ServiceId, ReferralId → CareReferrals, PatientId (blank for a group), BookingId, SiteId → core.Sites, Date, Activity, Minutes, GroupSize, Completed, NotDoneReason, Consumables, ConsumablesCost, Notes, Clinician, RecordedAt |
+| (0.39 campus columns) | Campus on settings, unit handover notes, loan items; roster Shifts and Templates | SiteId → core.Sites; blank = every campus. Settings.SiteId unique (row with none = default) |
 
 0.32.0 also adds: Settings – NextRefundNumber, NextPlanNumber, AutoStatementDay, AutoSendStatements, OverdueFirstDays, OverdueSecondDays, IncludeShortfalls, PlanReminderDays, LastAutomationOn; Links – PlanId → Plans; Payments – TransactionId, Refunded; Allocations – Refunded.
