@@ -22,6 +22,8 @@ public sealed class AuditWriter(PasDbContext db, TimeProvider clock)
                 // event and then insert would otherwise deadlock under load (seen as occasional failed page loads in the robot).
                 if (db.Database.IsSqlServer())
                     await db.Database.ExecuteSqlRawAsync("EXEC sp_getapplock @Resource = N'brightpas-audit-chain', @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 30000", token);
+                else if (db.Database.IsPostgres())
+                    await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(4242424242)", token);
                 var last = await db.AuditEvents.AsNoTracking().OrderByDescending(x => x.Sequence).FirstOrDefaultAsync(token);
                 e = AuditChain.Seal(new AuditEvent
                 {

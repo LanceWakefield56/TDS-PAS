@@ -23,11 +23,14 @@ var builder = WebApplication.CreateBuilder(args);
 BrightPAS.Web.Security.PasLogging.Configure(builder); // log files, error references, crash capture (0.12.2)
 builder.WebHost.ConfigureKestrel(k => k.AddServerHeader = false);
 
+// 0.38.0: "Move the database" writes the new connection here (Database:SwitchFile); it is read last so it wins.
+var switchFile = builder.Configuration["Database:SwitchFile"] ?? Path.Combine(builder.Environment.ContentRootPath, BrightPAS.Web.Database.DatabaseMoveService.SwitchFileName);
+builder.Configuration.AddJsonFile(switchFile, optional: true, reloadOnChange: false);
+var dbProvider = BrightPAS.Core.Data.PasDatabase.Parse(builder.Configuration["Database:Provider"]);
 var connectionString = builder.Configuration.GetConnectionString("Pas")
     ?? throw new InvalidOperationException("Connection string 'ConnectionStrings:Pas' is not configured. Run Setup or set it in appsettings.Production.json.");
 
-void UseSql(DbContextOptionsBuilder o, string schema) =>
-    o.UseSqlServer(connectionString, s => s.MigrationsHistoryTable("__EFMigrationsHistory", schema).EnableRetryOnFailure());
+void UseSql(DbContextOptionsBuilder o, string schema) => BrightPAS.Core.Data.PasDatabase.Configure(o, dbProvider, connectionString, schema);
 
 // Data Protection keys (cookie encryption) persisted outside the web folder; DPAPI-protected on Windows.
 var keysPath = builder.Configuration["DataProtection:KeysPath"];
@@ -58,6 +61,7 @@ builder.Services.AddSingleton<BrightPAS.Web.Security.SessionRevocations>();
 // Authenticator codes work once per account; only the automated test host turns this off (it signs one account in many times per window).
 builder.Services.AddSingleton(sp => new BrightPAS.Identity.TotpReplayGuard(sp.GetRequiredService<TimeProvider>()) { Enabled = builder.Configuration.GetValue("Security:TotpReplayProtection", true) });
 builder.Services.AddScoped<BrightPAS.Core.Setup.SettingsService>();
+builder.Services.AddScoped<BrightPAS.Web.Api.UiPreferencesService>();
 builder.Services.AddScoped<BrightPAS.Web.Security.SecureExportService>();
 builder.Services.AddSingleton<BrightPAS.Modules.Patients.IDocumentCipher, BrightPAS.Web.Security.DataProtectionDocumentCipher>();
 builder.Services.AddScoped<BrightPAS.Web.Integration.OffboardingService>();
@@ -178,6 +182,10 @@ builder.Services.AddRateLimiter(o =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
+// 0.38.0: every database context type, for "Move the database" (copies each one's tables).
+builder.Services.AddSingleton(new BrightPAS.Web.Database.PasContextCatalogue(builder.Services.Select(d => d.ServiceType)
+    .Where(t => typeof(DbContext).IsAssignableFrom(t) && t != typeof(DbContext) && !t.IsAbstract).Distinct().ToList(), dbProvider, switchFile));
+builder.Services.AddSingleton<BrightPAS.Web.Database.DatabaseMoveService>();
 var app = builder.Build();
 FellowOakDicom.DicomSetupBuilder.UseServiceProvider(app.Services);
 
@@ -215,6 +223,7 @@ app.UseRateLimiter();
 app.UsePasCsrfProtection(); // before sign-in checks, so forged requests are refused the same way whether or not a cookie is present
 app.UseAuthentication();
 app.UseAuthorization();
+BrightPAS.Web.Database.DatabaseMoveGuard.UseDatabaseMoveGuard(app); // 0.38.0: while a database copy runs, changes are refused so the copy is complete
 
 // Website log for administrators (no patient data is written to the log).
 app.MapGet("/api/admin/logs", (string? level, int? take, IConfiguration config) =>
@@ -260,6 +269,8 @@ app.MapAuthEndpoints();
 app.MapPatientEndpoints();
 app.MapOrganisationEndpoints();
 app.MapAdminEndpoints();
+app.MapDisplayEndpoints();
+app.MapDatabaseEndpoints();
 app.MapModuleEndpoints();
 app.MapRemindersEndpoints();
 app.MapReferralsEndpoints();

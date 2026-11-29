@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { useEffect, useState } from 'react';
 import { api, ApiError, errText, formatDate, todayIso } from '../api';
 import { useSession } from '../App';
+import { Tip } from '../components/Tip';
 
 interface User { id: string; userName: string; displayName: string; isActive: boolean; mfaEnabled: boolean; lockedOut: boolean; createdAt: string; lastSignInAt: string | null; roles: string[] }
 interface Role { name: string; description: string | null }
@@ -48,7 +49,7 @@ export default function AdminUsers() {
   return (
     <div className="stack-lg">
       <div className="page-head row-between">
-        <div><h1>User accounts</h1><p className="muted">Create staff accounts, set roles, and help people who are locked out or lose their phone. <Link to="/admin/roles">Change what each role can do</Link>.</p></div>
+        <div><h1>User accounts<Tip>Each person needs their own account – never share one. New users set up the authenticator app the first time they sign in. Deactivate leavers instead of deleting them, so the audit log keeps their name.</Tip></h1><p className="muted">Create staff accounts, set roles, and help people who are locked out or lose their phone. <Link to="/admin/roles">Change what each role can do</Link>.</p></div>
         {!showAdd && <button className="btn btn-primary" onClick={() => setShowAdd(true)}>Add a user</button>}
       </div>
       {message && <p className={message.ok ? 'notice' : 'error'} role="status">{message.text}</p>}

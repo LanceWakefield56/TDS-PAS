@@ -25,6 +25,7 @@ export interface Me {
   demo?: boolean;
   modules: Record<string, Access>;
   moduleSetup: Record<string, boolean>;
+  ui?: { theme: 'auto' | 'light' | 'dark' | 'bold'; textSize: 'normal' | 'large' | 'larger'; tips: boolean };
   licence: { health: string; edition: string | null; developmentKey: boolean; testBuild?: boolean; message: string | null };
 }
 export interface PatientSummary {
@@ -41,7 +42,7 @@ export interface Location { id: string; code: string; name: string; type: string
 
 export const Perm = {
   PatientView: 'patient.view', PatientRegister: 'patient.register', PatientEdit: 'patient.edit', PatientAlerts: 'patient.alerts.manage',
-  UsersManage: 'admin.users.manage', AuditView: 'privacy.audit.view', ModulesManage: 'admin.modules.manage', Integration: 'admin.integration.manage',
+  UsersManage: 'admin.users.manage', DatabaseMove: 'admin.database.move', AuditView: 'privacy.audit.view', ModulesManage: 'admin.modules.manage', Integration: 'admin.integration.manage',
   LabsView: 'labs.view', LabsAck: 'labs.acknowledge', LabsMatch: 'labs.match',
   ScribeUse: 'scribe.use', ScribeApprove: 'scribe.approve', ScribeManage: 'scribe.manage',
   DevicesUse: 'devices.use', DevicesManage: 'devices.manage',

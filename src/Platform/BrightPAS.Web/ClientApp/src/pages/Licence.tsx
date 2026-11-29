@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { api, errText, nzDateTime } from '../api';
 import { useSession } from '../App';
+import { PageTip } from '../components/Tip';
 
 export interface ModuleRow {
   id: string; name: string; description: string; available: boolean; access: string; state: 'NotLicensed' | 'NeedsSetUp' | 'Active' | 'ReadOnly' | 'ComingLater';
@@ -69,6 +70,7 @@ export default function Licence() {
 
   return (
     <div className="stack-lg">
+      <PageTip id="licence">A module appears for staff only after its set-up wizard is finished. The number beside "Administration" in the menu shows how many still need setting up.</PageTip>
       <div className="page-head"><h1>Licence &amp; modules</h1><p className="muted">Load the licence, then set up each module. Everything is already installed – the licence decides what can be used.</p></div>
       {(info as any)?.testBuild && <p className="notice"><strong>Test build:</strong> licence keys are switched off, so every module is available without a licence file or activation. Just set up each module below. Licence checking will be switched back on for production (setting Licensing:Enforce).</p>}
 

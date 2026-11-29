@@ -27,6 +27,7 @@ public sealed class RoleAdminService(RoleManager<PasRole> roles, UserManager<Pas
         [Permissions.UsersManage] = ("Administration", "Manage user accounts and roles"),
         [Permissions.OrganisationManage] = ("Administration", "Manage clinic details, rooms, clinicians and procedures"),
         [Permissions.ModulesManage] = ("Administration", "Licence and module set-up"),
+        [Permissions.DatabaseMove] = ("Administration", "Move the database to another server (copy, check and switch)"),
         [Permissions.IntegrationManage] = ("Administration", "Interfaces, message flows, mappings and translation tables (change)"),
         [Permissions.MessagingView] = ("Messaging", "See the messaging dashboard, flows and messages (content views are audited)"),
         [Permissions.EmrView] = ("Clinical record", "Read the perioperative and clinical record"),

@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { api, errText, formatDate, money, Perm } from '../api';
 import { useSession } from '../App';
 import Modal from '../components/Modal';
+import { PageTip } from '../components/Tip';
 
 export interface Totals { subtotal: number; gst: number; total: number; paid: number; balance: number; surgeonShare: number; anaesthetistShare: number; facilityShare: number }
 interface DocRow { id: string; kind: string; number: string | null; patientId: string; patientName: string; mrn: string; payer: string; payerName: string | null; status: string; createdAt: string; issuedOn: string | null; dueOn: string | null; totals: Totals }
@@ -27,6 +28,7 @@ export default function Billing() {
   return (
     <div className="stack-lg">
       <div className="row-between">
+        <PageTip id="billing">Prices come from the fee schedule, so most invoices need only the procedure. Check the funder (ACC, insurer or the patient) before issuing – an issued invoice is changed with a credit note, not edited.</PageTip>
         <div className="page-head"><h1>Estimates &amp; invoices</h1><p className="muted">Prices come from the fee schedule. Fee splits are worked out automatically.</p></div>
         {can(Perm.BillingManage) && writable('billing') && <div className="row"><Link className="btn btn-primary" to="/billing/new?kind=Estimate">New estimate</Link><Link className="btn btn-light" to="/billing/new?kind=Invoice">New invoice</Link></div>}
       </div>

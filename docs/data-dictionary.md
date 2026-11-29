@@ -55,6 +55,14 @@ Schema `core` (platform). Sensitivity: **P** = public/configuration, **I** = int
 
 Retention: at least 10 years. Records are never updated or deleted (enforced by the ledger table and application).
 
+## core.Settings – look and tips keys (0.38.0)
+| Key | Value |
+|---|---|
+| ui.defaults | JSON {theme: auto/light/dark/bold, textSize: normal/large/larger, tips: true/false} – the starting look (Administration › Look & tips) |
+| ui.user.<32 hex> | JSON, same shape – one person's own choice; the key is the first 32 hex characters of SHA-256 of the upper-cased user name (no name in the key) |
+
+On PostgreSQL (0.38.0 preview) every text column is citext and every DateTimeOffset is stored as UTC (timestamp with time zone); otherwise the tables are the same as on SQL Server.
+
 ## core.SetupState (single row, Id = 1)
 | Column | Type | Null | Description | Sensitivity |
 |---|---|---|---|---|

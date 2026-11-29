@@ -90,10 +90,21 @@ public sealed class ImagingService(ImagingDbContext db, PatientsDbContext patien
         {
             study = new Study
             {
-                StudyInstanceUid = f.StudyInstanceUid, AccessionNumber = Cut(f.AccessionNumber, 16), StudyDate = f.StudyDate, StudyTime = Cut(f.StudyTime, 16),
-                Description = Cut(f.StudyDescription ?? f.SeriesDescription, 200), BodyPart = Cut(f.BodyPart, 64), ReferringPhysician = Cut(f.ReferringPhysician, 200),
-                Institution = Cut(f.Institution, 200), FilePatientId = Cut(f.PatientId, 64), FilePatientName = Cut(f.PatientName, 200), FileBirthDate = f.BirthDate,
-                FileSex = Cut(f.Sex, 16), Source = source, ReceivedAt = now, ReceivedBy = Cut(who, 200) ?? "",
+                StudyInstanceUid = f.StudyInstanceUid,
+                AccessionNumber = Cut(f.AccessionNumber, 16),
+                StudyDate = f.StudyDate,
+                StudyTime = Cut(f.StudyTime, 16),
+                Description = Cut(f.StudyDescription ?? f.SeriesDescription, 200),
+                BodyPart = Cut(f.BodyPart, 64),
+                ReferringPhysician = Cut(f.ReferringPhysician, 200),
+                Institution = Cut(f.Institution, 200),
+                FilePatientId = Cut(f.PatientId, 64),
+                FilePatientName = Cut(f.PatientName, 200),
+                FileBirthDate = f.BirthDate,
+                FileSex = Cut(f.Sex, 16),
+                Source = source,
+                ReceivedAt = now,
+                ReceivedBy = Cut(who, 200) ?? "",
             };
             db.Studies.Add(study);
         }
@@ -107,9 +118,21 @@ public sealed class ImagingService(ImagingDbContext db, PatientsDbContext patien
         }
         var img = new Image
         {
-            StudyId = study.Id, SeriesId = series.Id, SopInstanceUid = f.SopInstanceUid, SopClassUid = Cut(f.SopClassUid, 64) ?? "", InstanceNumber = f.InstanceNumber,
-            Rows = f.Rows, Columns = f.Columns, Frames = f.Frames, Photometric = Cut(f.Photometric, 20), TransferSyntax = Cut(f.TransferSyntax, 64) ?? "", Viewable = viewable,
-            WindowCentre = f.WindowCentre, WindowWidth = f.WindowWidth, PixelSpacing = f.PixelSpacing, ReceivedAt = now,
+            StudyId = study.Id,
+            SeriesId = series.Id,
+            SopInstanceUid = f.SopInstanceUid,
+            SopClassUid = Cut(f.SopClassUid, 64) ?? "",
+            InstanceNumber = f.InstanceNumber,
+            Rows = f.Rows,
+            Columns = f.Columns,
+            Frames = f.Frames,
+            Photometric = Cut(f.Photometric, 20),
+            TransferSyntax = Cut(f.TransferSyntax, 64) ?? "",
+            Viewable = viewable,
+            WindowCentre = f.WindowCentre,
+            WindowWidth = f.WindowWidth,
+            PixelSpacing = f.PixelSpacing,
+            ReceivedAt = now,
         };
         await store.WriteAsync(img, bytes, ct);
         db.Images.Add(img);
@@ -237,14 +260,29 @@ public sealed class ImagingService(ImagingDbContext db, PatientsDbContext patien
         return new
         {
             study = row,
-            s.StudyInstanceUid, s.StudyTime, s.ReferringPhysician, s.Institution, s.FileSex, s.FiledAt, s.FiledBy, s.Bytes,
-            s.Report, s.ReportAt, s.ReportBy,
-            patientBirthDate = pt?.DateOfBirth, patientNhi = pt?.Nhi,
+            s.StudyInstanceUid,
+            s.StudyTime,
+            s.ReferringPhysician,
+            s.Institution,
+            s.FileSex,
+            s.FiledAt,
+            s.FiledBy,
+            s.Bytes,
+            s.Report,
+            s.ReportAt,
+            s.ReportBy,
+            patientBirthDate = pt?.DateOfBirth,
+            patientNhi = pt?.Nhi,
             birthDateMismatch = pt is not null && s.FileBirthDate is { } fb && fb != pt.DateOfBirth,
             request = req is null ? null : new { req.Id, req.AccessionNumber, req.Examination, req.ClinicalNotes, req.RequestedBy, req.RequestedAt },
             series = s.Series.OrderBy(x => x.SeriesNumber ?? int.MaxValue).ThenBy(x => x.Description).Select(x => new
             {
-                x.Id, x.Modality, x.SeriesNumber, x.Description, x.BodyPart, x.ImageCount,
+                x.Id,
+                x.Modality,
+                x.SeriesNumber,
+                x.Description,
+                x.BodyPart,
+                x.ImageCount,
                 images = x.Images.OrderBy(i => i.InstanceNumber ?? int.MaxValue).ThenBy(i => i.ReceivedAt).Select(i => new { i.Id, i.InstanceNumber, i.Frames, i.Rows, i.Columns, i.Viewable, i.PixelSpacing, i.WindowCentre, i.WindowWidth }),
             }),
         };
@@ -364,9 +402,17 @@ public sealed class ImagingService(ImagingDbContext db, PatientsDbContext patien
                 var n = await db.Requests.CountAsync(x => x.AccessionNumber.StartsWith(prefix), ct);
                 var item = new ImagingRequest
                 {
-                    PatientId = r.PatientId, BookingId = r.BookingId, AccessionNumber = prefix + (n + 1 + attempt).ToString("D4", CultureInfo.InvariantCulture), StudyInstanceUid = ImagingDicom.NewUid(),
-                    Modality = modality, Examination = Cut(r.Examination!.Trim(), 200)!, BodyPart = Cut(r.BodyPart?.Trim() is { Length: > 0 } bp ? bp.ToUpperInvariant() : null, 64),
-                    ClinicalNotes = Cut(r.ClinicalNotes?.Trim() is { Length: > 0 } cn ? cn : null, 2000), WantedOn = r.WantedOn, RequestedAt = clock.GetUtcNow(), RequestedBy = user,
+                    PatientId = r.PatientId,
+                    BookingId = r.BookingId,
+                    AccessionNumber = prefix + (n + 1 + attempt).ToString("D4", CultureInfo.InvariantCulture),
+                    StudyInstanceUid = ImagingDicom.NewUid(),
+                    Modality = modality,
+                    Examination = Cut(r.Examination!.Trim(), 200)!,
+                    BodyPart = Cut(r.BodyPart?.Trim() is { Length: > 0 } bp ? bp.ToUpperInvariant() : null, 64),
+                    ClinicalNotes = Cut(r.ClinicalNotes?.Trim() is { Length: > 0 } cn ? cn : null, 2000),
+                    WantedOn = r.WantedOn,
+                    RequestedAt = clock.GetUtcNow(),
+                    RequestedBy = user,
                 };
                 db.Requests.Add(item);
                 try { await db.SaveChangesAsync(ct); return item; }
@@ -388,9 +434,22 @@ public sealed class ImagingService(ImagingDbContext db, PatientsDbContext patien
         var eps = await EpisodesAsync(rows.Where(r => r.BookingId is not null).Select(r => r.BookingId!.Value).Distinct().ToList(), ct);
         return rows.Select(r => (object)new
         {
-            r.Id, r.AccessionNumber, r.Modality, r.Examination, r.BodyPart, r.ClinicalNotes, r.WantedOn, status = r.Status.ToString(), r.StudyId, r.RequestedAt, r.RequestedBy,
-            r.PatientId, patient = pts.TryGetValue(r.PatientId, out var pt) ? $"{pt.FamilyName.ToUpperInvariant()}, {pt.GivenNames}" : null, mrn = pt?.Mrn,
-            r.BookingId, episode = r.BookingId is { } b && eps.TryGetValue(b, out var e) ? $"{e.Date:d MMM yyyy} {e.Procedure}" : null,
+            r.Id,
+            r.AccessionNumber,
+            r.Modality,
+            r.Examination,
+            r.BodyPart,
+            r.ClinicalNotes,
+            r.WantedOn,
+            status = r.Status.ToString(),
+            r.StudyId,
+            r.RequestedAt,
+            r.RequestedBy,
+            r.PatientId,
+            patient = pts.TryGetValue(r.PatientId, out var pt) ? $"{pt.FamilyName.ToUpperInvariant()}, {pt.GivenNames}" : null,
+            mrn = pt?.Mrn,
+            r.BookingId,
+            episode = r.BookingId is { } b && eps.TryGetValue(b, out var e) ? $"{e.Date:d MMM yyyy} {e.Procedure}" : null,
         }).ToList();
     }
 

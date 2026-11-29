@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { api, Me, Perm } from './api';
+import { applyPrefs, cleanPrefs } from './prefs';
+import Appearance from './pages/Appearance';
+import DatabaseMove from './pages/DatabaseMove';
 import Cssd from './pages/Cssd';
 import Assets from './pages/Assets';
 import Emr from './pages/Emr';
@@ -99,6 +102,8 @@ export default function App() {
     })();
   }, [refresh]);
 
+  useEffect(() => { if (me?.ui) applyPrefs(cleanPrefs(me.ui)); }, [me]);
+
   useEffect(() => {
     const onSignedOut = () => { setMe(null); navigate('/signin?expired=1', { replace: true }); };
     window.addEventListener('pas:signed-out', onSignedOut);
@@ -148,6 +153,8 @@ export default function App() {
           <Route path="/patients/new" element={allowed(can(Perm.PatientRegister), <PatientRegister />)} />
           <Route path="/patients/:id" element={allowed(can(Perm.PatientView), <PatientView />)} />
           <Route path="/admin/users" element={allowed(can(Perm.UsersManage), <AdminUsers />)} />
+          <Route path="/admin/appearance" element={allowed(can(Perm.OrganisationManage), <Appearance />)} />
+          <Route path="/admin/database" element={allowed(can(Perm.DatabaseMove), <DatabaseMove />)} />
           <Route path="/audit" element={allowed(can(Perm.AuditView), <AuditLog />)} />
           <Route path="/admin/licence" element={allowed(can(Perm.ModulesManage), <Licence />)} />
           <Route path="/admin/modules/:id" element={allowed(can(Perm.ModulesManage), <ModuleSetup />)} />

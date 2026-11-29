@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.38.0 – (not yet released) – **Look & tips for everyone; move the database**
+- **Display & help** (top bar, everyone): look **Automatic** (follows Windows light/dark), **Light**, **Dark** or **Bold** (strongest contrast), **text size** Normal / Large / Larger, and **tips** on or off. Applied at once and saved for the person's account, so it follows them to any computer (ADR 0051, guide H51).
+- **Tips:** small **?** bubbles beside headings and fields, and short tips at the top of key screens (Home, patient search and registration, theatre lists, invoices, waitlist, tasks, user accounts, licence) – "Got it" hides one; Display & help brings them back.
+- **Go to… (Ctrl+K):** type part of any screen's name and press Enter – only screens in your own menu. **Skip to the page** link for keyboard users; Windows "reduce motion" respected; the whole colour scheme now runs through one set of colours so every screen follows the chosen look (print stays light).
+- **Administration › Look & tips** (Organisation set-up permission): the starting look, text size and tips for everyone without their own choice; "Give everyone the starting look" clears personal choices.
+- **Administration › Move the database** (new permission "Move the database", System Administrator): copy everything to an empty database on **another SQL Server** (built with Setup's own scripts) or on **PostgreSQL 14+ (preview)**, check every table's row count, then **switch** (type SWITCH; BrightPAS restarts on the new database). The old database is never changed; changes are paused while copying and until you switch or cancel. Going back: delete appsettings.Database.json and recycle the site.
+- **PostgreSQL support (preview):** `Database:Provider = PostgreSql`; searches ignore upper/lower case as on SQL Server; times kept as the same moments (UTC).
+- Test robot: **Look, tips & database** steps (dark look and larger text kept after reload, tips off/on, Ctrl+K, Move the database administrator-only and a wrong server explained).
+
 ## 0.37.0 – (not yet released) – **Imaging (PACS)**
 - **Imaging module (ADR 0050, guide H50)** – licence "imaging"; permissions View / File and request / Settings and delete (surgeons and nurses view and file, anaesthetists view, reception files, the system administrator has settings); "Imaging (X-ray, scans)" under Day of surgery.
   - **X-rays and scans (DICOM)** kept as received in the imaging folder and linked to the patient and episode (booking). Each picture is kept once.

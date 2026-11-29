@@ -22,6 +22,8 @@ public static class Permissions
     public const string OrganisationManage = "admin.organisation.manage";
     public const string ModulesManage = "admin.modules.manage";
     public const string IntegrationManage = "admin.integration.manage";
+    /// <summary>0.38.0: copy the database to another server (SQL Server or PostgreSQL), check it and switch BrightPAS over.</summary>
+    public const string DatabaseMove = "admin.database.move";
 
     // Lab results module
     public const string LabsView = "labs.view";
@@ -186,7 +188,7 @@ public static class Permissions
     public static readonly IReadOnlyList<string> All =
     [
         PatientView, PatientRegister, PatientEdit, PatientMerge, PatientAlertsManage, BreakGlass, BreakGlassReview,
-        AuditView, UsersManage, OrganisationManage, ModulesManage, IntegrationManage,
+        AuditView, UsersManage, OrganisationManage, ModulesManage, IntegrationManage, DatabaseMove,
         LabsView, LabsAcknowledge, LabsMatch, TheatreView, TheatreBook, TheatreManage, FormsSend, FormsTriage,
         BillingView, BillingManage, BillingFees, RemindersView, RemindersManage, ReferralsView, ReferralsManage, ReferralsTriage, LettersView, LettersWrite, LettersTemplates, RosterView, RosterManage,
         CredentialingView, CredentialingManage, PortalSpecialist, PortalManage, MessagingView,
@@ -221,7 +223,7 @@ public static class DefaultRoles
         new Dictionary<string, (string, string[])>
         {
             [SystemAdministrator] = ("Manages users, organisation set-up and modules. No routine clinical access.",
-                [Permissions.UsersManage, Permissions.OrganisationManage, Permissions.ModulesManage, Permissions.RxManage, Permissions.TheatreManage, Permissions.RemindersView, Permissions.RemindersManage,
+                [Permissions.UsersManage, Permissions.OrganisationManage, Permissions.ModulesManage, Permissions.DatabaseMove, Permissions.RxManage, Permissions.TheatreManage, Permissions.RemindersView, Permissions.RemindersManage,
                  Permissions.LettersTemplates, Permissions.CredentialingView, Permissions.CredentialingManage, Permissions.AssetsView, Permissions.AssetsManage, Permissions.EndoManage, Permissions.ScribeManage, Permissions.DevicesManage, Permissions.QualityReport, Permissions.CodingManage, Permissions.ClaimsAdmin, Permissions.MedicinesCatalogue, Permissions.ImagingManage]),
             [PrivacyOfficer] = ("Reviews break-glass use and audit reports; handles privacy requests; second-person check for identity corrections and merges.",
                 [Permissions.AuditView, Permissions.BreakGlassReview, Permissions.PatientView, Permissions.PatientMerge, Permissions.QualityReport, Permissions.QualityView, Permissions.ResearchBuild, Permissions.ResearchApprove]),

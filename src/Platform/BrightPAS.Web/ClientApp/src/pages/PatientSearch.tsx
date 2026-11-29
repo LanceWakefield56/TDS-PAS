@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { age, api, formatDate, PatientSummary, Perm } from '../api';
 import { useSession } from '../App';
+import { Tip } from '../components/Tip';
 
 export default function PatientSearch() {
   const { can } = useSession();
@@ -28,7 +29,7 @@ export default function PatientSearch() {
         {can(Perm.PatientRegister) && <Link className="btn btn-light" to="/patients/new">Register new patient</Link>}
       </div>
       <form className="card search" onSubmit={search} role="search">
-        <label className="grow">NHI, record number or name
+        <label className="grow"><span className="label-text">NHI, record number or name<Tip>Type a surname, "surname, first name", an NHI or a TDS record number. Upper or lower case does not matter. Add the date of birth to narrow a common name.</Tip></span>
           <input autoFocus placeholder="e.g. ZSC21TN, TDS0000012 or Smith, John" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <label>Date of birth (optional)<input type="date" value={dob} onChange={(e) => setDob(e.target.value)} /></label>

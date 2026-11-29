@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { api, Location, Perm, todayIso } from '../api';
 import { useSession } from '../App';
 import TodayList from '../components/TodayList';
+import { PageTip } from '../components/Tip';
 
 interface DaySession { id: string; locationName: string; startTime: string; endTime: string; surgeon: string; bookings: { status: string }[] }
 
@@ -30,6 +31,7 @@ export default function Home() {
   return (
     <div className="stack-lg">
       <div className="page-head"><h1>{greeting}, {me?.displayName?.replace(/^(Dr|Mr|Mrs|Ms|Miss|Prof)\.? /i, '').split(' ')[0]}</h1><p className="muted">{today}</p></div>
+      <PageTip id="home">New here? Press <strong>Ctrl + K</strong> on any page and type a few letters to jump to a screen. <strong>Display &amp; help</strong> (top right) changes the look – light, dark or bold – the text size, and switches these tips off.</PageTip>
       <div className="grid">
         {can(Perm.PatientView) && <TodayList />}
         {can(Perm.PatientView) && (
