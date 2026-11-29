@@ -50,6 +50,7 @@ public sealed partial class Scenarios
         try
         {
             await page.GotoAsync($"{bot.O.Url}/patients");
+            await page.Locator(".tip-btn").First.WaitForAsync(new() { Timeout = 15000 });
             var before = await page.Locator(".tip-btn").CountAsync();
             await page.GetByRole(AriaRole.Button, new() { Name = "Display & help" }).ClickAsync();
             await page.GetByRole(AriaRole.Switch).UncheckAsync();

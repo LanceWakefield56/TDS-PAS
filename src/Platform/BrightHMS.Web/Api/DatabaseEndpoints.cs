@@ -15,7 +15,7 @@ public static class DatabaseEndpoints
         var g = app.MapGroup("/api/admin/database").RequireAuthorization(Permissions.DatabaseMove);
 
         g.MapGet("/", (DatabaseMoveService svc) => Results.Ok(new { current = svc.CurrentDescription(), provider = svc.CurrentProvider.ToString(), job = svc.Status() }));
-        g.MapPost("/test", async (DatabaseTarget t, DatabaseMoveService svc, CancellationToken ct) => Results.Ok(await svc.CheckAsync(t, ct)));
+        g.MapPost("/test", async (DatabaseTarget t, DatabaseMoveService svc, CancellationToken ct) => await svc.CheckAsync(t, ct) is var c && c.Ok ? Results.Ok(c) : Results.BadRequest(c));
         g.MapPost("/copy", async (DatabaseTarget t, ClaimsPrincipal u, DatabaseMoveService svc, CancellationToken ct) => Errors(await svc.StartAsync(t, u.Identity!.Name!, ct)));
         g.MapPost("/cancel", async (ClaimsPrincipal u, DatabaseMoveService svc) => Errors(await svc.ReleaseAsync(u.Identity!.Name!)));
         g.MapPost("/switch", async (SwitchRequest r, ClaimsPrincipal u, DatabaseMoveService svc, IConfiguration config) =>
