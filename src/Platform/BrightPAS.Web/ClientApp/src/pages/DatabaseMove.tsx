@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, errText, nzDateTime } from '../api';
+import { api, ApiError, errText, nzDateTime } from '../api';
 import { PageTip, Tip } from '../components/Tip';
 
 interface Job { state: 'Idle' | 'Running' | 'Copied' | 'Failed' | 'Switched'; step: string | null; startedAt: string | null; finishedAt: string | null; startedBy: string | null;
@@ -33,7 +33,7 @@ export default function DatabaseMove() {
 
   const body = () => ({ ...t, port: t.port ? Number(t.port) : null, connectionString: advanced ? t.connectionString : null, windowsSignIn: t.provider === 'SqlServer' && t.windowsSignIn });
   const run = async (f: () => Promise<void>) => { setBusy(true); setError(null); try { await f(); } catch (e) { setError(errText(e)); } finally { setBusy(false); } };
-  const test = () => run(async () => setCheck(await api<Check>('/api/admin/database/test', { body: body() })));
+  const test = () => run(async () => { setCheck(null); try { setCheck(await api<Check>('/api/admin/database/test', { body: body() })); } catch (e) { if (e instanceof ApiError && e.body?.errors) setCheck(e.body as Check); else throw e; } });
   const copy = () => run(async () => { await api('/api/admin/database/copy', { body: body() }); setCheck(null); await load(); });
   const cancel = () => run(async () => { await api('/api/admin/database/cancel', { body: {} }); await load(); });
   const doSwitch = () => run(async () => { await api('/api/admin/database/switch', { body: { confirm } }); setDone('Switched. BrightPAS is restarting on the new database – this page will reload in a few seconds.'); setTimeout(() => window.location.reload(), 8000); await load(); });
