@@ -19,7 +19,7 @@ export default function Calendar() {
   const [params, setParams] = useSearchParams();
   const date = params.get('date') ?? todayIso();
   const view = (params.get('view') as 'day' | 'week') ?? 'week';
-  const [data, setData] = useState<{ sessions: Session[]; appointments: Appt[]; colours: Record<string, number> } | null>(null);
+  const [data, setData] = useState<{ sessions: Session[]; appointments: Appt[]; colours: Record<string, number>; detail?: 'full' | 'minimal' } | null>(null);
   const [who, setWho] = useState('');
   const [selected, setSelected] = useState<{ kind: 'booking'; s: Session; b: Booking } | { kind: 'appt'; a: Appt } | { kind: 'list'; s: Session } | null>(null);
   const [newAppt, setNewAppt] = useState<{ date: string; time: string } | null>(null);
@@ -62,6 +62,7 @@ export default function Calendar() {
         <label className="inline">Show<select value={who} onChange={(e) => setWho(e.target.value)}><option value="">Everyone</option>{clinicians.map((c) => <option key={c}>{c}</option>)}</select></label>
       </div>
       {error && <p className="error">{error}</p>}
+      {data?.detail === 'minimal' && <p className="notice" role="status">Patient names are shown as initials for your role (your own lists show in full).</p>}
       {newAppt && <NewAppointment start={newAppt} onDone={() => { setNewAppt(null); load(); }} onCancel={() => setNewAppt(null)} />}
       {selected && <Details sel={selected} canBook={canBook} onClose={() => setSelected(null)} onChange={() => { setSelected(null); load(); }} />}
       {!data ? <p>Loading…</p> : <CalendarGrid days={days} items={items} allDay={allDay} today={todayIso()} onSlot={canBook ? (d, t) => setNewAppt({ date: d, time: t }) : undefined} />}
@@ -73,6 +74,14 @@ export default function Calendar() {
 function Details({ sel, canBook, onClose, onChange }: { sel: any; canBook: boolean; onClose: () => void; onChange: () => void }) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const { can } = useSession();
+  // 0.40.0: opening a booking fetches it from the server, which logs the view against the patient (when details are shown).
+  const [b, setB] = useState<Booking | null>(sel.kind === 'booking' ? sel.b : null);
+  useEffect(() => {
+    if (sel.kind !== 'booking') return;
+    setB(sel.b);
+    api<{ booking: Booking }>(`/api/theatre/bookings/${sel.b.id}`).then((r) => setB(r.booking)).catch((x) => setError(errText(x)));
+  }, [sel.kind === 'booking' ? sel.b.id : '']);
   const setStatus = async (a: Appt, status: string, tentative = a.isTentative) => {
     setError(null);
     try { await api(`/api/theatre/appointments/${a.id}/status`, { body: { status, reason: status === 'Cancelled' ? reason : null, isTentative: tentative, notes: a.notes } }); onChange(); }
@@ -80,20 +89,20 @@ function Details({ sel, canBook, onClose, onChange }: { sel: any; canBook: boole
   };
   return (
     <section className="card side-panel stack no-print">
-      <div className="row-between"><h2>{sel.kind === 'list' ? `${sel.s.locationName} list` : sel.kind === 'booking' ? sel.b.patientName : sel.a.patientName}</h2><button className="btn btn-link" onClick={onClose}>Close</button></div>
+      <div className="row-between"><h2>{sel.kind === 'list' ? `${sel.s.locationName} list` : sel.kind === 'booking' ? (b?.patientName ?? sel.b.patientName) : sel.a.patientName}</h2><button className="btn btn-link" onClick={onClose}>Close</button></div>
       {sel.kind === 'list' && <>
         <p>{formatDate(sel.s.date)} {sel.s.startTime.slice(0, 5)}–{sel.s.endTime.slice(0, 5)} · {sel.s.type} · {sel.s.surgeon}{sel.s.anaesthetist ? ` · Anaesthetist ${sel.s.anaesthetist}` : ''} · {sel.s.bookings.filter((b: Booking) => !inactive(b.status)).length} case(s)</p>
         <div><Link className="btn btn-primary btn-small" to={`/theatre?date=${sel.s.date}`}>Open list (add cases)</Link></div>
       </>}
-      {sel.kind === 'booking' && <>
-        <p>{formatDate(sel.s.date)} {sel.b.plannedStart.slice(0, 5)} · {sel.b.procedure} · {sel.s.locationName}, {sel.s.surgeon} <span className="pill">{sel.b.status}</span>{sel.b.isTentative && <span className="pill amber">Tentative</span>}</p>
-        <p className="small muted">{sel.b.nhi ?? 'No NHI'} · {sel.b.phone ?? 'no phone'} · payment {sel.b.payment === 'NotSet' ? 'not recorded' : sel.b.payment} · checklist {sel.b.checklist.length} done{sel.b.notes ? ` · ${sel.b.notes}` : ''}</p>
-        <div className="row"><Link className="btn btn-light btn-small" to={`/patients/${sel.b.patientId}`}>Patient record</Link><Link className="btn btn-primary btn-small" to={`/theatre?date=${sel.s.date}`}>Open list (details, status)</Link></div>
+      {sel.kind === 'booking' && b && <>
+        <p>{formatDate(sel.s.date)} {b.plannedStart.slice(0, 5)} · {b.procedure} · {sel.s.locationName}, {sel.s.surgeon} <span className="pill">{b.status}</span>{b.isTentative && <span className="pill amber">Tentative</span>}</p>
+        <p className="small muted">{b.nhi ?? 'No NHI'}{b.phone ? ` · ${b.phone}` : ''}{b.payment ? ` · payment ${b.payment === 'NotSet' ? 'not recorded' : b.payment}` : ''} · checklist {b.checklist.length} done{b.notes ? ` · ${b.notes}` : ''}</p>
+        <div className="row">{can(Perm.PatientView) && <Link className="btn btn-light btn-small" to={`/patients/${b.patientId}`}>Patient record</Link>}<Link className="btn btn-primary btn-small" to={`/theatre?date=${sel.s.date}`}>Open list (details, status)</Link></div>
       </>}
       {sel.kind === 'appt' && <>
         <p>{formatDate(sel.a.date)} {sel.a.startTime.slice(0, 5)}–{sel.a.endTime.slice(0, 5)} · {kindLabel(sel.a.kind)} with {sel.a.clinician} <span className="pill">{sel.a.status}</span>{sel.a.noCharge && <span className="pill amber">No charge</span>}{sel.a.isTentative && <span className="pill amber">Tentative</span>}</p>
         {sel.a.notes && <p className="small">{sel.a.notes}</p>}
-        <div className="row"><Link className="btn btn-light btn-small" to={`/patients/${sel.a.patientId}`}>Patient record</Link>
+        <div className="row">{can(Perm.PatientView) && <Link className="btn btn-light btn-small" to={`/patients/${sel.a.patientId}`}>Patient record</Link>}
           {canBook && !inactive(sel.a.status) && <>
             {sel.a.isTentative && <button className="btn btn-light btn-small" onClick={() => setStatus(sel.a, sel.a.status, false)}>Confirm (not tentative)</button>}
             {['Booked', 'Confirmed'].includes(sel.a.status) && <button className="btn btn-light btn-small" onClick={() => setStatus(sel.a, 'Arrived')}>Arrived</button>}

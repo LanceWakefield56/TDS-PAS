@@ -38,7 +38,7 @@ public static class AuthEndpoints
             if (pending is null) return Results.Unauthorized();
             var step = await signIn.CheckMfaAsync(pending, req.Code, Workstation(http));
             if (step != SignInStep.Success) return Results.Ok(new { next = step == SignInStep.LockedOut ? "locked" : "retry" });
-            await CompleteSignIn(http, (await users.FindByNameAsync(pending))!, claims);
+            await CompleteSignInAsync(http, (await users.FindByNameAsync(pending))!, claims);
             return Results.Ok(new { next = "done" });
         });
 
@@ -60,7 +60,7 @@ public static class AuthEndpoints
             var codes = await mfa.CompleteTotpEnrolmentAsync(user, req.Code);
             if (codes is null) return Results.Ok(new { next = "retry" });
             await audit.WriteAsync(user.UserName!, "MfaEnrolled", "User", user.Id.ToString(), workstation: Workstation(http));
-            await CompleteSignIn(http, user, claims);
+            await CompleteSignInAsync(http, user, claims);
             return Results.Ok(new { next = "done", recoveryCodes = codes });
         });
 
@@ -74,10 +74,11 @@ public static class AuthEndpoints
             return Results.Ok();
         });
 
-        app.MapGet("/api/me", async (ClaimsPrincipal user, BrightHMS.Web.Licensing.LicenceCache licence, BrightHMS.Web.Licensing.ModuleSetupService setup, BrightHMS.Core.Setup.SettingsService settings, UiPreferencesService ui) => Results.Ok(new
+        app.MapGet("/api/me", async (ClaimsPrincipal user, HttpContext http, BrightHMS.Web.Licensing.LicenceCache licence, BrightHMS.Web.Licensing.ModuleSetupService setup, BrightHMS.Core.Setup.SettingsService settings, UiPreferencesService ui) => Results.Ok(new
         {
             ui = await ui.ForAsync(user.Identity!.Name!),
             demo = await settings.GetAsync("demo.banner") == "true",
+            external = BrightHMS.Web.Security.RemoteAccessService.IsExternal(http),
             moduleSetup = await setup.SetUpModulesAsync(),
             userName = user.Identity!.Name,
             displayName = user.FindFirstValue(PasClaimsFactory.DisplayNameClaim),
@@ -101,7 +102,7 @@ public static class AuthEndpoints
         return r.Succeeded && r.Principal.FindFirstValue(PasAuthentication.StageClaim) == stage ? r.Principal.Identity?.Name : null;
     }
 
-    private static async Task CompleteSignIn(HttpContext http, PasUser user, PasClaimsFactory claims)
+    public static async Task CompleteSignInAsync(HttpContext http, PasUser user, PasClaimsFactory claims)
     {
         await http.SignOutAsync(PasAuthentication.PendingScheme);
         var principal = await claims.CreateAsync(user, PasAuthentication.Scheme);

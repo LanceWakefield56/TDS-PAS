@@ -38,9 +38,24 @@ public static class RosterEndpoints
                 contractedHours = Manager(u) ? s.ContractedHours : null,
                 phone = Manager(u) ? s.Phone : null,
                 payrollCode = Manager(u) ? s.PayrollCode : null,
-                earningsRate = Manager(u) ? s.EarningsRate : null
+                earningsRate = Manager(u) ? s.EarningsRate : null,
+                s.DefaultRosterRoleId
             })))
             .RequireAuthorization(Permissions.RosterView);
+        // 0.40.0: roster roles (admin-editable) and suggested areas (defaults plus the organisation's rooms).
+        g.MapGet("/roles", async (bool? all, ClaimsPrincipal u, RosterService svc) =>
+            Results.Ok((await svc.RolesAsync(activeOnly: all != true || !Manager(u))).Select(r => new { r.Id, r.Name, r.SortOrder, r.IsActive })))
+            .RequireAuthorization(Permissions.RosterView);
+        g.MapPost("/roles", async (RosterRoleEdit e, ClaimsPrincipal u, RosterService svc) =>
+        {
+            var (row, errors) = await svc.SaveRoleAsync(e, Me(u));
+            return row is null ? Errors(errors) : Results.Ok(new { row.Id });
+        }).RequireAuthorization(Permissions.RosterManage);
+        g.MapGet("/areas", async (BrightHMS.Core.Data.PasDbContext core) =>
+        {
+            var rooms = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(core.Locations.Where(l => l.IsActive).OrderBy(l => l.Name).Select(l => l.Name));
+            return Results.Ok(rooms.Concat(RosterService.Areas).Distinct(StringComparer.OrdinalIgnoreCase));
+        }).RequireAuthorization(Permissions.RosterView);
         g.MapPost("/staff", async (StaffEdit e, ClaimsPrincipal u, RosterService svc) =>
         {
             var (row, errors) = await svc.SaveStaffAsync(e, Me(u));

@@ -263,6 +263,10 @@ StaffId, Date, AllDay, Start, End, BreakMinutes, Area, IsTentative, Note, Create
 ## roster.Templates
 Regular shift: StaffId, DayOfWeek, AllDay, Start, End, BreakMinutes, Area, EveryWeeks, StartsOn, EndsOn, IsActive.
 
+## roster.Roles (0.40.0)
+Roster roles – the job on a shift (Scrub Nurse, Circulating Nurse, Recovery Nurse…). Admin-editable; seeded with fixed ids (6f1d1a10-0400-4000-8000-0000000000NN). Never grants access.
+Columns: Id (PK), Name (60, unique), SortOrder, IsActive. Referenced by roster.Staff.DefaultRosterRoleId, roster.Shifts.RosterRoleId and roster.Templates.RosterRoleId (FK, restrict; indexed).
+
 ## roster.Leave
 StaffId, From, To, Type (Annual/Sick/Training/Parental/Other), Status (Requested/Approved/Declined/Cancelled), Note, RequestedAt/By, DecidedAt/By.
 

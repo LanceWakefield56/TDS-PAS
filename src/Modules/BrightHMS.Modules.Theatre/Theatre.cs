@@ -410,6 +410,19 @@ public sealed class TheatreService(TheatreDbContext db, PasDbContext core, Patie
         return sessions.Select(s => View(s, people, clinicians, rooms)).ToList();
     }
 
+    /// <summary>0.40.0: one booking with its list (cancelled lists included), or null.</summary>
+    public async Task<(SessionView Session, BookingView Booking)?> BookingWithSessionAsync(Guid bookingId, CancellationToken ct = default)
+    {
+        var sessionId = await db.Bookings.AsNoTracking().Where(b => b.Id == bookingId).Select(b => (Guid?)b.SessionId).FirstOrDefaultAsync(ct);
+        if (sessionId is null) return null;
+        var s = await db.Sessions.AsNoTracking().Include(x => x.Bookings).FirstAsync(x => x.Id == sessionId, ct);
+        var ids = s.Bookings.Select(b => b.PatientId).Distinct().ToList();
+        var people = await patients.Patients.AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
+        var view = View(s, people, await ClinicianNamesAsync(ct), await LocationNamesAsync(ct));
+        var booking = view.Bookings.FirstOrDefault(b => b.Id == bookingId);
+        return booking is null ? null : (view, booking);
+    }
+
     public async Task<IReadOnlyList<object>> PatientBookingsAsync(Guid patientId, CancellationToken ct = default)
     {
         var rows = await (from b in db.Bookings.AsNoTracking()

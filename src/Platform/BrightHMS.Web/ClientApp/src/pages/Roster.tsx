@@ -5,10 +5,26 @@ import ExportButton from '../components/ExportButton';
 import CalendarGrid, { AllDayItem, CalendarNav, CalItem, daysFor, weekStart } from '../components/CalendarGrid';
 import Modal from '../components/Modal';
 
-interface Staff { id: string; name: string; role: string; colour: number; isActive: boolean; userName: string | null; contractedHours: number | null; phone: string | null }
-interface ShiftV { id: string; staffId: string; staffName: string; role: string; colour: number; date: string; allDay: boolean; start: string | null; end: string | null; breakMinutes: number; hours: number; area: string | null; siteId?: string | null; isTentative: boolean; note: string | null; onLeave: boolean }
+interface Staff { id: string; name: string; role: string; colour: number; isActive: boolean; userName: string | null; contractedHours: number | null; phone: string | null; defaultRosterRoleId?: string | null }
+interface RosterRole { id: string; name: string; sortOrder: number; isActive: boolean }
+interface ShiftV { id: string; staffId: string; staffName: string; role: string; colour: number; date: string; allDay: boolean; start: string | null; end: string | null; breakMinutes: number; hours: number; area: string | null; siteId?: string | null; isTentative: boolean; note: string | null; onLeave: boolean; rosterRoleId?: string | null; rosterRole?: string | null }
 interface LeaveV { id: string; staffId: string; staffName: string; from: string; to: string; type: string; status: string; note: string | null; requestedAt: string; requestedBy: string; decidedBy: string | null }
-const AREAS = ['Theatre', 'Anaesthetics', 'Recovery', 'Endoscopy', 'CSSD', 'Reception', 'Office', 'On call'];
+/** 0.40.0: suggested areas come from the server (the organisation's rooms plus Recovery, CSSD, Admin…); free text still allowed. */
+function useAreas() {
+  const [areas, setAreas] = useState<string[]>(['Theatre', 'Clinic', 'Recovery', 'CSSD', 'Admin']);
+  useEffect(() => { api<string[]>('/api/roster/areas').then(setAreas).catch(() => undefined); }, []);
+  return areas;
+}
+/** 0.40.0: roster roles (Scrub Nurse, Circulating Nurse…), admin-editable in the Roles tab. */
+function useRosterRoles(all = false) {
+  const [roles, setRoles] = useState<RosterRole[]>([]);
+  const load = () => api<RosterRole[]>(`/api/roster/roles${all ? '?all=true' : ''}`).then(setRoles).catch(() => undefined);
+  useEffect(() => { load(); }, []);
+  return { roles, reload: load };
+}
+function RoleSelect({ roles, value, onChange, blank }: { roles: RosterRole[]; value: string | null | undefined; onChange: (v: string | null) => void; blank: string }) {
+  return <label>Roster role<select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}><option value="">{blank}</option>{roles.filter((r) => r.isActive || r.id === value).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>;
+}
 const ROLES: [string, string][] = [['Nurse', 'Nurse'], ['AnaestheticTechnician', 'Anaesthetic technician'], ['HealthCareAssistant', 'Health care assistant'], ['Reception', 'Reception'], ['Cssd', 'CSSD'], ['Administration', 'Administration'], ['Manager', 'Manager'], ['Other', 'Other']];
 const LEAVE: [string, string][] = [['Annual', 'Annual leave'], ['Sick', 'Sick leave'], ['Training', 'Training / study'], ['Parental', 'Parental leave'], ['Other', 'Other']];
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -33,7 +49,7 @@ export default function Roster() {
   useEffect(() => { api<any>('/api/roster/me').then(setMe).catch(() => setMe({ staff: null, manager: false })); }, []);
   if (!me) return <p>Loading…</p>;
   const tabs: [string, string][] = me.manager
-    ? [['roster', 'Roster'], ['leave', 'Leave'], ['swaps', 'Swaps'], ['staff', 'Staff'], ['regular', 'Regular shifts'], ['hours', 'Hours & payroll']]
+    ? [['roster', 'Roster'], ['leave', 'Leave'], ['swaps', 'Swaps'], ['staff', 'Staff'], ['roles', 'Roles'], ['regular', 'Regular shifts'], ['hours', 'Hours & payroll']]
     : [['roster', 'Roster'], ['leave', 'My leave'], ['swaps', 'Swaps']];
   return (
     <div className="stack-lg">
@@ -43,6 +59,7 @@ export default function Roster() {
       {tab === 'leave' && <LeaveTab manager={me.manager} me={me.staff} />}
       {tab === 'swaps' && <SwapsTab manager={me.manager} me={me.staff} />}
       {tab === 'staff' && me.manager && <StaffTab />}
+      {tab === 'roles' && me.manager && <RolesTab />}
       {tab === 'regular' && me.manager && <RegularTab />}
       {tab === 'hours' && me.manager && <HoursTab />}
     </div>
@@ -69,8 +86,8 @@ function RosterCalendar({ manager, myId }: { manager: boolean; myId: string | nu
   const go = (d: string, v = view) => setParams({ tab: 'roster', date: d, view: v });
   const shown = (shifts ?? []).filter((s) => !mine || s.staffId === myId);
   const items: CalItem[] = shown.filter((s) => !s.allDay).map((s) => ({ id: s.id, date: s.date, start: s.start!, end: s.end!, colour: s.colour, tentative: s.isTentative,
-    title: s.staffName, sub: [s.area, s.note].filter(Boolean).join(' · '), badge: s.onLeave ? 'LEAVE' : undefined, onClick: manager ? () => setEdit({ ...s, start: s.start!.slice(0, 5), end: s.end!.slice(0, 5) }) : undefined }));
-  const allDay: AllDayItem[] = shown.filter((s) => s.allDay).map((s) => ({ id: s.id, date: s.date, colour: s.colour, tentative: s.isTentative, title: `${s.staffName}${s.area ? ' · ' + s.area : ''}`,
+    title: s.staffName, sub: [s.rosterRole, s.area, s.note].filter(Boolean).join(' · '), badge: s.onLeave ? 'LEAVE' : undefined, onClick: manager ? () => setEdit({ ...s, start: s.start!.slice(0, 5), end: s.end!.slice(0, 5) }) : undefined }));
+  const allDay: AllDayItem[] = shown.filter((s) => s.allDay).map((s) => ({ id: s.id, date: s.date, colour: s.colour, tentative: s.isTentative, title: `${s.staffName}${s.rosterRole ? ' · ' + s.rosterRole : ''}${s.area ? ' · ' + s.area : ''}`,
     onClick: manager ? () => setEdit({ ...s, start: '', end: '' }) : undefined }));
   for (const l of leave) for (const d of days) if (d >= l.from && d <= l.to) allDay.push({ id: l.id + d, date: d, colour: staff.find((x) => x.id === l.staffId)?.colour ?? 0, muted: true, title: `${l.staffName} – ${l.type} leave` });
   const totals = new Map<string, number>(); for (const s of shown) totals.set(s.staffName, (totals.get(s.staffName) ?? 0) + s.hours);
@@ -96,6 +113,8 @@ const addHours = (t: string, h: number) => { const [a, b] = t.split(':').map(Num
 
 function ShiftEditor({ value, staff, onDone, onCancel }: { value: any; staff: Staff[]; onDone: () => void; onCancel: () => void }) {
   const sites = useSites();
+  const areas = useAreas();
+  const { roles } = useRosterRoles();
   const [f, setF] = useState(value);
   const [errors, setErrors] = useState<string[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -104,7 +123,7 @@ function ShiftEditor({ value, staff, onDone, onCancel }: { value: any; staff: St
     setErrors([]);
     try {
       await api('/api/roster/shifts', { body: { id: f.id ?? null, staffId: f.staffId, date: f.date, allDay: f.allDay, start: f.allDay ? null : f.start + ':00', end: f.allDay ? null : f.end + ':00',
-        breakMinutes: Number(f.breakMinutes ?? 0), area: f.area, isTentative: f.isTentative, note: f.note, acceptWarnings: accept, siteId: f.siteId ?? null } });
+        breakMinutes: Number(f.breakMinutes ?? 0), area: f.area, isTentative: f.isTentative, note: f.note, acceptWarnings: accept, siteId: f.siteId ?? null, rosterRoleId: f.rosterRoleId ?? null } });
       onDone();
     } catch (x: any) { setWarnings(x?.body?.warnings ?? []); setErrors(x?.body?.errors ?? (x?.body?.warnings?.length ? [] : [errText(x)])); }
   };
@@ -121,11 +140,12 @@ function ShiftEditor({ value, staff, onDone, onCancel }: { value: any; staff: St
           <label>Finish<input type="time" step={900} value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} /></label>
           <label>Break (minutes)<input type="number" min={0} max={120} step={5} value={f.breakMinutes} onChange={(e) => setF({ ...f, breakMinutes: e.target.value })} /></label>
         </>}
+        <RoleSelect roles={roles} value={f.rosterRoleId} onChange={(v) => setF({ ...f, rosterRoleId: v })} blank={f.id ? 'Not set' : "Staff member's usual role"} />
         <label>Area<input list="dl-areas" value={f.area ?? ''} onChange={(e) => setF({ ...f, area: e.target.value })} /></label>
         <CampusField sites={sites} value={f.siteId} onChange={(v) => setF({ ...f, siteId: v })} />
         <label className="check"><input type="checkbox" checked={f.isTentative} onChange={(e) => setF({ ...f, isTentative: e.target.checked })} /> Tentative (not confirmed)</label>
       </div>
-      <datalist id="dl-areas">{AREAS.map((a) => <option key={a} value={a} />)}</datalist>
+      <datalist id="dl-areas">{areas.map((a) => <option key={a} value={a} />)}</datalist>
       <label>Note<input value={f.note ?? ''} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. back if needed after 12" /></label>
       <Errs list={errors} />
       {warnings.length > 0 && <div className="warn-box"><strong>Please check:</strong><ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>}
@@ -193,6 +213,7 @@ function LeaveTab({ manager, me }: { manager: boolean; me: Staff | null }) {
 }
 
 function StaffTab() {
+  const { roles } = useRosterRoles(true);
   const [rows, setRows] = useState<Staff[] | null>(null);
   const [edit, setEdit] = useState<any | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
@@ -207,7 +228,8 @@ function StaffTab() {
         <Modal title={edit.id ? `Edit ${edit.name}` : 'New staff member'} onClose={() => setEdit(null)}>
           <div className="form-grid">
             <label>Name<input value={edit.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></label>
-            <label>Role<select value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value })}>{ROLES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+            <label>Staff type (for staffing levels)<select value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value })}>{ROLES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+            <RoleSelect roles={roles} value={edit.defaultRosterRoleId} onChange={(v) => setEdit({ ...edit, defaultRosterRoleId: v })} blank="None – choose on each shift" />
             <label>Contracted hours a week<input type="number" min={0} max={80} step={0.5} value={edit.contractedHours ?? ''} onChange={(e) => setEdit({ ...edit, contractedHours: e.target.value })} /></label>
             <label>Phone<input value={edit.phone ?? ''} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} /></label>
             <label>BrightHMS username (optional)<input value={edit.userName ?? ''} onChange={(e) => setEdit({ ...edit, userName: e.target.value })} /></label>
@@ -222,9 +244,10 @@ function StaffTab() {
       )}
       {rows && rows.length > 0 && (
         <table className="results compact">
-          <thead><tr><th>Name</th><th>Role</th><th>Hours</th><th>Account</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Staff type</th><th>Usual roster role</th><th>Hours</th><th>Account</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{rows.map((s) => (
-            <tr key={s.id} className={s.isActive ? '' : 'muted'}><td data-label="Name"><span className={`dot-c cal-c${s.colour % 12}`} /> <strong>{s.name}</strong></td><td data-label="Role">{roleLabel(s.role)}</td>
+            <tr key={s.id} className={s.isActive ? '' : 'muted'}><td data-label="Name"><span className={`dot-c cal-c${s.colour % 12}`} /> <strong>{s.name}</strong></td><td data-label="Staff type">{roleLabel(s.role)}</td>
+              <td data-label="Usual roster role">{roles.find((r) => r.id === s.defaultRosterRoleId)?.name ?? '—'}</td>
               <td data-label="Hours">{s.contractedHours ?? '—'}</td><td data-label="Account">{s.userName ?? '—'}</td><td><button className="btn btn-link" onClick={() => setEdit(s)}>Edit</button></td></tr>
           ))}</tbody>
         </table>
@@ -236,6 +259,8 @@ function StaffTab() {
 
 function RegularTab() {
   const sites = useSites();
+  const areas = useAreas();
+  const { roles } = useRosterRoles();
   const [rows, setRows] = useState<any[] | null>(null);
   const [staff, setStaff] = useState<Staff[]>([]);
   const [edit, setEdit] = useState<any | null>(null);
@@ -263,7 +288,9 @@ function RegularTab() {
             {!edit.allDay && <><label>Start<input type="time" value={(edit.start ?? '').slice(0, 5)} onChange={(e) => setEdit({ ...edit, start: e.target.value })} /></label>
               <label>Finish<input type="time" value={(edit.end ?? '').slice(0, 5)} onChange={(e) => setEdit({ ...edit, end: e.target.value })} /></label>
               <label>Break<input type="number" min={0} max={120} value={edit.breakMinutes} onChange={(e) => setEdit({ ...edit, breakMinutes: e.target.value })} /></label></>}
-            <label>Area<input value={edit.area ?? ''} onChange={(e) => setEdit({ ...edit, area: e.target.value })} /></label>
+            <RoleSelect roles={roles} value={edit.rosterRoleId} onChange={(v) => setEdit({ ...edit, rosterRoleId: v })} blank="Staff member's usual role" />
+            <label>Area<input list="dl-areas-r" value={edit.area ?? ''} onChange={(e) => setEdit({ ...edit, area: e.target.value })} /></label>
+            <datalist id="dl-areas-r">{areas.map((a) => <option key={a} value={a} />)}</datalist>
             <CampusField sites={sites} value={edit.siteId} onChange={(v) => setEdit({ ...edit, siteId: v })} />
             <label>Repeat<select value={edit.everyWeeks} onChange={(e) => setEdit({ ...edit, everyWeeks: e.target.value })}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n === 1 ? 'Every week' : `Every ${n} weeks`}</option>)}</select></label>
             <label>From<input type="date" value={edit.startsOn} onChange={(e) => setEdit({ ...edit, startsOn: e.target.value })} /></label>
@@ -365,6 +392,43 @@ function SwapsTab({ manager, me }: { manager: boolean; me: Staff | null }) {
               {['Requested', 'Accepted'].includes(r.status) && (manager || r.toStaffId === me?.id) && <button className="btn btn-link" onClick={() => act(`/api/roster/swaps/${r.id}/decide`, { decision: 'Declined', note: null })}>Decline</button>}
               {['Requested', 'Accepted'].includes(r.status) && r.fromStaffId === me?.id && <button className="btn btn-link" onClick={() => act(`/api/roster/swaps/${r.id}/decide`, { decision: 'Cancelled', note: null })}>Cancel</button>}
             </td></tr>)}</tbody></table>)}
+    </div>
+  );
+}
+
+/** 0.40.0: roster roles – the jobs people do on a shift. Retired roles stay on old shifts but cannot be chosen for new ones. */
+function RolesTab() {
+  const { roles, reload } = useRosterRoles(true);
+  const [edit, setEdit] = useState<{ id?: string; name: string; sortOrder: number; isActive: boolean } | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const save = async () => {
+    if (!edit) return;
+    setErrors([]);
+    try { await api('/api/roster/roles', { body: { id: edit.id ?? null, name: edit.name, sortOrder: Number(edit.sortOrder || 0), isActive: edit.isActive } }); setEdit(null); reload(); }
+    catch (x) { setErrors(errsOf(x)); }
+  };
+  return (
+    <div className="stack">
+      <div className="row-between"><p className="hint">The job someone does on a shift. A roster role never gives access to patient information – that comes from the person's BrightHMS account.</p>
+        {!edit && <button className="btn btn-primary" onClick={() => setEdit({ name: '', sortOrder: 0, isActive: true })}>Add roster role</button>}</div>
+      {edit && (
+        <Modal title={edit.id ? `Edit ${edit.name}` : 'New roster role'} onClose={() => setEdit(null)}>
+          <div className="form-grid">
+            <label>Name<input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} maxLength={60} /></label>
+            <label>Order in lists<input type="number" min={0} step={10} value={edit.sortOrder} onChange={(e) => setEdit({ ...edit, sortOrder: Number(e.target.value) })} /></label>
+            <label className="check"><input type="checkbox" checked={edit.isActive} onChange={(e) => setEdit({ ...edit, isActive: e.target.checked })} /> In use (untick to retire)</label>
+          </div>
+          <Errs list={errors} />
+          <div className="row"><button className="btn btn-primary" onClick={save}>Save</button><button className="btn btn-light" onClick={() => setEdit(null)}>Cancel</button></div>
+        </Modal>
+      )}
+      <table className="results compact">
+        <thead><tr><th>Roster role</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+        <tbody>{roles.map((r) => (
+          <tr key={r.id} className={r.isActive ? '' : 'muted'}><td data-label="Roster role"><strong>{r.name}</strong></td><td data-label="Status">{r.isActive ? 'In use' : 'Retired'}</td>
+            <td><button className="btn btn-link" onClick={() => setEdit({ id: r.id, name: r.name, sortOrder: r.sortOrder, isActive: r.isActive })}>Edit</button></td></tr>
+        ))}</tbody>
+      </table>
     </div>
   );
 }

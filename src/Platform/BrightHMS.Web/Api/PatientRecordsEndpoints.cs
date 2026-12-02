@@ -180,6 +180,18 @@ public static class PatientRecordsEndpoints
         admin.MapGet("/security-settings", async (SettingsService s) => Results.Ok(await s.SecurityAsync())).RequireAuthorization(Permissions.UsersManage);
         admin.MapPut("/security-settings", async (SecuritySettings e, ClaimsPrincipal u, SettingsService s) => Errors(await s.UpdateSecurityAsync(e, Me(u))))
             .RequireAuthorization(Permissions.UsersManage);
+        // 0.40.0 (ADR 0057): access from outside and Microsoft 365 sign-in.
+        admin.MapGet("/remote-access", async (SettingsService s, BrightHMS.Web.Security.RemoteAccessService ra, HttpContext http) => Results.Ok(new
+        {
+            settings = await ra.LoadAsync(s),
+            areas = BrightHMS.Web.Security.RemoteAccessService.Areas.Select(a => new { a.Key, a.Label }),
+            you = new { address = http.Connection.RemoteIpAddress?.ToString(), external = BrightHMS.Web.Security.RemoteAccessService.IsExternal(http) }
+        })).RequireAuthorization(Permissions.UsersManage);
+        admin.MapPut("/remote-access", async (BrightHMS.Web.Security.RemoteAccessSettings e, ClaimsPrincipal u, SettingsService s, BrightHMS.Web.Security.RemoteAccessService ra) =>
+            Errors(await ra.SaveAsync(e, s, Me(u)))).RequireAuthorization(Permissions.UsersManage);
+        admin.MapGet("/microsoft-signin", async (BrightHMS.Web.Security.MicrosoftSignInService ms) => Results.Ok(await ms.GetAsync())).RequireAuthorization(Permissions.UsersManage);
+        admin.MapPut("/microsoft-signin", async (BrightHMS.Web.Security.MicrosoftSettingsEdit e, ClaimsPrincipal u, BrightHMS.Web.Security.MicrosoftSignInService ms) =>
+            Errors(await ms.SaveAsync(e, Me(u)))).RequireAuthorization(Permissions.UsersManage);
         // Export policy is readable by any signed-in user so the export dialog knows whether a password is required.
         app.MapGet("/api/export-policy", async (SettingsService s) =>
         {

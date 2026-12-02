@@ -11,6 +11,8 @@ export default function SecuritySettings() {
   return (
     <div className="stack-lg">
       <div className="page-head"><h1>Security, exports &amp; printers</h1><p className="muted">These settings change straight away and every change is recorded in the audit log.</p></div>
+      {can(Perm.UsersManage) && <MicrosoftSignIn />}
+      {can(Perm.UsersManage) && <RemoteAccess />}
       {can(Perm.UsersManage) && <Exports />}
       {can(Perm.OrganisationManage) && <Printers />}
       {can(Perm.UsersManage) && mod('portal') && <PortalSettings />}
@@ -176,6 +178,79 @@ function Delegates() {
         <button className="btn btn-light" disabled={!f.userName || !f.clinicianId} onClick={add}>Link</button>
       </div>
       {error && <p className="error">{error}</p>}
+    </section>
+  );
+}
+
+/** 0.40.0 (ADR 0057): Microsoft 365 (Entra ID) sign-in. Accounts are linked by email address; nobody gets an account this way. */
+function MicrosoftSignIn() {
+  const [s, setS] = useState<any>(null);
+  const [secret, setSecret] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const load = () => api('/api/admin/microsoft-signin').then(setS).catch((e) => setErrors([errText(e)]));
+  useEffect(() => { load(); }, []);
+  const save = async () => {
+    setErrors([]); setMsg(null);
+    try { await api('/api/admin/microsoft-signin', { method: 'PUT', body: { ...s, clientSecret: secret || null } }); setSecret(''); setMsg('Saved.'); load(); }
+    catch (x: any) { setErrors(x?.body?.errors ?? [errText(x)]); }
+  };
+  if (!s) return <section className="card">{errors.length ? <div className="error" role="alert">{errors.join(' ')}</div> : <p>Loading…</p>}</section>;
+  return (
+    <section className="card stack">
+      <h2>Sign in with Microsoft 365</h2>
+      <p className="small">Staff and contractors sign in with their Microsoft 365 account. Contractors are invited as <strong>guests</strong> in your Microsoft 365 (Entra ID). The first time, BrightHMS links the Microsoft account to the BrightHMS account with the same email address – it never creates accounts, and what each person can see still comes from their BrightHMS roles. Username and password sign-in stays available.</p>
+      <label className="check"><input type="checkbox" checked={s.enabled} onChange={(e) => setS({ ...s, enabled: e.target.checked })} /> Show "Sign in with Microsoft 365" on the sign-in page</label>
+      <div className="form-grid">
+        <label>Directory (tenant) ID<input value={s.tenantId ?? ''} onChange={(e) => setS({ ...s, tenantId: e.target.value })} placeholder="from the Entra app registration" /></label>
+        <label>Application (client) ID<input value={s.clientId ?? ''} onChange={(e) => setS({ ...s, clientId: e.target.value })} /></label>
+        <label>Client secret value<input type="password" autoComplete="new-password" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={s.hasSecret ? 'saved – type to replace' : ''} /></label>
+        <label>BrightHMS address<input value={s.publicUrl ?? ''} onChange={(e) => setS({ ...s, publicUrl: e.target.value })} placeholder="https://pas.example.co.nz" /></label>
+      </div>
+      <p className="hint">In the Entra app registration add the redirect address <code>{(s.publicUrl || 'https://your-address').replace(/\/$/, '')}/api/auth/microsoft/callback</code> (platform "Web").</p>
+      <label className="check"><input type="checkbox" checked={s.trustMicrosoftMfa} onChange={(e) => setS({ ...s, trustMicrosoftMfa: e.target.checked })} /> Accept Microsoft's two-step sign-in instead of the BrightHMS code (only when Microsoft confirms it was done)</label>
+      {errors.length > 0 && <div className="error" role="alert">{errors.map((e) => <div key={e}>{e}</div>)}</div>}{msg && <p className="ok-text" role="status">{msg}</p>}
+      <div><button className="btn btn-primary" onClick={save}>Save</button></div>
+    </section>
+  );
+}
+
+/** 0.40.0 (ADR 0057): what people connecting from outside (phones at home, contractors through Cloudflare Access) can reach. */
+function RemoteAccess() {
+  const [d, setD] = useState<any>(null);
+  const [f, setF] = useState<{ internalNetworks: string; trustedProxies: string; clientIpHeader: string; blockedAreas: string[] } | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const load = () => api<any>('/api/admin/remote-access').then((r) => {
+    setD(r);
+    setF({ internalNetworks: r.settings.internalNetworks.join(', '), trustedProxies: r.settings.trustedProxies.join(', '), clientIpHeader: r.settings.clientIpHeader, blockedAreas: r.settings.blockedAreas });
+  }).catch((e) => setErrors([errText(e)]));
+  useEffect(() => { load(); }, []);
+  const list = (v: string) => v.split(/[,\n;]/).map((x) => x.trim()).filter(Boolean);
+  const save = async () => {
+    if (!f) return;
+    setErrors([]); setMsg(null);
+    try { await api('/api/admin/remote-access', { method: 'PUT', body: { internalNetworks: list(f.internalNetworks), trustedProxies: list(f.trustedProxies), clientIpHeader: f.clientIpHeader, blockedAreas: f.blockedAreas } }); setMsg('Saved.'); load(); }
+    catch (x: any) { setErrors(x?.body?.errors ?? [errText(x)]); }
+  };
+  if (!d || !f) return <section className="card">{errors.length ? <div className="error" role="alert">{errors.join(' ')}</div> : <p>Loading…</p>}</section>;
+  const toggle = (k: string) => setF({ ...f, blockedAreas: f.blockedAreas.includes(k) ? f.blockedAreas.filter((x) => x !== k) : [...f.blockedAreas, k] });
+  return (
+    <section className="card stack">
+      <h2>Access from outside</h2>
+      <p className="small">Put BrightHMS behind <strong>Cloudflare Access</strong> (or the hospital VPN) – never open it straight to the internet. BrightHMS then keeps the areas ticked below on site or VPN only. Patient links (questionnaires, consent, payments, portal) always work from outside.</p>
+      <p className="small">You are connected from <code>{d.you.address ?? 'this server'}</code> – {d.you.external ? <strong>outside</strong> : 'inside'} the hospital network.</p>
+      <label>Inside networks (addresses that count as on site)<textarea rows={2} value={f.internalNetworks} onChange={(e) => setF({ ...f, internalNetworks: e.target.value })} /></label>
+      <div className="form-grid">
+        <label>Trusted tunnel or proxy addresses<input value={f.trustedProxies} onChange={(e) => setF({ ...f, trustedProxies: e.target.value })} /></label>
+        <label>Header with the real address<input value={f.clientIpHeader} onChange={(e) => setF({ ...f, clientIpHeader: e.target.value })} /></label>
+      </div>
+      <p className="hint">Cloudflare Tunnel runs on this server, so the tunnel address is 127.0.0.1 and the header is CF-Connecting-IP. The header is only believed when it comes from a trusted address.</p>
+      <fieldset className="stack"><legend>Only on site or over the VPN</legend>
+        {d.areas.map((a: any) => <label key={a.key} className="check"><input type="checkbox" checked={f.blockedAreas.includes(a.key)} onChange={() => toggle(a.key)} /> {a.label}</label>)}
+      </fieldset>
+      {errors.length > 0 && <div className="error" role="alert">{errors.map((e) => <div key={e}>{e}</div>)}</div>}{msg && <p className="ok-text" role="status">{msg}</p>}
+      <div><button className="btn btn-primary" onClick={save}>Save</button></div>
     </section>
   );
 }

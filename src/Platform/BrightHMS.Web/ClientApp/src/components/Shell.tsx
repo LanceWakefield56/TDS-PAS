@@ -34,6 +34,9 @@ export default function Shell() {
           <button className="btn btn-light btn-small" onClick={signOut}>Sign out</button>
         </div>
       </header>
+      {me?.external && (
+        <div className="external-bar" role="status">You are connected from outside the hospital network – administration screens are only available on site or over the VPN.</div>
+      )}
       {me?.demo && (
         <div className="demo-bar" role="status"><strong>DEMONSTRATION SYSTEM</strong> – every patient, staff member and number here is invented. Never enter real patient information.</div>
       )}
@@ -49,6 +52,7 @@ export default function Shell() {
         <nav id="mainnav" className={`sidenav ${open ? 'open' : ''}`} aria-label="Main menu">
           <NavLink to="/" end className="primary-nav">My list</NavLink>
           {can(Perm.PatientView) && <NavLink to="/patients" end className="primary-nav">Patients</NavLink>}
+          {mod('theatre') && can(Perm.TheatreView) && <NavLink to="/myday" className="primary-nav">My day</NavLink>}
           {mod('theatre') && can(Perm.TheatreView) && <NavLink to="/day" className="primary-nav">Theatre day</NavLink>}
           {mod('followup') && (can(Perm.FollowUpView) || can(Perm.FollowUpRecord) || can(Perm.FollowUpSsi)) && <NavLink to="/followup" end className="primary-nav">Follow-up</NavLink>}
           {mod('messaging') && can(Perm.TasksWork) && <NavLink to="/tasks" className="primary-nav">Tasks</NavLink>}

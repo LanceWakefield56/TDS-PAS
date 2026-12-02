@@ -70,6 +70,7 @@ public static class DemoAccounts
         new("quality", "Morgan Hayes (Quality Manager)", [DefaultRoles.QualityManager], "Incidents, complaints, risks, actions, policies, indicators"),
         new("coder", "Ana Fale (Clinical Coder)", [DefaultRoles.ClinicalCoder], "Clinical coding, NMDS and NBRS files"),
         new("physio", "Sam Tane (Physiotherapist)", [DefaultRoles.AlliedHealth], "Allied health: referrals and contacts"),
+        new("contractor", "Pat Rivers (contract scrub nurse)", [DefaultRoles.TheatreStaff], "Contractor: My day, lists with initials only, own shifts"),
     ];
 }
 
@@ -194,7 +195,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         var clinic = new Facility { SiteId = site.Id, Name = "Outpatient clinic", Type = FacilityType.Clinic };
         core.Facilities.AddRange(endo, clinic);
         await core.SaveChangesAsync(ct);
-        Ok((await org.SaveLocationAsync(new LocationEdit(null, endo.Id, "PR1", "Procedure room 1 (endoscopy)", LocationType.ProcedureRoom, true, 15), Actor, ct)).Error, "procedure room");
+        Ok((await org.SaveLocationAsync(new LocationEdit(null, endo.Id, "PR1", "Clinic 1 (endoscopy)", LocationType.ProcedureRoom, true, 15), Actor, ct)).Error, "procedure room");
         Ok((await org.SaveLocationAsync(new LocationEdit(null, clinic.Id, "CR1", "Consult room 1", LocationType.ConsultRoom, true, 60), Actor, ct)).Error, "consult room 1");
         Ok((await org.SaveLocationAsync(new LocationEdit(null, clinic.Id, "CR2", "Consult room 2", LocationType.ConsultRoom, true, 61), Actor, ct)).Error, "consult room 2");
         foreach (var l in await core.Locations.AsNoTracking().ToListAsync(ct)) _loc[l.Code] = l.Id;
@@ -448,18 +449,20 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     private async Task RosterSetupAsync(DateOnly start, CancellationToken ct)
     {
         var svc = S<Ros.RosterService>();
-        (string Key, string Name, Ros.StaffRole Role, string? User, decimal Hours)[] staff =
+        // 0.40.0: each person's usual roster role (Scrub Nurse, Recovery Nurse…); Pat is a contractor who sees lists with initials only.
+        (string Key, string Name, Ros.StaffRole Role, string? User, decimal Hours, Guid? RosterRole)[] staff =
         [
-            ("julie", "Julie Martin", Ros.StaffRole.Manager, "roster", 40), ("hana", "Hana Ruawai", Ros.StaffRole.Nurse, "nurse", 40),
-            ("claire", "Claire Bishop", Ros.StaffRole.Nurse, "nurse2", 32), ("ana", "Ana Faleolo", Ros.StaffRole.Nurse, "nurse3", 32),
-            ("mark", "Mark Dunn", Ros.StaffRole.AnaestheticTechnician, null, 40), ("tia", "Tia Rāwhiti", Ros.StaffRole.AnaestheticTechnician, null, 24),
-            ("sue", "Sue Hart", Ros.StaffRole.HealthCareAssistant, null, 30), ("kiri", "Kiri Walker", Ros.StaffRole.Reception, "reception", 40),
-            ("megan", "Megan Doyle", Ros.StaffRole.Reception, "reception2", 20), ("lee", "Lee Turner", Ros.StaffRole.Cssd, "cssd", 40),
+            ("julie", "Julie Martin", Ros.StaffRole.Manager, "roster", 40, null), ("hana", "Hana Ruawai", Ros.StaffRole.Nurse, "nurse", 40, Ros.DefaultRosterRoles.SpecialistNurse),
+            ("claire", "Claire Bishop", Ros.StaffRole.Nurse, "nurse2", 32, Ros.DefaultRosterRoles.ScrubNurse), ("ana", "Ana Faleolo", Ros.StaffRole.Nurse, "nurse3", 32, Ros.DefaultRosterRoles.RecoveryNurse),
+            ("mark", "Mark Dunn", Ros.StaffRole.AnaestheticTechnician, null, 40, Ros.DefaultRosterRoles.AnaestheticTechnician), ("tia", "Tia Rāwhiti", Ros.StaffRole.AnaestheticTechnician, null, 24, Ros.DefaultRosterRoles.AnaestheticTechnician),
+            ("sue", "Sue Hart", Ros.StaffRole.HealthCareAssistant, null, 30, null), ("kiri", "Kiri Walker", Ros.StaffRole.Reception, "reception", 40, Ros.DefaultRosterRoles.Admin),
+            ("megan", "Megan Doyle", Ros.StaffRole.Reception, "reception2", 20, Ros.DefaultRosterRoles.Admin), ("lee", "Lee Turner", Ros.StaffRole.Cssd, "cssd", 40, Ros.DefaultRosterRoles.CssdTechnician),
+            ("pat", "Pat Rivers", Ros.StaffRole.Nurse, "contractor", 24, Ros.DefaultRosterRoles.CirculatingNurse),
         ];
         var colour = 0;
         foreach (var s in staff)
         {
-            var (m, errors) = await svc.SaveStaffAsync(new Ros.StaffEdit(null, s.Name, s.Role, s.User, colour++, s.Hours, $"027 555 {3000 + colour:D4}", true, $"EMP{100 + colour}", "Ordinary Hours"), Actor, ct);
+            var (m, errors) = await svc.SaveStaffAsync(new Ros.StaffEdit(null, s.Name, s.Role, s.User, colour++ % 12, s.Hours, $"027 555 {3000 + colour:D4}", true, $"EMP{100 + colour}", "Ordinary Hours", s.RosterRole), Actor, ct);
             _staff[s.Key] = Must(m, errors, "staff " + s.Name).Id;
         }
         var days = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday };
@@ -474,10 +477,13 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
             await Template("lee", d, 7, 30, 16, 0, "CSSD");
             if (d != DayOfWeek.Friday) await Template("claire", d, 7, 30, 16, 0, "Theatre 1");
             if (d != DayOfWeek.Monday) await Template("ana", d, 8, 30, 17, 0, "Recovery");
-            if (d is DayOfWeek.Tuesday or DayOfWeek.Wednesday or DayOfWeek.Friday) await Template("tia", d, 7, 30, 13, 0, "Procedure room 1");
+            if (d is DayOfWeek.Tuesday or DayOfWeek.Wednesday or DayOfWeek.Friday) await Template("tia", d, 7, 30, 13, 0, "Clinic 1");
             if (d is DayOfWeek.Monday or DayOfWeek.Wednesday or DayOfWeek.Thursday) await Template("sue", d, 8, 0, 14, 30, "Stage 2 recovery");
             if (d is DayOfWeek.Monday or DayOfWeek.Thursday) await Template("megan", d, 12, 0, 17, 0, "Reception");
+            if (d is DayOfWeek.Tuesday or DayOfWeek.Thursday or DayOfWeek.Friday) await Template("pat", d, 7, 30, 16, 0, "Theatre 1");
         }
+        // A roster role TDS added itself (admin-editable roles, 0.40.0).
+        Ok((await svc.SaveRoleAsync(new Ros.RosterRoleEdit(null, "Health Care Assistant", 0, true), Actor, ct)).Errors, "roster role");
         var created = 0;
         for (var from = start; from <= _today.AddDays(42); from = from.AddDays(56))
         {
@@ -2414,7 +2420,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
             Msg.InboundHandler.LabResults, null, 12575, null, null, null, null, [new Msg.ClientEdit("192.168.1.140", null, "Delta lab interface engine"), new Msg.ClientEdit("127.0.0.1", null, "This server (testing)")],
             true, 3, 24, "Results from the community laboratory."), "integration", ct), "MLLP interface");
         var dicom = I(await svc.SaveInterfaceAsync(new Msg.InterfaceEdit(null, "endo-dicom", "Endoscopy tower images (DICOM)", Msg.InterfaceDirection.Inbound, Msg.Transport.DicomListen, Msg.MessageFormat.Dicom,
-            Msg.InboundHandler.None, null, 11114, null, null, null, "BRIGHTHMS", [new Msg.ClientEdit("192.168.1.150", "ENDOTOWER1", "Procedure room 1 tower"), new Msg.ClientEdit("127.0.0.1", "TESTSCU", "Testing from this server")],
+            Msg.InboundHandler.None, null, 11114, null, null, null, "BRIGHTHMS", [new Msg.ClientEdit("192.168.1.150", "ENDOTOWER1", "Clinic 1 tower"), new Msg.ClientEdit("127.0.0.1", "TESTSCU", "Testing from this server")],
             true, 3, null, "Image headers from the endoscopy stack."), "integration", ct), "DICOM interface");
         var api = I(await svc.SaveInterfaceAsync(new Msg.InterfaceEdit(null, "lab-api", "Partner results (REST)", Msg.InterfaceDirection.Inbound, Msg.Transport.HttpReceive, Msg.MessageFormat.Hl7v2,
             Msg.InboundHandler.None, null, null, null, null, "demo-" + Guid.NewGuid().ToString("N"), null, null, true, 3, null, "Posted to /api/integration/in/lab-api with the interface key."), "integration", ct), "REST interface");

@@ -65,6 +65,9 @@ public class EndpointSecurityTests(PasWebFactory factory) : IClassFixture<PasWeb
         ("/api/my/{token}/estimates/{id:guid}/accept", "Patient portal: link + date of birth; accepts only that patient's issued estimate.", true),
         ("/api/integration/in/{code}", "Inbound REST interface: per-interface key in X-BrightHMS-Key (constant-time check), 5 MB limit, licence-gated.", true),
         ("/api/mcp", "MCP server for AI tools: bearer token (SHA-256 stored, expiring, revocable), read-only, never message content; audited.", true),
+        ("/api/auth/microsoft/info", "0.40.0: whether to show the Microsoft 365 sign-in button (no data).", true),
+        ("/api/auth/microsoft/start", "0.40.0: redirect to Microsoft sign-in; state, nonce and PKCE verifier kept on the server for 10 minutes.", true),
+        ("/api/auth/microsoft/callback", "0.40.0: Microsoft returns here; one-use state, ID token checked (signature, tenant, audience, nonce); never creates accounts.", true),
         ("/api/{**rest}", "Unknown API routes answer 404.", false),
         ("/{*path:nonfile}", "The browser app shell (index.html); holds no data.", false),
     ];
@@ -118,6 +121,15 @@ public class EndpointSecurityTests(PasWebFactory factory) : IClassFixture<PasWeb
                 if (!Permissions.All.Contains(p!) && !(Permissions.AnyOfPolicies.Contains(p!) && p!.Split('|').All(Permissions.All.Contains))) problems.Add($"{name}: unknown permission '{p}'.");
         }
         Assert.True(problems.Count == 0, "Endpoint security problems:\n" + string.Join("\n", problems));
+    }
+
+    /// <summary>0.40.0 (ADR 0057): calendars are shown only inside BrightHMS – subscription feeds (ICS/iCal) work without signing in, so there are none.</summary>
+    [SqlServerFact]
+    public void No_endpoint_offers_a_calendar_feed()
+    {
+        var feeds = Endpoints().Select(Route).Where(r => r.EndsWith(".ics", StringComparison.OrdinalIgnoreCase) || r.Contains("ical", StringComparison.OrdinalIgnoreCase)
+            || r.Contains("/feed", StringComparison.OrdinalIgnoreCase) || r.Contains("webcal", StringComparison.OrdinalIgnoreCase)).ToList();
+        Assert.True(feeds.Count == 0, "Calendar feeds found: " + string.Join(", ", feeds));
     }
 
     [Fact]

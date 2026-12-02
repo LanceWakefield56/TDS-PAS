@@ -11,13 +11,28 @@ export default function SignIn() {
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
-  const [stage, setStage] = useState<Stage>('password');
+  // 0.40.0: after "Sign in with Microsoft 365" the server sends people back here for the BrightHMS code (step=mfa) or enrolment (step=enrol).
+  const msStep = params.get('step');
+  const [stage, setStage] = useState<Stage>(msStep === 'mfa' ? 'mfa' : 'password');
   const [userName, setUserName] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [enrol, setEnrol] = useState<{ sharedKey: string; otpAuthUri: string } | null>(null);
   const [recovery, setRecovery] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(params.get('expired') ? 'You were signed out. Please sign in again.' : null);
+  const msMessages: Record<string, string> = {
+    failed: 'Microsoft 365 sign-in did not work. Try again, or sign in with your BrightHMS username.',
+    noaccount: 'There is no BrightHMS account for that Microsoft 365 account. Ask your administrator to add your email address to your BrightHMS account.',
+    cancelled: 'Microsoft 365 sign-in was cancelled.',
+    off: 'Microsoft 365 sign-in is not switched on.',
+  };
+  const [error, setError] = useState<string | null>(params.get('expired') ? 'You were signed out. Please sign in again.' : msMessages[params.get('ms') ?? ''] ?? null);
+  const [microsoft, setMicrosoft] = useState(false);
+  useEffect(() => { api<{ enabled: boolean }>('/api/auth/microsoft/info').then((r) => setMicrosoft(r.enabled)).catch(() => { /* not available */ }); }, []);
+  useEffect(() => {
+    if (msStep !== 'enrol') return;
+    api<{ sharedKey: string; otpAuthUri: string }>('/api/auth/enrol/begin', { body: {} }).then((e) => { setEnrol(e); setStage('enrol'); })
+      .catch(() => setError('Your sign-in timed out. Please start again.'));
+  }, [msStep]);
   const [busy, setBusy] = useState(false);
 
   // Demonstration systems only: the shared demo sign-in details (never shown on a real installation).
@@ -67,6 +82,10 @@ export default function SignIn() {
             <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
             {error && <p className="error" role="alert">{error}</p>}
             <button className="btn btn-primary btn-big" disabled={busy}>{busy ? 'Signing in…' : 'Next'}</button>
+            {microsoft && <>
+              <div className="or-line" aria-hidden="true">or</div>
+              <a className="btn btn-light btn-big" href="/api/auth/microsoft/start">Sign in with Microsoft 365</a>
+            </>}
             {demo && <DemoPanel demo={demo} pick={setUserName} />}
           </form>
         )}

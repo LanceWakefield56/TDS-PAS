@@ -26,6 +26,29 @@ public sealed class RoleSeeder(RoleManager<PasRole> roles)
                 EnsureSucceeded(await roles.AddClaimAsync(role, new Claim(Permissions.SeededClaimType, p)), name);
             }
         }
+        await UpgradeCustomRolesAsync();
+    }
+
+    /// <summary>Marks a one-off upgrade step as done for a role.</summary>
+    public const string UpgradeClaimType = "pas:upgrade";
+    private const string TheatreDetailsStep = "0.40-theatre-details";
+
+    /// <summary>
+    /// 0.40.0: patient details on theatre lists became their own permission. Roles an administrator made before 0.40 that could view lists
+    /// keep seeing details (once – removing it afterwards sticks). Default roles get it, or not, from their definitions.
+    /// </summary>
+    private async Task UpgradeCustomRolesAsync()
+    {
+        foreach (var role in roles.Roles.ToList())
+        {
+            if (role.Name is null || DefaultRoles.Definitions.ContainsKey(role.Name)) continue;
+            var claims = await roles.GetClaimsAsync(role);
+            if (claims.Any(c => c.Type == UpgradeClaimType && c.Value == TheatreDetailsStep)) continue;
+            var perms = claims.Where(c => c.Type == Permissions.ClaimType).Select(c => c.Value).ToHashSet();
+            if (perms.Contains(Permissions.TheatreView) && !perms.Contains(Permissions.TheatreDetails))
+                EnsureSucceeded(await roles.AddClaimAsync(role, new Claim(Permissions.ClaimType, Permissions.TheatreDetails)), role.Name);
+            EnsureSucceeded(await roles.AddClaimAsync(role, new Claim(UpgradeClaimType, TheatreDetailsStep)), role.Name);
+        }
     }
 
     private static void EnsureSucceeded(IdentityResult r, string role)

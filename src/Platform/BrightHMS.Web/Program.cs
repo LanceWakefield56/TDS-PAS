@@ -58,6 +58,9 @@ builder.Services.AddPasModules([new PatientsModule(), new BrightHMS.Modules.Labs
 builder.Services.AddScoped<BrightHMS.Core.Organisation.OrganisationService>();
 builder.Services.AddScoped<RoleAdminService>();
 builder.Services.AddSingleton<BrightHMS.Web.Security.SessionRevocations>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<BrightHMS.Web.Security.RemoteAccessService>();
+builder.Services.AddScoped<BrightHMS.Web.Security.MicrosoftSignInService>();
 // Authenticator codes work once per account; only the automated test host turns this off (it signs one account in many times per window).
 builder.Services.AddSingleton(sp => new BrightHMS.Identity.TotpReplayGuard(sp.GetRequiredService<TimeProvider>()) { Enabled = builder.Configuration.GetValue("Security:TotpReplayProtection", true) });
 builder.Services.AddScoped<BrightHMS.Core.Setup.SettingsService>();
@@ -135,6 +138,7 @@ builder.Services.AddHttpClient("messaging", c => c.Timeout = TimeSpan.FromSecond
 builder.Services.AddHttpClient("ai", c => c.Timeout = TimeSpan.FromSeconds(60));
 builder.Services.AddHttpClient("xero", c => c.Timeout = TimeSpan.FromSeconds(30));
 builder.Services.AddHttpClient("identity", c => c.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddHttpClient(BrightHMS.Web.Security.MicrosoftSignInService.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddHttpClient("funder", c => c.Timeout = TimeSpan.FromSeconds(30));
 builder.Services.AddSingleton<BrightHMS.Modules.Claims.IXeroApi, BrightHMS.Web.Integration.HttpXeroApi>();
 builder.Services.AddSingleton<BrightHMS.Modules.Claims.ITerminalApi, BrightHMS.Web.Integration.HttpTerminalApi>();
@@ -204,6 +208,7 @@ using (var scope = app.Services.CreateScope())
 
 app.UsePasErrorHandling();
 app.UseHttpsOnly(builder.Configuration.GetValue("Https:Port", 443));
+app.UseRemoteAccess(); // 0.40.0: real client address behind a tunnel; some areas on site only
 app.Use(async (ctx, next) =>
 {
     var h = ctx.Response.Headers;
@@ -266,6 +271,7 @@ setup.MapPost("/complete", async (CompleteFirstAdmin req, FirstAdminService svc)
 });
 
 app.MapAuthEndpoints();
+app.MapMicrosoftSignIn();
 app.MapPatientEndpoints();
 app.MapOrganisationEndpoints();
 app.MapAdminEndpoints();

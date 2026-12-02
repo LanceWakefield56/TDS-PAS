@@ -24,10 +24,14 @@ public static class JourneyEndpoints
         g.MapGet("/today", async (ClaimsPrincipal u, JourneyService svc) =>
             Results.Ok(await svc.TodayAsync(p => u.HasClaim(Permissions.ClaimType, p), default, u.Identity!.Name!))).RequireAuthorization(Permissions.PatientView);
 
-        g.MapGet("/day", async (string? date, JourneyService svc, TimeProvider clock) =>
+        g.MapGet("/day", async (string? date, ClaimsPrincipal u, JourneyService svc, TimeProvider clock) =>
         {
             var d = DateOnly.TryParse(date, System.Globalization.CultureInfo.InvariantCulture, out var x) ? x : NzTime.Today(clock);
-            return Results.Ok(new { date = d, columns = JourneyService.Columns, cards = await svc.DayAsync(d) });
+            var cards = await svc.DayAsync(d);
+            // 0.40.0: without "patient details on lists" the board shows initials, a masked NHI and that an alert exists (not what it says).
+            if (!u.HasClaim(Permissions.ClaimType, Permissions.TheatreDetails))
+                cards = [.. cards.Select(c => c with { Patient = ListPrivacy.Initials(c.Patient), Nhi = ListPrivacy.MaskNhi(c.Nhi), Alert = c.Alert is null ? null : "Patient alert" })];
+            return Results.Ok(new { date = d, columns = JourneyService.Columns, cards });
         }).RequireAuthorization(Permissions.TheatreView);
     }
 }

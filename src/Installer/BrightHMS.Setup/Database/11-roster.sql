@@ -360,3 +360,145 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202222528_RosterRoles040'
+)
+BEGIN
+    ALTER TABLE [roster].[Templates] ADD [RosterRoleId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202222528_RosterRoles040'
+)
+BEGIN
+    ALTER TABLE [roster].[Staff] ADD [DefaultRosterRoleId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202222528_RosterRoles040'
+)
+BEGIN
+    ALTER TABLE [roster].[Shifts] ADD [RosterRoleId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202222528_RosterRoles040'
+)
+BEGIN
+    CREATE TABLE [roster].[Roles] (
+        [Id] uniqueidentifier NOT NULL,
+        [Name] nvarchar(60) NOT NULL,
+        [SortOrder] int NOT NULL,
+        [IsActive] bit NOT NULL,
+        CONSTRAINT [PK_Roles] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202222528_RosterRoles040'
+)
+BEGIN
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'IsActive', N'Name', N'SortOrder') AND [object_id] = OBJECT_ID(N'[roster].[Roles]'))
+        SET IDENTITY_INSERT [roster].[Roles] ON;
+    EXEC(N'INSERT INTO [roster].[Roles] ([Id], [IsActive], [Name], [SortOrder])
+    VALUES (''6f1d1a10-0400-4000-8000-000000000001'', CAST(1 AS bit), N''Scrub Nurse'', 10),
+    (''6f1d1a10-0400-4000-8000-000000000002'', CAST(1 AS bit), N''Circulating Nurse'', 20),
+    (''6f1d1a10-0400-4000-8000-000000000003'', CAST(1 AS bit), N''Surgeon'', 30),
+    (''6f1d1a10-0400-4000-8000-000000000004'', CAST(1 AS bit), N''Anaesthetist'', 40),
+    (''6f1d1a10-0400-4000-8000-000000000005'', CAST(1 AS bit), N''Recovery Nurse'', 50),
+    (''6f1d1a10-0400-4000-8000-000000000006'', CAST(1 AS bit), N''Anaesthetic Technician'', 60),
+    (''6f1d1a10-0400-4000-8000-000000000007'', CAST(1 AS bit), N''Specialist Nurse'', 70),
+    (''6f1d1a10-0400-4000-8000-000000000008'', CAST(1 AS bit), N''Specialist'', 80),
+    (''6f1d1a10-0400-4000-8000-000000000009'', CAST(1 AS bit), N''CSSD Technician'', 90),
+    (''6f1d1a10-0400-4000-8000-00000000000a'', CAST(1 AS bit), N''Admin'', 100)');
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'IsActive', N'Name', N'SortOrder') AND [object_id] = OBJECT_ID(N'[roster].[Roles]'))
+        SET IDENTITY_INSERT [roster].[Roles] OFF;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202222528_RosterRoles040'
+)
+BEGIN
+    CREATE INDEX [IX_Templates_RosterRoleId] ON [roster].[Templates] ([RosterRoleId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202222528_RosterRoles040'
+)
+BEGIN
+    CREATE INDEX [IX_Staff_DefaultRosterRoleId] ON [roster].[Staff] ([DefaultRosterRoleId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202222528_RosterRoles040'
+)
+BEGIN
+    CREATE INDEX [IX_Shifts_RosterRoleId] ON [roster].[Shifts] ([RosterRoleId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202222528_RosterRoles040'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Roles_Name] ON [roster].[Roles] ([Name]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202222528_RosterRoles040'
+)
+BEGIN
+    ALTER TABLE [roster].[Shifts] ADD CONSTRAINT [FK_Shifts_Roles_RosterRoleId] FOREIGN KEY ([RosterRoleId]) REFERENCES [roster].[Roles] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202222528_RosterRoles040'
+)
+BEGIN
+    ALTER TABLE [roster].[Staff] ADD CONSTRAINT [FK_Staff_Roles_DefaultRosterRoleId] FOREIGN KEY ([DefaultRosterRoleId]) REFERENCES [roster].[Roles] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202222528_RosterRoles040'
+)
+BEGIN
+    ALTER TABLE [roster].[Templates] ADD CONSTRAINT [FK_Templates_Roles_RosterRoleId] FOREIGN KEY ([RosterRoleId]) REFERENCES [roster].[Roles] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202222528_RosterRoles040'
+)
+BEGIN
+    EXEC(N'UPDATE [roster].[Staff] SET [DefaultRosterRoleId] = CASE [Role]
+                    WHEN ''AnaestheticTechnician'' THEN ''6f1d1a10-0400-4000-8000-000000000006''
+                    WHEN ''Cssd'' THEN ''6f1d1a10-0400-4000-8000-000000000009''
+                    WHEN ''Reception'' THEN ''6f1d1a10-0400-4000-8000-00000000000a''
+                    WHEN ''Administration'' THEN ''6f1d1a10-0400-4000-8000-00000000000a'' END
+                  WHERE [DefaultRosterRoleId] IS NULL AND [Role] IN (''AnaestheticTechnician'', ''Cssd'', ''Reception'', ''Administration'')')
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [roster].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202222528_RosterRoles040'
+)
+BEGIN
+    INSERT INTO [roster].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261202222528_RosterRoles040', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

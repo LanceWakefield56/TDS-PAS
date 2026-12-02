@@ -23,6 +23,8 @@ export type Access = 'None' | 'ReadOnly' | 'Full';
 export interface Me {
   userName: string; displayName: string; roles: string[]; permissions: string[];
   demo?: boolean;
+  /** 0.40.0: connected from outside the hospital network (some areas on site only). */
+  external?: boolean;
   modules: Record<string, Access>;
   moduleSetup: Record<string, boolean>;
   ui?: { theme: 'auto' | 'light' | 'dark' | 'bold'; textSize: 'normal' | 'large' | 'larger'; tips: boolean };
@@ -63,7 +65,7 @@ export const Perm = {
   TriageView: 'triage.view', TriageAssess: 'triage.assess', TriageReview: 'triage.review', TriageRules: 'triage.rules', TriageApprove: 'triage.approve',
   EndoView: 'endoscopy.view', EndoWrite: 'endoscopy.write', EndoSign: 'endoscopy.sign', EndoManage: 'endoscopy.manage',
   EmrView: 'emr.view', EmrWrite: 'emr.write', EmrControlledDrugs: 'emr.controlled-drugs',
-  TheatreView: 'theatre.view', TheatreBook: 'theatre.book', TheatreManage: 'theatre.manage',
+  TheatreView: 'theatre.view', TheatreDetails: 'theatre.details', TheatreBook: 'theatre.book', TheatreManage: 'theatre.manage',
   FormsSend: 'forms.send', FormsTriage: 'forms.triage',
   BillingView: 'billing.view', BillingManage: 'billing.manage', BillingFees: 'billing.fees',
   RemindersView: 'reminders.view', RemindersManage: 'reminders.manage',

@@ -96,6 +96,7 @@ public sealed partial class Scenarios(Bot bot, Sims sims) : IAsyncDisposable
         await PaymentsStepsAsync();
         await ImagingStepsAsync();
         await NursingStepsAsync();
+        await PhoneStepsAsync();
         await PrescribingStepsAsync();
         await JourneyStepsAsync();
         await FollowUpStepsAsync();

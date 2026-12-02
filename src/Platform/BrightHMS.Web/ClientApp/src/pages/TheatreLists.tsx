@@ -112,7 +112,7 @@ export default function TheatreLists() {
                   <Fragment key={b.id}>
                   <tr className={inactive ? 'muted' : ''}>
                     <td data-label="Time" className="time">{inactive ? '—' : `${hm(b.plannedStart)}–${hm(b.plannedEnd)}`}<div className="muted small">{b.durationMinutes} min</div></td>
-                    <td data-label="Patient"><Link to={`/patients/${b.patientId}`}><strong>{b.patientName}</strong></Link><div className="muted small">{b.nhi ?? '—'} · {b.mrn} · {formatDate(b.dateOfBirth)}</div></td>
+                    <td data-label="Patient"><Link to={`/patients/${b.patientId}`}><strong>{b.patientName}</strong></Link><div className="muted small">{b.nhi ?? '—'}{b.mrn ? ` · ${b.mrn}` : ''}{b.dateOfBirth && !b.dateOfBirth.startsWith('0001') ? ` · ${formatDate(b.dateOfBirth)}` : ''}</div></td>
                     <td data-label="Procedure">{b.procedure}{b.laterality !== 'NotApplicable' && <strong> ({b.laterality.toUpperCase()})</strong>}{b.notes && <div className="muted small">{b.notes}</div>}{b.cancelReason && <div className="small">Cancelled: {b.cancelReason}</div>}</td>
                     <td data-label="Anaesthetic">{b.anaesthetic}</td>
                     <td data-label="Status"><span className={`pill ${statusClass[b.status]}`}>{label(b.status)}</span>{b.isTentative && <span className="pill amber">Tentative</span>}

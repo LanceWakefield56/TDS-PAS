@@ -62,6 +62,7 @@ import EstimatesFollowUp from './pages/EstimatesFollowUp';
 import Tasks from './pages/Tasks';
 import EstimatesAdmin from './pages/EstimatesAdmin';
 import DayBoard from './pages/DayBoard';
+import MyDay from './pages/MyDay';
 import Outbox from './pages/Outbox';
 import FormDesigner, { FormEntryPage, FormVersionEditor } from './pages/FormDesigner';
 import Research, { ResearchExtract } from './pages/Research';
@@ -181,6 +182,7 @@ export default function App() {
           <Route path="/forms/entry/:id" element={allowed(mod('forms') && (can(Perm.FormsDesign) || can(Perm.FormsApprove) || can(Perm.FormsFill)), <FormEntryPage />)} />
           <Route path="/outbox" element={allowed((mod('reminders') && can(Perm.RemindersView)) || (mod('letters') && can(Perm.LettersView)), <Outbox />)} />
           <Route path="/day" element={allowed(mod('theatre') && can(Perm.TheatreView), <DayBoard />)} />
+          <Route path="/myday" element={allowed(mod('theatre') && can(Perm.TheatreView), <MyDay />)} />
           <Route path="/triage" element={allowed(mod('triage') && triageAny, <Triage />)} />
           <Route path="/payments" element={allowed(mod('payments') && onlinePayAny, <Payments />)} />
           <Route path="/imaging" element={allowed(mod('imaging') && [Perm.ImagingView, Perm.ImagingImport, Perm.ImagingManage].some(can), <Imaging />)} />

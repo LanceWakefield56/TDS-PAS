@@ -11,7 +11,7 @@ interface Org {
 }
 interface Clin { id: string; name: string; type: string; specialty: string | null; hpiCpn: string | null; phone: string | null; email: string | null; practiceName: string | null; userName: string | null; isActive: boolean }
 interface Proc { id: string; code: string; name: string; service: string; defaultMinutes: number; defaultAnaesthetic: string; sideRequired: boolean; feeCode: string | null; isActive: boolean }
-const typeLabel: Record<string, string> = { Theatre: 'Theatre', ProcedureRoom: 'Procedure room', PacuBay: 'Recovery (PACU)', Stage2Recovery: 'Stage 2 recovery', ConsultRoom: 'Consult room', CssdZone: 'CSSD', Office: 'Office' };
+const typeLabel: Record<string, string> = { Theatre: 'Theatre', ProcedureRoom: 'Clinic (procedure room)', PacuBay: 'Recovery (PACU)', Stage2Recovery: 'Stage 2 recovery', ConsultRoom: 'Consult room', CssdZone: 'CSSD', Office: 'Office' };
 const CTYPES = ['Surgeon', 'Anaesthetist', 'Endoscopist', 'Physician', 'Other'];
 const ANAES = ['General', 'Sedation', 'Regional', 'Local', 'None'];
 

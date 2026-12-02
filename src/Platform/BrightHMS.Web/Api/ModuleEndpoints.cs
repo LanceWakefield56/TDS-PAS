@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using BrightHMS.Core;
+using BrightHMS.Licensing;
 using BrightHMS.Identity;
 using BrightHMS.Modules.Billing;
 using BrightHMS.Modules.Forms;
@@ -83,8 +85,25 @@ public static class ModuleEndpoints
     {
         var g = app.MapGroup("/api/theatre").RequireModule(TheatreModule.Id);
         g.MapGet("/locations", async (TheatreService svc) => Results.Ok(await svc.BookableLocationsAsync())).RequireAuthorization(Permissions.TheatreView);
-        g.MapGet("/sessions", async (DateOnly from, DateOnly? to, TheatreService svc) =>
-            Results.Ok(await svc.SessionsAsync(from, to ?? from))).RequireAuthorization(Permissions.TheatreView);
+        // 0.40.0: patient detail on lists follows the person's role (ListPrivacy); full-detail loads are logged.
+        g.MapGet("/sessions", async (DateOnly from, DateOnly? to, ClaimsPrincipal u, HttpContext http, TheatreService svc, BrightHMS.Core.Data.PasDbContext core, BrightHMS.Core.Audit.AuditWriter audit) =>
+        {
+            var p = await ListPrivacy.ForAsync(u, core);
+            var sessions = await svc.SessionsAsync(from, to ?? from);
+            await LogListViewAsync(audit, u, http, p, sessions, from, to ?? from);
+            return Results.Ok(sessions.Select(p.Apply));
+        }).RequireAuthorization(Permissions.TheatreView);
+        // 0.40.0: one booking, for the calendar / My day detail panel. Opening it is logged as a view of the patient (when details are shown).
+        g.MapGet("/bookings/{id:guid}", async (Guid id, ClaimsPrincipal u, HttpContext http, TheatreService svc, BrightHMS.Core.Data.PasDbContext core, BrightHMS.Core.Audit.AuditWriter audit) =>
+        {
+            var found = await svc.BookingWithSessionAsync(id);
+            if (found is null) return Results.NotFound();
+            var (session, booking) = found.Value;
+            var p = await ListPrivacy.ForAsync(u, core);
+            var full = p.FullFor(session);
+            if (full) await audit.WriteAsync(Me(u), "View", "TheatreBooking", id.ToString(), booking.PatientId.ToString(), workstation: AuthEndpoints.Workstation(http));
+            return Results.Ok(new { session = session with { Bookings = [] }, booking = p.Apply(booking, full), detail = full ? "full" : "minimal" });
+        }).RequireAuthorization(Permissions.TheatreView);
         g.MapPost("/sessions", async (NewSession req, ClaimsPrincipal u, TheatreService svc) =>
         {
             var (s, error) = await svc.CreateSessionAsync(req, Me(u));
@@ -95,13 +114,15 @@ public static class ModuleEndpoints
         g.MapPost("/sessions/{id:guid}/order", async (Guid id, ReorderRequest req, ClaimsPrincipal u, TheatreService svc) => Done(await svc.ReorderAsync(id, req.BookingIds, Me(u))))
             .RequireAuthorization(Permissions.TheatreBook);
         // The day's theatre lists as a PDF (protected by the export policy).
-        g.MapPost("/lists/pdf", async (DayListPdfRequest r, ClaimsPrincipal u, TheatreService svc, BrightHMS.Web.Security.SecureExportService export) =>
+        g.MapPost("/lists/pdf", async (DayListPdfRequest r, ClaimsPrincipal u, HttpContext http, TheatreService svc, BrightHMS.Web.Security.SecureExportService export, BrightHMS.Core.Data.PasDbContext core, BrightHMS.Core.Audit.AuditWriter audit) =>
         {
-            var sessions = await svc.SessionsAsync(r.Date, r.Date);
+            var p = await ListPrivacy.ForAsync(u, core);
+            var sessions = (await svc.SessionsAsync(r.Date, r.Date)).Select(p.Apply).ToList();
+            await LogListViewAsync(audit, u, http, p, sessions, r.Date, r.Date);
             (string, double)[] cols = [("#", 0.8), ("Time", 2.0), ("Patient", 4.5), ("NHI / MRN", 2.8), ("DOB", 2.0), ("Procedure", 6.0), ("Anaesthetic", 2.2), ("Status", 2.2), ("Notes", 3.5)];
             var groups = sessions.Select(s => ($"{s.LocationName} · {s.StartTime:HH\\:mm}–{s.EndTime:HH\\:mm} · {s.Surgeon}{(s.Anaesthetist is null ? "" : " / " + s.Anaesthetist)} · {s.Type}",
                 s.Bookings.Where(b => b.Status is not ("Cancelled" or "DidNotAttend")).Select(b => new[] { b.Order.ToString(), $"{b.PlannedStart:HH\\:mm}–{b.PlannedEnd:HH\\:mm}", b.PatientName,
-                    $"{b.Nhi ?? "—"} {b.Mrn}", b.DateOfBirth.ToString("dd/MM/yyyy"), b.Procedure + (b.Laterality == "NotApplicable" ? "" : $" ({b.Laterality})"), b.Anaesthetic, b.Status, b.Notes }).AsEnumerable())).ToList();
+                    $"{b.Nhi ?? "—"} {b.Mrn}".Trim(), b.DateOfBirth == default ? "—" : b.DateOfBirth.ToString("dd/MM/yyyy"), b.Procedure + (b.Laterality == "NotApplicable" ? "" : $" ({b.Laterality})"), b.Anaesthetic, b.Status, b.Notes }).AsEnumerable())).ToList();
             return await export.ExportPdfAsync(r.Export, $"BrightHMS-theatre-lists-{r.Date:yyyyMMdd}",
                 pw => BrightHMS.Web.Pdf.PdfReports.Table($"Theatre lists {r.Date:dddd d MMMM yyyy}", $"{sessions.Count} list(s)", cols, [], pw, groups: groups), Me(u), "TheatreListPdf");
         }).RequireAuthorization(Permissions.TheatreView);
@@ -138,11 +159,47 @@ public static class ModuleEndpoints
         g.MapPost("/appointments/{id:guid}/status", async (Guid id, AppointmentUpdate r, ClaimsPrincipal u, TheatreService svc) =>
             Done(await svc.UpdateAppointmentAsync(id, r.Status, r.Reason, r.IsTentative, r.Notes, Me(u)))).RequireAuthorization(Permissions.TheatreBook);
         // Week/day calendar: theatre lists with their cases, clinic appointments, and each clinician's colour.
-        g.MapGet("/calendar", async (DateOnly from, DateOnly to, TheatreService svc, BrightHMS.Core.Organisation.OrganisationService org) =>
+        g.MapGet("/calendar", async (DateOnly from, DateOnly to, ClaimsPrincipal u, HttpContext http, TheatreService svc, BrightHMS.Core.Organisation.OrganisationService org,
+            BrightHMS.Core.Data.PasDbContext core, BrightHMS.Core.Audit.AuditWriter audit) =>
         {
             if (to < from || to.DayNumber - from.DayNumber > 42) return Results.BadRequest(new { errors = new[] { "Choose up to 6 weeks." } });
             var colours = (await org.CliniciansAsync(activeOnly: false)).ToDictionary(c => c.Name, c => c.Colour);
-            return Results.Ok(new { sessions = await svc.SessionsAsync(from, to), appointments = await svc.AppointmentsAsync(from, to, null), colours });
+            var p = await ListPrivacy.ForAsync(u, core);
+            var sessions = await svc.SessionsAsync(from, to);
+            await LogListViewAsync(audit, u, http, p, sessions, from, to);
+            return Results.Ok(new { sessions = sessions.Select(p.Apply), appointments = (await svc.AppointmentsAsync(from, to, null)).Select(p.Apply), colours, detail = p.Full ? "full" : "minimal" });
+        }).RequireAuthorization(Permissions.TheatreView);
+        // 0.40.0 My day (phone first): the day's lists and clinics (detail per role), my shifts this week and who is on today.
+        g.MapGet("/myday", async (DateOnly? date, ClaimsPrincipal u, HttpContext http, TheatreService svc, BrightHMS.Core.Data.PasDbContext core, BrightHMS.Core.Audit.AuditWriter audit,
+            LicenceCache licence, IServiceProvider sp, TimeProvider clock) =>
+        {
+            var d = date ?? NzTime.Today(clock);
+            var p = await ListPrivacy.ForAsync(u, core);
+            var sessions = await svc.SessionsAsync(d, d);
+            await LogListViewAsync(audit, u, http, p, sessions, d, d);
+            object? myShifts = null, team = null, me = null;
+            if (licence.Status.AccessTo(BrightHMS.Modules.Rostering.RosteringModule.Id) != ModuleAccess.None && u.HasClaim(Permissions.ClaimType, Permissions.RosterView))
+            {
+                var roster = sp.GetRequiredService<BrightHMS.Modules.Rostering.RosterService>();
+                var staff = await roster.StaffForUserAsync(Me(u));
+                if (staff is not null)
+                {
+                    me = new { staff.Id, staff.Name };
+                    myShifts = await roster.ShiftsAsync(d, d.AddDays(6), staff.Id);
+                }
+                team = (await roster.ShiftsAsync(d, d, null)).Where(x => !x.OnLeave)
+                    .Select(x => new { x.Id, x.StaffName, x.RosterRole, x.Area, x.AllDay, x.Start, x.End, x.IsTentative });
+            }
+            return Results.Ok(new
+            {
+                date = d,
+                detail = p.Full ? "full" : "minimal",
+                lists = sessions.Select(p.Apply),
+                appointments = (await svc.AppointmentsAsync(d, d, null)).Where(a => a.Status is not ("Cancelled" or "DidNotAttend")).Select(p.Apply),
+                me,
+                myShifts,
+                team
+            });
         }).RequireAuthorization(Permissions.TheatreView);
         g.MapGet("/templates", async (TheatreService svc) => Results.Ok(await svc.TemplatesAsync())).RequireAuthorization(Permissions.TheatreManage);
         g.MapPost("/templates", async (TemplateEdit t, ClaimsPrincipal u, TheatreService svc) =>
@@ -152,6 +209,15 @@ public static class ModuleEndpoints
         }).RequireAuthorization(Permissions.TheatreManage);
         g.MapPost("/templates/generate", async (GenerateRequest r, ClaimsPrincipal u, TheatreService svc) => Results.Ok(await svc.GenerateFromTemplatesAsync(r.From, r.To, Me(u))))
             .RequireAuthorization(Permissions.TheatreManage);
+    }
+
+    /// <summary>0.40.0: a list or calendar load that showed patient details is logged once (date range and how many cases), so the
+    /// Privacy Officer can see who looked at lists – opening one booking is logged separately against the patient.</summary>
+    private static async Task LogListViewAsync(BrightHMS.Core.Audit.AuditWriter audit, ClaimsPrincipal u, HttpContext http, ListPrivacy p, IReadOnlyList<SessionView> sessions, DateOnly from, DateOnly to)
+    {
+        var shown = sessions.Where(p.FullFor).Sum(s => s.Bookings.Count);
+        if (shown == 0) return;
+        await audit.WriteAsync(Me(u), "ViewList", "TheatreLists", $"{from:yyyy-MM-dd}..{to:yyyy-MM-dd}", reason: $"{shown} case(s) with patient details", workstation: AuthEndpoints.Workstation(http));
     }
 
     private static void MapForms(IEndpointRouteBuilder app)

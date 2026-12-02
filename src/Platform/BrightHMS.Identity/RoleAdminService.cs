@@ -82,6 +82,7 @@ public sealed class RoleAdminService(RoleManager<PasRole> roles, UserManager<Pas
         [Permissions.TheatreView] = ("Theatre", "View theatre lists"),
         [Permissions.TheatreBook] = ("Theatre", "Book patients"),
         [Permissions.TheatreManage] = ("Theatre", "Create lists and list templates"),
+        [Permissions.TheatreDetails] = ("Theatre", "See patient names and details on lists and the calendar"),
         [Permissions.FormsSend] = ("Pre-admission forms", "Send questionnaires"),
         [Permissions.FormsTriage] = ("Pre-admission forms", "Triage questionnaires"),
         [Permissions.BillingView] = ("Billing", "View estimates and invoices"),

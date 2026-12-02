@@ -74,6 +74,103 @@ namespace BrightHMS.Modules.Rostering.Migrations
                     b.ToTable("Leave", "roster");
                 });
 
+            modelBuilder.Entity("BrightHMS.Modules.Rostering.RosterRole", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Roles", "roster");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("6f1d1a10-0400-4000-8000-000000000001"),
+                            IsActive = true,
+                            Name = "Scrub Nurse",
+                            SortOrder = 10
+                        },
+                        new
+                        {
+                            Id = new Guid("6f1d1a10-0400-4000-8000-000000000002"),
+                            IsActive = true,
+                            Name = "Circulating Nurse",
+                            SortOrder = 20
+                        },
+                        new
+                        {
+                            Id = new Guid("6f1d1a10-0400-4000-8000-000000000003"),
+                            IsActive = true,
+                            Name = "Surgeon",
+                            SortOrder = 30
+                        },
+                        new
+                        {
+                            Id = new Guid("6f1d1a10-0400-4000-8000-000000000004"),
+                            IsActive = true,
+                            Name = "Anaesthetist",
+                            SortOrder = 40
+                        },
+                        new
+                        {
+                            Id = new Guid("6f1d1a10-0400-4000-8000-000000000005"),
+                            IsActive = true,
+                            Name = "Recovery Nurse",
+                            SortOrder = 50
+                        },
+                        new
+                        {
+                            Id = new Guid("6f1d1a10-0400-4000-8000-000000000006"),
+                            IsActive = true,
+                            Name = "Anaesthetic Technician",
+                            SortOrder = 60
+                        },
+                        new
+                        {
+                            Id = new Guid("6f1d1a10-0400-4000-8000-000000000007"),
+                            IsActive = true,
+                            Name = "Specialist Nurse",
+                            SortOrder = 70
+                        },
+                        new
+                        {
+                            Id = new Guid("6f1d1a10-0400-4000-8000-000000000008"),
+                            IsActive = true,
+                            Name = "Specialist",
+                            SortOrder = 80
+                        },
+                        new
+                        {
+                            Id = new Guid("6f1d1a10-0400-4000-8000-000000000009"),
+                            IsActive = true,
+                            Name = "CSSD Technician",
+                            SortOrder = 90
+                        },
+                        new
+                        {
+                            Id = new Guid("6f1d1a10-0400-4000-8000-00000000000a"),
+                            IsActive = true,
+                            Name = "Admin",
+                            SortOrder = 100
+                        });
+                });
+
             modelBuilder.Entity("BrightHMS.Modules.Rostering.Shift", b =>
                 {
                     b.Property<Guid>("Id")
@@ -111,6 +208,9 @@ namespace BrightHMS.Modules.Rostering.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<Guid?>("RosterRoleId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("SiteId")
                         .HasColumnType("uniqueidentifier");
 
@@ -121,6 +221,8 @@ namespace BrightHMS.Modules.Rostering.Migrations
                         .HasColumnType("time");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RosterRoleId");
 
                     b.HasIndex("SiteId");
 
@@ -164,6 +266,9 @@ namespace BrightHMS.Modules.Rostering.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("RosterRoleId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("SiteId")
                         .HasColumnType("uniqueidentifier");
 
@@ -177,6 +282,8 @@ namespace BrightHMS.Modules.Rostering.Migrations
                         .HasColumnType("date");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RosterRoleId");
 
                     b.HasIndex("SiteId");
 
@@ -197,6 +304,9 @@ namespace BrightHMS.Modules.Rostering.Migrations
                     b.Property<decimal?>("ContractedHours")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
+
+                    b.Property<Guid?>("DefaultRosterRoleId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("EarningsRate")
                         .HasMaxLength(80)
@@ -228,6 +338,8 @@ namespace BrightHMS.Modules.Rostering.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DefaultRosterRoleId");
 
                     b.HasIndex("Name")
                         .IsUnique();
@@ -314,6 +426,11 @@ namespace BrightHMS.Modules.Rostering.Migrations
 
             modelBuilder.Entity("BrightHMS.Modules.Rostering.Shift", b =>
                 {
+                    b.HasOne("BrightHMS.Modules.Rostering.RosterRole", null)
+                        .WithMany()
+                        .HasForeignKey("RosterRoleId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("BrightHMS.Modules.Rostering.StaffMember", null)
                         .WithMany()
                         .HasForeignKey("StaffId")
@@ -323,11 +440,24 @@ namespace BrightHMS.Modules.Rostering.Migrations
 
             modelBuilder.Entity("BrightHMS.Modules.Rostering.ShiftTemplate", b =>
                 {
+                    b.HasOne("BrightHMS.Modules.Rostering.RosterRole", null)
+                        .WithMany()
+                        .HasForeignKey("RosterRoleId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("BrightHMS.Modules.Rostering.StaffMember", null)
                         .WithMany()
                         .HasForeignKey("StaffId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("BrightHMS.Modules.Rostering.StaffMember", b =>
+                {
+                    b.HasOne("BrightHMS.Modules.Rostering.RosterRole", null)
+                        .WithMany()
+                        .HasForeignKey("DefaultRosterRoleId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("BrightHMS.Modules.Rostering.SwapRequest", b =>

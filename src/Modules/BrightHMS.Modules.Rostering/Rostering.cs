@@ -25,6 +25,18 @@ public enum StaffRole { Nurse = 1, AnaestheticTechnician = 2, HealthCareAssistan
 public enum LeaveType { Annual = 1, Sick = 2, Training = 3, Parental = 4, Other = 5 }
 public enum LeaveStatus { Requested = 1, Approved = 2, Declined = 3, Cancelled = 4 }
 
+/// <summary>
+/// 0.40.0: the job someone does on a shift (Scrub Nurse, Circulating Nurse, Recovery Nurse…). Admin-editable; seeded with common roles.
+/// A roster role never grants access – what a person can see comes only from their account's permissions.
+/// </summary>
+public sealed class RosterRole
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Name { get; set; } = "";
+    public int SortOrder { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
 public sealed class StaffMember
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -39,6 +51,8 @@ public sealed class StaffMember
     public string? PayrollCode { get; set; }
     /// <summary>Xero earnings rate name for rostered hours (default "Ordinary Hours").</summary>
     public string? EarningsRate { get; set; }
+    /// <summary>0.40.0: the roster role new shifts get unless another is chosen.</summary>
+    public Guid? DefaultRosterRoleId { get; set; }
     public bool IsActive { get; set; } = true;
 }
 
@@ -79,6 +93,8 @@ public sealed class Shift
     public string? Area { get; set; }
     /// <summary>Campus the shift is at (blank = the only campus, or not set).</summary>
     public Guid? SiteId { get; set; }
+    /// <summary>0.40.0: the job on this shift (null = not set).</summary>
+    public Guid? RosterRoleId { get; set; }
     public bool IsTentative { get; set; }
     public string? Note { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
@@ -96,6 +112,7 @@ public sealed class ShiftTemplate
     public int BreakMinutes { get; set; }
     public string? Area { get; set; }
     public Guid? SiteId { get; set; }
+    public Guid? RosterRoleId { get; set; }
     public int EveryWeeks { get; set; } = 1;
     public DateOnly StartsOn { get; set; }
     public DateOnly? EndsOn { get; set; }
@@ -125,6 +142,7 @@ public sealed class RosterDbContext(DbContextOptions<RosterDbContext> options) :
     public DbSet<ShiftTemplate> Templates => Set<ShiftTemplate>();
     public DbSet<Leave> Leave => Set<Leave>();
     public DbSet<SwapRequest> Swaps => Set<SwapRequest>();
+    public DbSet<RosterRole> Roles => Set<RosterRole>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
     {
@@ -144,6 +162,15 @@ public sealed class RosterDbContext(DbContextOptions<RosterDbContext> options) :
         b.Entity<SwapRequest>().HasOne<StaffMember>().WithMany().HasForeignKey(x => x.FromStaffId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<SwapRequest>().HasOne<StaffMember>().WithMany().HasForeignKey(x => x.ToStaffId).OnDelete(DeleteBehavior.Restrict);
 
+        b.Entity<Shift>().HasOne<RosterRole>().WithMany().HasForeignKey(x => x.RosterRoleId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ShiftTemplate>().HasOne<RosterRole>().WithMany().HasForeignKey(x => x.RosterRoleId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<StaffMember>().HasOne<RosterRole>().WithMany().HasForeignKey(x => x.DefaultRosterRoleId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<RosterRole>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(60);
+            e.HasIndex(x => x.Name).IsUnique();
+            e.HasData(DefaultRosterRoles.All.Select((r, i) => new RosterRole { Id = r.Id, Name = r.Name, SortOrder = (i + 1) * 10, IsActive = true }));
+        });
         b.Entity<StaffMember>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(150);
@@ -191,6 +218,29 @@ public sealed class RosterDbContext(DbContextOptions<RosterDbContext> options) :
     }
 }
 
+/// <summary>0.40.0: roster roles every new installation starts with (from Tasman Day Surgery). Fixed ids so upgrades and demo data can refer to them.</summary>
+public static class DefaultRosterRoles
+{
+    public static readonly Guid ScrubNurse = new("6f1d1a10-0400-4000-8000-000000000001");
+    public static readonly Guid CirculatingNurse = new("6f1d1a10-0400-4000-8000-000000000002");
+    public static readonly Guid Surgeon = new("6f1d1a10-0400-4000-8000-000000000003");
+    public static readonly Guid Anaesthetist = new("6f1d1a10-0400-4000-8000-000000000004");
+    public static readonly Guid RecoveryNurse = new("6f1d1a10-0400-4000-8000-000000000005");
+    public static readonly Guid AnaestheticTechnician = new("6f1d1a10-0400-4000-8000-000000000006");
+    public static readonly Guid SpecialistNurse = new("6f1d1a10-0400-4000-8000-000000000007");
+    public static readonly Guid Specialist = new("6f1d1a10-0400-4000-8000-000000000008");
+    public static readonly Guid CssdTechnician = new("6f1d1a10-0400-4000-8000-000000000009");
+    public static readonly Guid Admin = new("6f1d1a10-0400-4000-8000-00000000000a");
+
+    public static readonly IReadOnlyList<(Guid Id, string Name)> All =
+    [
+        (ScrubNurse, "Scrub Nurse"), (CirculatingNurse, "Circulating Nurse"), (Surgeon, "Surgeon"), (Anaesthetist, "Anaesthetist"),
+        (RecoveryNurse, "Recovery Nurse"), (AnaestheticTechnician, "Anaesthetic Technician"), (SpecialistNurse, "Specialist Nurse"),
+        (Specialist, "Specialist"), (CssdTechnician, "CSSD Technician"), (Admin, "Admin"),
+    ];
+
+}
+
 public sealed class RosterDbContextFactory : IDesignTimeDbContextFactory<RosterDbContext>
 {
     public RosterDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<RosterDbContext>()
@@ -199,19 +249,20 @@ public sealed class RosterDbContextFactory : IDesignTimeDbContextFactory<RosterD
 }
 
 public sealed record StaffEdit(Guid? Id, string Name, StaffRole Role, string? UserName, int? Colour, decimal? ContractedHours, string? Phone, bool IsActive,
-    string? PayrollCode = null, string? EarningsRate = null);
+    string? PayrollCode = null, string? EarningsRate = null, Guid? DefaultRosterRoleId = null);
+public sealed record RosterRoleEdit(Guid? Id, string Name, int SortOrder, bool IsActive);
 public sealed record SwapCreate(Guid ShiftId, Guid? ToStaffId, Guid? OfferedShiftId, string? Note);
 public sealed record SwapView(Guid Id, Guid ShiftId, string ShiftText, Guid FromStaffId, string FromName, Guid? ToStaffId, string? ToName, Guid? OfferedShiftId, string? OfferedText,
     string Status, string? Note, DateTimeOffset RequestedAt, string RequestedBy, string? AcceptedBy, string? DecidedBy, string? DecisionNote);
 public sealed record ShiftEdit(Guid? Id, Guid StaffId, DateOnly Date, bool AllDay, TimeOnly? Start, TimeOnly? End, int BreakMinutes, string? Area, bool IsTentative,
-    string? Note, bool AcceptWarnings = false, Guid? SiteId = null);
+    string? Note, bool AcceptWarnings = false, Guid? SiteId = null, Guid? RosterRoleId = null);
 public sealed record ShiftTemplateEdit(Guid? Id, Guid StaffId, DayOfWeek DayOfWeek, bool AllDay, TimeOnly? Start, TimeOnly? End, int BreakMinutes, string? Area,
-    int EveryWeeks, DateOnly StartsOn, DateOnly? EndsOn, bool IsActive, Guid? SiteId = null);
+    int EveryWeeks, DateOnly StartsOn, DateOnly? EndsOn, bool IsActive, Guid? SiteId = null, Guid? RosterRoleId = null);
 public sealed record LeaveRequest(Guid StaffId, DateOnly From, DateOnly To, LeaveType Type, string? Note);
 public sealed record ShiftResult(Shift? Shift, IReadOnlyList<string> Errors, IReadOnlyList<string> Warnings);
 
 public sealed record ShiftView(Guid Id, Guid StaffId, string StaffName, string Role, int Colour, DateOnly Date, bool AllDay, TimeOnly? Start, TimeOnly? End,
-    int BreakMinutes, decimal Hours, string? Area, bool IsTentative, string? Note, bool OnLeave, Guid? SiteId = null);
+    int BreakMinutes, decimal Hours, string? Area, bool IsTentative, string? Note, bool OnLeave, Guid? SiteId = null, Guid? RosterRoleId = null, string? RosterRole = null);
 public sealed record LeaveView(Guid Id, Guid StaffId, string StaffName, DateOnly From, DateOnly To, string Type, string Status, string? Note,
     DateTimeOffset RequestedAt, string RequestedBy, string? DecidedBy);
 public sealed record HoursRow(Guid StaffId, string StaffName, string Role, decimal Rostered, decimal? Contracted, int Shifts, int LeaveDays);
@@ -219,7 +270,40 @@ public sealed record HoursRow(Guid StaffId, string StaffName, string Role, decim
 /// <summary>Staff roster: staff list, shifts and all-day entries, regular shifts, leave requests and approval, and rostered hours.</summary>
 public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimeProvider clock)
 {
-    public static readonly string[] Areas = ["Theatre", "Anaesthetics", "Recovery", "Endoscopy", "CSSD", "Reception", "Office", "On call"];
+    /// <summary>Suggested areas; the roster screen adds the organisation's rooms (theatres, clinics…) to these. Free text is allowed.</summary>
+    public static readonly string[] Areas = ["Theatre", "Clinic", "Anaesthetics", "Recovery", "Endoscopy", "CSSD", "Reception", "Admin", "Office", "On call"];
+
+    // ------------------------------------------------------------------ roster roles (0.40.0)
+
+    public async Task<IReadOnlyList<RosterRole>> RolesAsync(bool activeOnly, CancellationToken ct = default) =>
+        await db.Roles.AsNoTracking().Where(r => !activeOnly || r.IsActive).OrderBy(r => r.SortOrder).ThenBy(r => r.Name).ToListAsync(ct);
+
+    public async Task<(RosterRole? Role, IReadOnlyList<string> Errors)> SaveRoleAsync(RosterRoleEdit e, string user, CancellationToken ct = default)
+    {
+        var name = e.Name?.Trim() ?? "";
+        if (name.Length is < 2 or > 60) return (null, ["Enter a role name (2 to 60 characters)."]);
+        if (await db.Roles.AnyAsync(r => r.Name == name && r.Id != e.Id, ct)) return (null, [$"There is already a roster role called {name}."]);
+        RosterRole row;
+        if (e.Id is { } id)
+        {
+            var found = await db.Roles.SingleOrDefaultAsync(r => r.Id == id, ct);
+            if (found is null) return (null, ["Roster role not found."]);
+            row = found;
+        }
+        else
+        {
+            row = new RosterRole { SortOrder = e.SortOrder > 0 ? e.SortOrder : ((await db.Roles.MaxAsync(r => (int?)r.SortOrder, ct)) ?? 0) + 10 };
+            db.Roles.Add(row);
+        }
+        var before = row.Name;
+        row.Name = name; row.IsActive = e.IsActive;
+        if (e.SortOrder > 0) row.SortOrder = e.SortOrder;
+        await db.SaveChangesAsync(ct);
+        await audit.WriteAsync(user, e.Id is null ? "Create" : "Update", "RosterRole", row.Id.ToString(),
+            reason: $"{(e.Id is not null && before != name ? before + " → " : "")}{name}{(row.IsActive ? "" : " (retired)")}", ct: ct);
+        return (row, []);
+    }
+
 
     public async Task<IReadOnlyList<StaffMember>> StaffAsync(bool activeOnly, CancellationToken ct = default) =>
         (await db.Staff.AsNoTracking().Where(s => !activeOnly || s.IsActive).ToListAsync(ct)).OrderBy(s => s.Role).ThenBy(s => s.Name).ToList();
@@ -231,6 +315,7 @@ public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimePro
         if (name.Length < 2) errors.Add("Enter the staff member's name.");
         if (e.ContractedHours is < 0 or > 80) errors.Add("Contracted hours must be between 0 and 80 a week.");
         if (await db.Staff.AnyAsync(x => x.Name == name && x.Id != e.Id, ct)) errors.Add($"{name} is already on the staff list.");
+        if (e.DefaultRosterRoleId is { } dr && !await db.Roles.AnyAsync(r => r.Id == dr, ct)) errors.Add("Choose a roster role from the list.");
         if (errors.Count > 0) return (null, errors);
         StaffMember row;
         if (e.Id is { } id) row = await db.Staff.SingleAsync(x => x.Id == id, ct);
@@ -244,6 +329,7 @@ public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimePro
         if (e.Colour is >= 0 and < 12) row.Colour = e.Colour.Value;
         row.ContractedHours = e.ContractedHours; row.Phone = string.IsNullOrWhiteSpace(e.Phone) ? null : e.Phone.Trim(); row.IsActive = e.IsActive;
         row.PayrollCode = string.IsNullOrWhiteSpace(e.PayrollCode) ? null : e.PayrollCode.Trim(); row.EarningsRate = string.IsNullOrWhiteSpace(e.EarningsRate) ? null : e.EarningsRate.Trim();
+        row.DefaultRosterRoleId = e.DefaultRosterRoleId;
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(user, e.Id is null ? "Create" : "Update", "StaffMember", row.Id.ToString(), reason: $"{row.Name} ({row.Role}){(row.IsActive ? "" : " inactive")}", ct: ct);
         return (row, errors);
@@ -271,6 +357,7 @@ public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimePro
         if (!e.AllDay && (e.Start is null || e.End is null)) errors.Add("Enter the start and finish times, or tick 'All day'.");
         if (!e.AllDay && e.Start is { } s0 && e.End is { } e0 && e0 <= s0) errors.Add("The shift must finish after it starts (overnight shifts: split at midnight).");
         if (e.BreakMinutes is < 0 or > 120) errors.Add("Break must be 0 to 120 minutes.");
+        if (e.RosterRoleId is { } rr && !await db.Roles.AnyAsync(r => r.Id == rr && r.IsActive, ct)) errors.Add("Choose a current roster role.");
         if (errors.Count > 0) return new(null, errors, warnings);
         var others = await db.Shifts.AsNoTracking().Where(x => x.StaffId == e.StaffId && x.Date == e.Date && x.Id != e.Id).ToListAsync(ct);
         if (!e.AllDay && others.Any(x => !x.AllDay && x.Start < e.End && e.Start < x.End))
@@ -291,6 +378,7 @@ public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimePro
         row.StaffId = e.StaffId; row.Date = e.Date; row.AllDay = e.AllDay; row.Start = e.AllDay ? null : e.Start; row.End = e.AllDay ? null : e.End;
         row.BreakMinutes = e.AllDay ? 0 : e.BreakMinutes; row.Area = string.IsNullOrWhiteSpace(e.Area) ? null : e.Area.Trim(); row.IsTentative = e.IsTentative; row.SiteId = e.SiteId;
         row.Note = string.IsNullOrWhiteSpace(e.Note) ? null : e.Note.Trim();
+        row.RosterRoleId = e.RosterRoleId ?? (e.Id is null ? staff.DefaultRosterRoleId : null);
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(user, e.Id is null ? "Create" : "Update", "Shift", row.Id.ToString(),
             reason: $"{staff.Name} {row.Date:yyyy-MM-dd} {(row.AllDay ? "all day" : $"{row.Start:HH\\:mm}-{row.End:HH\\:mm}")} {row.Area}{(row.IsTentative ? " (tentative)" : "")}", ct: ct);
@@ -311,13 +399,15 @@ public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimePro
     public async Task<IReadOnlyList<ShiftView>> ShiftsAsync(DateOnly from, DateOnly to, Guid? staffId, CancellationToken ct = default)
     {
         var staff = await db.Staff.AsNoTracking().ToDictionaryAsync(s => s.Id, ct);
+        var roles = await db.Roles.AsNoTracking().ToDictionaryAsync(r => r.Id, r => r.Name, ct);
         var shifts = await db.Shifts.AsNoTracking().Where(x => x.Date >= from && x.Date <= to && (staffId == null || x.StaffId == staffId)).ToListAsync(ct);
         var leave = await db.Leave.AsNoTracking().Where(l => l.Status == LeaveStatus.Approved && l.From <= to && l.To >= from).ToListAsync(ct);
         return shifts.OrderBy(x => x.Date).ThenBy(x => x.AllDay ? 0 : 1).ThenBy(x => x.Start).Select(x =>
         {
             var s = staff.GetValueOrDefault(x.StaffId);
             return new ShiftView(x.Id, x.StaffId, s?.Name ?? "?", s?.Role.ToString() ?? "", s?.Colour ?? 0, x.Date, x.AllDay, x.Start, x.End, x.BreakMinutes,
-                Hours(x.Date, x.AllDay, x.Start, x.End, x.BreakMinutes), x.Area, x.IsTentative, x.Note, leave.Any(l => l.StaffId == x.StaffId && l.From <= x.Date && l.To >= x.Date), x.SiteId);
+                Hours(x.Date, x.AllDay, x.Start, x.End, x.BreakMinutes), x.Area, x.IsTentative, x.Note, leave.Any(l => l.StaffId == x.StaffId && l.From <= x.Date && l.To >= x.Date), x.SiteId,
+                x.RosterRoleId, x.RosterRoleId is { } rid ? roles.GetValueOrDefault(rid) : null);
         }).ToList();
     }
 
@@ -354,12 +444,13 @@ public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimePro
         if (!await db.Staff.AnyAsync(s => s.Id == t.StaffId, ct)) errors.Add("Choose the staff member.");
         if (!t.AllDay && (t.Start is null || t.End is null || t.End <= t.Start)) errors.Add("Enter a start and a later finish time, or tick 'All day'.");
         if (t.EveryWeeks is < 1 or > 8) errors.Add("Repeat every 1 to 8 weeks.");
+        if (t.RosterRoleId is { } rr && !await db.Roles.AnyAsync(r => r.Id == rr, ct)) errors.Add("Choose a roster role from the list.");
         if (errors.Count > 0) return errors;
         ShiftTemplate row;
         if (t.Id is { } id) row = await db.Templates.SingleAsync(x => x.Id == id, ct);
         else { row = new ShiftTemplate(); db.Templates.Add(row); }
         row.StaffId = t.StaffId; row.DayOfWeek = t.DayOfWeek; row.AllDay = t.AllDay; row.Start = t.AllDay ? null : t.Start; row.End = t.AllDay ? null : t.End;
-        row.BreakMinutes = t.BreakMinutes; row.Area = string.IsNullOrWhiteSpace(t.Area) ? null : t.Area.Trim(); row.SiteId = t.SiteId; row.EveryWeeks = t.EveryWeeks; row.StartsOn = t.StartsOn;
+        row.BreakMinutes = t.BreakMinutes; row.Area = string.IsNullOrWhiteSpace(t.Area) ? null : t.Area.Trim(); row.SiteId = t.SiteId; row.RosterRoleId = t.RosterRoleId; row.EveryWeeks = t.EveryWeeks; row.StartsOn = t.StartsOn;
         row.EndsOn = t.EndsOn; row.IsActive = t.IsActive;
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(user, t.Id is null ? "Create" : "Update", "ShiftTemplate", row.Id.ToString(), reason: $"{row.DayOfWeek} every {row.EveryWeeks} week(s)", ct: ct);
@@ -394,6 +485,7 @@ public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimePro
                     BreakMinutes = t.BreakMinutes,
                     Area = t.Area,
                     SiteId = t.SiteId,
+                    RosterRoleId = t.RosterRoleId ?? s.DefaultRosterRoleId,
                     CreatedAt = clock.GetUtcNow(),
                     CreatedBy = user
                 };

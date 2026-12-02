@@ -138,6 +138,10 @@ See the specification, section 11 (Delivery roadmap).
 - ☑ Ward & nursing: staffing per list against the roster, handover sheet, food orders and kitchen sheet, discharge delays and capacity report, nursing pathways with variances, staff records and confidential staff health, equipment loans – 0.39.0 (ADR 0055)
 - ☑ Allied health and specialist nurse registers; Ward & nursing per campus; roster shifts carry a campus – 0.39.0 (ADR 0055)
 - ☐ Enterprise path (ADR 0056): inpatient wards and beds (ADT, bed board), campus-scoped access, time zone/country packs, single sign-on, several web servers with worker leases, outpatient clinics, eMAR, ED, pharmacy, FHIR R4 API
+- ☑ Phone access and security: patient detail on lists by role, views logged, My day (installable, nothing stored), roster roles, Microsoft 365 sign-in, access from outside with on-site-only areas, no calendar feeds – 0.40.0 (ADR 0057)
+- ☐ Test robot: e-consent phone step sometimes leaves one section unread when ticking quickly (seen in the 0.40 scenario run, "Read 7 of 8") – make the step wait for each tick's save, or make the page keep the highest read count
+- ☐ TeamUp import: check a real TeamUp export (columns, custom fields, sub-calendars), then import future bookings with column mapping, preview and NHI matching
+- ☐ Phone access next: push notifications for list changes (no patient details in the message), passkeys for phones, per-user device registration, Cloudflare Access JWT check as a second layer
 - ☑ Look & tips (themes, text size, tip bubbles, Ctrl+K Go to) and Move the database (another SQL Server or PostgreSQL preview) – 0.38.0 (ADR 0051)
 - ☐ PostgreSQL next: upgrade scripts for PostgreSQL (so upgrades need no move), reporting views on PostgreSQL, full robot run on PostgreSQL before any clinic uses it; Setup option to install against PostgreSQL
 - ☐ Imaging next: GE (or other) DICOM link – C-STORE in, Modality Worklist from requests, MPPS; fo-dicom.Codecs for JPEG lossless/2000; measuring with pixel spacing; radiology report import (HL7 ORU); send images to a GE PACS (C-STORE out) or query/retrieve

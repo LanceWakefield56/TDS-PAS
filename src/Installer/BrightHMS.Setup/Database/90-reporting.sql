@@ -269,9 +269,11 @@ GO
 CREATE OR ALTER VIEW [reporting].[vRosterShift] AS
 SELECT sh.[Id] AS ShiftId, sh.[Date], st.[Name] AS Staff, st.[Role], st.[PayrollCode], sh.[AllDay], sh.[Start], sh.[End], sh.[BreakMinutes], sh.[Area], sh.[IsTentative],
        CASE WHEN sh.[AllDay] = 1 OR sh.[Start] IS NULL OR sh.[End] IS NULL THEN 0
-            ELSE CAST((DATEDIFF(minute, sh.[Start], sh.[End]) - sh.[BreakMinutes]) / 60.0 AS decimal(6, 2)) END AS Hours
+            ELSE CAST((DATEDIFF(minute, sh.[Start], sh.[End]) - sh.[BreakMinutes]) / 60.0 AS decimal(6, 2)) END AS Hours,
+       rr.[Name] AS RosterRole -- 0.40.0: the job on the shift (Scrub Nurse, Recovery Nurse…)
 FROM [roster].[Shifts] sh
-JOIN [roster].[Staff] st ON st.[Id] = sh.[StaffId];
+JOIN [roster].[Staff] st ON st.[Id] = sh.[StaffId]
+LEFT JOIN [roster].[Roles] rr ON rr.[Id] = sh.[RosterRoleId];
 GO
 
 -- Set-to-patient traceability: every sterile tray issued to a case, with its steriliser load (AS/NZS 5369 recall by load or by patient).
