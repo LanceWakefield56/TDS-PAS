@@ -60,6 +60,8 @@ Sealed copy of the Data Protection key ring for recovery on a replacement server
 Columns: Id (PK, 1), PublicKey (recovery public key, PEM), Fingerprint (16 hex), SetUpAt, SetUpBy, Sealed (JSON envelope: RSA-OAEP-SHA256-wrapped AES-256-GCM key + ciphertext of the key ring XML; null until keys exist), SealedAt, KeyIds (comma-separated key ids sealed), KeyCount. The recovery private key and passphrase are never stored.
 Setup writes backup and encryption results to core.Settings: backup.lastFull, backup.lastLog, backup.lastResult, backup.lastError, backup.lastFailedAt, backup.lastFile, backup.lastSizeMb, backup.folder, backup.copyFolder, backup.keepDays, backup.logEveryMinutes, backup.lastRestoreTest, backup.lastRestoreResult, backup.lastRestoreDetail, security.tde.enabledAt, security.tde.certificateBackup, security.tde.certificateBackedUpAt.
 
+0.42.0 (ADR 0059) – no new tables. Setup writes the patient gateway and site answers to core.Settings: gateway.mode (single/gateway), gateway.port, gateway.address (the gateway's IP), gateway.clientThumbprint (SHA-256 of the gateway's client certificate), gateway.clientCertExpires, gateway.serverCertExpires, patients.publicUrl (address patients' links start with), setup.size, setup.role.<server>, setup.activeDirectory, setup.offSiteAccess, setup.sites. Which tables exist depends on the licence (BrightHMS.Shared.ModuleTables): core, identity, patients, reporting and maintenance always; each module's schema only when licensed (or when it already exists).
+
 ## core.Settings – look and tips keys (0.38.0)
 | Key | Value |
 |---|---|

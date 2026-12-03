@@ -58,7 +58,7 @@ export function Pathways() {
                   <td>{t.name}</td><td>{t.version}</td>
                   <td><span className={`pill ${t.status === 'Approved' ? 'green' : t.status === 'Draft' ? 'amber' : ''}`}>{t.status}</span></td>
                   <td>{t.steps}</td><td>{t.match ?? '—'}</td><td>{t.inUse}</td>
-                  <td>{t.approvedAt ? `${formatDate(t.approvedAt)} by ${t.approvedBy}` : '—'}</td>
+                  <td>{t.approvedAt ? `${nzDateTime(t.approvedAt)} by ${t.approvedBy}` : '—'}</td>
                   <td className="row">
                     <button className="btn btn-light btn-small" onClick={async () => setView(await api<any>(`/api/nursing/pathway-templates/${t.id}`))}>View</button>
                     {manage && t.status === 'Draft' && <button className="btn btn-light btn-small" onClick={async () => setEdit(await api<any>(`/api/nursing/pathway-templates/${t.id}`))}>Edit</button>}

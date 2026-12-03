@@ -60,8 +60,20 @@ if (command is null && interactive)
     Console.WriteLine("12. Patient gateway: switch off (back to a single server)");
     Console.Write("\nType 1 to 12 and press Enter: ");
     var choice = Console.ReadLine()?.Trim();
-    command = choice switch { "2" or "3" => "install", "4" => "security-test", "5" => "diagnostics", "6" => "backup-setup", "7" => "restore-test", "8" => "encrypt-database", "9" => "restore-keys",
-        "10" => "gateway-package", "11" => "gateway-install", "12" => "gateway-off", _ => "check" };
+    command = choice switch
+    {
+        "2" or "3" => "install",
+        "4" => "security-test",
+        "5" => "diagnostics",
+        "6" => "backup-setup",
+        "7" => "restore-test",
+        "8" => "encrypt-database",
+        "9" => "restore-keys",
+        "10" => "gateway-package",
+        "11" => "gateway-install",
+        "12" => "gateway-off",
+        _ => "check"
+    };
     if (choice == "3") cli = cli with { Install = cli.Install with { WhatIf = true } };
 }
 command ??= "check";
@@ -621,7 +633,8 @@ internal static class CliParser
             switch (a)
             {
                 case "check" or "install" or "security-test" or "diagnostics" or "backup" or "backup-setup" or "restore-test" or "encrypt-database" or "restore-keys"
-                    or "gateway-package" or "gateway-install" or "gateway-off": command = a; break;
+                    or "gateway-package" or "gateway-install" or "gateway-off":
+                    command = a; break;
                 case "--answers": answers = Next(); break;
                 case "--save-answers": saveAnswers = Next(); break;
                 case "--licence" or "--license": o = o with { LicenceFile = Next() }; break;
