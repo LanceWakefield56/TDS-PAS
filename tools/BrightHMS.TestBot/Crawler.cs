@@ -147,6 +147,8 @@ public sealed partial class Crawler(Bot bot)
         return !problems.Any(p => p.Outcome == Outcome.Fail);
     }
 
+    private bool _untrustedCertReported;
+
     /// <summary>Failed server calls, script errors and error messages shown on the page since <paramref name="mark"/>.</summary>
     private async Task<List<(Outcome Outcome, string Detail)>> ProblemsAsync(Session s, int mark, bool menuPage)
     {
@@ -162,6 +164,15 @@ public sealed partial class Crawler(Bot bot)
                 case "http": list.Add((Outcome.Info, $"{i.Method} {i.Path} answered {i.Status} {i.Detail}")); break;
                 case "network": list.Add((Outcome.Fail, $"Could not reach the server: {i.Method} {i.Path} {i.Detail}")); break;
                 case "script": list.Add((Outcome.Fail, $"Page script crashed: {i.Detail}")); break;
+                // An untrusted website certificate stops the browser loading the phone-app helper (service worker) on every page:
+                // report it once for the whole run, not on every page.
+                case "console" when i.Detail.Contains("SSL certificate error", StringComparison.Ordinal):
+                    if (!_untrustedCertReported)
+                    {
+                        _untrustedCertReported = true;
+                        list.Add((Outcome.Warn, "This computer does not trust the website's certificate, so the browser cannot load the phone-app helper. Fine on a test server; install a trusted certificate before go-live. (Shown once for the whole run.)"));
+                    }
+                    break;
                 case "console": list.Add((Outcome.Warn, $"Browser console error: {i.Detail}")); break;
             }
         }

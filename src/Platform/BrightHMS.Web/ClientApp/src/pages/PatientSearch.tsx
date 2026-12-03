@@ -30,7 +30,7 @@ export default function PatientSearch() {
       </div>
       <form className="card search" onSubmit={search} role="search">
         <label className="grow"><span className="label-text">NHI, record number or name<Tip>Type a surname, "surname, first name", an NHI or a TDS record number. Upper or lower case does not matter. Add the date of birth to narrow a common name.</Tip></span>
-          <input autoFocus placeholder="e.g. ZSC21TN, TDS0000012 or Smith, John" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input autoFocus aria-label="NHI, record number or name" placeholder="e.g. ZSC21TN, TDS0000012 or Smith, John" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <label>Date of birth (optional)<input type="date" value={dob} onChange={(e) => setDob(e.target.value)} /></label>
         <button className="btn btn-primary btn-big" disabled={busy || (!q.trim() && !dob)}>{busy ? 'Searching…' : 'Search'}</button>

@@ -893,7 +893,7 @@ img.pacs-thumb { width: 72px; height: 72px; object-fit: contain; background: #00
 
 /* Tips: small "?" bubbles beside headings and fields, and a dismissable tip at the top of a page. Hidden when tips are off. */
 .tip { position: relative; display: inline-flex; vertical-align: middle; margin-left: .35rem; font-weight: 400; }
-.tip-btn { width: 1.45rem; height: 1.45rem; min-height: 0; border-radius: 50%; border: 2px solid var(--teal); background: var(--card); color: var(--teal); font: inherit; font-weight: 800; font-size: .8rem; line-height: 1; cursor: help; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.tip-btn { width: 24px; height: 24px; min-height: 0; border-radius: 50%; border: 2px solid var(--teal); background: var(--card); color: var(--teal); font: inherit; font-weight: 800; font-size: .8rem; line-height: 1; cursor: help; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
 .tip-btn:hover, .tip-btn[aria-expanded="true"] { background: var(--teal); color: var(--card); }
 .tip-bubble { position: absolute; z-index: 900; left: 50%; top: calc(100% + 9px); transform: translateX(-50%); width: max-content; max-width: min(320px, 80vw);
   background: var(--ink); color: var(--card); padding: .6rem .8rem; border-radius: 10px; font-size: .875rem; font-weight: 400; line-height: 1.45; box-shadow: 0 8px 24px rgba(0,0,0,.25); text-align: left; white-space: normal; letter-spacing: normal; text-transform: none; }
@@ -972,7 +972,7 @@ tr.short td { background: var(--danger-bg); }
 
 /* 0.41.0 System health */
 .health-summary { padding: 10px 14px; border-radius: var(--radius); font-weight: 600; }
-.health-summary.health-ok, .pill.health-ok { background: var(--light); color: var(--ok); }
+.health-summary.health-ok, .pill.health-ok { background: var(--c-e8f5e9); color: var(--c-1b5e20); }
 .health-summary.health-warn, .pill.health-warn { background: var(--warn-bg); color: var(--warn); }
 .health-summary.health-fail, .pill.health-fail { background: var(--danger-bg); color: var(--danger); }
 .pill.health-info { background: var(--light); color: var(--muted); }

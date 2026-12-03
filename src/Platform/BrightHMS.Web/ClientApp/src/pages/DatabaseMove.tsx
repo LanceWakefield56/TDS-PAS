@@ -66,7 +66,7 @@ export default function DatabaseMove() {
             {!advanced ? (
               <div className="grid">
                 <label>Server<input value={t.server} onChange={(e) => set('server', e.target.value)} placeholder={pg ? 'e.g. pg01.tds.local' : 'e.g. SQL02\\BRIGHTHMS'} autoComplete="off" /></label>
-                <label><span className="label-text">Port<Tip>Leave empty for the usual port ({pg ? '5432' : '1433'}).</Tip></span><input value={t.port} inputMode="numeric" onChange={(e) => set('port', e.target.value.replace(/\D/g, ''))} /></label>
+                <label><span className="label-text">Port<Tip>Leave empty for the usual port ({pg ? '5432' : '1433'}).</Tip></span><input aria-label="Port" value={t.port} inputMode="numeric" onChange={(e) => set('port', e.target.value.replace(/\D/g, ''))} /></label>
                 <label>Database name<input value={t.database} onChange={(e) => set('database', e.target.value)} autoComplete="off" /></label>
                 {!pg && <label className="check"><input type="checkbox" checked={t.windowsSignIn} onChange={(e) => set('windowsSignIn', e.target.checked)} /> Sign in as the BrightHMS website's Windows account</label>}
                 {(pg || !t.windowsSignIn) && <>
