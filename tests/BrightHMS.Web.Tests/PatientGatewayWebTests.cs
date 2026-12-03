@@ -99,6 +99,16 @@ public class PatientGatewayWebTests(PasWebFactory factory) : IClassFixture<PasWe
         Assert.Equal("info", PatientGatewayService.Health(PatientGatewaySettings.Off, now).Single().Level);
     }
 
+    [Fact]
+    public void Patients_address_must_be_a_plain_https_address()
+    {
+        Assert.True(PatientLinks.Valid("https://patients.example.co.nz"));
+        Assert.True(PatientLinks.Valid("https://patients.example.co.nz/"));
+        Assert.False(PatientLinks.Valid("http://patients.example.co.nz"));
+        Assert.False(PatientLinks.Valid("https://patients.example.co.nz/x?y=1"));
+        Assert.False(PatientLinks.Valid(null));
+    }
+
     private static string Sample(string route) =>
         System.Text.RegularExpressions.Regex.Replace(route, @"\{[^}]+\}", m => m.Value.Contains(":guid", StringComparison.Ordinal) ? Guid.NewGuid().ToString() : "tok123");
 

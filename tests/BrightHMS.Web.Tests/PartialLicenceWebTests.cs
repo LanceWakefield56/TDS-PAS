@@ -49,6 +49,11 @@ public sealed class PartialDatabaseFactory : WebApplicationFactory<Program>, IAs
     }
 }
 
+/// <summary>Starting a second website replaces fo-dicom's process-wide service provider, so this runs on its own, not beside the demo-data tests.</summary>
+[CollectionDefinition("Partial database website", DisableParallelization = true)]
+public sealed class PartialDatabaseCollection;
+
+[Collection("Partial database website")]
 public class PartialLicenceWebTests(PartialDatabaseFactory factory) : IClassFixture<PartialDatabaseFactory>
 {
     private async Task<HttpClient> SignInAsync(string userName, string role)

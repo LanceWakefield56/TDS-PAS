@@ -71,6 +71,8 @@ public class GatewaySetupTests
         Assert.Equal("10.0.50.10", rows["gateway.address"]);
         Assert.Equal(p.ClientSha256, rows["gateway.clientThumbprint"]);
         Assert.All(rows.Values, v => Assert.True(v.Length <= 500)); // core.Settings limit
+        Assert.Equal("https://patients.example.co.nz", GatewayCertificates.MainSettings(p, 8443, "https://patients.example.co.nz/").Single(r => r.Key == "patients.publicUrl").Value);
+        Assert.Throws<ArgumentException>(() => GatewayCertificates.MakePackage(Options() with { PatientsUrl = "http://patients.example.co.nz" }, Pw, Now, "0.42.0"));
 
         using var json = JsonDocument.Parse(GatewayCertificates.GatewayJson(p, new GatewayOptions()));
         Assert.Equal("https://10.0.10.5:9443/", json.RootElement.GetProperty("mainServer").GetString());
