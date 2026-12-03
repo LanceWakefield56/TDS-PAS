@@ -47,6 +47,7 @@
     <Project Path="src/Platform/BrightHMS.Web/BrightHMS.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/BrightHMS.Gateway.Tests/BrightHMS.Gateway.Tests.csproj" />
     <Project Path="tests/BrightHMS.Core.Tests/BrightHMS.Core.Tests.csproj" />
     <Project Path="tests/BrightHMS.Identity.Tests/BrightHMS.Identity.Tests.csproj" />
     <Project Path="tests/BrightHMS.Licensing.Tests/BrightHMS.Licensing.Tests.csproj" />
