@@ -141,6 +141,10 @@ See the specification, section 11 (Delivery roadmap).
 - ☑ Phone access and security: patient detail on lists by role, views logged, My day (installable, nothing stored), roster roles, Microsoft 365 sign-in, access from outside with on-site-only areas, no calendar feeds – 0.40.0 (ADR 0057)
 - ☑ E-consent: quick ticks lost a section ("Read 7 of 8") – real concurrency bug, fixed in 0.41.0
 - ☑ Backups with restore test, TDE, key recovery, System health, SBOM, support runbook, go-live checklist – 0.41.0 (ADR 0058)
+- ☑ Patient-facing split: patient gateway server in a DMZ (Cloudflare Tunnel, mutual TLS to port 8443, patient addresses only), guided Setup by site size and role with answer files, NAS sign-in without a domain, licensed-only tables – 0.42.0 (ADR 0059)
+- ☐ 0.43 scale-out (large/enterprise): 2+ app servers behind a load balancer (Data Protection keys in the database, background jobs run once, shared files, distributed rate limits), SQL Always On, several gateways, SIEM log forwarding, AD CS certificates
+- ☐ 0.44 multi-site and NZ public hospital readiness: module-by-module site audit, site-scoped permissions, site switcher, per-site settings, cross-site reporting; HISO 10029, HIPC 2020, Health NZ integrations, ethnicity data protocols, accessibility
+- ☐ Pen test both servers (main + gateway) before go-live with outside patient links
 - ☐ Go-live: install 0.41 on the Windows test VM and fix what Lance's logs show; full robot on Windows; independent penetration test; code signing; PIA
 - ☐ TeamUp import: check a real TeamUp export (columns, custom fields, sub-calendars), then import future bookings with column mapping, preview and NHI matching
 - ☐ Phone access next: push notifications for list changes (no patient details in the message), passkeys for phones, per-user device registration, Cloudflare Access JWT check as a second layer

@@ -28,7 +28,7 @@ using BrightHMS.Setup.Support;
 //                            (guided: a few questions about the site first – size, this server's role, Active Directory, SQL Server, patient
 //                             gateway, off-site access, backups, sites, certificate – then only the matching steps run; answers can be saved
 //                             and reused for repeat, silent and multi-server installs. Tables are created only for licensed modules.)
-//   Setup.exe gateway-package --gateway-address 10.0.50.10 --main-address 10.0.10.5 [--gateway-port 8443] [--package-file F:\gw.bhgw]
+//   Setup.exe gateway-package --gateway-address 10.0.50.10 --main-address 10.0.10.5 [--patients-url https://patients.example.co.nz] [--gateway-port 8443] [--package-file F:\gw.bhgw]
 //                            (main server: opens the gateway port to the gateway only, mutual TLS; password from the prompt or BRIGHTHMS_GATEWAY_PASSWORD)
 //   Setup.exe gateway-install --package-file F:\gw.bhgw --origin-cert origin.pem --origin-key origin-key.pem [--gateway-zip BrightHMS-Gateway-x.zip]
 //                            (DMZ server: installs the patient gateway behind Cloudflare Tunnel and tests the link)
@@ -529,6 +529,7 @@ async Task<int> RunGatewayPackageAsync()
         o = AskDatabase(o);
         g = g with { GatewayAddress = g.GatewayAddress ?? Ui.Ask("Gateway server's IP address (as this server sees it)", null) };
         g = g with { MainAddress = g.MainAddress ?? Ui.Ask("This server's address as the gateway reaches it", LocalAddress()) };
+        g = g with { PatientsUrl = g.PatientsUrl ?? Ui.Ask("Public patients address patients' links will use (e.g. https://patients.your-domain.co.nz; Enter to set later)", null) };
         g = g with { PackageFile = g.PackageFile ?? Ui.Ask("Save the gateway package as", Path.Combine(AppContext.BaseDirectory, $"BrightHMS-gateway-package-{DateTime.Now:yyyyMMdd}.bhgw")) };
     }
     g = g with { MainAddress = g.MainAddress ?? LocalAddress() };
@@ -632,6 +633,7 @@ internal static class CliParser
                 case "--origin-cert": gw = gw with { OriginCertificate = Next() }; break;
                 case "--origin-key": gw = gw with { OriginKey = Next() }; break;
                 case "--gateway-zip": gw = gw with { GatewayZip = Next() }; break;
+                case "--patients-url": gw = gw with { PatientsUrl = Next() }; break;
                 case "--copy-user": copyUser = Next(); break;
                 case "--recovery-key": recoveryKey = Next(); break;
                 case "--keys-folder": keysFolder = Next(); break;

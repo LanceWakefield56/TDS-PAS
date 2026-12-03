@@ -156,3 +156,21 @@ public static class PatientGatewayExtensions
         return app.Use((ctx, next) => svc.InvokeAsync(ctx, () => next()));
     }
 }
+
+/// <summary>
+/// 0.42: the address patients' links start with. With a patient gateway it is the public patients hostname (core.Settings
+/// patients.publicUrl, set by Setup → 10); otherwise the address staff are using, as before.
+/// </summary>
+public static class PatientLinks
+{
+    public const string PublicUrlKey = "patients.publicUrl";
+
+    public static bool Valid(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && string.IsNullOrEmpty(u.Query) && (u.AbsolutePath is "/" or "");
+
+    public static async Task<string> BaseAsync(HttpContext http)
+    {
+        var configured = await http.RequestServices.GetRequiredService<SettingsService>().GetAsync(PublicUrlKey, http.RequestAborted);
+        return Valid(configured) ? configured!.TrimEnd('/') : $"{http.Request.Scheme}://{http.Request.Host}";
+    }
+}

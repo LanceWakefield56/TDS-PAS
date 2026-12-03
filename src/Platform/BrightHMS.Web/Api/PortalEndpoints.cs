@@ -35,7 +35,7 @@ public static class PortalEndpoints
         var svc = sp.GetRequiredService<PortalService>();
         var (token, expires, error) = await svc.CreateLinkAsync(patientId, user, (await sp.GetRequiredService<SettingsService>().SecurityAsync()).PortalLinkDays);
         if (token is null) return (null, default, null, error);
-        var url = $"{http.Request.Scheme}://{http.Request.Host}/my/{token}";
+        var url = $"{await BrightHMS.Web.Security.PatientLinks.BaseAsync(http)}/my/{token}"; // 0.42: the patients address when a gateway is used
         object? sent = null;
         if ((sms || email) && RemindersEndpoints.Licensed(sp.GetRequiredService<LicenceCache>()))
         {

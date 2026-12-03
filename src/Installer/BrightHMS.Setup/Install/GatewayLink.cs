@@ -22,6 +22,8 @@ public sealed record GatewayOptions
     public string? MainAddress { get; init; }
     public int Port { get; init; } = PatientGateway.DefaultPort;
     public string? PackageFile { get; init; }
+    /// <summary>The public patients address (e.g. https://patients.example.co.nz) – patients' links start with it.</summary>
+    public string? PatientsUrl { get; init; }
     /// <summary>Cloudflare Origin CA certificate and key (PEM files from the Cloudflare dashboard) for the gateway's local HTTPS.</summary>
     public string? OriginCertificate { get; init; }
     public string? OriginKey { get; init; }
@@ -100,6 +102,8 @@ public static class GatewayCertificates
         if (string.IsNullOrWhiteSpace(o.GatewayAddress) || !IPAddress.TryParse(o.GatewayAddress, out _)) throw new ArgumentException("Give the gateway server's IP address (--gateway-address), e.g. 10.20.30.40.");
         if (string.IsNullOrWhiteSpace(o.MainAddress)) throw new ArgumentException("Give this server's address as the gateway reaches it (--main-address).");
         if (password.Length < 16) throw new ArgumentException("The package password must be at least 16 characters.");
+        if (!string.IsNullOrWhiteSpace(o.PatientsUrl) && !(Uri.TryCreate(o.PatientsUrl, UriKind.Absolute, out var pu) && pu.Scheme == Uri.UriSchemeHttps && pu.AbsolutePath == "/"))
+            throw new ArgumentException("The patients address must look like https://patients.your-domain.co.nz (--patients-url).");
         var server = CreateServer(o.MainAddress, now, o.CertificateYears);
         using var client = CreateClient(o.GatewayAddress, now, o.CertificateYears);
         var host = IPAddress.TryParse(o.MainAddress, out var ip) && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 ? $"[{o.MainAddress}]" : o.MainAddress;
@@ -135,8 +139,9 @@ public static class GatewayCertificates
     }, GatewayJsonOptions.Indented);
 
     /// <summary>The gateway.* rows in core.Settings that switch the main server's gateway port on.</summary>
-    public static IReadOnlyList<(string Key, string Value)> MainSettings(GatewayPackage p, int port) =>
+    public static IReadOnlyList<(string Key, string Value)> MainSettings(GatewayPackage p, int port, string? patientsUrl = null) =>
     [
+        .. (string.IsNullOrWhiteSpace(patientsUrl) ? Array.Empty<(string, string)>() : [("patients.publicUrl", patientsUrl.Trim().TrimEnd('/'))]),
         ("gateway.mode", "gateway"),
         ("gateway.port", port.ToString(System.Globalization.CultureInfo.InvariantCulture)),
         ("gateway.address", p.GatewayAddress),
@@ -286,7 +291,7 @@ public static class GatewayMainServer
             }
             else log.Warn("Not Windows: the IIS binding, certificate and firewall rule were not changed.");
         }
-        try { await GatewayCertificates.SaveSettingsAsync(db.ConnectionString(), GatewayCertificates.MainSettings(package, g.Port), now, ct); }
+        try { await GatewayCertificates.SaveSettingsAsync(db.ConnectionString(), GatewayCertificates.MainSettings(package, g.Port, g.PatientsUrl), now, ct); }
         catch (SqlException ex) { return StepResult.Fail($"Could not save the gateway settings in the database: {SqlHelp.For(ex)}"); }
         var file = g.PackageFile ?? Path.Combine(AppContext.BaseDirectory, $"BrightHMS-gateway-package-{now:yyyyMMdd}.bhgw");
         GatewayPackage.Write(file, package);

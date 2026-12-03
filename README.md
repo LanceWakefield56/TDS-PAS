@@ -3,7 +3,7 @@
 A locally hosted hospital management system (formerly BrightPAS), piloted at Tasman Day Surgery, with eMR, billing, rostering, assets/CSSD, quality management, endoscopy, and a TDS-developed messaging and workflow engine.
 
 - **Specification:** v1.9 (BrightHMS). The master copy is kept as section files in the TDS-PAS OneDrive folder (`Specification\v1.9\`); Appendix C there records what each release has built. Earlier Word versions are in `docs/spec/`.
-- **Status:** 0.40.0 in progress (0.37 Imaging, 0.38 look & tips and Move the database incl. PostgreSQL preview, 0.39 Ward & nursing, 0.40 Phone access and security, 0.41 backups, encryption and key recovery); latest release 0.36.0 – a test build on demonstration data. **Nothing is live.** Every module still needs sandbox testing on Windows, an independent security review and clinical sign-off before real patient data (see "Before production" below).
+- **Status:** 0.42.0 in progress (0.37 Imaging, 0.38 look & tips and Move the database incl. PostgreSQL preview, 0.39 Ward & nursing, 0.40 Phone access and security, 0.41 backups, encryption and key recovery, 0.42 patient gateway, guided Setup and licensed-only tables); latest release 0.36.0 – a test build on demonstration data. **Nothing is live.** Every module still needs sandbox testing on Windows, an independent security review and clinical sign-off before real patient data (see "Before production" below).
 - **Owner:** Tasman Day Surgery. Product owner: Lance Wakefield.
 - **What is built:** see `CHANGELOG.md` (one entry per release), `docs/adr/` (one decision record per module or design decision) and `docs/spec-traceability.md` (every specification section → code → tests, and where the build differs from the specification).
 

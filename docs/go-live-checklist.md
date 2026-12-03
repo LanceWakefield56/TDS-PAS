@@ -1,4 +1,4 @@
-# BrightHMS – go-live checklist for Tasman Day Surgery (0.41.0)
+# BrightHMS – go-live checklist for Tasman Day Surgery (0.42.0)
 
 Tick each item, with who and when. Nothing with real patients until every **Must** is done.
 
@@ -15,6 +15,9 @@ Tick each item, with who and when. Nothing with real patients until every **Must
 - [ ] Independent penetration test done; findings fixed or accepted by the GM
 - [ ] Cloudflare Access (or VPN) in front for outside access; "Access from outside" settings checked; admin areas on site only
 - [ ] Microsoft 365 sign-in tested with a staff member and a contractor guest (if used)
+- [ ] Patient links from home go through the **patient gateway** (Setup → 10 on the main server, → 11 on the DMZ server): link test passed; `/signin` on the patients address answers "not found"; the main server itself is not published to the internet
+- [ ] Gateway server: Windows Server 2025, workgroup, updates on, no inbound ports open, TLS 1.0/1.1 off; gateway package file deleted after import
+- [ ] Penetration test covered both servers (main and gateway)
 
 ## Privacy and governance (Must)
 - [ ] Privacy impact assessment (PIA) signed off by the Privacy Officer and GM

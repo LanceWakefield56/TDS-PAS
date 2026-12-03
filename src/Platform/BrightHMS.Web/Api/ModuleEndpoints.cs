@@ -232,7 +232,7 @@ public static class ModuleEndpoints
         {
             var (r, token, error) = await svc.CreateAsync(req.PatientId, req.BookingId, Me(u));
             if (r is null) return Done(error);
-            var link = $"{http.Request.Scheme}://{http.Request.Host}/q/{token}";
+            var link = $"{await BrightHMS.Web.Security.PatientLinks.BaseAsync(http)}/q/{token}"; // 0.42: the patients address when a gateway is used
             object? sent = null;
             if ((req.SendSms || req.SendEmail) && RemindersEndpoints.Licensed(licence))
             {

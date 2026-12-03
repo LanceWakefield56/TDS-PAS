@@ -25,6 +25,13 @@ PUB=$(mktemp -d)
 dotnet publish src/Platform/BrightHMS.Web -c Release -o "$PUB" --nologo -v q
 rm -f "$PUB"/appsettings.Development.json "$PUB"/*.pdb
 (cd "$PUB" && zip -qr "$OUT/BrightHMS-Web-$VERSION.zip" .)
+
+echo "== Patient gateway package (0.42, DMZ server)"
+GPUB=$(mktemp -d)
+dotnet publish src/Gateway/BrightHMS.Gateway -c Release -o "$GPUB" --nologo -v q
+rm -f "$GPUB"/*.pdb
+(cd "$GPUB" && zip -qr "$OUT/BrightHMS-Gateway-$VERSION.zip" .)
+rm -rf "$GPUB"
 rm -rf "$PUB"
 
 echo "== Installer"

@@ -60,7 +60,7 @@ public static class RemindersEndpoints
         {
             var s = await svc.SettingsAsync();
             var key = await svc.WebhookKeyAsync();
-            var root = $"{http.Request.Scheme}://{http.Request.Host}/api/hooks/sms/{key}";
+            var root = $"{await BrightHMS.Web.Security.PatientLinks.BaseAsync(http)}/api/hooks/sms/{key}"; // 0.42: the vendor reaches BrightHMS through the gateway
             return Results.Ok(new
             {
                 smsProvider = s.SmsProvider.ToString(),

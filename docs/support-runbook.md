@@ -25,6 +25,12 @@ Plain steps for the person looking after BrightHMS at Tasman Day Surgery. Logs: 
 - Run one now: BrightHMS-Setup.exe → 6 (sets up again and takes a backup) or `BrightHMS-Setup.exe backup --kind full --sql-server localhost --backup-folder D:\BrightHMSBackup`.
 - Red **Restore test**: the backups may not be usable – treat as urgent; send the RestoreTest log.
 
+## Patient links do not open from home (patient gateway)
+- On the main server: Administration → System health → Patient gateway. Red certificate: run Setup → 10, copy the new package to the gateway, run Setup → 11 there.
+- On the gateway server: open `C:\ProgramData\BrightHMS\Gateway\Logs\gateway-<date>.log`. "502: main server not reachable" – check the main server is up and the firewall between the DMZ and the main server allows TCP 8443 from the gateway. "404 (not a patient address)" for a patient page – send the log for help.
+- Cloudflare dashboard → Zero Trust → Networks → Tunnels: the tunnel should be Healthy (restart the cloudflared service on the gateway if not).
+- Staff are not affected by a gateway problem: BrightHMS keeps working inside the hospital.
+
 ## Restore after data loss or corruption (same server)
 1. Tell staff to stop using BrightHMS; stop the BrightHMS application pool.
 2. SQL Server Management Studio → Databases → BrightHMS → Tasks → Restore → Database → choose the time (full + log backups) → restore with "Overwrite".
@@ -43,6 +49,7 @@ Plain steps for the person looking after BrightHMS at Tasman Day Surgery. Logs: 
 | TDE certificate files (.cer + .pvk) and password | Setup → 8 | Restoring an encrypted backup on another server |
 | Key recovery file (.pem) and passphrase | System health → Set up key recovery | Opening documents and stored passwords on another server |
 | Licence file | Vendor | Reinstalling |
+| Gateway package password (not the file – make a new package instead) | Setup → 10 | Re-importing on a rebuilt gateway server |
 | Break-glass administrator details | First set-up | Getting in when no administrator can |
 
 ## Updates
