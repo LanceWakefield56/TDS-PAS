@@ -236,29 +236,53 @@ internal static class SqlHelp
     };
 }
 
-/// <summary>Runs the idempotent schema scripts in order (safe to run again on upgrade).</summary>
+/// <summary>
+/// Runs the idempotent schema scripts in order (safe to run again on upgrade). 0.42 (ADR 0059): only the core platform and the licensed
+/// modules get tables; modules whose tables already exist are always upgraded; reporting views for absent modules are left out.
+/// </summary>
 public sealed class ApplySchemaStep : IInstallStep
 {
     public string Name => "Create or upgrade the database tables";
-    public string Description => "Applies the PAS schema scripts. Safe to run again: only missing changes are applied.";
+    public string Description => "Applies the schema scripts for the core platform and the licensed modules. Safe to run again: only missing changes are applied.";
 
     public async Task<StepResult> RunAsync(InstallContext c, CancellationToken ct)
     {
         var scripts = SqlScripts.Embedded();
         if (scripts.Count == 0) return StepResult.Fail("No schema scripts are embedded in this Setup build.");
-        if (c.Options.WhatIf) return StepResult.Planned($"Would apply {scripts.Count} schema script(s): {string.Join(", ", scripts.Select(s => s.Name))}.");
+        if (c.Options.WhatIf) return StepResult.Planned($"Would apply the schema scripts for the core platform and the licensed modules ({scripts.Count} available).");
 
         c.Log.Debug($"Connecting: {c.Options.ConnectionString()}");
         await using var conn = new SqlConnection(c.Options.ConnectionString());
         await conn.OpenAsync(ct);
         c.Log.Debug($"Connected to SQL Server {conn.ServerVersion}, database {conn.Database}.");
+
+        var present = await SchemasAsync(conn, ct);
+        var (modules, why) = await ModulesAsync(c, conn, present, ct);
+        if (modules is null) return StepResult.Fail(why);
+        c.Log.Detail(why);
+        var skippedModules = new List<string>();
         foreach (var (name, sql) in scripts)
         {
+            if (!BrightHMS.Shared.ModuleTables.ScriptNeeded(name, modules))
+            {
+                skippedModules.Add(Path.GetFileNameWithoutExtension(name));
+                c.Log.Debug($"{name}: skipped – module not licensed (its tables are created when a licence includes it and Setup runs again).");
+                continue;
+            }
+            var reporting = name.Equals("90-reporting.sql", StringComparison.OrdinalIgnoreCase);
+            if (reporting) present = await SchemasAsync(conn, ct);
             var batches = SqlScripts.SplitBatches(sql);
+            var leftOut = 0;
             for (var b = 0; b < batches.Count; b++)
             {
                 var batch = batches[b];
                 var firstLine = batch.Split('\n').FirstOrDefault(l => l.Trim().Length > 0)?.Trim() ?? "";
+                if (reporting && SqlScripts.MissingSchemas(batch, present.Union(BrightHMS.Shared.ModuleTables.CoreSchemas, StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase)) is { Count: > 0 } absent)
+                {
+                    leftOut++;
+                    c.Log.Debug($"{name} batch {b + 1}/{batches.Count} left out (needs {string.Join(", ", absent)}): {firstLine}");
+                    continue;
+                }
                 await using var cmd = new SqlCommand(batch, conn) { CommandTimeout = 300 };
                 try
                 {
@@ -272,9 +296,53 @@ public sealed class ApplySchemaStep : IInstallStep
                     return StepResult.Fail($"{name}: SQL error {ex.Number}: {ex.Message}");
                 }
             }
-            c.Log.Detail($"{name}: {batches.Count} batch(es) applied.");
+            c.Log.Detail($"{name}: {batches.Count - leftOut} batch(es) applied{(leftOut > 0 ? $"; {leftOut} reporting view(s)/procedure(s) left out because their modules are not installed" : "")}.");
         }
-        return StepResult.Done("Database tables are up to date.");
+        return StepResult.Done(skippedModules.Count == 0 ? "Database tables are up to date (every module)."
+            : $"Database tables are up to date for the core platform and {modules.Count} module(s); not licensed, so no tables: {string.Join(", ", skippedModules)}.");
+    }
+
+    public static async Task<HashSet<string>> SchemasAsync(SqlConnection conn, CancellationToken ct)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using var cmd = new SqlCommand("SELECT [name] FROM sys.schemas", conn);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct)) set.Add(r.GetString(0));
+        return set;
+    }
+
+    /// <summary>Which modules get tables, and a line saying why. Null set = stop (the licence file could not be used).</summary>
+    internal static async Task<(IReadOnlySet<string>? Modules, string Why)> ModulesAsync(InstallContext c, SqlConnection conn, IReadOnlySet<string> present, CancellationToken ct)
+    {
+        var all = BrightHMS.Shared.ModuleTables.WithDependencies(["*"]);
+        if (c.Options.AllModules) return (all, "Every module's tables are created (--all-modules).");
+        if (c.Options.DemoData) return (all, "Demonstration system: every module's tables are created.");
+        // Modules that already have tables are always upgraded, even if a later licence leaves them out (their data stays readable).
+        var existing = BrightHMS.Shared.ModuleTables.All.Where(m => m.Schemas.Any(present.Contains)).Select(m => m.ModuleId).ToList();
+        string? text = null, source = null;
+        if (!string.IsNullOrWhiteSpace(c.Options.LicenceFile))
+        {
+            if (!File.Exists(c.Options.LicenceFile)) return (null, $"The licence file {c.Options.LicenceFile} was not found.");
+            text = await File.ReadAllTextAsync(c.Options.LicenceFile, ct);
+            source = $"licence file {Path.GetFileName(c.Options.LicenceFile)}";
+        }
+        else if (present.Contains("core"))
+        {
+            await using var cmd = new SqlCommand("IF OBJECT_ID(N'[core].[LicenceState]', N'U') IS NOT NULL SELECT [LicenceText] FROM [core].[LicenceState] WHERE [Id] = 1", conn);
+            text = await cmd.ExecuteScalarAsync(ct) as string;
+            source = "the licence loaded in BrightHMS";
+        }
+        if (string.IsNullOrWhiteSpace(text))
+            return (all, existing.Count > 0 && existing.Count < all.Count
+                ? $"No licence found: every module's tables are created. (Load the licence in BrightHMS before upgrading to keep only licensed modules.)"
+                : "No licence loaded yet: every module's tables are created. To create only licensed modules, give the licence file (--licence).");
+        var check = BrightHMS.Licensing.LicenceCodec.VerifyLicence(text.Trim(), BrightHMS.Licensing.VendorKeys.BuiltIn(allowDevelopmentKey: true));
+        if (!check.Ok)
+            return c.Options.LicenceFile is null
+                ? (all, $"The licence in the database could not be read ({check.Error}): every module's tables are created.")
+                : (null, $"The licence file could not be used: {check.Error}");
+        var licensed = BrightHMS.Shared.ModuleTables.WithDependencies(check.Value!.Modules.Concat(existing));
+        return (licensed, $"Tables for the core platform and the modules in {source} ({check.Value.Customer}): {(licensed.Count == all.Count ? "every module" : string.Join(", ", licensed.Order(StringComparer.Ordinal)))}.");
     }
 }
 

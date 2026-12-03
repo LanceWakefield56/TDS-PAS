@@ -24,5 +24,9 @@ public interface ISystemProbe
     IReadOnlyList<string> SqlServerInstances => [];
     /// <summary>Microsoft Visual C++ 2015–2022 Redistributable (x64), needed for scanned-document text recognition (0.38).</summary>
     bool VcRedistX64Installed => true;
+    /// <summary>0.42: logical processors.</summary>
+    int ProcessorCount => Environment.ProcessorCount;
+    /// <summary>0.42: the Active Directory domain this computer belongs to, or null in a workgroup.</summary>
+    string? DomainName => null;
     bool CanConnectTcp(string host, int port, TimeSpan timeout);
 }

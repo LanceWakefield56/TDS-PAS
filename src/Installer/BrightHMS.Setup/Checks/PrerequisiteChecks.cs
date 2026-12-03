@@ -86,7 +86,7 @@ public static class PrerequisiteChecks
         }),
     ];
 
-    private sealed class Check(string category, string name, Func<SetupContext, ISystemProbe, CheckResult> run) : IPrerequisiteCheck
+    internal sealed class Check(string category, string name, Func<SetupContext, ISystemProbe, CheckResult> run) : IPrerequisiteCheck
     {
         public string Name => name;
         public string Category => category;

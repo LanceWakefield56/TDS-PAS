@@ -139,6 +139,13 @@ public sealed class RemoteAccessService(IServiceScopeFactory scopes, ILogger<Rem
     public async Task InvokeAsync(HttpContext ctx, Func<Task> next)
     {
         await RefreshIfStaleAsync();
+        if (PatientGatewayService.ViaGateway(ctx))
+        {
+            // 0.42: the gateway already checked the route and passed on the patient's address; it is always outside.
+            ctx.Items[ExternalItem] = true;
+            await next();
+            return;
+        }
         var real = ClientAddress(ctx.Connection.RemoteIpAddress, h => ctx.Request.Headers[h].FirstOrDefault());
         if (real is not null && !real.Equals(ctx.Connection.RemoteIpAddress)) ctx.Connection.RemoteIpAddress = real;
         var external = !IsInternal(real);

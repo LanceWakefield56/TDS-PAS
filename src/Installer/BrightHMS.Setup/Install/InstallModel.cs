@@ -24,6 +24,10 @@ public sealed record InstallOptions
     public bool Offline { get; init; }
     /// <summary>0.38: permission to install Microsoft SQL Server Express (and accept its licence terms) when this server has no SQL Server.</summary>
     public bool InstallSqlExpress { get; init; }
+    /// <summary>0.42: a licence file whose modules decide which tables are created (the licence itself is still loaded in BrightHMS).</summary>
+    public string? LicenceFile { get; init; }
+    /// <summary>0.42: create every module's tables whatever the licence says.</summary>
+    public bool AllModules { get; init; }
     public string Drive { get; init; } = OperatingSystem.IsWindows() ? @"C:\" : "/";
     public string Version { get; init; } = typeof(InstallOptions).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
@@ -94,6 +98,9 @@ public sealed class InstallContext(InstallOptions options, ISystemProbe probe, I
     public bool RebootRequired { get; set; }
     public bool DemoDataRequested { get; set; }
     public bool DemoDataLoaded { get; set; }
+    /// <summary>0.42: patient gateway options and the package password (never logged).</summary>
+    public GatewayOptions Gateway { get; set; } = new();
+    public string? GatewayPassword { get; set; }
 }
 
 public interface IInstallStep

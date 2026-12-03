@@ -23,10 +23,21 @@ using BrightHMS.Setup.Support;
 //   Setup.exe encrypt-database --certificate-folder E:\Keys   (TDE; certificate password from the prompt or BRIGHTHMS_CERT_PASSWORD)
 //   Setup.exe restore-keys   --recovery-key F:\BrightHMS-recovery-key-XXXX.pem [--keys-folder C:\ProgramData\BrightHMS\keys]
 //                            (replacement server: recovers the encryption keys from the database; passphrase from the prompt or BRIGHTHMS_RECOVERY_PASSPHRASE)
+//   0.42 (ADR 0059):
+//   Setup.exe install        [--answers answers.json] [--save-answers answers.json] [--licence file.lic] [--all-modules]
+//                            (guided: a few questions about the site first – size, this server's role, Active Directory, SQL Server, patient
+//                             gateway, off-site access, backups, sites, certificate – then only the matching steps run; answers can be saved
+//                             and reused for repeat, silent and multi-server installs. Tables are created only for licensed modules.)
+//   Setup.exe gateway-package --gateway-address 10.0.50.10 --main-address 10.0.10.5 [--gateway-port 8443] [--package-file F:\gw.bhgw]
+//                            (main server: opens the gateway port to the gateway only, mutual TLS; password from the prompt or BRIGHTHMS_GATEWAY_PASSWORD)
+//   Setup.exe gateway-install --package-file F:\gw.bhgw --origin-cert origin.pem --origin-key origin-key.pem [--gateway-zip BrightHMS-Gateway-x.zip]
+//                            (DMZ server: installs the patient gateway behind Cloudflare Tunnel and tests the link)
+//   Setup.exe gateway-off    (main server: back to a single server; closes the gateway port)
+//   Setup.exe backup-setup … [--copy-user NASUSER]  (no domain: NAS sign-in stored encrypted; password from the prompt or BRIGHTHMS_NAS_PASSWORD)
 //   Common: --verbose (show every detail on screen), --quiet (no prompts)
 //   SQL password for --sql-user without prompts: environment variable BRIGHTHMS_SQL_PASSWORD (never on the command line).
 Console.OutputEncoding = System.Text.Encoding.UTF8;
-var cli = Cli.Parse(args);
+var cli = CliParser.Parse(args);
 var interactive = !cli.Quiet && !Console.IsInputRedirected;
 var version = cli.Install.Version;
 
@@ -44,9 +55,13 @@ if (command is null && interactive)
     Console.WriteLine("7. Test restoring the latest backup now");
     Console.WriteLine("8. Switch on database encryption (TDE)");
     Console.WriteLine("9. Recover encryption keys on a replacement server");
-    Console.Write("\nType 1 to 9 and press Enter: ");
+    Console.WriteLine("10. Patient gateway: make the gateway package (on the main BrightHMS server)");
+    Console.WriteLine("11. Patient gateway: install THIS server as the gateway (DMZ server)");
+    Console.WriteLine("12. Patient gateway: switch off (back to a single server)");
+    Console.Write("\nType 1 to 12 and press Enter: ");
     var choice = Console.ReadLine()?.Trim();
-    command = choice switch { "2" or "3" => "install", "4" => "security-test", "5" => "diagnostics", "6" => "backup-setup", "7" => "restore-test", "8" => "encrypt-database", "9" => "restore-keys", _ => "check" };
+    command = choice switch { "2" or "3" => "install", "4" => "security-test", "5" => "diagnostics", "6" => "backup-setup", "7" => "restore-test", "8" => "encrypt-database", "9" => "restore-keys",
+        "10" => "gateway-package", "11" => "gateway-install", "12" => "gateway-off", _ => "check" };
     if (choice == "3") cli = cli with { Install = cli.Install with { WhatIf = true } };
 }
 command ??= "check";
@@ -60,6 +75,7 @@ using var log = new InstallLog(InstallLog.DefaultPath(command switch
     "restore-test" => "RestoreTest",
     "encrypt-database" => "Encryption",
     "restore-keys" => "KeyRecovery",
+    "gateway-package" or "gateway-install" or "gateway-off" => "Gateway",
     _ => "Check"
 }), cli.Verbose);
 
@@ -82,6 +98,9 @@ try
         "restore-test" => await RunRestoreTestAsync(),
         "encrypt-database" => await RunEncryptAsync(),
         "restore-keys" => await RunRestoreKeysAsync(),
+        "gateway-package" => await RunGatewayPackageAsync(),
+        "gateway-install" => await RunGatewayInstallAsync(),
+        "gateway-off" => await RunGatewayOffAsync(),
         _ => RunCheck()
     };
 }
@@ -136,11 +155,11 @@ async Task<int> RunRestoreTestAsync()
     return Report(await new DatabaseCare(o, log, TimeProvider.System).RestoreTestAsync());
 }
 
-async Task<int> RunBackupSetupAsync()
+async Task<int> RunBackupSetupAsync(BackupOptions? preset = null, InstallOptions? presetDb = null, bool activeDirectory = false)
 {
-    var o = AskDatabase(cli.Install);
-    var b = cli.Backup;
-    if (interactive)
+    var o = presetDb ?? AskDatabase(cli.Install);
+    var b = preset ?? cli.Backup;
+    if (interactive && preset is null)
     {
         Console.WriteLine("\nBackups (spec 4.6): a full backup every night, transaction log backups during the day, a second copy somewhere else,");
         Console.WriteLine("and a restore test every Sunday that proves the backups really restore.");
@@ -152,6 +171,24 @@ async Task<int> RunBackupSetupAsync()
     if (string.IsNullOrWhiteSpace(b.Folder)) { Ui.Colour(ConsoleColor.Red, "Choose a backup folder (--backup-folder)."); return 2; }
     if (string.IsNullOrWhiteSpace(b.CopyFolder)) b = b with { CopyFolder = null };
     var care = new DatabaseCare(o, log, TimeProvider.System);
+
+    // 0.42: no domain – the SYSTEM backup task signs in to the NAS with a NAS user, stored encrypted for this computer only.
+    var nasUser = cli.CopyUser;
+    if (nasUser is null && interactive && preset is null && !activeDirectory && NasCredential.ShareOf(b.CopyFolder) is not null && SystemProbeBase.Create().DomainName is null)
+        nasUser = Ui.Ask("NAS user name for the second copy (this server is not in a domain; press Enter if the share needs no sign-in)", null);
+    if (!string.IsNullOrWhiteSpace(nasUser) && NasCredential.ShareOf(b.CopyFolder) is { } share)
+    {
+        var nasPw = Environment.GetEnvironmentVariable("BRIGHTHMS_NAS_PASSWORD") ?? (interactive ? Ui.Secret($"Password for {nasUser} on {share} (stored encrypted on this server only)") : null);
+        if (string.IsNullOrEmpty(nasPw)) { Ui.Colour(ConsoleColor.Red, "Give the NAS password (prompt or BRIGHTHMS_NAS_PASSWORD)."); return 2; }
+        log.AddSecret(nasPw);
+        if (OperatingSystem.IsWindows())
+        {
+            NasCredential.Save(share, nasUser, nasPw);
+            log.Info($"NAS sign-in for {nasUser} on {share} stored encrypted ({NasCredential.DefaultPath}, readable by SYSTEM and Administrators only).");
+            if (NasCredential.Connect(b.CopyFolder!) is { } problem) { Ui.Colour(ConsoleColor.Red, $"NAS sign-in failed: {problem}."); return 2; }
+        }
+        else log.Warn("Not Windows: the NAS sign-in was not stored.");
+    }
 
     if (OperatingSystem.IsWindows())
     {
@@ -214,13 +251,105 @@ int RunCheck()
     var (host, port) = InstallOptions.SplitHost(sql);
     var probe = SystemProbeBase.Create();
     LogProbe(log, probe, cli.Install.Drive);
-    var report = CheckRunner.Run(PrerequisiteChecks.All(), new SetupContext(cli.Install.Drive, sql is null ? null : host, port), probe, TimeProvider.System);
+    // 0.42: with an answer file, also check this server suits the chosen size and role.
+    var checks = PrerequisiteChecks.All().ToList();
+    if (cli.AnswersFile is not null)
+    {
+        try { checks.AddRange(SizingChecks.All(SetupAnswers.Load(cli.AnswersFile))); }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException) { Ui.Colour(ConsoleColor.Red, ex.Message); return 2; }
+    }
+    var report = CheckRunner.Run(checks, new SetupContext(cli.Install.Drive, sql is null ? null : host, port), probe, TimeProvider.System);
     Ui.PrintReport(report);
     foreach (var o in report.Outcomes) log.Debug($"[{CheckReport.Label(o.Result.Status)}] {o.Check.Category} | {o.Check.Name} | {o.Result.Detail}{(o.Result.Fix is null ? "" : " | Fix: " + o.Result.Fix)}");
     return report.ExitCode;
 }
 
 async Task<int> RunInstallAsync()
+{
+    // 0.42: the guided questions (or an answer file) decide what this server is, then only the matching steps run.
+    SetupAnswers? answers = null;
+    try
+    {
+        if (cli.AnswersFile is not null) answers = SetupAnswers.Load(cli.AnswersFile);
+        else if (interactive && !cli.Install.WhatIf) answers = GuidedQuestions.Ask(SystemProbeBase.Create(), cli);
+    }
+    catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException)
+    {
+        Ui.Colour(ConsoleColor.Red, ex.Message);
+        return 2;
+    }
+    if (answers is not null)
+    {
+        Ui.Colour(ConsoleColor.White, "\nYour answers:");
+        foreach (var line in answers.Summary()) { Console.WriteLine("  " + line); log.Info("Answer: " + line); }
+        Ui.Colour(ConsoleColor.White, "\nOn this server Setup will:");
+        foreach (var line in answers.Plan()) { Console.WriteLine("  • " + line); log.Info("Plan: " + line); }
+        var save = cli.SaveAnswersFile ?? (cli.AnswersFile is null ? Path.Combine(AppContext.BaseDirectory, $"BrightHMS-answers-{answers.Role}-{Environment.MachineName}.json") : null);
+        if (save is not null)
+        {
+            try { answers.Save(save); Console.WriteLine($"\nAnswers saved (no passwords): {save}\nRe-use them with:  BrightHMS-Setup.exe install --answers \"{save}\""); log.Info($"Answers saved: {save}"); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.Warn($"Could not save the answers: {ex.Message}"); }
+        }
+        cli = GuidedQuestions.Apply(answers, cli);
+        switch (answers.Role)
+        {
+            case SetupAnswers.Roles.ExtraApp:
+                Ui.Colour(ConsoleColor.Yellow, "Extra app servers (scale-out) arrive in release 0.43. Nothing was changed.");
+                return 0;
+            case SetupAnswers.Roles.Gateway:
+                return await RunGatewayInstallAsync();
+            case SetupAnswers.Roles.Sql:
+                return await RunSqlRoleAsync(answers);
+        }
+    }
+    var exit = await RunPlatformInstallAsync();
+    if (exit == 0 && answers is not null && !cli.Install.WhatIf) exit = await AfterInstallAsync(answers);
+    return exit;
+}
+
+async Task<int> RunSqlRoleAsync(SetupAnswers a)
+{
+    var o = cli.Install with { SqlServer = cli.Install.SqlServer ?? "localhost" };
+    if (interactive && !o.TrustServerCertificate) o = o with { TrustServerCertificate = Ui.YesNo("Is SQL Server using its own self-signed certificate (normal for a new install)?", true) };
+    if (interactive && !o.WhatIf && !Ui.YesNo("\nReady. This creates or upgrades the BrightHMS database on this SQL Server. Continue?", false)) { log.Info("Cancelled by the user. Nothing was changed."); return 0; }
+    var probe = SystemProbeBase.Create();
+    LogProbe(log, probe, o.Drive);
+    var context = new InstallContext(o, probe, new ProcessRunner(), log, TimeProvider.System, cli.Web);
+    var records = await Installer.RunAsync([new CreateDatabaseStep(), new ApplySchemaStep(), new BootstrapCodeStep(), new SqlFirewallStep(a.AppServerAddresses), new SaveSiteAnswersStep(a)], context);
+    if (context.BootstrapCode is not null) log.AddSecret(context.BootstrapCode.Replace("-", string.Empty));
+    if (records.Any(r => r.Result.Outcome == StepOutcome.Failed)) { Ui.Colour(ConsoleColor.Red, "STOPPED – read the red message above, fix it and run Setup again."); return 2; }
+    if (o.WhatIf) { Ui.Colour(ConsoleColor.Cyan, "PREVIEW COMPLETE – nothing was changed."); return 0; }
+    Ui.Colour(ConsoleColor.Green, "SQL SERVER READY for BrightHMS.");
+    if (context.BootstrapCode is not null) { Console.WriteLine("\nOne-time code for the first administrator (valid 7 days) – write it down:"); Ui.Colour(ConsoleColor.Yellow, $"\n        {context.BootstrapCode}\n"); }
+    Console.WriteLine("Next: run Setup on the app server with the answer file for that server (role: app, sqlServer: this server's name).");
+    if (a.BackupFolder is not null)
+        return await RunBackupSetupAsync(new BackupOptions { Folder = a.BackupFolder, CopyFolder = a.NasPath, KeepDays = a.KeepDays }, o, a.ActiveDirectory);
+    return 0;
+}
+
+async Task<int> AfterInstallAsync(SetupAnswers a)
+{
+    var context = new InstallContext(cli.Install, SystemProbeBase.Create(), new ProcessRunner(), log, TimeProvider.System, cli.Web);
+    await Installer.RunAsync([new SaveSiteAnswersStep(a)], context);
+    var exit = 0;
+    if (a.Role == SetupAnswers.Roles.AllInOne && a.BackupFolder is not null)
+    {
+        Ui.Colour(ConsoleColor.White, "\nSetting up backups…");
+        exit = Math.Max(exit, await RunBackupSetupAsync(new BackupOptions { Folder = a.BackupFolder, CopyFolder = a.NasPath, KeepDays = a.KeepDays }, cli.Install, a.ActiveDirectory));
+    }
+    if (a.PatientPages == "gateway" && a.GatewayAddress is not null)
+    {
+        Ui.Colour(ConsoleColor.White, "\nPreparing the patient gateway link…");
+        exit = Math.Max(exit, await RunGatewayPackageAsync());
+    }
+    if (a.OffSiteAccess != "none")
+        Console.WriteLine(a.OffSiteAccess == "cloudflare-access"
+            ? "\nOff-site staff: set up Cloudflare Access for the staff address (see the installation guide, 'Access from outside'). Admin areas stay on site only."
+            : "\nOff-site staff: install Tailscale on this server and on staff devices (see the installation guide, 'Access from outside'). Admin areas stay on site only.");
+    return exit;
+}
+
+async Task<int> RunPlatformInstallAsync()
 {
     var o = cli.Install;
     if (interactive)
@@ -369,6 +498,79 @@ async Task<int> RunSecurityTestAsync(InstallOptions db, string? url = null)
     return report.ExitCode;
 }
 
+string? GatewayPassword(bool confirm)
+{
+    var pw = Environment.GetEnvironmentVariable("BRIGHTHMS_GATEWAY_PASSWORD");
+    if (pw is null && interactive)
+    {
+        if (confirm)
+        {
+            Console.WriteLine("\nThe gateway package holds the gateway's private key, protected by a password. Give the password to the person setting up the");
+            Console.WriteLine("gateway separately from the file (say it, or use a password manager) – never in the same email or on the same USB stick.");
+        }
+        pw = Ui.Secret("Gateway package password (at least 16 characters)");
+        if (confirm && Ui.Secret("Type it again") != pw) { Ui.Colour(ConsoleColor.Red, "The passwords do not match."); return null; }
+    }
+    if (!string.IsNullOrEmpty(pw)) log.AddSecret(pw);
+    return pw;
+}
+
+static string? LocalAddress() =>
+    System.Net.Dns.GetHostAddresses(System.Net.Dns.GetHostName()).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !System.Net.IPAddress.IsLoopback(a))?.ToString();
+
+async Task<int> RunGatewayPackageAsync()
+{
+    var g = cli.Gateway;
+    var o = cli.Install;
+    if (interactive)
+    {
+        Console.WriteLine("\nPATIENT GATEWAY – main server side. Patient pages will reach this server only from the gateway server, on port " + g.Port + ", with a");
+        Console.WriteLine("certificate check both ways. Staff use BrightHMS exactly as before.");
+        o = AskDatabase(o);
+        g = g with { GatewayAddress = g.GatewayAddress ?? Ui.Ask("Gateway server's IP address (as this server sees it)", null) };
+        g = g with { MainAddress = g.MainAddress ?? Ui.Ask("This server's address as the gateway reaches it", LocalAddress()) };
+        g = g with { PackageFile = g.PackageFile ?? Ui.Ask("Save the gateway package as", Path.Combine(AppContext.BaseDirectory, $"BrightHMS-gateway-package-{DateTime.Now:yyyyMMdd}.bhgw")) };
+    }
+    g = g with { MainAddress = g.MainAddress ?? LocalAddress() };
+    var pw = GatewayPassword(confirm: true);
+    if (string.IsNullOrEmpty(pw)) { Ui.Colour(ConsoleColor.Red, "Give the gateway package password (prompt or BRIGHTHMS_GATEWAY_PASSWORD)."); return 2; }
+    return Report(await GatewayMainServer.MakePackageAsync(o, cli.Web, g, pw, log, new ProcessRunner(), SystemProbeBase.Create(), TimeProvider.System));
+}
+
+async Task<int> RunGatewayOffAsync()
+{
+    var o = AskDatabase(cli.Install);
+    if (interactive && !Ui.YesNo("Switch the patient gateway off? Patient links stop working from the internet.", false)) return 0;
+    return Report(await GatewayMainServer.SwitchOffAsync(o, cli.Web, cli.Gateway.Port, log, new ProcessRunner(), SystemProbeBase.Create(), TimeProvider.System));
+}
+
+async Task<int> RunGatewayInstallAsync()
+{
+    var g = cli.Gateway;
+    if (interactive)
+    {
+        Console.WriteLine("\nPATIENT GATEWAY SERVER (DMZ). This server will forward patient pages – nothing else – to the main BrightHMS server.");
+        Console.WriteLine("You need: the gateway package from the main server and its password, and the Cloudflare origin certificate + key (.pem files).");
+        g = g with { PackageFile = g.PackageFile ?? Ui.Ask("Gateway package file", Directory.GetFiles(AppContext.BaseDirectory, "*.bhgw").FirstOrDefault()) };
+        g = g with { OriginCertificate = g.OriginCertificate ?? Ui.Ask("Cloudflare origin certificate (.pem)", Directory.GetFiles(AppContext.BaseDirectory, "*.pem").FirstOrDefault(f => !f.Contains("key", StringComparison.OrdinalIgnoreCase))) };
+        g = g with { OriginKey = g.OriginKey ?? Ui.Ask("Cloudflare origin private key (.pem)", Directory.GetFiles(AppContext.BaseDirectory, "*.pem").FirstOrDefault(f => f.Contains("key", StringComparison.OrdinalIgnoreCase))) };
+    }
+    var pw = GatewayPassword(confirm: false);
+    if (interactive && !cli.Install.WhatIf && !Ui.YesNo("\nReady to install the patient gateway. This changes this server's IIS and security settings. Continue?", false)) { log.Info("Cancelled by the user. Nothing was changed."); return 0; }
+    var probe = SystemProbeBase.Create();
+    LogProbe(log, probe, cli.Install.Drive);
+    using var downloader = cli.Install.Offline ? null : new HttpDownloader(cli.Install.Version);
+    var context = new InstallContext(cli.Install, probe, new ProcessRunner(), log, TimeProvider.System, cli.Web, downloader: downloader) { Gateway = g, GatewayPassword = pw };
+    var records = await Installer.RunAsync(GatewayInstaller.Steps(), context);
+    if (records.Any(r => r.Result.Outcome == StepOutcome.Failed)) { Ui.Colour(ConsoleColor.Red, "GATEWAY INSTALLATION STOPPED – read the red message above, fix it and run Setup again (finished steps are skipped safely)."); return 2; }
+    if (cli.Install.WhatIf) { Ui.Colour(ConsoleColor.Cyan, "PREVIEW COMPLETE – nothing was changed."); return 0; }
+    Ui.Colour(ConsoleColor.Green, "PATIENT GATEWAY INSTALLED.");
+    Console.WriteLine("Next (see the gateway commissioning guide): install cloudflared and point the tunnel's public hostname at https://127.0.0.1 with");
+    Console.WriteLine("'No TLS Verify' OFF and the origin server name set; then delete the gateway package file from this server.");
+    if (context.RebootRequired) Ui.Colour(ConsoleColor.Yellow, "\nRESTART this server when convenient to finish applying the security settings.");
+    return 0;
+}
+
 static void WriteHeader(InstallLog log, string command, string[] args)
 {
     log.Debug(new string('=', 100));
@@ -393,8 +595,18 @@ static void LogProbe(InstallLog log, ISystemProbe p, string drive)
 internal sealed record Cli(string? Command, InstallOptions Install, WebDeployOptions Web, bool Quiet, bool Verbose, string? SecurityUrl, bool NoRateLimitTests,
     BackupOptions Backup, string? CertificateFolder, string? RecoveryKey = null, string? KeysFolder = null)
 {
+    public GatewayOptions Gateway { get; init; } = new();
+    public string? AnswersFile { get; init; }
+    public string? SaveAnswersFile { get; init; }
+    public string? CopyUser { get; init; }
+}
+
+internal static class CliParser
+{
     public static Cli Parse(string[] args)
     {
+        var gw = new GatewayOptions();
+        string? answers = null, saveAnswers = null, copyUser = null;
         string? command = null, url = null;
         var o = new InstallOptions();
         var w = new WebDeployOptions();
@@ -407,7 +619,20 @@ internal sealed record Cli(string? Command, InstallOptions Install, WebDeployOpt
             string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value.");
             switch (a)
             {
-                case "check" or "install" or "security-test" or "diagnostics" or "backup" or "backup-setup" or "restore-test" or "encrypt-database" or "restore-keys": command = a; break;
+                case "check" or "install" or "security-test" or "diagnostics" or "backup" or "backup-setup" or "restore-test" or "encrypt-database" or "restore-keys"
+                    or "gateway-package" or "gateway-install" or "gateway-off": command = a; break;
+                case "--answers": answers = Next(); break;
+                case "--save-answers": saveAnswers = Next(); break;
+                case "--licence" or "--license": o = o with { LicenceFile = Next() }; break;
+                case "--all-modules": o = o with { AllModules = true }; break;
+                case "--gateway-address": gw = gw with { GatewayAddress = Next() }; break;
+                case "--main-address": gw = gw with { MainAddress = Next() }; break;
+                case "--gateway-port": gw = gw with { Port = int.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture) }; break;
+                case "--package-file": gw = gw with { PackageFile = Next() }; break;
+                case "--origin-cert": gw = gw with { OriginCertificate = Next() }; break;
+                case "--origin-key": gw = gw with { OriginKey = Next() }; break;
+                case "--gateway-zip": gw = gw with { GatewayZip = Next() }; break;
+                case "--copy-user": copyUser = Next(); break;
                 case "--recovery-key": recoveryKey = Next(); break;
                 case "--keys-folder": keysFolder = Next(); break;
                 case "--backup-folder": bk = bk with { Folder = Next() }; break;
@@ -445,7 +670,8 @@ internal sealed record Cli(string? Command, InstallOptions Install, WebDeployOpt
         }
         var pw = Environment.GetEnvironmentVariable("BRIGHTHMS_SQL_PASSWORD");
         if (o.SqlUser is not null && pw is not null) o = o with { SqlPassword = pw };
-        return new Cli(command, o, w, quiet, verbose, url, noRate, bk, certFolder, recoveryKey, keysFolder);
+        return new Cli(command, o, w, quiet, verbose, url, noRate, bk, certFolder, recoveryKey, keysFolder)
+        { Gateway = gw, AnswersFile = answers, SaveAnswersFile = saveAnswers, CopyUser = copyUser };
     }
 }
 
@@ -504,5 +730,125 @@ internal static class Ui
         Console.WriteLine();
         if (report.ReadyToInstall) Colour(ConsoleColor.Green, report.Warnings > 0 ? $"READY with {report.Warnings} warning(s)." : "READY – all checks passed.");
         else Colour(ConsoleColor.Red, $"NOT READY – {report.Failures} problem(s) must be fixed first.");
+    }
+}
+
+/// <summary>0.42 (ADR 0059): the short set of questions asked before installing. Each answer has a sensible default from what Setup finds.</summary>
+internal static class GuidedQuestions
+{
+    private static string Pick(string question, (string Value, string Label)[] options, string suggested)
+    {
+        Console.WriteLine($"\n{question}");
+        for (var i = 0; i < options.Length; i++) Console.WriteLine($"  {i + 1}. {options[i].Label}{(options[i].Value == suggested ? "   ← suggested" : "")}");
+        var def = Array.FindIndex(options, o => o.Value == suggested) + 1;
+        var v = Ui.Ask($"Type 1–{options.Length}", def.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        return int.TryParse(v, out var n) && n >= 1 && n <= options.Length ? options[n - 1].Value : suggested;
+    }
+
+    private static IReadOnlyList<string> List(string? text) =>
+        [.. (text ?? "").Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+
+    public static SetupAnswers Ask(BrightHMS.Setup.Checks.ISystemProbe probe, Cli cli)
+    {
+        Ui.Colour(ConsoleColor.White, "A few questions about your site first. Setup then runs only what this server needs. Press Enter to accept the suggestion.");
+        var a = new SetupAnswers();
+        var size = Pick("1. Size of site", [(SetupAnswers.Sizes.Small, "Small – one server for BrightHMS and SQL Server (plus a gateway server if patients use links from home)"),
+            (SetupAnswers.Sizes.Medium, "Medium – an app server and a separate SQL Server (plus the gateway)"),
+            (SetupAnswers.Sizes.Large, "Large / enterprise – several app servers and SQL Always On (release 0.43; installs as medium for now)")],
+            SetupAnswers.SuggestSize(probe, cli.Install.SqlServer));
+        (string, string)[] roles = size == SetupAnswers.Sizes.Small
+            ? [(SetupAnswers.Roles.AllInOne, "All-in-one – BrightHMS and SQL Server on this server"), (SetupAnswers.Roles.Gateway, "Patient gateway – the small DMZ server for patient pages")]
+            : [(SetupAnswers.Roles.App, "App server – BrightHMS; SQL Server is on another server"), (SetupAnswers.Roles.Sql, "SQL Server – the database server for BrightHMS"),
+               (SetupAnswers.Roles.Gateway, "Patient gateway – the small DMZ server for patient pages"), (SetupAnswers.Roles.ExtraApp, "Extra app server (release 0.43)")];
+        var suggestedRole = size == SetupAnswers.Sizes.Small ? (probe.IisMajorVersion is null && probe.SqlServerInstances.Count == 0 && probe.TotalMemoryBytes is > 0 and < 6L * 1073741824 ? SetupAnswers.Roles.Gateway : SetupAnswers.Roles.AllInOne)
+            : probe.SqlServerInstances.Count > 0 ? SetupAnswers.Roles.Sql : SetupAnswers.Roles.App;
+        var role = Pick("2. What is THIS server?", roles, suggestedRole);
+        a = a with { Size = size, Role = role, SqlLocation = role is SetupAnswers.Roles.AllInOne or SetupAnswers.Roles.Sql ? SetupAnswers.SqlLocations.ThisServer : SetupAnswers.SqlLocations.Other };
+        if (role is SetupAnswers.Roles.Gateway or SetupAnswers.Roles.ExtraApp) return a;
+
+        var ad = Pick("3. Does the site have Active Directory (a Windows domain)?", [("yes", "Yes – servers are joined to a domain"), ("no", "No – workgroup servers (TDS today)")], probe.DomainName is null ? "no" : "yes") == "yes";
+        a = a with { ActiveDirectory = ad };
+        if (role == SetupAnswers.Roles.App)
+        {
+            var where = size == SetupAnswers.Sizes.Large
+                ? Pick("4. Where is SQL Server?", [(SetupAnswers.SqlLocations.Other, "Another server"), (SetupAnswers.SqlLocations.Listener, "An Always On listener (release 0.43)")], SetupAnswers.SqlLocations.Other)
+                : SetupAnswers.SqlLocations.Other;
+            a = a with { SqlLocation = where, SqlServer = cli.Install.SqlServer ?? Ui.Ask("4. SQL Server's name (e.g. BRIGHTHMS-SQL or BRIGHTHMS-SQL\\INSTANCE)", null) };
+        }
+        else Console.WriteLine("\n4. SQL Server: on this server.");
+        if (ad && role != SetupAnswers.Roles.Sql)
+        {
+            var gmsa = Ui.Ask("   Group managed service account BrightHMS uses for SQL Server (e.g. TDS\\BrightHMS-Web$; press Enter to use a SQL login instead)", null);
+            a = a with { AppWindowsLogin = string.IsNullOrWhiteSpace(gmsa) ? null : gmsa };
+        }
+        if (role == SetupAnswers.Roles.Sql)
+            a = a with { AppServerAddresses = List(Ui.Ask("   IP address(es) of the BrightHMS app server(s), comma-separated (only they may reach SQL Server)", null)) };
+        else
+        {
+            var pages = Pick("5. Patient pages from the internet (questionnaires, e-consent, payments, portal)?", [("none", "None – patients use them only on site, or later"), ("gateway", "Through a gateway server in a DMZ (recommended)")], "gateway");
+            a = a with { PatientPages = pages };
+            if (pages == "gateway")
+            {
+                var gw = Ui.Ask("   Gateway server's IP address (press Enter if it is not built yet – make the package later with Setup → 10)", null);
+                a = a with { GatewayAddress = string.IsNullOrWhiteSpace(gw) ? null : gw, MainAddress = gw is null ? null : Ui.Ask("   This server's address as the gateway reaches it", System.Net.Dns.GetHostAddresses(System.Net.Dns.GetHostName()).FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !System.Net.IPAddress.IsLoopback(x))?.ToString()) };
+            }
+            a = a with { OffSiteAccess = Pick("6. Staff using BrightHMS from outside the hospital?", [("none", "No – on site (or VPN) only"), ("cloudflare-access", "Yes – through Cloudflare Access"), ("tailscale", "Yes – through Tailscale")], "none") };
+        }
+        if (role is SetupAnswers.Roles.AllInOne or SetupAnswers.Roles.Sql)
+        {
+            Console.WriteLine("\n7. Backups (a full backup every night, log backups during the day, a restore test every Sunday).");
+            var folder = Ui.Ask("   Backup folder on this server (a different disk from the database if possible; press Enter to set up later)", @"D:\BrightHMSBackup");
+            if (!string.IsNullOrWhiteSpace(folder))
+            {
+                var nas = Ui.Ask("   Second copy on a NAS or another server, e.g. \\\\nas\\BrightHMS (press Enter to skip)", null);
+                string? nasUser = null;
+                if (!ad && !string.IsNullOrWhiteSpace(nas)) nasUser = Ui.Ask("   NAS user name (no domain, so the backup task signs in with it; the password is asked later and stored encrypted)", null);
+                var keep = int.TryParse(Ui.Ask("   Keep backups for how many days", "14"), out var k) ? k : 14;
+                a = a with { BackupFolder = folder, NasPath = string.IsNullOrWhiteSpace(nas) ? null : nas, NasUser = string.IsNullOrWhiteSpace(nasUser) ? null : nasUser, KeepDays = keep };
+            }
+        }
+        if (role != SetupAnswers.Roles.Sql)
+        {
+            var sites = Pick("8. How many sites (campuses) use this BrightHMS?", [("one", "One"), ("several", "Several")], "one");
+            if (sites == "several") a = a with { Sites = List(Ui.Ask("   Site names, comma-separated", null)) };
+            a = a with { CertificateThumbprint = cli.Web.CertificateThumbprint ?? PickCertificate() };
+        }
+        return a;
+    }
+
+    private static string? PickCertificate()
+    {
+        Console.WriteLine("\n9. Website certificate");
+        if (!OperatingSystem.IsWindows()) { Console.WriteLine("   (Not Windows – a self-signed certificate is used.)"); return null; }
+        using var store = new System.Security.Cryptography.X509Certificates.X509Store(System.Security.Cryptography.X509Certificates.StoreName.My, System.Security.Cryptography.X509Certificates.StoreLocation.LocalMachine);
+        store.Open(System.Security.Cryptography.X509Certificates.OpenFlags.ReadOnly);
+        var now = DateTime.Now;
+        var list = store.Certificates.Where(c => c.HasPrivateKey && c.NotAfter > now && c.NotBefore < now
+                && !c.FriendlyName.StartsWith("BrightHMS gateway", StringComparison.Ordinal) && c.FriendlyName != "BrightHMS (self-signed)"
+                && c.Extensions.OfType<System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension>().Any(e => e.EnhancedKeyUsages.Cast<System.Security.Cryptography.Oid>().Any(o => o.Value == "1.3.6.1.5.5.7.3.1")))
+            .ToList();
+        if (list.Count == 0) { Console.WriteLine("   No suitable certificate in this server's store – a self-signed one is used for now (add the real one later and run Setup again)."); return null; }
+        for (var i = 0; i < list.Count; i++) Console.WriteLine($"  {i + 1}. {list[i].GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.DnsName, false)} – {list[i].Issuer.Split(',')[0]} – valid to {list[i].NotAfter:yyyy-MM-dd}");
+        var v = Ui.Ask($"Type 1–{list.Count}, or press Enter to add one later", null);
+        return int.TryParse(v, out var n) && n >= 1 && n <= list.Count ? list[n - 1].Thumbprint : null;
+    }
+
+    /// <summary>Turns the answers into the options the install steps already understand.</summary>
+    public static Cli Apply(SetupAnswers a, Cli cli)
+    {
+        var o = cli.Install with
+        {
+            SqlServer = a.SqlLocation == SetupAnswers.SqlLocations.ThisServer ? (cli.Install.SqlServer ?? "localhost") : (a.SqlServer ?? cli.Install.SqlServer),
+            Database = a.Database != "BrightHMS" ? a.Database : cli.Install.Database,
+            DemoData = cli.Install.DemoData || a.DemoData,
+            LicenceFile = cli.Install.LicenceFile ?? a.LicenceFile,
+        };
+        var w = cli.Web with
+        {
+            AppWindowsLogin = cli.Web.AppWindowsLogin ?? (a.ActiveDirectory ? a.AppWindowsLogin : null),
+            CertificateThumbprint = cli.Web.CertificateThumbprint ?? a.CertificateThumbprint,
+        };
+        var g = cli.Gateway with { GatewayAddress = cli.Gateway.GatewayAddress ?? a.GatewayAddress, MainAddress = cli.Gateway.MainAddress ?? a.MainAddress };
+        return cli with { Install = o, Web = w, Gateway = g, CopyUser = cli.CopyUser ?? (a.ActiveDirectory ? null : a.NasUser) };
     }
 }

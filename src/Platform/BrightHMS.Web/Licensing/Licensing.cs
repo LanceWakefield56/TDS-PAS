@@ -59,7 +59,7 @@ public sealed class LicensingService(PasDbContext db, LicenceCache cache, TimePr
         var code = InstallationCode(s);
         if (!Enforced)
         {
-            var open = TestBuildStatus();
+            var open = await WithTablesAsync(TestBuildStatus(), ct);
             cache.Set(open, code, now);
             return open;
         }
@@ -68,8 +68,35 @@ public sealed class LicensingService(PasDbContext db, LicenceCache cache, TimePr
             s.LastKnownModules = string.Join(',', status.Licence.Modules);
         if (heartbeat && status.Health != LicenceHealth.ClockProblem && (s.LastSeenAt is null || now > s.LastSeenAt)) s.LastSeenAt = now;
         await db.SaveChangesAsync(ct);
+        status = await WithTablesAsync(status, ct);
         cache.Set(status, code, now);
         return status;
+    }
+
+    /// <summary>
+    /// 0.42 (ADR 0059): Setup creates tables only for licensed modules. A module whose tables are not in the database yet counts as not
+    /// available (so no screen, endpoint or background job touches missing tables) until Setup is run again.
+    /// </summary>
+    private async Task<LicenceStatus> WithTablesAsync(LicenceStatus status, CancellationToken ct)
+    {
+        if (!db.Database.IsSqlServer()) return status;
+        HashSet<string> present;
+        try { present = (await db.Database.SqlQueryRaw<string>("SELECT [name] AS [Value] FROM sys.schemas").ToListAsync(ct)).ToHashSet(StringComparer.OrdinalIgnoreCase); }
+        catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException)
+        {
+            log.LogWarning(ex, "Could not list the database schemas; module tables not checked");
+            return status;
+        }
+        var missing = BrightHMS.Shared.ModuleTables.Missing(status.Modules.Where(kv => kv.Value != ModuleAccess.None).Select(kv => kv.Key), present);
+        if (missing.Count == 0) return status;
+        var modules = new Dictionary<string, ModuleAccess>(status.Modules, StringComparer.OrdinalIgnoreCase);
+        foreach (var m in missing) modules[m] = ModuleAccess.None;
+        var names = missing.Select(m => ProductModules.All.FirstOrDefault(p => p.Id == m)?.Name ?? m);
+        return status with
+        {
+            Modules = modules,
+            Messages = [.. status.Messages, $"Licensed but not set up in the database yet: {string.Join(", ", names)}. Run BrightHMS Setup (Install or upgrade) on the server to create their tables."],
+        };
     }
 
     public async Task<(bool Ok, string? Error, LicenceStatus Status)> InstallAsync(string text, string user, string? workstation, CancellationToken ct = default)

@@ -60,6 +60,7 @@ builder.Services.AddScoped<RoleAdminService>();
 builder.Services.AddSingleton<BrightHMS.Web.Security.SessionRevocations>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<BrightHMS.Web.Security.RemoteAccessService>();
+builder.Services.AddSingleton<BrightHMS.Web.Security.PatientGatewayService>(); // 0.42: patient gateway port (ADR 0059)
 builder.Services.AddScoped<BrightHMS.Web.Security.MicrosoftSignInService>();
 builder.Services.AddScoped<BrightHMS.Web.Security.KeyRecoveryService>();
 builder.Services.AddScoped<BrightHMS.Web.Security.SystemHealthService>();
@@ -211,6 +212,7 @@ using (var scope = app.Services.CreateScope())
 
 app.UsePasErrorHandling();
 app.UseHttpsOnly(builder.Configuration.GetValue("Https:Port", 443));
+app.UsePatientGateway(); // 0.42: the gateway port answers the gateway only, and only patient addresses
 app.UseRemoteAccess(); // 0.40.0: real client address behind a tunnel; some areas on site only
 app.Use(async (ctx, next) =>
 {

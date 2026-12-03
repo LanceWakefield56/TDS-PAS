@@ -269,14 +269,15 @@ public static class PowerShellScripts
         # Keep BrightHMS running (background jobs such as the lab-results listener and licence checks), even with no web traffic.
         try { Set-ItemProperty "IIS:\Sites\$site" -Name applicationDefaults.preloadEnabled -Value $true } catch { "Note: preload not set ($($_.Exception.Message))" }
         Get-WebBinding -Name $site | Where-Object { $_.protocol -ne 'https' } | Remove-WebBinding
-        if (-not (Get-WebBinding -Name $site -Protocol https)) { New-WebBinding -Name $site -Protocol https -Port $port -IPAddress '*' | Out-Null }
+        # 0.42: only the staff port is touched here – a patient gateway port (8443) on the same site is left alone.
+        if (-not (Get-WebBinding -Name $site -Protocol https -Port $port)) { New-WebBinding -Name $site -Protocol https -Port $port -IPAddress '*' | Out-Null }
         if (__REDIRECT__) {
             $taken = Get-Website | Where-Object { $_.Name -ne $site } | ForEach-Object { Get-WebBinding -Name $_.Name -Protocol http } | Where-Object { $_.bindingInformation -like '*:80:*' }
             if ($taken) { "NOTE: port 80 is used by another IIS site, so http:// is not redirected. Staff must type https://$hostName" }
             else { New-WebBinding -Name $site -Protocol http -Port 80 -IPAddress '*' | Out-Null; "http://$hostName will redirect to https:// (port 80 answers only with a redirect)." }
         } else { 'Port 80 not used: only https:// works.' }
         Remove-Item "IIS:\SslBindings\0.0.0.0!$port" -ErrorAction SilentlyContinue
-        (Get-WebBinding -Name $site -Protocol https | Select-Object -First 1).AddSslCertificate($thumb, 'my')
+        (Get-WebBinding -Name $site -Protocol https -Port $port | Select-Object -First 1).AddSslCertificate($thumb, 'my')
         Start-WebAppPool -Name $pool -ErrorAction SilentlyContinue
         Start-Website -Name $site
         "Site ready: $site on port $port"

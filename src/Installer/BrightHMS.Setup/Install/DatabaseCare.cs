@@ -121,6 +121,8 @@ public sealed class DatabaseCare(InstallOptions o, IInstallLog log, TimeProvider
             {
                 if (File.Exists(file))
                 {
+                    // 0.42: no domain – sign in to the NAS with the stored, encrypted NAS user first.
+                    if (OperatingSystem.IsWindows() && NasCredential.Connect(b.CopyFolder) is { } nasProblem) log.Warn($"NAS sign-in: {nasProblem}.");
                     Directory.CreateDirectory(b.CopyFolder);
                     File.Copy(file, Path.Combine(b.CopyFolder, Path.GetFileName(file)), overwrite: true);
                     copied = b.CopyFolder;

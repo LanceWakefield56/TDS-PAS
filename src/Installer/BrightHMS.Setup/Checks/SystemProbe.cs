@@ -14,6 +14,14 @@ public abstract class SystemProbeBase : ISystemProbe
     public virtual string? WindowsInstallationType => null;
     public bool Is64Bit => Environment.Is64BitOperatingSystem;
     public abstract bool IsAdministrator { get; }
+    public string? DomainName
+    {
+        get
+        {
+            var d = System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().DomainName;
+            return IsWindows && !string.IsNullOrWhiteSpace(d) ? d : null;
+        }
+    }
     public long TotalMemoryBytes => GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
     public virtual int? IisMajorVersion => null;
     public virtual bool AspNetCoreModuleV2Installed => false;

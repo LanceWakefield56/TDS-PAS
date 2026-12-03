@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- 0.42 (ADR 0059): the patient gateway – a small reverse proxy on the DMZ server that forwards patient addresses only. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>BrightHMS.Gateway</AssemblyName>
+    <RootNamespace>BrightHMS.Gateway</RootNamespace>
+    <AspNetCoreHostingModel>InProcess</AspNetCoreHostingModel>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Platform\BrightHMS.Shared\BrightHMS.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

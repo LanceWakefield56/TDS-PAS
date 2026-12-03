@@ -189,6 +189,7 @@ public sealed class SystemHealthService(SettingsService settings, PasDbContext d
             items.Add(new(Other, "Disk space (web server)", freeGb < 5 ? "fail" : freeGb < 20 ? "warn" : "ok", $"{freeGb:0.0} GB free on {drive.Name}.", freeGb < 20 ? "Free up space or add disk – logs, uploads and updates need room." : null));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+        items.AddRange(PatientGatewayService.Health(await PatientGatewayService.ReadAsync(settings, ct), now)); // 0.42: certificate expiry 60 days ahead
         items.Add(new(Other, "Version", "info", $"BrightHMS {typeof(SystemHealthService).Assembly.GetName().Version?.ToString(3)} on {Environment.MachineName}.", null));
         return items;
     }

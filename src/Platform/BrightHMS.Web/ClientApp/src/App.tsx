@@ -97,7 +97,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (location.pathname.startsWith('/q/') || location.pathname.startsWith('/my/')) { setLoading(false); return; }
+    // Patient pages (0.42: also reached through the patient gateway) never call staff addresses.
+    if (['/q/', '/c/', '/e/', '/pay/', '/my/'].some(p => location.pathname.startsWith(p))) { setLoading(false); return; }
     (async () => {
       try { setNeedsSetup((await api<{ firstAdminNeeded: boolean }>('/api/setup/status')).firstAdminNeeded); } catch { /* ignore */ }
       await refresh();
