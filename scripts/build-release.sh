@@ -51,6 +51,13 @@ cp tools/BrightHMS.TestBot/README.md "$TPUB/BrightHMSTestBot/How to run the test
 (cd "$TPUB" && zip -qr "$OUT/BrightHMS-TestBot-$VERSION.zip" BrightHMSTestBot)
 rm -rf "$TPUB"
 
+echo "== Software bill of materials (every NuGet and npm package shipped)"
+python3 scripts/sbom.py "$VERSION" "$OUT/BrightHMS-SBOM-$VERSION.cdx.json"
+
+echo "== Support runbook and go-live checklist (Word)"
+pandoc docs/support-runbook.md -o "$OUT/BrightHMS-Support-Runbook-$VERSION.docx"
+pandoc docs/go-live-checklist.md -o "$OUT/BrightHMS-Go-Live-Checklist-$VERSION.docx"
+
 echo "== Installation guide"
 NODE_PATH=$(npm root -g) node scripts/docs/install-guide.js "$OUT/BrightHMS-Installation-Guide-$VERSION.docx" "$VERSION"
 ls -la "$OUT"

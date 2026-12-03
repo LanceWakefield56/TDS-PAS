@@ -68,3 +68,20 @@ public sealed class SettingsService(PasDbContext db, AuditWriter audit, TimeProv
         return errors;
     }
 }
+
+/// <summary>
+/// 0.41.0 (ADR 0058): the sealed copy of the encryption key ring (one row). Sealed with the organisation's recovery public key; only the
+/// offline recovery key file and its passphrase can open it. Kept in the database so every database backup carries it.
+/// </summary>
+public sealed class KeyEscrowRecord
+{
+    public int Id { get; set; } = 1;
+    public string PublicKey { get; set; } = "";
+    public string Fingerprint { get; set; } = "";
+    public DateTimeOffset SetUpAt { get; set; }
+    public string SetUpBy { get; set; } = "";
+    public string? Sealed { get; set; }
+    public DateTimeOffset? SealedAt { get; set; }
+    public string? KeyIds { get; set; }
+    public int KeyCount { get; set; }
+}

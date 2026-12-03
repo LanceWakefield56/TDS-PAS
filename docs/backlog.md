@@ -14,7 +14,7 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☐ Messaging and workflow engine core: message store, queues, retry, dashboard
 - ☑ UI shell (React + TypeScript): set-up wizard, sign-in + MFA, My work today, patients, user accounts, audit log
 - ☑ Security, penetration and audit self-test (ADR 0007)
-- ☐ Setup Centre (browser-based module installer) · ☐ messaging engine core · ☐ TDE + backups (spec 4.6)
+- ☐ Setup Centre (browser-based module installer) · ☐ messaging engine core · ☑ TDE + backups (spec 4.6, 0.41)
 - ◐ IIS/TLS hardening scripts in Setup ☑ · app security headers ☑ · verification in sandbox ☐
 - ☑ Guided platform installer: checks, IIS install + hardening, database + schema, first-admin code, web deployment to IIS, single-server mode, verbose logging (ADR 0006, 0008)
 - ☐ Developer guide and data dictionary generation
@@ -124,7 +124,7 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☐ Sandbox: verify reminders UI end-to-end on Windows; live Modica test (needs Modica account + DMZ callback path)
 - ☐ Modica REST v2 gateway; SMS delivery dashboards; te reo Māori templates (TDS to write/review)
 - ☑ Dependency vulnerability scan in the release build (0.17.0)
-- ☐ Security: SBOM in the build; DAST (OWASP ZAP baseline) against the sandbox; TDE + backups (spec 4.6)
+- ◐ Security: SBOM in the build ☑ (0.41); TDE + backups ☑ (0.41); DAST (OWASP ZAP baseline) against the sandbox ☐
 - ☐ Sandbox verification on Windows (IIS, PowerShell, MLLP) from Lance's logs
 - ☐ MLLP over TLS; HL7 ORM orders out; lab inbox per requesting clinician (HPI CPN on user accounts)
 - ☐ Xero export of invoices; ACC/insurer claim formats; refunds/credit notes
@@ -139,7 +139,9 @@ See the specification, section 11 (Delivery roadmap).
 - ☑ Allied health and specialist nurse registers; Ward & nursing per campus; roster shifts carry a campus – 0.39.0 (ADR 0055)
 - ☐ Enterprise path (ADR 0056): inpatient wards and beds (ADT, bed board), campus-scoped access, time zone/country packs, single sign-on, several web servers with worker leases, outpatient clinics, eMAR, ED, pharmacy, FHIR R4 API
 - ☑ Phone access and security: patient detail on lists by role, views logged, My day (installable, nothing stored), roster roles, Microsoft 365 sign-in, access from outside with on-site-only areas, no calendar feeds – 0.40.0 (ADR 0057)
-- ☐ Test robot: e-consent phone step sometimes leaves one section unread when ticking quickly (seen in the 0.40 scenario run, "Read 7 of 8") – make the step wait for each tick's save, or make the page keep the highest read count
+- ☑ E-consent: quick ticks lost a section ("Read 7 of 8") – real concurrency bug, fixed in 0.41.0
+- ☑ Backups with restore test, TDE, key recovery, System health, SBOM, support runbook, go-live checklist – 0.41.0 (ADR 0058)
+- ☐ Go-live: install 0.41 on the Windows test VM and fix what Lance's logs show; full robot on Windows; independent penetration test; code signing; PIA
 - ☐ TeamUp import: check a real TeamUp export (columns, custom fields, sub-calendars), then import future bookings with column mapping, preview and NHI matching
 - ☐ Phone access next: push notifications for list changes (no patient details in the message), passkeys for phones, per-user device registration, Cloudflare Access JWT check as a second layer
 - ☑ Look & tips (themes, text size, tip bubbles, Ctrl+K Go to) and Move the database (another SQL Server or PostgreSQL preview) – 0.38.0 (ADR 0051)

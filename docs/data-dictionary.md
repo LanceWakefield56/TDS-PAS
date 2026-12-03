@@ -55,6 +55,11 @@ Schema `core` (platform). Sensitivity: **P** = public/configuration, **I** = int
 
 Retention: at least 10 years. Records are never updated or deleted (enforced by the ledger table and application).
 
+## core.KeyEscrow (0.41.0)
+Sealed copy of the Data Protection key ring for recovery on a replacement server (ADR 0058). One row (Id = 1).
+Columns: Id (PK, 1), PublicKey (recovery public key, PEM), Fingerprint (16 hex), SetUpAt, SetUpBy, Sealed (JSON envelope: RSA-OAEP-SHA256-wrapped AES-256-GCM key + ciphertext of the key ring XML; null until keys exist), SealedAt, KeyIds (comma-separated key ids sealed), KeyCount. The recovery private key and passphrase are never stored.
+Setup writes backup and encryption results to core.Settings: backup.lastFull, backup.lastLog, backup.lastResult, backup.lastError, backup.lastFailedAt, backup.lastFile, backup.lastSizeMb, backup.folder, backup.copyFolder, backup.keepDays, backup.logEveryMinutes, backup.lastRestoreTest, backup.lastRestoreResult, backup.lastRestoreDetail, security.tde.enabledAt, security.tde.certificateBackup, security.tde.certificateBackedUpAt.
+
 ## core.Settings – look and tips keys (0.38.0)
 | Key | Value |
 |---|---|

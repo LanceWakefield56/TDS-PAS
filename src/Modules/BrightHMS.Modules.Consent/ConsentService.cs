@@ -347,9 +347,20 @@ public sealed class ConsentService(ConsentDbContext db, TheatreDbContext theatre
         var (c, error, _) = await VerifyAsync(token, dob, ct: ct);
         if (c is null) return (error, []);
         if (Sections(c).All(s => s.Key != section)) return ("Unknown section.", []);
-        var read = ReadKeys(c);
-        if (read.Add(section)) { c.SectionsRead = string.Join(",", read.Order(StringComparer.Ordinal)); await db.SaveChangesAsync(ct); }
-        return (null, [.. read]);
+        // 0.41.0: a patient ticking quickly sends several of these at once; each must add to the list another has just saved (a plain
+        // read-then-write lost ticks: "Read 7 of 8" and the patient could not sign). Serializable re-read inside the retrying strategy:
+        // concurrent ticks are retried after a deadlock instead of overwriting each other.
+        var strategy = db.Database.CreateExecutionStrategy();
+        var result = await strategy.ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+            await db.Entry(c).ReloadAsync(ct);
+            var read = ReadKeys(c);
+            if (read.Add(section)) { c.SectionsRead = string.Join(",", read.Order(StringComparer.Ordinal)); await db.SaveChangesAsync(ct); }
+            await tx.CommitAsync(ct);
+            return read.ToList();
+        });
+        return (null, result);
     }
 
     public async Task<string?> AskAsync(string token, DateOnly dob, string text, CancellationToken ct = default)

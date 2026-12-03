@@ -1,0 +1,49 @@
+# BrightHMS – support runbook (0.41.0)
+
+Plain steps for the person looking after BrightHMS at Tasman Day Surgery. Logs: `C:\ProgramData\BrightHMS\Logs` (Setup) and `C:\ProgramData\BrightHMS\logs` (web). For help, run BrightHMS-Setup.exe → 5 and send the diagnostics zip.
+
+## Every morning (2 minutes)
+1. Administration → **System health**. Everything green or "Info"? Done.
+2. Red **Nightly backup** or **Restore test**: see "Backups" below before anything else.
+
+## BrightHMS will not open
+1. Can you reach the server (Remote Desktop)? If not: power, network, hosting provider.
+2. On the server: IIS Manager → Application Pools → **BrightHMS** started? If stopped, start it; if it stops again, open Event Viewer → Windows Logs → Application, and the newest file in `C:\ProgramData\BrightHMS\logs`.
+3. SQL Server running? Services → SQL Server (MSSQLSERVER or SQLEXPRESS) → Start.
+4. Certificate expired? Browser shows a certificate warning → renew the certificate, then Setup → 2 with `--certificate-thumbprint`.
+5. From outside only? Check Cloudflare Zero Trust → Tunnels shows the tunnel healthy; restart the `cloudflared` service on the server.
+
+## Someone cannot sign in
+- Locked out (too many tries): Administration → Users → Unlock.
+- Lost phone (authenticator): Users → Reset phone app; they set it up again at next sign-in.
+- Microsoft 365 sign-in says "no BrightHMS account": their BrightHMS account needs the same email address as their Microsoft account.
+- Left the organisation: Users → Offboard (switches off sign-in, removes future shifts, closes leave and swaps).
+- Emergency access to a record: break-glass (the reason is recorded and reviewed by the Privacy Officer).
+
+## Backups
+- Red **Nightly backup**: on the server, Task Scheduler → BrightHMS → "Backup full" → last run result. Common causes: disk full (free space or change folder with Setup → 6), the share for the second copy unreachable, SQL Server stopped.
+- Run one now: BrightHMS-Setup.exe → 6 (sets up again and takes a backup) or `BrightHMS-Setup.exe backup --kind full --sql-server localhost --backup-folder D:\BrightHMSBackup`.
+- Red **Restore test**: the backups may not be usable – treat as urgent; send the RestoreTest log.
+
+## Restore after data loss or corruption (same server)
+1. Tell staff to stop using BrightHMS; stop the BrightHMS application pool.
+2. SQL Server Management Studio → Databases → BrightHMS → Tasks → Restore → Database → choose the time (full + log backups) → restore with "Overwrite".
+3. Start the application pool; check System health and a few recent records.
+
+## Server lost (new server)
+1. Install Windows Server, SQL Server and BrightHMS (Setup → 2, same database name).
+2. If the database was encrypted (TDE): restore the certificate into master first: `CREATE CERTIFICATE BrightHMS_TDE FROM FILE = '...cer' WITH PRIVATE KEY (FILE = '...pvk', DECRYPTION BY PASSWORD = '...')` (files and password from the safe).
+3. Restore the newest backup from the second-copy location (step above).
+4. BrightHMS-Setup.exe → 9 **Recover encryption keys** with the recovery file from the safe and its passphrase. Restart the application pool.
+5. Open a patient document to check it opens. Set up key recovery again (System health) and backups again (Setup → 6).
+
+## Things to keep in the safe
+| What | Made by | Needed for |
+|---|---|---|
+| TDE certificate files (.cer + .pvk) and password | Setup → 8 | Restoring an encrypted backup on another server |
+| Key recovery file (.pem) and passphrase | System health → Set up key recovery | Opening documents and stored passwords on another server |
+| Licence file | Vendor | Reinstalling |
+| Break-glass administrator details | First set-up | Getting in when no administrator can |
+
+## Updates
+Download the new release into `OneDrive\TDS-PAS\<version>`, read "Upgrading to <version>" in the installation guide, take a backup (Setup → 6), then run the new Setup → 2 out of hours.

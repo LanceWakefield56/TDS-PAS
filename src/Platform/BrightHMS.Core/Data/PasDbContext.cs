@@ -21,6 +21,7 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
     public DbSet<Clinician> Clinicians => Set<Clinician>();
     public DbSet<ProcedureItem> Procedures => Set<ProcedureItem>();
     public DbSet<SystemSetting> Settings => Set<SystemSetting>();
+    public DbSet<KeyEscrowRecord> KeyEscrow => Set<KeyEscrowRecord>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -51,6 +52,14 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
             e.Property(x => x.Key).HasMaxLength(60);
             e.Property(x => x.Value).HasMaxLength(500);
             e.Property(x => x.UpdatedBy).HasMaxLength(100);
+        });
+        b.Entity<KeyEscrowRecord>(e =>
+        {
+            e.ToTable("KeyEscrow");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Fingerprint).HasMaxLength(16);
+            e.Property(x => x.SetUpBy).HasMaxLength(100);
         });
 
         b.Entity<Organisation.Organisation>(e =>

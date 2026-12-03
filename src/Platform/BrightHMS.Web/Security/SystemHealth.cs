@@ -1,0 +1,218 @@
+using System.Globalization;
+using System.Security.Claims;
+using System.Xml.Linq;
+using BrightHMS.Core.Audit;
+using BrightHMS.Core.Data;
+using BrightHMS.Core.Setup;
+using BrightHMS.Identity;
+using BrightHMS.Licensing;
+using BrightHMS.Web.Licensing;
+using BrightHMS.Shared;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.EntityFrameworkCore;
+
+namespace BrightHMS.Web.Security;
+
+/// <summary>
+/// 0.41.0 (ADR 0058): keeps a sealed copy of the Data Protection key ring in the database (see <see cref="KeyEscrow"/>), so documents and
+/// stored passwords can be recovered on a replacement server from a database backup plus the offline recovery key file.
+/// </summary>
+public sealed class KeyRecoveryService(IKeyManager keys, PasDbContext db, AuditWriter audit, TimeProvider clock)
+{
+    /// <summary>The key ring as the Data Protection file repository stores it: one &lt;key&gt; per key, master keys in clear (it gets sealed).</summary>
+    public static (string Xml, IReadOnlyList<Guid> Ids) ExportKeyRing(IKeyManager keys)
+    {
+        var ring = new XElement("keyRing", new XAttribute("version", 1));
+        var ids = new List<Guid>();
+        foreach (var k in keys.GetAllKeys().OrderBy(k => k.CreationDate))
+        {
+            if (k.Descriptor is not { } d) continue;
+            var info = d.ExportToXml();
+            ring.Add(new XElement("key", new XAttribute("id", k.KeyId), new XAttribute("version", 1),
+                new XElement("creationDate", k.CreationDate.ToString("O", CultureInfo.InvariantCulture)),
+                new XElement("activationDate", k.ActivationDate.ToString("O", CultureInfo.InvariantCulture)),
+                new XElement("expirationDate", k.ExpirationDate.ToString("O", CultureInfo.InvariantCulture)),
+                new XElement("descriptor", new XAttribute("deserializerType", info.DeserializerType.AssemblyQualifiedName!), info.SerializedDescriptorElement)));
+            ids.Add(k.KeyId);
+        }
+        return (ring.ToString(SaveOptions.DisableFormatting), ids);
+    }
+
+    public Task<KeyEscrowRecord?> CurrentAsync(CancellationToken ct = default) => db.KeyEscrow.AsNoTracking().SingleOrDefaultAsync(ct);
+
+    /// <summary>Makes a new recovery key, seals the keys with it and returns the private key file contents (shown once, never stored).</summary>
+    public async Task<(string PrivatePem, string Fingerprint)> SetUpAsync(string passphrase, string user, CancellationToken ct = default)
+    {
+        var (pub, priv, fp) = KeyEscrow.NewRecoveryKey(passphrase);
+        var row = await db.KeyEscrow.SingleOrDefaultAsync(ct);
+        if (row is null) db.KeyEscrow.Add(row = new KeyEscrowRecord());
+        row.PublicKey = pub; row.Fingerprint = fp; row.SetUpAt = clock.GetUtcNow(); row.SetUpBy = user;
+        row.Sealed = null; row.SealedAt = null; row.KeyIds = null; row.KeyCount = 0; // seal afresh with the new key
+        await db.SaveChangesAsync(ct);
+        await SealIfChangedAsync(ct);
+        await audit.WriteAsync(user, "KeyRecoverySetUp", "System", fp, reason: "New recovery key made; older recovery files no longer open new sealed copies", ct: ct);
+        return (priv, fp);
+    }
+
+    /// <summary>Re-seals when the key ring changed (a new key every 90 days by default). Returns true if a new copy was written.</summary>
+    public async Task<bool> SealIfChangedAsync(CancellationToken ct = default)
+    {
+        var row = await db.KeyEscrow.SingleOrDefaultAsync(ct);
+        if (row is null || string.IsNullOrEmpty(row.PublicKey)) return false;
+        var (xml, ids) = ExportKeyRing(keys);
+        if (ids.Count == 0) return false;
+        var idList = string.Join(",", ids);
+        if (row.KeyIds == idList && row.Sealed is not null) return false;
+        row.Sealed = KeyEscrow.Seal(row.PublicKey, xml, ids.Count, clock.GetUtcNow());
+        row.SealedAt = clock.GetUtcNow(); row.KeyIds = idList; row.KeyCount = ids.Count;
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+}
+
+/// <summary>Seals the key ring at start-up and every six hours (keys roll over every 90 days; a new one is sealed within hours).</summary>
+public sealed class KeyRecoveryWorker(IServiceScopeFactory scopes, ILogger<KeyRecoveryWorker> log) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                using var scope = scopes.CreateScope();
+                if (await scope.ServiceProvider.GetRequiredService<KeyRecoveryService>().SealIfChangedAsync(stoppingToken))
+                    log.LogInformation("Sealed a new copy of the encryption keys for recovery");
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogWarning(ex, "Could not seal the encryption keys for recovery");
+            }
+            await Task.Delay(TimeSpan.FromHours(6), stoppingToken);
+        }
+    }
+}
+
+/// <summary>One line on the System health page.</summary>
+public sealed record HealthItem(string Area, string Name, string Level, string Detail, string? Fix);
+
+/// <summary>
+/// 0.41.0: System health for administrators – backups and the restore test (recorded by Setup's scheduled tasks), encryption at rest,
+/// key recovery, licence, outgoing messages, disk space. Everything is read from BrightHMS's own database, so the web application needs no
+/// rights on msdb or the backup folders.
+/// </summary>
+public sealed class SystemHealthService(SettingsService settings, PasDbContext db, LicenceCache licence, IConfiguration config, IWebHostEnvironment env, TimeProvider clock)
+{
+    private static DateTimeOffset? When(string? v) => DateTimeOffset.TryParse(v, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var d) ? d : null;
+    private string Ago(DateTimeOffset d)
+    {
+        var span = clock.GetUtcNow() - d;
+        var at = BrightHMS.Core.NzTime.ToNz(d).ToString("d MMM yyyy HH:mm", CultureInfo.GetCultureInfo("en-NZ"));
+        return span.TotalHours < 1 ? $"{at} ({(int)span.TotalMinutes} min ago)" : span.TotalDays < 2 ? $"{at} ({(int)span.TotalHours} h ago)" : $"{at} ({(int)span.TotalDays} days ago)";
+    }
+
+    public async Task<IReadOnlyList<HealthItem>> CheckAsync(CancellationToken ct = default)
+    {
+        var items = new List<HealthItem>();
+        var now = clock.GetUtcNow();
+        const string Backups = "Backups";
+
+        var lastFull = When(await settings.GetAsync("backup.lastFull", ct));
+        var result = await settings.GetAsync("backup.lastResult", ct);
+        var setupHint = "On the server run BrightHMS-Setup.exe → 6 (Set up backups and the weekly restore test).";
+        if (lastFull is null) items.Add(new(Backups, "Nightly backup", "fail", "No backup has been recorded by BrightHMS Setup.", setupHint));
+        else if (now - lastFull > TimeSpan.FromHours(26)) items.Add(new(Backups, "Nightly backup", "fail", $"The last full backup was {Ago(lastFull.Value)}.", "Check the 'BrightHMS\\Backup full' scheduled task on the server and the Setup backup log in C:\\ProgramData\\BrightHMS\\Logs."));
+        else items.Add(new(Backups, "Nightly backup", "ok", $"Last full backup {Ago(lastFull.Value)}; {await settings.GetAsync("backup.lastSizeMb", ct)} MB; kept {await settings.GetAsync("backup.keepDays", ct)} days.", null));
+        if (result == "failed")
+            items.Add(new(Backups, "Last backup attempt", "fail", $"Failed {Ago(When(await settings.GetAsync("backup.lastFailedAt", ct)) ?? now)}: {await settings.GetAsync("backup.lastError", ct)}", "Fix the cause (disk space, folder permissions), then run Setup → 6 again or wait for the next run."));
+        var logEvery = int.TryParse(await settings.GetAsync("backup.logEveryMinutes", ct), out var le) ? le : 0;
+        if (lastFull is not null && logEvery > 0)
+        {
+            var lastLog = When(await settings.GetAsync("backup.lastLog", ct));
+            var limit = TimeSpan.FromMinutes(logEvery * 3);
+            items.Add(lastLog is null || now - lastLog > limit
+                ? new(Backups, "Log backups", "warn", lastLog is null ? "No log backup yet." : $"Last log backup {Ago(lastLog.Value)} (expected every {logEvery} min).", "Check the 'BrightHMS\\Backup log' scheduled task.")
+                : new(Backups, "Log backups", "ok", $"Every {logEvery} min; last {Ago(lastLog.Value)}. At most {logEvery} minutes of work could be lost.", null));
+        }
+        var copy = await settings.GetAsync("backup.copyFolder", ct);
+        if (lastFull is not null)
+            items.Add(string.IsNullOrWhiteSpace(copy)
+                ? new(Backups, "Second copy", "warn", "Backups are kept only on the SQL Server machine.", "Add a second copy on another server or NAS share (Setup → 6), so a fire, theft or ransomware on this server does not take the backups too.")
+                : new(Backups, "Second copy", "ok", $"Copied to {copy}.", null));
+        var restore = When(await settings.GetAsync("backup.lastRestoreTest", ct));
+        var restoreResult = await settings.GetAsync("backup.lastRestoreResult", ct);
+        var restoreDetail = await settings.GetAsync("backup.lastRestoreDetail", ct);
+        if (restore is null) items.Add(new(Backups, "Restore test", lastFull is null ? "fail" : "warn", "The backups have never been test-restored.", "Run BrightHMS-Setup.exe → 7 (Test restoring the latest backup now)."));
+        else if (restoreResult != "ok") items.Add(new(Backups, "Restore test", "fail", $"Failed {Ago(restore.Value)}: {restoreDetail}", "The backups may not be usable. Fix this before anything else; send the Setup restore-test log for help."));
+        else if (now - restore > TimeSpan.FromDays(8)) items.Add(new(Backups, "Restore test", "warn", $"Last passed {Ago(restore.Value)}.", "Check the 'BrightHMS\\Restore test' scheduled task (every Sunday)."));
+        else items.Add(new(Backups, "Restore test", "ok", $"Passed {Ago(restore.Value)}. {restoreDetail}", null));
+
+        const string Enc = "Encryption";
+        bool? tde = null;
+        if (db.Database.IsSqlServer())
+        {
+            try { tde = await db.Database.SqlQueryRaw<bool>("SELECT CAST(is_encrypted AS bit) AS [Value] FROM sys.databases WHERE name = DB_NAME()").SingleOrDefaultAsync(ct); }
+            catch (Microsoft.Data.SqlClient.SqlException) { tde = null; }
+        }
+        items.Add(tde switch
+        {
+            true => new(Enc, "Database encrypted at rest (TDE)", "ok", $"Database files, log and backups are encrypted. Certificate backed up {Ago(When(await settings.GetAsync("security.tde.certificateBackedUpAt", ct)) ?? now)}.", null),
+            false => new(Enc, "Database encrypted at rest (TDE)", env.IsDevelopment() ? "info" : "warn", "The database files and backups are not encrypted.", "Before live use: BrightHMS-Setup.exe → 8 (needs SQL Server Standard). Keep the certificate files and password in the safe."),
+            _ => new(Enc, "Database encrypted at rest (TDE)", "info", "Not available on this database.", null),
+        });
+        var escrow = await db.KeyEscrow.AsNoTracking().SingleOrDefaultAsync(ct);
+        var fp = escrow?.Fingerprint;
+        var sealedAt = escrow?.SealedAt;
+        items.Add(fp is null
+            ? new(Enc, "Key recovery", "fail", "Documents and stored passwords are encrypted with keys that only work on this server. If the server is lost, a database backup alone cannot open them.", "Set up key recovery below and keep the recovery file and passphrase in the safe, away from the server.")
+            : sealedAt is null
+                ? new(Enc, "Key recovery", "warn", $"Recovery key {fp} is set up but no keys are sealed yet.", "Keys are sealed within a few minutes of first use; check again later.")
+                : new(Enc, "Key recovery", "ok", $"Recovery key {fp}; {escrow!.KeyCount} key(s) sealed {Ago(sealedAt.Value)} inside the database (so every backup carries them).", null));
+        var keysPath = config["DataProtection:KeysPath"];
+        if (string.IsNullOrWhiteSpace(keysPath)) items.Add(new(Enc, "Key storage", env.IsDevelopment() ? "info" : "warn", "Encryption keys are not kept in a fixed folder.", "Run Setup (install) so the keys folder is configured."));
+
+        const string Other = "System";
+        var lic = licence.Status;
+        items.Add(new(Other, "Licence", lic.Health switch { LicenceHealth.Valid => "ok", LicenceHealth.ExpiringSoon => "warn", _ => "fail" },
+            lic.Licence is { } d ? $"{d.Edition}, valid to {d.ExpiresOn:d MMM yyyy}. {string.Join(" ", lic.Messages)}" : string.Join(" ", lic.Messages), lic.Health == LicenceHealth.Valid ? null : "Contact the vendor for a licence file (Administration → Licence)."));
+        try
+        {
+            var since = now.AddDays(-7);
+            var failed = await db.Database.SqlQueryRaw<int>("IF OBJECT_ID(N'[reminders].[Messages]') IS NULL SELECT 0 AS [Value] ELSE SELECT COUNT(*) AS [Value] FROM [reminders].[Messages] WHERE [Status] = N'Failed' AND [CreatedAt] >= {0}", since).SingleAsync(ct);
+            items.Add(new(Other, "Text and email messages", failed > 0 ? "warn" : "ok", failed > 0 ? $"{failed} message(s) failed to send in the last 7 days." : "No failed messages in the last 7 days.", failed > 0 ? "Open Reminders → Outbox to see why." : null));
+        }
+        catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or InvalidOperationException) { /* not SQL Server (tests) */ }
+        try
+        {
+            var drive = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(string.IsNullOrWhiteSpace(keysPath) ? env.ContentRootPath : keysPath))!);
+            var freeGb = drive.AvailableFreeSpace / 1073741824.0;
+            items.Add(new(Other, "Disk space (web server)", freeGb < 5 ? "fail" : freeGb < 20 ? "warn" : "ok", $"{freeGb:0.0} GB free on {drive.Name}.", freeGb < 20 ? "Free up space or add disk – logs, uploads and updates need room." : null));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+        items.Add(new(Other, "Version", "info", $"BrightHMS {typeof(SystemHealthService).Assembly.GetName().Version?.ToString(3)} on {Environment.MachineName}.", null));
+        return items;
+    }
+}
+
+public static class SystemHealthEndpoints
+{
+    public sealed record KeyRecoveryRequest(string Passphrase, string Confirm);
+
+    public static void MapSystemHealth(this IEndpointRouteBuilder app)
+    {
+        var g = app.MapGroup("/api/admin/health").RequireAuthorization(Permissions.UsersManage);
+        g.MapGet("", async (SystemHealthService health) =>
+        {
+            var items = await health.CheckAsync();
+            return Results.Ok(new { items, worst = items.Any(i => i.Level == "fail") ? "fail" : items.Any(i => i.Level == "warn") ? "warn" : "ok" });
+        });
+        g.MapPost("/key-recovery", async (KeyRecoveryRequest r, ClaimsPrincipal u, KeyRecoveryService svc, TimeProvider clock) =>
+        {
+            if (r.Passphrase != r.Confirm) return Results.BadRequest(new { errors = new[] { "The two passphrases do not match." } });
+            try { KeyEscrow.ValidatePassphrase(r.Passphrase); }
+            catch (ArgumentException ex) { return Results.BadRequest(new { errors = new[] { ex.Message.Split(" (Parameter", StringSplitOptions.None)[0] } }); }
+            var (pem, fp) = await svc.SetUpAsync(r.Passphrase, u.Identity?.Name ?? "?");
+            return Results.Ok(new { fingerprint = fp, fileName = $"BrightHMS-recovery-key-{fp}-{clock.GetUtcNow():yyyyMMdd}.pem", privateKey = pem });
+        });
+    }
+}

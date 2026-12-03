@@ -18,6 +18,32 @@ public sealed partial class Scenarios
         await Step(PhoneArea, "A nurse sees full names; opening a booking is recorded as a view", PhoneNurseAsync);
         await Step(PhoneArea, "Roster manager adds and retires a roster role", PhoneRosterRolesAsync);
         await Step(PhoneArea, "Administrator sees Microsoft 365 sign-in and access-from-outside settings", PhoneAdminSettingsAsync);
+        await Step("Go-live readiness", "System health flags backups; administrator sets up key recovery; a nurse cannot see it", HealthAsync);
+    }
+
+    /// <summary>0.41.0 (ADR 0058): the System health page and key recovery.</summary>
+    private async Task<(Outcome, string)> HealthAsync()
+    {
+        var a = await As("admin");
+        var h = await a.GetAsync("/api/admin/health");
+        if (h.Status != 200) return (Outcome.Fail, $"System health gave HTTP {h.Status}.");
+        var items = h.Json!.Value.GetProperty("items").EnumerateArray().ToList();
+        string Level(string name) => items.FirstOrDefault(i => Str(i, "name") == name) is { ValueKind: JsonValueKind.Object } i ? Str(i, "level") ?? "?" : "missing";
+        if (Level("Nightly backup") == "missing" || Level("Restore test") == "missing" || Level("Key recovery") == "missing") return (Outcome.Fail, "System health is missing the backup, restore test or key recovery line.");
+        var bad = await a.PostAsync("/api/admin/health/key-recovery", new { passphrase = "short", confirm = "short" });
+        if (bad.Status != 400) return (Outcome.Fail, $"A short recovery passphrase was accepted (HTTP {bad.Status}).");
+        var made = await a.PostAsync("/api/admin/health/key-recovery", new { passphrase = "robot recovery passphrase 2026", confirm = "robot recovery passphrase 2026" });
+        if (made.Status != 200) return (Outcome.Fail, $"Setting up key recovery gave HTTP {made.Status}.");
+        var pem = Str(made.Json!.Value, "privateKey") ?? "";
+        if (!pem.StartsWith("-----BEGIN ENCRYPTED PRIVATE KEY-----", StringComparison.Ordinal)) return (Outcome.Fail, "The recovery file is not an encrypted private key.");
+        var after = await a.GetAsync("/api/admin/health");
+        var key = after.Json!.Value.GetProperty("items").EnumerateArray().First(i => Str(i, "name") == "Key recovery");
+        if (Str(key, "level") == "fail") return (Outcome.Fail, "Key recovery still shows as not set up.");
+        if ((await (await As("nurse")).GetAsync("/api/admin/health")).Status != 403) return (Outcome.Fail, "A nurse could open System health.");
+        await a.Page.GotoAsync($"{bot.O.Url}/admin/health");
+        await a.Page.GetByRole(AriaRole.Heading, new() { Name = "System health" }).WaitForAsync(new() { Timeout = 15000 });
+        R.Gallery("/admin/health — System health", await a.ShotAsync("system-health", true));
+        return (Outcome.Pass, $"Backup {Level("Nightly backup")}, restore test {Level("Restore test")}; key recovery {Str(made.Json!.Value, "fingerprint")} set up ({Str(key, "level")}); nurse refused.");
     }
 
     private static string Today => NzNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

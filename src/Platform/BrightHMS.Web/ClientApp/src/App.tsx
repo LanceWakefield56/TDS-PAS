@@ -63,6 +63,7 @@ import Tasks from './pages/Tasks';
 import EstimatesAdmin from './pages/EstimatesAdmin';
 import DayBoard from './pages/DayBoard';
 import MyDay from './pages/MyDay';
+import SystemHealth from './pages/SystemHealth';
 import Outbox from './pages/Outbox';
 import FormDesigner, { FormEntryPage, FormVersionEditor } from './pages/FormDesigner';
 import Research, { ResearchExtract } from './pages/Research';
@@ -238,6 +239,7 @@ export default function App() {
           <Route path="/portal" element={allowed(mod('portal') && can(Perm.PortalSpecialist), <SpecialistPortal />)} />
           <Route path="/portal/requests" element={allowed(mod('portal') && can(Perm.PortalManage), <PortalRequests />)} />
           <Route path="/admin/security" element={allowed((can(Perm.UsersManage) || can(Perm.OrganisationManage)), <SecuritySettings />)} />
+          <Route path="/admin/health" element={allowed(can(Perm.UsersManage), <SystemHealth />)} />
           <Route path="/emr" element={allowed(mod('emr') && can(Perm.EmrView), <Emr />)} />
           <Route path="/emr/:bookingId" element={allowed(mod('emr') && can(Perm.EmrView), <EmrEpisode />)} />
           <Route path="/scribe" element={allowed(mod('scribe') && (can(Perm.ScribeUse) || can(Perm.ScribeManage) || can(Perm.ScribeApprove)), <Scribe />)} />

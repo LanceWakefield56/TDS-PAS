@@ -16,6 +16,13 @@ using BrightHMS.Setup.Support;
 //                            [--offline] (never download; missing installers must be next to Setup.exe, IIS feature files in an 'sxs' folder)
 //   Setup.exe security-test  [--url https://server/] [--sql-server NAME] [--database BrightHMS] [--no-rate-limit-tests]
 //   Setup.exe diagnostics    (collects logs and settings into one zip file to send for help)
+//   Setup.exe backup-setup   --sql-server NAME --backup-folder D:\BrightHMSBackup [--copy-folder \\nas\share] [--keep-days 14] [--log-every 60]
+//                            (0.41: daily full + log backups and a weekly restore test as Windows scheduled tasks, then a first backup and test)
+//   Setup.exe backup         --kind full|log  (one backup now; used by the scheduled tasks)
+//   Setup.exe restore-test   (restores the newest backup into a scratch database, checks it, removes it)
+//   Setup.exe encrypt-database --certificate-folder E:\Keys   (TDE; certificate password from the prompt or BRIGHTHMS_CERT_PASSWORD)
+//   Setup.exe restore-keys   --recovery-key F:\BrightHMS-recovery-key-XXXX.pem [--keys-folder C:\ProgramData\BrightHMS\keys]
+//                            (replacement server: recovers the encryption keys from the database; passphrase from the prompt or BRIGHTHMS_RECOVERY_PASSPHRASE)
 //   Common: --verbose (show every detail on screen), --quiet (no prompts)
 //   SQL password for --sql-user without prompts: environment variable BRIGHTHMS_SQL_PASSWORD (never on the command line).
 Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -33,14 +40,28 @@ if (command is null && interactive)
     Console.WriteLine("3. Preview installation (shows what would happen, changes nothing)");
     Console.WriteLine("4. Security, penetration and audit self-test (changes nothing)");
     Console.WriteLine("5. Collect diagnostics to send for help (changes nothing)");
-    Console.Write("\nType 1, 2, 3, 4 or 5 and press Enter: ");
+    Console.WriteLine("6. Set up backups and the weekly restore test");
+    Console.WriteLine("7. Test restoring the latest backup now");
+    Console.WriteLine("8. Switch on database encryption (TDE)");
+    Console.WriteLine("9. Recover encryption keys on a replacement server");
+    Console.Write("\nType 1 to 9 and press Enter: ");
     var choice = Console.ReadLine()?.Trim();
-    command = choice switch { "2" or "3" => "install", "4" => "security-test", "5" => "diagnostics", _ => "check" };
+    command = choice switch { "2" or "3" => "install", "4" => "security-test", "5" => "diagnostics", "6" => "backup-setup", "7" => "restore-test", "8" => "encrypt-database", "9" => "restore-keys", _ => "check" };
     if (choice == "3") cli = cli with { Install = cli.Install with { WhatIf = true } };
 }
 command ??= "check";
 
-using var log = new InstallLog(InstallLog.DefaultPath(command switch { "install" => cli.Install.WhatIf ? "Preview" : "Install", "security-test" => "SecurityTest", "diagnostics" => "Diagnostics", _ => "Check" }), cli.Verbose);
+using var log = new InstallLog(InstallLog.DefaultPath(command switch
+{
+    "install" => cli.Install.WhatIf ? "Preview" : "Install",
+    "security-test" => "SecurityTest",
+    "diagnostics" => "Diagnostics",
+    "backup" or "backup-setup" => "Backup",
+    "restore-test" => "RestoreTest",
+    "encrypt-database" => "Encryption",
+    "restore-keys" => "KeyRecovery",
+    _ => "Check"
+}), cli.Verbose);
 
 // Pin the process culture to New Zealand English so the server's regional settings never change number/date formats (HL7, CSV, JSON).
 System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("en-NZ");
@@ -56,6 +77,11 @@ try
         "install" => await RunInstallAsync(),
         "security-test" => await RunSecurityTestAsync(cli.Install),
         "diagnostics" => await Diagnostics.CollectAsync(new ProcessRunner(), log, cli.Web) is null ? 2 : 0,
+        "backup" => await RunBackupAsync(),
+        "backup-setup" => await RunBackupSetupAsync(),
+        "restore-test" => await RunRestoreTestAsync(),
+        "encrypt-database" => await RunEncryptAsync(),
+        "restore-keys" => await RunRestoreKeysAsync(),
         _ => RunCheck()
     };
 }
@@ -80,6 +106,106 @@ if (log.FilePath is not null)
 }
 if (interactive) { Console.WriteLine("\nPress Enter to close."); Console.ReadLine(); }
 return exit;
+
+InstallOptions AskDatabase(InstallOptions o)
+{
+    if (!interactive) return o;
+    o = o with { SqlServer = o.SqlServer ?? Ui.Ask("SQL Server name (single server: localhost)", "localhost") };
+    return o with { Database = Ui.Ask("Database name", o.Database) ?? o.Database };
+}
+
+int Report(StepResult r)
+{
+    switch (r.Outcome)
+    {
+        case StepOutcome.Done or StepOutcome.AlreadyDone: Ui.Colour(ConsoleColor.Green, r.Message); log.Info(r.Message); return 0;
+        case StepOutcome.Skipped: Ui.Colour(ConsoleColor.Yellow, r.Message); log.Warn(r.Message); return 0;
+        default: Ui.Colour(ConsoleColor.Red, r.Message); return 2;
+    }
+}
+
+async Task<int> RunBackupAsync()
+{
+    var o = AskDatabase(cli.Install);
+    return Report(await new DatabaseCare(o, log, TimeProvider.System).BackupAsync(cli.Backup));
+}
+
+async Task<int> RunRestoreTestAsync()
+{
+    var o = AskDatabase(cli.Install);
+    return Report(await new DatabaseCare(o, log, TimeProvider.System).RestoreTestAsync());
+}
+
+async Task<int> RunBackupSetupAsync()
+{
+    var o = AskDatabase(cli.Install);
+    var b = cli.Backup;
+    if (interactive)
+    {
+        Console.WriteLine("\nBackups (spec 4.6): a full backup every night, transaction log backups during the day, a second copy somewhere else,");
+        Console.WriteLine("and a restore test every Sunday that proves the backups really restore.");
+        b = b with { Folder = Ui.Ask("Backup folder on the SQL Server machine (a different disk from the database if possible)", b.Folder ?? @"D:\BrightHMSBackup") };
+        b = b with { CopyFolder = Ui.Ask("Second copy (another server or NAS share, e.g. \\\\nas\\BrightHMS; press Enter to skip)", b.CopyFolder ?? "") };
+        b = b with { KeepDays = int.Parse(Ui.Ask("Keep backups for how many days", b.KeepDays.ToString(System.Globalization.CultureInfo.InvariantCulture))!, System.Globalization.CultureInfo.InvariantCulture) };
+        b = b with { LogEveryMinutes = int.Parse(Ui.Ask("Log backup every how many minutes (0 = nightly only)", b.LogEveryMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture))!, System.Globalization.CultureInfo.InvariantCulture) };
+    }
+    if (string.IsNullOrWhiteSpace(b.Folder)) { Ui.Colour(ConsoleColor.Red, "Choose a backup folder (--backup-folder)."); return 2; }
+    if (string.IsNullOrWhiteSpace(b.CopyFolder)) b = b with { CopyFolder = null };
+    var care = new DatabaseCare(o, log, TimeProvider.System);
+
+    if (OperatingSystem.IsWindows())
+    {
+        // The scheduled tasks run a fixed copy of Setup (not the one in Downloads) as SYSTEM, with only the rights backups need.
+        var tools = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "BrightHMS", "Tools");
+        Directory.CreateDirectory(tools);
+        var exe = Path.Combine(tools, "BrightHMS-Setup.exe");
+        File.Copy(Environment.ProcessPath!, exe, overwrite: true);
+        await care.GrantSystemAccountAsync();
+        var runner = new ProcessRunner();
+        foreach (var (name, arguments, when) in DatabaseCare.ScheduledTasks(o, b, exe))
+        {
+            var r = await runner.RunAsync("schtasks.exe", arguments, CancellationToken.None);
+            if (r.ExitCode == 0) log.Info($"Scheduled: {name} – {when}.");
+            else { log.Error($"Could not schedule {name}: {r.Output}"); return 2; }
+        }
+    }
+    else log.Warn("Not Windows: scheduled tasks were not created (run 'backup' from cron instead).");
+
+    var first = await care.BackupAsync(b with { Kind = BackupKind.Full });
+    if (Report(first) != 0) return 2;
+    return Report(await care.RestoreTestAsync());
+}
+
+async Task<int> RunEncryptAsync()
+{
+    var o = AskDatabase(cli.Install);
+    var folder = cli.CertificateFolder ?? (interactive ? Ui.Ask("Folder for the certificate backup (copy it somewhere safe afterwards)", @"D:\BrightHMSKeys") : null);
+    if (string.IsNullOrWhiteSpace(folder)) { Ui.Colour(ConsoleColor.Red, "Choose a folder for the certificate backup (--certificate-folder)."); return 2; }
+    var pw = Environment.GetEnvironmentVariable("BRIGHTHMS_CERT_PASSWORD");
+    if (pw is null && interactive)
+    {
+        Console.WriteLine("\nThe certificate backup is protected by a password. Without the certificate files AND this password, no backup can be");
+        Console.WriteLine("restored on another server. Write it down and keep it in the safe.");
+        pw = Ui.Secret("Certificate backup password (at least 16 characters)");
+        if (Ui.Secret("Type it again") != pw) { Ui.Colour(ConsoleColor.Red, "The passwords do not match."); return 2; }
+    }
+    if (string.IsNullOrEmpty(pw)) { Ui.Colour(ConsoleColor.Red, "Set BRIGHTHMS_CERT_PASSWORD or run interactively."); return 2; }
+    log.AddSecret(pw);
+    return Report(await new DatabaseCare(o, log, TimeProvider.System).EnableEncryptionAsync(folder, pw));
+}
+
+async Task<int> RunRestoreKeysAsync()
+{
+    var o = AskDatabase(cli.Install);
+    var defaultKeys = Path.Combine(cli.Web.DataDir, "keys");
+    var file = cli.RecoveryKey ?? (interactive ? Ui.Ask("Recovery key file (the .pem downloaded from System health)", null) : null);
+    var folder = cli.KeysFolder ?? (interactive ? Ui.Ask("Keys folder of the web application", defaultKeys) : defaultKeys);
+    if (string.IsNullOrWhiteSpace(file) || string.IsNullOrWhiteSpace(folder)) { Ui.Colour(ConsoleColor.Red, "Give --recovery-key (and --keys-folder if not the default)."); return 2; }
+    var pass = Environment.GetEnvironmentVariable("BRIGHTHMS_RECOVERY_PASSPHRASE") ?? (interactive ? Ui.Secret("Recovery passphrase") : null);
+    if (string.IsNullOrEmpty(pass)) { Ui.Colour(ConsoleColor.Red, "Set BRIGHTHMS_RECOVERY_PASSPHRASE or run interactively."); return 2; }
+    log.AddSecret(pass);
+    return Report(await new DatabaseCare(o, log, TimeProvider.System).RestoreKeysAsync(file, pass, folder));
+}
 
 int RunCheck()
 {
@@ -264,7 +390,8 @@ static void LogProbe(InstallLog log, ISystemProbe p, string drive)
         log.Debug($"Probe: SCHANNEL {proto} server enabled = {p.TlsProtocolServerEnabled(proto)?.ToString() ?? "OS default"}");
 }
 
-internal sealed record Cli(string? Command, InstallOptions Install, WebDeployOptions Web, bool Quiet, bool Verbose, string? SecurityUrl, bool NoRateLimitTests)
+internal sealed record Cli(string? Command, InstallOptions Install, WebDeployOptions Web, bool Quiet, bool Verbose, string? SecurityUrl, bool NoRateLimitTests,
+    BackupOptions Backup, string? CertificateFolder, string? RecoveryKey = null, string? KeysFolder = null)
 {
     public static Cli Parse(string[] args)
     {
@@ -272,13 +399,23 @@ internal sealed record Cli(string? Command, InstallOptions Install, WebDeployOpt
         var o = new InstallOptions();
         var w = new WebDeployOptions();
         bool quiet = false, verbose = false, noRate = false;
+        var bk = new BackupOptions();
+        string? certFolder = null, recoveryKey = null, keysFolder = null;
         for (var i = 0; i < args.Length; i++)
         {
             var a = args[i].ToLowerInvariant();
             string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value.");
             switch (a)
             {
-                case "check" or "install" or "security-test" or "diagnostics": command = a; break;
+                case "check" or "install" or "security-test" or "diagnostics" or "backup" or "backup-setup" or "restore-test" or "encrypt-database" or "restore-keys": command = a; break;
+                case "--recovery-key": recoveryKey = Next(); break;
+                case "--keys-folder": keysFolder = Next(); break;
+                case "--backup-folder": bk = bk with { Folder = Next() }; break;
+                case "--copy-folder": bk = bk with { CopyFolder = Next() }; break;
+                case "--keep-days": bk = bk with { KeepDays = int.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture) }; break;
+                case "--log-every": bk = bk with { LogEveryMinutes = int.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture) }; break;
+                case "--kind": bk = bk with { Kind = Next().Equals("log", StringComparison.OrdinalIgnoreCase) ? BackupKind.Log : BackupKind.Full }; break;
+                case "--certificate-folder": certFolder = Next(); break;
                 case "--sql-server": o = o with { SqlServer = Next() }; break;
                 case "--database": o = o with { Database = Next() }; break;
                 case "--sql-user": o = o with { SqlUser = Next(), IntegratedSecurity = false }; break;
@@ -308,7 +445,7 @@ internal sealed record Cli(string? Command, InstallOptions Install, WebDeployOpt
         }
         var pw = Environment.GetEnvironmentVariable("BRIGHTHMS_SQL_PASSWORD");
         if (o.SqlUser is not null && pw is not null) o = o with { SqlPassword = pw };
-        return new Cli(command, o, w, quiet, verbose, url, noRate);
+        return new Cli(command, o, w, quiet, verbose, url, noRate, bk, certFolder, recoveryKey, keysFolder);
     }
 }
 

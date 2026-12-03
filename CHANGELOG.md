@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.41.0 – (not yet released) – **Ready for go-live: backups, encryption, key recovery**
+- **Backups (spec 4.6, ADR 0058, guide H58):** BrightHMS Setup → 6 sets up a full backup every night, log backups every hour (or as chosen), a second copy on another server or share, and removal after 14 days – as Windows scheduled tasks (works on SQL Server Express too), running with only the rights backups need. Every backup is checksummed and verified.
+- **Weekly restore test:** every Sunday (or Setup → 7) the newest backup and its log backups are really restored into a scratch database, checked (DBCC CHECKDB) and compared with the live database, then removed.
+- **Encryption at rest:** Setup → 8 switches on SQL Server database encryption (TDE, AES-256); the certificate is backed up with a password first. Backups are encrypted too.
+- **Key recovery:** documents and stored passwords are encrypted with keys locked to the server. BrightHMS now keeps a sealed copy of those keys in the database (so every backup carries it) that only your offline recovery file and passphrase can open. Set it up on System health; on a replacement server Setup → 9 recovers the keys.
+- **System health** (Administration): backups, second copy, log backups, restore test, encryption, key recovery, licence, failed messages, disk space – each with what to do.
+- **E-consent fix:** ticking "I have read this" quickly could lose a tick (two saves at once), so the patient saw "Read 7 of 8" and could not sign. Fixed on the server and in the page.
+- **Release extras:** software bill of materials (every NuGet and npm package, CycloneDX), support runbook and go-live checklist (Word).
+- Setup security test: backup and encryption hints now point to Setup → 6 and → 8.
+- Test robot: **Go-live readiness** step (System health, key recovery, nurse refused).
+
 ## 0.40.0 – (not yet released) – **Phone access and security**
 - **Patient details on lists follow the person's role (ADR 0057, guide H57).** New permission "See patient names and details on lists and the calendar". Without it, lists, the calendar, My day and the day board show initials and the last three NHI characters only; the list's own surgeon and anaesthetist always see their lists in full; phone, payment and deposit need booking permission. Done on the server, so nothing hidden reaches the phone. New role **Theatre staff (lists only)**; CSSD technicians can now see the day's lists (initials only). Roles an administrator made keep seeing details after the upgrade.
 - **Who looked is recorded:** opening a booking is logged as a view of that patient; each list or calendar load that showed patient details is logged with its dates and number of cases.

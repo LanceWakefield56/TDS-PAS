@@ -447,3 +447,35 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203011002_KeyEscrow041'
+)
+BEGIN
+    CREATE TABLE [core].[KeyEscrow] (
+        [Id] int NOT NULL,
+        [PublicKey] nvarchar(max) NOT NULL,
+        [Fingerprint] nvarchar(16) NOT NULL,
+        [SetUpAt] datetimeoffset NOT NULL,
+        [SetUpBy] nvarchar(100) NOT NULL,
+        [Sealed] nvarchar(max) NULL,
+        [SealedAt] datetimeoffset NULL,
+        [KeyIds] nvarchar(max) NULL,
+        [KeyCount] int NOT NULL,
+        CONSTRAINT [PK_KeyEscrow] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203011002_KeyEscrow041'
+)
+BEGIN
+    INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261203011002_KeyEscrow041', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

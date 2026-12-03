@@ -969,3 +969,10 @@ tr.short td { background: var(--danger-bg); }
 .external-bar { background: var(--warn-bg); color: var(--warn); padding: 6px 16px; font-size: 0.9rem; }
 .or-line { display: flex; align-items: center; gap: .75rem; color: var(--muted); font-size: .9rem; }
 .or-line::before, .or-line::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+
+/* 0.41.0 System health */
+.health-summary { padding: 10px 14px; border-radius: var(--radius); font-weight: 600; }
+.health-summary.health-ok, .pill.health-ok { background: var(--light); color: var(--ok); }
+.health-summary.health-warn, .pill.health-warn { background: var(--warn-bg); color: var(--warn); }
+.health-summary.health-fail, .pill.health-fail { background: var(--danger-bg); color: var(--danger); }
+.pill.health-info { background: var(--light); color: var(--muted); }

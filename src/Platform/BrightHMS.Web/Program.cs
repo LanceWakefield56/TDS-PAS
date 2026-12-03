@@ -61,6 +61,9 @@ builder.Services.AddSingleton<BrightHMS.Web.Security.SessionRevocations>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<BrightHMS.Web.Security.RemoteAccessService>();
 builder.Services.AddScoped<BrightHMS.Web.Security.MicrosoftSignInService>();
+builder.Services.AddScoped<BrightHMS.Web.Security.KeyRecoveryService>();
+builder.Services.AddScoped<BrightHMS.Web.Security.SystemHealthService>();
+if (!string.IsNullOrWhiteSpace(keysPath)) builder.Services.AddHostedService<BrightHMS.Web.Security.KeyRecoveryWorker>(); // 0.41.0: sealed key copy for recovery
 // Authenticator codes work once per account; only the automated test host turns this off (it signs one account in many times per window).
 builder.Services.AddSingleton(sp => new BrightHMS.Identity.TotpReplayGuard(sp.GetRequiredService<TimeProvider>()) { Enabled = builder.Configuration.GetValue("Security:TotpReplayProtection", true) });
 builder.Services.AddScoped<BrightHMS.Core.Setup.SettingsService>();
@@ -272,6 +275,7 @@ setup.MapPost("/complete", async (CompleteFirstAdmin req, FirstAdminService svc)
 
 app.MapAuthEndpoints();
 app.MapMicrosoftSignIn();
+app.MapSystemHealth();
 app.MapPatientEndpoints();
 app.MapOrganisationEndpoints();
 app.MapAdminEndpoints();

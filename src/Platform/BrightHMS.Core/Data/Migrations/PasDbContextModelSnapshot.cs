@@ -330,6 +330,45 @@ namespace BrightHMS.Core.Data.Migrations
                     b.ToTable("Sites", "core");
                 });
 
+            modelBuilder.Entity("BrightHMS.Core.Setup.KeyEscrowRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<int>("KeyCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("KeyIds")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PublicKey")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Sealed")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("SealedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("SetUpAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("SetUpBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("KeyEscrow", "core");
+                });
+
             modelBuilder.Entity("BrightHMS.Core.Setup.LicenceState", b =>
                 {
                     b.Property<int>("Id")

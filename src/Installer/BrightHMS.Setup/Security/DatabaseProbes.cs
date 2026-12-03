@@ -48,15 +48,15 @@ public sealed class DatabaseProbes(SecurityTestOptions o, SecurityReport r, IIns
 
             var tde = await Scalar<bool?>(conn, "SELECT is_encrypted FROM sys.databases WHERE name = DB_NAME()", ct);
             if (tde == true) r.Pass(Db, "Encryption at rest (TDE)", "The database files and backups are encrypted.");
-            else r.Warn(Db, "Encryption at rest (TDE)", "Transparent Data Encryption is not yet switched on.", "Planned before live use (specification section 5). Fine for the sandbox with test data only.");
+            else r.Warn(Db, "Encryption at rest (TDE)", "Transparent Data Encryption is not yet switched on.", "Before live use run Setup → 8 (Switch on database encryption). Fine for the sandbox with test data only.");
 
             var recovery = await Scalar<string>(conn, "SELECT recovery_model_desc FROM sys.databases WHERE name = DB_NAME()", ct);
             if (recovery == "FULL") r.Pass(Db, "Recovery model", "FULL recovery (supports point-in-time restore and the standby copy).");
             else r.Warn(Db, "Recovery model", $"Recovery model is {recovery}.", "Set to FULL for point-in-time restore.");
 
             var lastFull = await Scalar<DateTime?>(conn, "SELECT MAX(backup_finish_date) FROM msdb.dbo.backupset WHERE database_name = DB_NAME() AND type = 'D'", ct);
-            if (lastFull is null) r.Warn(Db, "Database backups", "No full backup of this database has ever been taken.", "Backups and the isolated backup design (spec 4.6) are set up in a later phase. For the sandbox this is expected.");
-            else if (DateTime.Now - lastFull > TimeSpan.FromDays(1)) r.Warn(Db, "Database backups", $"Last full backup {lastFull:dd MMM yyyy HH:mm}.", "Take daily full backups.");
+            if (lastFull is null) r.Warn(Db, "Database backups", "No full backup of this database has ever been taken.", "Run Setup → 6 (Set up backups and the weekly restore test). For a sandbox with test data this can wait.");
+            else if (DateTime.Now - lastFull > TimeSpan.FromDays(1)) r.Warn(Db, "Database backups", $"Last full backup {lastFull:dd MMM yyyy HH:mm}.", "Check the BrightHMS backup scheduled tasks (Setup → 6 sets them up).");
             else r.Pass(Db, "Database backups", $"Last full backup {lastFull:dd MMM yyyy HH:mm}.");
 
             await CheckPrincipalsAsync(conn, ct);
