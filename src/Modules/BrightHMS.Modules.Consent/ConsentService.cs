@@ -354,6 +354,7 @@ public sealed class ConsentService(ConsentDbContext db, TheatreDbContext theatre
         var result = await strategy.ExecuteAsync(async () =>
         {
             await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+            await LockConsentRowAsync(c.Id, ct);
             await db.Entry(c).ReloadAsync(ct);
             var read = ReadKeys(c);
             if (read.Add(section)) { c.SectionsRead = string.Join(",", read.Order(StringComparer.Ordinal)); await db.SaveChangesAsync(ct); }
@@ -361,6 +362,23 @@ public sealed class ConsentService(ConsentDbContext db, TheatreDbContext theatre
             return read.ToList();
         });
         return (null, result);
+    }
+
+    /// <summary>
+    /// 0.42.0: takes the consent row's update lock first, so concurrent ticks queue behind each other instead of deadlocking and
+    /// waiting out the retry back-off (a quick patient saw each tick take 10+ seconds and the sign step time out).
+    /// </summary>
+    private async Task LockConsentRowAsync(Guid id, CancellationToken ct)
+    {
+        switch (db.Database.ProviderName)
+        {
+            case "Microsoft.EntityFrameworkCore.SqlServer":
+                await db.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM consent.Consents WITH (UPDLOCK, ROWLOCK) WHERE Id = {id}", ct);
+                break;
+            case "Npgsql.EntityFrameworkCore.PostgreSQL":
+                await db.Database.ExecuteSqlInterpolatedAsync($"SELECT \"Id\" FROM consent.\"Consents\" WHERE \"Id\" = {id} FOR UPDATE", ct);
+                break;
+        }
     }
 
     public async Task<string?> AskAsync(string token, DateOnly dob, string text, CancellationToken ct = default)
