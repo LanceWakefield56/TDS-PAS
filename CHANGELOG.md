@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.47.0 – (not yet released) – **FHIR R4 and SMART on FHIR**
+- **FHIR R4 read API (ADR 0064, guide H64)** at `/fhir/r4`: Patient, Practitioner, Organization, Location, AllergyIntolerance and (with Theatre) Appointment – read and search, JSON (application/fhir+json), CapabilityStatement at `/fhir/r4/metadata`. Patients carry MRN, NHI or the country's national number (Medicare/IHI, NHS number, MBI) with the standard identifier systems, preferred language, and merged records point to the surviving one.
+- **SMART on FHIR Backend Services:** other systems get one-hour tokens from `/fhir/r4/auth/token` by signing a JWT with their own key (RS384/ES384, replay-protected) or, if they cannot, with a client secret. Discovery at `/fhir/r4/.well-known/smart-configuration`. Each system only gets the resources ticked for it.
+- **Administration › FHIR access:** switch the API on (off by default), add systems (paste their public key, or get a secret shown once), see when each was last used, switch one off (its tokens stop at once).
+- Every patient a system reads is in the audit log under the system's name. No searching the whole register: a patient search needs a name, identifier or date of birth.
+- Fix (found by the robot): screen formats and words (`/api/regional`, `/api/i18n`) now have their own generous request limit and are cached, so busy wards behind one internet address no longer get "too many requests".
+- Tests: signed-key and secret sign-in, scopes narrowed, replayed and wrongly signed assertions refused, patient read and search, audit entries, switching a system off, API off by default.
+
 ## 0.46.0 – (not yet released) – **Patient documents in the patient's language, right-to-left screens**
 - **Preferred language per patient (ADR 0063, guide H63):** recorded at registration and in Edit contact; shown on the patient page.
 - **Consent forms and statements print in the patient's language** when Administration › Regional settings › "Patient documents in the patient's language" is on (off by default). Spanish (Spain, Mexico), French, German, Portuguese (Brazil) and Te Reo Māori are ready; dates use the language's month names; money stays in the organisation's currency. Clinical text written by staff (information sheets, answers) prints as written. Chinese, Japanese, Korean, Hindi and Arabic print in English until fonts for those scripts are added.

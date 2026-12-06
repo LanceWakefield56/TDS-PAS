@@ -70,6 +70,7 @@ builder.Services.AddSingleton(sp => new BrightPAS.Identity.TotpReplayGuard(sp.Ge
 builder.Services.AddScoped<BrightPAS.Core.Setup.SettingsService>();
 builder.Services.AddScoped<BrightPAS.Web.Api.UiPreferencesService>();
 builder.Services.AddScoped<BrightPAS.Core.Localisation.TranslationService>();
+builder.Services.AddScoped<BrightPAS.Web.Fhir.FhirServer>(); // 0.47.0
 builder.Services.AddScoped<BrightPAS.Web.Api.RegionalService>();
 if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddHostedService<BrightPAS.Web.Api.RegionalWorker>(); // 0.44.0
 builder.Services.AddScoped<BrightPAS.Web.Security.SecureExportService>();
@@ -174,6 +175,10 @@ builder.Services.AddRateLimiter(o =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     // Patient-facing questionnaire links: per client IP. Kept separate from vendor callbacks so a burst of
     // SMS delivery receipts can never lock patients out of their forms (and vice versa).
+    // 0.46.0: screen formats and words (/api/regional, /api/i18n) are fetched on every page load by every computer behind the
+    // hospital's one internet address, so they get a generous limit of their own (they hold no patient or staff information).
+    o.AddPolicy("formats", ctx => RateLimitPartition.GetFixedWindowLimiter("formats:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 3000, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     o.AddPolicy("patient-links", ctx => RateLimitPartition.GetFixedWindowLimiter("links:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 40, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     // Patient portal links: per client IP, separate from questionnaire links.
@@ -186,6 +191,9 @@ builder.Services.AddRateLimiter(o =>
     // MCP server for AI tools: per client IP.
     o.AddPolicy("mcp", ctx => RateLimitPartition.GetFixedWindowLimiter("mcp:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    // 0.47.0 FHIR API (other systems on the staff network): per client IP.
+    o.AddPolicy("fhir", ctx => RateLimitPartition.GetFixedWindowLimiter("fhir:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 600, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     o.AddPolicy("integration-in", ctx => RateLimitPartition.GetFixedWindowLimiter("in:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 600, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     // NHI/HPI lookups: per signed-in user, protecting the Health NZ quota and limiting bulk look-ups of identities.
@@ -287,6 +295,7 @@ app.MapAdminEndpoints();
 app.MapDisplayEndpoints();
 app.MapLanguageEndpoints();
 app.MapRegionalEndpoints();
+BrightPAS.Web.Fhir.FhirEndpoints.MapFhirEndpoints(app); // 0.47.0
 app.MapDatabaseEndpoints();
 app.MapModuleEndpoints();
 app.MapRemindersEndpoints();

@@ -96,7 +96,7 @@ public static class RegionalEndpoints
     public static void MapRegionalEndpoints(this IEndpointRouteBuilder app)
     {
         // Formats only – needed by the sign-in and patient pages before anyone signs in.
-        app.MapGet("/api/regional", () => Results.Ok(RegionalService.Current())).AllowAnonymous().RequireRateLimiting("patient-links");
+        app.MapGet("/api/regional", (HttpResponse res) => { res.Headers.CacheControl = "public, max-age=300"; return Results.Ok(RegionalService.Current()); }).AllowAnonymous().RequireRateLimiting("formats");
 
         var g = app.MapGroup("/api/admin/regional").RequireAuthorization(Permissions.OrganisationManage);
         g.MapGet("/", async (RegionalService svc) => Results.Ok(new

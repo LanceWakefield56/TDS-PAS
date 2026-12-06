@@ -17,7 +17,7 @@ public static class LanguageEndpoints
             if (!TranslationService.IsLanguage(language)) return Results.NotFound();
             http.Response.Headers.CacheControl = "no-cache";
             return Results.Ok(await svc.ForLanguageAsync(language));
-        }).AllowAnonymous().RequireRateLimiting("patient-links");
+        }).AllowAnonymous().RequireRateLimiting("formats");
 
         var g = app.MapGroup("/api/admin/languages").RequireAuthorization(Permissions.OrganisationManage);
         g.MapGet("/", async (TranslationService svc) => Results.Ok(new { languages = TranslationService.Languages, counts = await svc.CountsAsync() }));

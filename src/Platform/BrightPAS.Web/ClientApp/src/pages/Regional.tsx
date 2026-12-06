@@ -53,22 +53,22 @@ export default function Regional() {
             {countries.map((c) => <option key={c.code} value={c.code}>{tx(c.name)}</option>)}
           </select>
         </label>
-        <label className="narrow-row">{tx('Currency')}<Tip>{tx('Money on screens, letters, statements and estimates.')}</Tip>
-          <select value={s.currency} onChange={(e) => setS({ ...s, currency: e.target.value })}>
+        <label htmlFor="reg-currency" className="narrow-row">{tx('Currency')}<Tip>{tx('Money on screens, letters, statements and estimates.')}</Tip>
+          <select id="reg-currency" value={s.currency} onChange={(e) => setS({ ...s, currency: e.target.value })}>
             {currencies.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </label>
-        <label className="narrow-row">{tx('Name of the sales tax')}<Tip>{tx('For example GST, VAT or Sales tax. Shown on invoices and estimates.')}</Tip>
-          <input value={s.taxName} maxLength={20} onChange={(e) => setS({ ...s, taxName: e.target.value })} />
+        <label htmlFor="reg-tax" className="narrow-row">{tx('Name of the sales tax')}<Tip>{tx('For example GST, VAT or Sales tax. Shown on invoices and estimates.')}</Tip>
+          <input id="reg-tax" value={s.taxName} maxLength={20} onChange={(e) => setS({ ...s, taxName: e.target.value })} />
         </label>
-        <label className="narrow-row">{tx('Time zone')}<Tip>{tx('Dates and times everywhere, including daylight saving.')}</Tip>
-          <select value={s.timeZone} onChange={(e) => setS({ ...s, timeZone: e.target.value })}>
+        <label htmlFor="reg-zone" className="narrow-row">{tx('Time zone')}<Tip>{tx('Dates and times everywhere, including daylight saving.')}</Tip>
+          <select id="reg-zone" value={s.timeZone} onChange={(e) => setS({ ...s, timeZone: e.target.value })}>
             {zoneList.map((z) => <option key={z} value={z}>{z}</option>)}
           </select>
         </label>
-        <label className="switch-row narrow-row">
+        <label htmlFor="reg-docs" className="switch-row narrow-row">
           <span>{tx("Patient documents in the patient's language")}<Tip>{tx('Consent forms and statements print in the language recorded for the patient, where the translation is ready (Latin-alphabet languages for now). Clinical text written by staff is printed as written.')}</Tip></span>
-          <input type="checkbox" role="switch" className="switch" checked={!!s.patientDocuments} onChange={(e) => setS({ ...s, patientDocuments: e.target.checked })} />
+          <input id="reg-docs" type="checkbox" role="switch" className="switch" checked={!!s.patientDocuments} onChange={(e) => setS({ ...s, patientDocuments: e.target.checked })} />
         </label>
         {pack && (
           <div className="stack">

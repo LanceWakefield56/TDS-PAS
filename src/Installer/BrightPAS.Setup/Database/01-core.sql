@@ -508,3 +508,86 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234829_Fhir047'
+)
+BEGIN
+    CREATE TABLE [core].[FhirClients] (
+        [Id] uniqueidentifier NOT NULL,
+        [Name] nvarchar(100) NOT NULL,
+        [ClientId] nvarchar(64) NOT NULL,
+        [SecretHash] nvarchar(64) NULL,
+        [PublicKeyPem] nvarchar(4000) NULL,
+        [Scopes] nvarchar(1000) NOT NULL,
+        [IsActive] bit NOT NULL,
+        [CreatedAt] datetimeoffset NOT NULL,
+        [CreatedBy] nvarchar(100) NOT NULL,
+        [LastUsedAt] datetimeoffset NULL,
+        CONSTRAINT [PK_FhirClients] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234829_Fhir047'
+)
+BEGIN
+    CREATE TABLE [core].[FhirJtis] (
+        [Id] nvarchar(200) NOT NULL,
+        [ExpiresAt] datetimeoffset NOT NULL,
+        CONSTRAINT [PK_FhirJtis] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234829_Fhir047'
+)
+BEGIN
+    CREATE TABLE [core].[FhirTokens] (
+        [TokenHash] nvarchar(64) NOT NULL,
+        [ClientId] uniqueidentifier NOT NULL,
+        [Scopes] nvarchar(1000) NOT NULL,
+        [ExpiresAt] datetimeoffset NOT NULL,
+        CONSTRAINT [PK_FhirTokens] PRIMARY KEY ([TokenHash])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234829_Fhir047'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_FhirClients_ClientId] ON [core].[FhirClients] ([ClientId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234829_Fhir047'
+)
+BEGIN
+    CREATE INDEX [IX_FhirJtis_ExpiresAt] ON [core].[FhirJtis] ([ExpiresAt]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234829_Fhir047'
+)
+BEGIN
+    CREATE INDEX [IX_FhirTokens_ExpiresAt] ON [core].[FhirTokens] ([ExpiresAt]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234829_Fhir047'
+)
+BEGIN
+    INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206234829_Fhir047', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

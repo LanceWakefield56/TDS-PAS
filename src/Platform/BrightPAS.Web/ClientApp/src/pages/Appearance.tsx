@@ -38,8 +38,8 @@ export default function Appearance() {
             </label>
           ))}
         </div>
-        <label className="narrow-row">{tx('Starting language')}<Tip>{tx('Used by anyone who has not picked their own language. Patients\' pages start in their browser\'s language.')}</Tip>
-          <select value={d.language ?? 'en-NZ'} onChange={(e) => setD({ ...d, language: e.target.value })}>
+        <label htmlFor="look-language" className="narrow-row">{tx('Starting language')}<Tip>{tx('Used by anyone who has not picked their own language. Patients\' pages start in their browser\'s language.')}</Tip>
+          <select id="look-language" value={d.language ?? 'en-NZ'} onChange={(e) => setD({ ...d, language: e.target.value })}>
             {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name}{l.name === l.english ? '' : ` – ${l.english}`}</option>)}
           </select>
         </label>

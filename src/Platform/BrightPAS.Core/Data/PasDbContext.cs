@@ -23,6 +23,9 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
     public DbSet<SystemSetting> Settings => Set<SystemSetting>();
     public DbSet<KeyEscrowRecord> KeyEscrow => Set<KeyEscrowRecord>();
     public DbSet<Localisation.Translation> Translations => Set<Localisation.Translation>();
+    public DbSet<Fhir.FhirClient> FhirClients => Set<Fhir.FhirClient>(); // 0.47.0
+    public DbSet<Fhir.FhirToken> FhirTokens => Set<Fhir.FhirToken>();
+    public DbSet<Fhir.FhirJti> FhirJtis => Set<Fhir.FhirJti>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -53,6 +56,22 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
             e.Property(x => x.Key).HasMaxLength(60);
             e.Property(x => x.Value).HasMaxLength(500);
             e.Property(x => x.UpdatedBy).HasMaxLength(100);
+        });
+        b.Entity<Fhir.FhirClient>(e =>
+        {
+            e.ToTable("FhirClients");
+            e.Property(x => x.Name).HasMaxLength(100); e.Property(x => x.ClientId).HasMaxLength(64); e.HasIndex(x => x.ClientId).IsUnique();
+            e.Property(x => x.SecretHash).HasMaxLength(64); e.Property(x => x.PublicKeyPem).HasMaxLength(4000); e.Property(x => x.Scopes).HasMaxLength(1000);
+            e.Property(x => x.CreatedBy).HasMaxLength(100);
+        });
+        b.Entity<Fhir.FhirToken>(e =>
+        {
+            e.ToTable("FhirTokens"); e.HasKey(x => x.TokenHash);
+            e.Property(x => x.TokenHash).HasMaxLength(64); e.Property(x => x.Scopes).HasMaxLength(1000); e.HasIndex(x => x.ExpiresAt);
+        });
+        b.Entity<Fhir.FhirJti>(e =>
+        {
+            e.ToTable("FhirJtis"); e.HasKey(x => x.Id); e.Property(x => x.Id).HasMaxLength(200); e.HasIndex(x => x.ExpiresAt);
         });
         b.Entity<Localisation.Translation>(e =>
         {
