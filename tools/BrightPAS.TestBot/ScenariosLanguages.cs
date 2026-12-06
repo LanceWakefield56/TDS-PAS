@@ -52,7 +52,7 @@ public sealed partial class Scenarios
         await using var s = await bot.NewContextAsync("(nobody)");
         await s.Page.GotoAsync($"{bot.O.Url}/signin");
         await s.Page.Locator(".auth-lang select").SelectOptionAsync("es-ES");
-        await Assertions.Expect(s.Page.GetByRole(AriaRole.Button, new() { Name = "Iniciar sesión" })).ToBeVisibleAsync(new() { Timeout = 15000 });
+        await Assertions.Expect(s.Page.GetByRole(AriaRole.Button, new() { Name = "Siguiente" })).ToBeVisibleAsync(new() { Timeout = 15000 });
         var lang = await s.Page.Locator("html").GetAttributeAsync("lang");
         await s.Page.Locator(".auth-lang select").SelectOptionAsync("ar");
         var dir = await s.Page.Locator("html").GetAttributeAsync("dir");
