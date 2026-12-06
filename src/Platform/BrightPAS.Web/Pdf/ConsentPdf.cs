@@ -9,7 +9,7 @@ namespace BrightPAS.Web.Pdf;
 /// the signature (drawn image when given, typed name always), who signed and any interpreter, and the clinician's confirmation on the day.</summary>
 public sealed class ConsentPdf : IConsentPdf
 {
-    private static readonly CultureInfo Nz = CultureInfo.GetCultureInfo("en-NZ");
+    private static CultureInfo Nz => BrightPAS.Core.Regional.Culture; // 0.44.0: the organisation's country and currency
     private static string When(DateTimeOffset? t) => t is { } v ? v.ToNz().ToString("d MMMM yyyy, h:mm tt", Nz) : "—";
 
     public byte[] Render(ConsentPdfModel m)

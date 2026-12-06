@@ -16,6 +16,9 @@ public static class PatientRoutes
     public static readonly IReadOnlyList<string> ApiPrefixes =
         ["/api/q/", "/api/c/", "/api/e/", "/api/pay/", "/api/pay-notify/", "/api/my/", "/api/hooks/sms/", "/api/i18n/"];
 
+    /// <summary>Exact API addresses (GET only): 0.44.0 the regional formats.</summary>
+    public static readonly IReadOnlyList<string> ApiExact = ["/api/regional"];
+
     /// <summary>Scripts, styles and icons the pages need (built files, no data).</summary>
     public static readonly IReadOnlyList<string> StaticPrefixes = ["/assets/"];
 
@@ -33,7 +36,7 @@ public static class PatientRoutes
         if (!Methods.Contains(method.ToUpperInvariant())) return false;
         if (!IsPlain(path)) return false;
         var p = path!;
-        if (StaticFiles.Contains(p)) return HttpGetOrHead(method);
+        if (StaticFiles.Contains(p) || ApiExact.Contains(p)) return HttpGetOrHead(method);
         if (StaticPrefixes.Any(s => p.StartsWith(s, StringComparison.Ordinal))) return HttpGetOrHead(method);
         if (PagePrefixes.Any(s => p.StartsWith(s, StringComparison.Ordinal) && p.Length > s.Length)) return HttpGetOrHead(method);
         return ApiPrefixes.Any(s => p.StartsWith(s, StringComparison.Ordinal) && p.Length > s.Length)

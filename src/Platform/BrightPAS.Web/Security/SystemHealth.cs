@@ -107,7 +107,7 @@ public sealed class SystemHealthService(SettingsService settings, PasDbContext d
     private string Ago(DateTimeOffset d)
     {
         var span = clock.GetUtcNow() - d;
-        var at = BrightPAS.Core.NzTime.ToNz(d).ToString("d MMM yyyy HH:mm", CultureInfo.GetCultureInfo("en-NZ"));
+        var at = BrightPAS.Core.NzTime.ToNz(d).ToString("d MMM yyyy HH:mm", BrightPAS.Core.Regional.Culture);
         return span.TotalHours < 1 ? $"{at} ({(int)span.TotalMinutes} min ago)" : span.TotalDays < 2 ? $"{at} ({(int)span.TotalHours} h ago)" : $"{at} ({(int)span.TotalDays} days ago)";
     }
 

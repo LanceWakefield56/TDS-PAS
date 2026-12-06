@@ -11,7 +11,7 @@ namespace BrightPAS.Web.Pdf;
 /// its own page numbers, so a posting batch can be split by page.</summary>
 public sealed class StatementPdf : IStatementPdf
 {
-    private static readonly CultureInfo Nz = CultureInfo.GetCultureInfo("en-NZ");
+    private static CultureInfo Nz => BrightPAS.Core.Regional.Culture; // 0.44.0: the organisation's country and currency
     private static string D(DateOnly? d) => d is { } v ? v.ToString("d MMM yyyy", Nz) : "—";
     private static string M(decimal v) => v.ToString("$#,##0.00", Nz);
 
@@ -44,7 +44,7 @@ public sealed class StatementPdf : IStatementPdf
         foreach (var l in m.ClinicAddress) hr.Cells[0].AddParagraph(l);
         if (m.ClinicPhone is not null) hr.Cells[0].AddParagraph($"Phone {m.ClinicPhone}");
         if (m.ClinicEmail is not null) hr.Cells[0].AddParagraph(m.ClinicEmail);
-        if (m.GstNumber is not null) hr.Cells[0].AddParagraph($"GST number {m.GstNumber}");
+        if (m.GstNumber is not null) hr.Cells[0].AddParagraph($"{BrightPAS.Core.Regional.TaxName} number {m.GstNumber}");
         var title = hr.Cells[1].AddParagraph("STATEMENT");
         title.Format.Font.Size = 16; title.Format.Font.Bold = true; title.Format.Alignment = ParagraphAlignment.Right;
         foreach (var t in new[] { $"Number {m.Number}", $"Date {D(m.StatementDate)}" })

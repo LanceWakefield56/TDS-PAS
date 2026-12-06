@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { fileToBase64, formatDate } from '../api';
-import { tx, uiLocale } from '../i18n';
+import { orgCurrency, tx, uiLocale } from '../i18n';
 
 async function post(path: string, body: unknown) {
   const res = await fetch(path, { method: 'POST', credentials: 'omit', headers: { 'X-BrightPAS-Request': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -20,7 +20,7 @@ export default function MyPortal() {
   const [req, setReq] = useState({ kind: 'Question', bookingId: '', message: '' });
   const [busy, setBusy] = useState(false);
   const nav = useNavigate();
-  const money = (n: number) => n.toLocaleString(uiLocale(), { style: 'currency', currency: 'NZD' });
+  const money = (n: number) => n.toLocaleString(uiLocale(), { style: 'currency', currency: orgCurrency() });
   const questionnaire = async () => { setError(null); try { const r = await post(`${base}/questionnaire`, { dateOfBirth: dob }); nav(r.path); } catch (x: any) { setError(x.message); } };
   const accept = async (id: string) => {
     setError(null); setMsg(null);

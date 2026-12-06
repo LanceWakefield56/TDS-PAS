@@ -66,6 +66,14 @@ Setup writes backup and encryption results to core.Settings: backup.lastFull, ba
 The organisation's own translations of screen texts (ADR 0060), entered on Administration › Languages or uploaded from a translator's CSV; they win over the machine drafts built into the web app.
 Columns: Language (PK part, e.g. fr-FR, max 16), TextHash (PK part, SHA-256 hex of the English text), Text (the English text, max 4000), Value (the translation, max 4000), UpdatedAt, UpdatedBy. No patient or staff information.
 
+## core.Settings – regional keys (0.44.0)
+| Key | Value |
+|---|---|
+| regional.country | NZ, AU, GB or US (default NZ) |
+| regional.currency | ISO 4217 code, e.g. NZD, AUD, GBP, USD (default: the country's) |
+| regional.timeZone | IANA or Windows time zone name, e.g. Pacific/Auckland (default: the country's) |
+| regional.taxName | Name of the sales tax shown on screens and documents, e.g. GST, VAT (max 20) |
+
 ## core.Settings – look and tips keys (0.38.0)
 | Key | Value |
 |---|---|
@@ -117,6 +125,7 @@ Standard ASP.NET Core Identity tables (`AspNetUsers`, `AspNetRoles`, `AspNetUser
 | Id | uniqueidentifier | No | Primary key | I | FHIR Patient.id |
 | Mrn | nvarchar(20) | No | TDS record number, unique (TDS0000001…) | R | Patient.identifier (local) |
 | Nhi | nchar(7) | Yes | NHI, validated (HISO 10046), unique when present | R | Patient.identifier (NHI); HL7 PID-3 |
+| NationalId | nvarchar(20) | Yes | 0.45.0: national health number outside New Zealand (AU Medicare/IHI, UK NHS number, US MBI), checked by the country pack, stored without spaces, unique when present | R | Patient.identifier |
 | FamilyName / GivenNames / PreferredName | nvarchar | No/No/Yes | Names as given (macrons kept) | R | Patient.name; PID-5 |
 | FamilyNameSearch / GivenNamesSearch | nvarchar | No | Upper-case, macron-free search keys | R | – |
 | DateOfBirth | date | No | Date of birth | R | Patient.birthDate; PID-7; NMDS |

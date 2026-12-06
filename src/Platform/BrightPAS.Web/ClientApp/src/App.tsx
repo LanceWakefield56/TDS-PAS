@@ -80,8 +80,9 @@ import { MessagingDashboard, MessagingInterfaces, MessagingMessage, MessagingMes
 import { FlowEditor, MessagingFlows } from './pages/FlowDesigner';
 import Nursing from './pages/Nursing';
 import Languages from './pages/Languages';
+import Regional from './pages/Regional';
 import { MappingEditor, MessagingMappings } from './pages/MappingDesigner';
-import { setLanguage, tx, uiLocale, useLanguageVersion } from './i18n';
+import { setLanguage, setRegional, tx, uiLocale, useLanguageVersion } from './i18n';
 import LanguagePicker, { DraftLanguageNote } from './components/LanguagePicker';
 
 interface Session { me: Me | null; refresh: () => Promise<void>; signOut: () => Promise<void>; can: (perm: string) => boolean; mod: (id: string) => boolean; writable: (id: string) => boolean }
@@ -112,6 +113,7 @@ export default function App() {
 
   useEffect(() => {
     if (me?.ui) applyPrefs(cleanPrefs(me.ui));
+    setRegional(me?.regional);
     const lang = me?.ui?.language || me?.language;
     if (lang && lang !== uiLocale()) setLanguage(lang).catch(() => { /* keep the current language */ });
   }, [me]);
@@ -169,6 +171,7 @@ export default function App() {
           <Route path="/admin/users" element={allowed(can(Perm.UsersManage), <AdminUsers />)} />
           <Route path="/admin/appearance" element={allowed(can(Perm.OrganisationManage), <Appearance />)} />
           <Route path="/admin/languages" element={allowed(can(Perm.OrganisationManage), <Languages />)} />
+          <Route path="/admin/regional" element={allowed(can(Perm.OrganisationManage), <Regional />)} />
           <Route path="/admin/database" element={allowed(can(Perm.DatabaseMove), <DatabaseMove />)} />
           <Route path="/audit" element={allowed(can(Perm.AuditView), <AuditLog />)} />
           <Route path="/admin/licence" element={allowed(can(Perm.ModulesManage), <Licence />)} />

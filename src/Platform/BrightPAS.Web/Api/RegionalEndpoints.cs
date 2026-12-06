@@ -1,0 +1,107 @@
+using System.Security.Claims;
+using BrightPAS.Core;
+using BrightPAS.Core.Setup;
+using BrightPAS.Identity;
+
+namespace BrightPAS.Web.Api;
+
+/// <summary>Regional settings (0.44.0): country, currency, time zone and tax name – see <see cref="Regional"/>.</summary>
+public sealed record RegionalSettings(string Country, string Currency, string TimeZone, string TaxName);
+
+public sealed class RegionalService(SettingsService settings)
+{
+    public async Task<RegionalSettings> LoadAsync(CancellationToken ct = default)
+    {
+        var country = Regional.CountryOf(await settings.GetAsync(Regional.CountryKey, ct) ?? "NZ");
+        return new RegionalSettings(country.Code,
+            await settings.GetAsync(Regional.CurrencyKey, ct) ?? country.Currency,
+            await settings.GetAsync(Regional.TimeZoneKey, ct) ?? country.TimeZone,
+            await settings.GetAsync(Regional.TaxNameKey, ct) ?? country.TaxName);
+    }
+
+    /// <summary>Reads the stored settings and applies them to this server.</summary>
+    public async Task<RegionalSettings> ApplyStoredAsync(CancellationToken ct = default)
+    {
+        var r = await LoadAsync(ct);
+        Regional.Apply(r.Country, r.Currency, r.TimeZone, r.TaxName);
+        return r;
+    }
+
+    public async Task<IReadOnlyList<string>> SaveAsync(RegionalSettings r, string user, CancellationToken ct = default)
+    {
+        var errors = Regional.Problems(r.Country, r.Currency, r.TimeZone, r.TaxName);
+        if (errors.Count > 0) return errors;
+        await settings.SetAsync(Regional.CountryKey, r.Country, user, ct);
+        await settings.SetAsync(Regional.CurrencyKey, r.Currency, user, ct);
+        await settings.SetAsync(Regional.TimeZoneKey, r.TimeZone, user, ct);
+        await settings.SetAsync(Regional.TaxNameKey, r.TaxName.Trim(), user, ct);
+        Regional.Apply(r.Country, r.Currency, r.TimeZone, r.TaxName);
+        return errors;
+    }
+
+    /// <summary>What the browser needs (no patient or staff information).</summary>
+    public static object Current() => new
+    {
+        country = Regional.CountryCode,
+        currency = Regional.Currency,
+        timeZone = Regional.TimeZoneId,
+        taxName = Regional.TaxName,
+        decimals = Regional.Currencies.TryGetValue(Regional.Currency, out var c) ? c.Decimals : 2,
+        pack = Pack(CountryPacks.Current), // 0.45.0
+    };
+
+    private static object Pack(CountryPacks.Pack p) => new
+    {
+        p.IdName,
+        p.IdShort,
+        p.IdExample,
+        p.IdMaxLength,
+        p.PostcodeName,
+        p.PostcodeExample,
+        p.Emergency,
+        dialCode = p.DialCode,
+        p.RegionName,
+    };
+}
+
+/// <summary>Applies the stored regional settings at start-up and re-reads them every minute (several web servers stay in step).</summary>
+public sealed class RegionalWorker(IServiceScopeFactory scopes, ILogger<RegionalWorker> log) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                await scope.ServiceProvider.GetRequiredService<RegionalService>().ApplyStoredAsync(stoppingToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { log.LogDebug(ex, "Regional settings not read yet"); }
+            try { await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken); } catch (OperationCanceledException) { return; }
+        }
+    }
+}
+
+public static class RegionalEndpoints
+{
+    public static void MapRegionalEndpoints(this IEndpointRouteBuilder app)
+    {
+        // Formats only – needed by the sign-in and patient pages before anyone signs in.
+        app.MapGet("/api/regional", () => Results.Ok(RegionalService.Current())).AllowAnonymous().RequireRateLimiting("patient-links");
+
+        var g = app.MapGroup("/api/admin/regional").RequireAuthorization(Permissions.OrganisationManage);
+        g.MapGet("/", async (RegionalService svc) => Results.Ok(new
+        {
+            settings = await svc.LoadAsync(),
+            countries = Regional.Countries,
+            packs = CountryPacks.All, // 0.45.0
+            currencies = Regional.Currencies.Keys.Order(StringComparer.Ordinal),
+            timeZones = TimeZoneInfo.GetSystemTimeZones().Select(z => TimeZoneInfo.TryConvertWindowsIdToIanaId(z.Id, out var iana) ? iana : z.Id).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal),
+        }));
+        g.MapPut("/", async (RegionalSettings r, ClaimsPrincipal u, RegionalService svc) =>
+        {
+            var errors = await svc.SaveAsync(r, u.Identity!.Name!);
+            return errors.Count == 0 ? Results.Ok(RegionalService.Current()) : Results.BadRequest(new { errors });
+        });
+    }
+}

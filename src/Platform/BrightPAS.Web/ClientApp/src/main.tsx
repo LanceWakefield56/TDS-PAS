@@ -4,12 +4,12 @@ import { BrowserRouter } from 'react-router';
 import App from './App';
 import './styles.css';
 import { applyPrefs, storedPrefs } from './prefs';
-import { setLanguage, storedLanguage } from './i18n';
+import { loadRegional, setLanguage, storedLanguage } from './i18n';
 
 applyPrefs(storedPrefs()); // last look chosen in this browser, before anything draws
 
 // 0.43.0: the words for this browser's language load first, so the first screen is already in that language.
-setLanguage(storedLanguage()).catch(() => { /* English is built in */ }).finally(() => {
+Promise.all([setLanguage(storedLanguage()).catch(() => { /* English is built in */ }), loadRegional()]).finally(() => {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <BrowserRouter>

@@ -7,7 +7,7 @@ import JourneyPanel from '../components/Journey';
 import PatientRecords from '../components/PatientRecords';
 import { NhiCheck } from './Claims';
 import Modal from '../components/Modal';
-import { tx, uiLocale } from '../i18n';
+import { regionalInfo, tx, uiLocale } from '../i18n';
 
 export default function PatientView() {
   const { id } = useParams();
@@ -57,7 +57,7 @@ export default function PatientView() {
         <div>
           <h1>{p.familyName.toUpperCase()}, {p.givenNames}{p.preferredName && <span className="light"> ({p.preferredName})</span>}</h1>
           <div className="banner-facts">
-            <span><b>{tx('NHI')}</b> {p.nhi ?? tx('not recorded')}</span>
+            {p.nationalId ? <span><b>{regionalInfo().pack?.idShort ?? tx('Health number')}</b> {p.nationalId}</span> : <span><b>{tx('NHI')}</b> {p.nhi ?? tx('not recorded')}</span>}
             <span><b>{tx('Record')}</b> {p.mrn}</span>
             <span><b>{tx('Born')}</b> {formatDate(p.dateOfBirth)} ({age(p.dateOfBirth)}{' '}{tx('years)')}</span>
             <span><b>{tx('Sex')}</b> {p.sex}</span>

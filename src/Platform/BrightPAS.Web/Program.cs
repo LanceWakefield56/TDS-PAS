@@ -70,6 +70,8 @@ builder.Services.AddSingleton(sp => new BrightPAS.Identity.TotpReplayGuard(sp.Ge
 builder.Services.AddScoped<BrightPAS.Core.Setup.SettingsService>();
 builder.Services.AddScoped<BrightPAS.Web.Api.UiPreferencesService>();
 builder.Services.AddScoped<BrightPAS.Core.Localisation.TranslationService>();
+builder.Services.AddScoped<BrightPAS.Web.Api.RegionalService>();
+if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddHostedService<BrightPAS.Web.Api.RegionalWorker>(); // 0.44.0
 builder.Services.AddScoped<BrightPAS.Web.Security.SecureExportService>();
 builder.Services.AddSingleton<BrightPAS.Modules.Patients.IDocumentCipher, BrightPAS.Web.Security.DataProtectionDocumentCipher>();
 builder.Services.AddScoped<BrightPAS.Web.Integration.OffboardingService>();
@@ -284,6 +286,7 @@ app.MapOrganisationEndpoints();
 app.MapAdminEndpoints();
 app.MapDisplayEndpoints();
 app.MapLanguageEndpoints();
+app.MapRegionalEndpoints();
 app.MapDatabaseEndpoints();
 app.MapModuleEndpoints();
 app.MapRemindersEndpoints();

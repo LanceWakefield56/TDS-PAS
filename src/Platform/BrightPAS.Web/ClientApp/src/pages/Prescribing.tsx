@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { api, ApiError, errText, formatDate, nzDateTime, Perm, todayIso } from '../api';
 import { useSession } from '../App';
 import Modal from '../components/Modal';
-import { tx } from '../i18n';
+import { orgZone, tx } from '../i18n';
 
 /** Prescribing and barcode medicine checks (0.31.0, ADR 0044). */
 const errs = (e: unknown) => (e instanceof ApiError && e.body?.errors ? e.body.errors as string[] : [errText(e)]);
@@ -270,7 +270,7 @@ function Prescribers() {
 }
 
 function Report() {
-  const [from, setFrom] = useState(() => { const d = new Date(); d.setDate(d.getDate() - 30); return d.toLocaleDateString('en-CA', { timeZone: 'Pacific/Auckland' }); });
+  const [from, setFrom] = useState(() => { const d = new Date(); d.setDate(d.getDate() - 30); return d.toLocaleDateString('en-CA', { timeZone: orgZone() }); });
   const [to, setTo] = useState(todayIso());
   const [r, setR] = useState<any>(null);
   const [errors, setErrors] = useState<string[]>([]);

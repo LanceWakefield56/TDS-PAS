@@ -1,4 +1,4 @@
-import { tx, uiLocale } from './i18n';
+import { orgCurrency, orgZone, tx, uiLocale } from './i18n';
 // Small API client: same-origin cookies, CSRF header on every call, JSON in and out.
 export class ApiError extends Error {
   constructor(public status: number, public body: any) { super(`HTTP ${status}`); }
@@ -31,10 +31,12 @@ export interface Me {
   ui?: { theme: 'auto' | 'light' | 'dark' | 'bold'; textSize: 'normal' | 'large' | 'larger'; tips: boolean; language?: string | null };
   /** 0.43.0: the organisation's starting language. */
   language?: string;
+  /** 0.44.0: country, currency, time zone, tax name. */
+  regional?: { country: string; currency: string; timeZone: string; taxName: string; decimals: number };
   licence: { health: string; edition: string | null; developmentKey: boolean; testBuild?: boolean; message: string | null };
 }
 export interface PatientSummary {
-  id: string; mrn: string; nhi: string | null; familyName: string; givenNames: string; preferredName: string | null;
+  id: string; mrn: string; nhi: string | null; nationalId?: string | null; familyName: string; givenNames: string; preferredName: string | null;
   dateOfBirth: string; sex: string; isTestPatient: boolean;
 }
 export interface Alert { id: string; type: string; severity: string; description: string; recordedBy: string; recordedAt: string }
@@ -101,10 +103,10 @@ export const fileToBase64 = (f: File) => new Promise<string>((resolve, reject) =
 export const fileToText = (f: File) => new Promise<string>((resolve, reject) => {
   const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.onerror = () => reject(r.error); r.readAsText(f);
 });
-export const nzDateTime = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleString(uiLocale(), { timeZone: 'Pacific/Auckland', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
-export const money = (n: number) => n.toLocaleString(uiLocale(), { style: 'currency', currency: 'NZD' });
+export const nzDateTime = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleString(uiLocale(), { timeZone: orgZone(), day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+export const money = (n: number) => n.toLocaleString(uiLocale(), { style: 'currency', currency: orgCurrency() });
 /** Today's NZ date (YYYY-MM-DD), daylight saving included, even on a PC set to another time zone. */
-export const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+export const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: orgZone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 export const addDays = (iso: string, n: number) => { const [y, m, d] = iso.split('-').map(Number); const x = new Date(y, m - 1, d + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 // 0.43.0: messages from the server are shown in the person's language when the catalogue has them.
 export const errText = (e: unknown) => e instanceof ApiError ? ((e.body?.errors as string[] | undefined)?.map((m) => tx(m)).join(' ') ?? (e.body?.message ? tx(e.body.message) : undefined) ?? (e.status === 403 ? tx('You do not have access to this.') : tx('Something went wrong ({0}).', e.status))) : tx('Could not reach BrightPAS. Check your connection.');

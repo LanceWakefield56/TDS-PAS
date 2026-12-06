@@ -53,8 +53,46 @@ function fill(text: string, args: unknown[]): string {
 /** Translate English text into the person's language. */
 export function tx(text: string, ...args: unknown[]): string {
   const hit = strings[text];
-  return fill(hit && hit.length > 0 ? hit : text, args);
+  return localWords(fill(hit && hit.length > 0 ? hit : text, args));
 }
+
+// ---- Regional settings (0.44.0): the organisation's country, currency, time zone and tax name ----
+export interface CountryPack { idName: string; idShort: string; idExample: string; idMaxLength: number; postcodeName: string; postcodeExample: string; emergency: string; dialCode: string; regionName: string }
+export interface RegionalInfo { country: string; currency: string; timeZone: string; taxName: string; decimals: number; pack?: CountryPack }
+let regional: RegionalInfo = { country: 'NZ', currency: 'NZD', timeZone: 'Pacific/Auckland', taxName: 'GST', decimals: 2 };
+export const regionalInfo = () => regional;
+export const orgZone = () => regional.timeZone;
+export const orgCurrency = () => regional.currency;
+/** Use the organisation's settings (from /api/me or /api/regional) and redraw. */
+export function setRegional(r: Partial<RegionalInfo> | null | undefined) {
+  if (!r || !r.currency || !r.timeZone) return;
+  const next = { ...regional, ...r } as RegionalInfo;
+  if (JSON.stringify(next) === JSON.stringify(regional)) return;
+  regional = next; countryWords = packWords(next); version++; listeners.forEach((l) => l());
+}
+
+/** 0.45.0 country packs: English words that change by country (NHI → Medicare number, Postcode → ZIP code, call 111 → call 000). */
+export function packWords(r: RegionalInfo): [RegExp, string][] {
+  const p = r.pack;
+  if (!p || r.country === 'NZ') return [];
+  const w: [RegExp, string][] = [[/\bNHI numbers?\b/g, p.idName], [/\bNHIs\b/g, `${p.idShort}s`], [/\bNHI\b/g, p.idShort],
+    [/\b(call|ring|phone|dial|Call|Ring|Phone|Dial) 111\b/g, `$1 ${p.emergency}`]];
+  if (p.postcodeName !== 'Postcode') w.push([/\bPostcode\b/g, p.postcodeName], [/\bpostcode\b/g, p.postcodeName.toLowerCase()]);
+  return w;
+}
+export async function loadRegional(): Promise<void> {
+  try { const r = await fetch('/api/regional', { credentials: 'same-origin' }); if (r.ok) setRegional(await r.json()); } catch { /* New Zealand defaults */ }
+}
+/** English words that differ by country (tax name now; 0.45 country packs add more). Other languages carry their own words. */
+function localWords(s: string): string {
+  if (!current.startsWith('en')) return s;
+  if (regional.taxName !== 'GST') s = s.replace(/\bGST\b/g, regional.taxName);
+  for (const [from, to] of countryWords) s = s.replace(from, to);
+  return s;
+}
+let countryWords: [RegExp, string][] = [];
+/** 0.45.0: words a country pack changes in English text (e.g. NHI → Medicare number). */
+export function setCountryWords(words: [RegExp, string][]) { countryWords = words; version++; listeners.forEach((l) => l()); }
 
 /** Files named for a language, falling back from es-MX to es and from en-AU to en. */
 async function loadCatalogue(code: string): Promise<Catalogue> {

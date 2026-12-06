@@ -538,3 +538,32 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [patients].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206223359_NationalId045'
+)
+BEGIN
+    ALTER TABLE [patients].[Patients] ADD [NationalId] nvarchar(20) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [patients].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206223359_NationalId045'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Patients_NationalId] ON [patients].[Patients] ([NationalId]) WHERE [NationalId] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [patients].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206223359_NationalId045'
+)
+BEGIN
+    INSERT INTO [patients].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206223359_NationalId045', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

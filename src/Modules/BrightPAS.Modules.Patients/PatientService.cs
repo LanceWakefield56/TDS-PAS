@@ -13,7 +13,9 @@ public sealed record PatientRegistration(
     string? AddressLine1 = null, string? AddressLine2 = null, string? Suburb = null, string? City = null, string? Postcode = null,
     IReadOnlyList<string>? EthnicityCodes = null, string? GpPracticeHpiFacilityId = null,
     /// <summary>Set when staff have checked the possible duplicates and confirmed this is a different person.</summary>
-    bool ConfirmedNotDuplicate = false);
+    bool ConfirmedNotDuplicate = false,
+    /// <summary>0.45.0: national health number outside New Zealand (checked by the country pack).</summary>
+    string? NationalId = null);
 
 /// <summary>Contact and GP details that reception and nurses keep up to date. Identity (name, date of birth, NHI) changes go through a separate, stricter process.</summary>
 public sealed record ContactUpdate(string? PreferredName, string? MobilePhone, string? HomePhone, string? Email, string? AddressLine1, string? AddressLine2,
@@ -33,11 +35,14 @@ public sealed class PatientService(PatientsDbContext db, AuditWriter audit, Time
 
     public async Task<RegistrationResult> RegisterAsync(PatientRegistration r, string userId, CancellationToken ct = default)
     {
-        var errors = Validate(r, out var nhi);
+        var errors = Validate(r, out var nhi, out var nationalId);
         if (errors.Count > 0) return new(null, errors, []);
 
         if (nhi is not null && await db.Patients.AnyAsync(p => p.Nhi == nhi, ct))
             return new(null, [$"A patient with NHI {nhi} is already registered."], await DuplicatesByNhiAsync(nhi, ct));
+        if (nationalId is not null && await db.Patients.AnyAsync(p => p.NationalId == nationalId, ct))
+            return new(null, [$"A patient with {BrightPAS.Core.CountryPacks.Current.IdName} {nationalId} is already registered."],
+                await db.Patients.Where(p => p.NationalId == nationalId).Select(p => new PossibleDuplicate(p.Id, p.Mrn, p.Nhi, p.FamilyName, p.GivenNames, p.DateOfBirth)).ToListAsync(ct));
 
         var family = SearchKey(r.FamilyName);
         var given = SearchKey(r.GivenNames);
@@ -52,6 +57,7 @@ public sealed class PatientService(PatientsDbContext db, AuditWriter audit, Time
         {
             Mrn = await NextMrnAsync(ct),
             Nhi = nhi,
+            NationalId = nationalId,
             FamilyName = r.FamilyName.Trim(),
             GivenNames = r.GivenNames.Trim(),
             PreferredName = Clean(r.PreferredName),
@@ -137,8 +143,14 @@ public sealed class PatientService(PatientsDbContext db, AuditWriter audit, Time
         IQueryable<Patient> q = db.Patients.Where(p => p.MergedIntoId == null);
 
         var upper = term.ToUpperInvariant();
+        var country = BrightPAS.Core.Regional.CountryCode;
         if (NhiValidator.Validate(upper).IsValid)
             q = q.Where(p => p.Nhi == upper);
+        else if (country != "NZ" && BrightPAS.Core.CountryPacks.CheckId(country, upper) is null)
+        {
+            var id = BrightPAS.Core.CountryPacks.Clean(upper);
+            q = q.Where(p => p.NationalId == id);
+        }
         else if (upper.StartsWith("TDS", StringComparison.Ordinal) && upper.Length > 3 && upper[3..].All(char.IsAsciiDigit))
             q = q.Where(p => p.Mrn == upper);
         else if (term.Length > 0)
@@ -187,10 +199,10 @@ public sealed class PatientService(PatientsDbContext db, AuditWriter audit, Time
             .Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 
-    private List<string> Validate(PatientRegistration r, out string? nhi)
+    private List<string> Validate(PatientRegistration r, out string? nhi, out string? nationalId)
     {
         var errors = new List<string>();
-        nhi = null;
+        nhi = null; nationalId = null;
         if (string.IsNullOrWhiteSpace(r.FamilyName)) errors.Add("Family name is required.");
         if (string.IsNullOrWhiteSpace(r.GivenNames)) errors.Add("Given name(s) are required.");
         var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
@@ -201,6 +213,18 @@ public sealed class PatientService(PatientsDbContext db, AuditWriter audit, Time
             var v = NhiValidator.Validate(r.Nhi);
             if (v.IsValid) nhi = r.Nhi.Trim().ToUpperInvariant();
             else errors.Add($"NHI: {v.Error}");
+        }
+        // 0.45.0 country packs: outside New Zealand the national health number and postcode follow the country's rules.
+        var country = BrightPAS.Core.Regional.CountryCode;
+        if (country != "NZ")
+        {
+            if (!string.IsNullOrWhiteSpace(r.NationalId))
+            {
+                var pack = BrightPAS.Core.CountryPacks.For(country);
+                if (BrightPAS.Core.CountryPacks.CheckId(country, r.NationalId) is { } idError) errors.Add($"{pack.IdName}: {idError}");
+                else nationalId = BrightPAS.Core.CountryPacks.Clean(r.NationalId);
+            }
+            if (BrightPAS.Core.CountryPacks.CheckPostcode(country, r.Postcode) is { } pcError) errors.Add(pcError);
         }
         var eth = r.EthnicityCodes ?? [];
         if (eth.Count > MaxEthnicities) errors.Add($"Up to {MaxEthnicities} ethnicities can be recorded.");

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.45.0 – (not yet released) – **Country packs: New Zealand, Australia, United Kingdom, United States**
+- **Country packs (ADR 0062, guide H62):** choosing the country on Administration › Regional settings now also brings its rules. New Zealand works exactly as before.
+- **Health numbers checked by country:** Australia – Medicare number (check digit, issue number) or IHI (16 digits, Luhn); UK – NHS number (modulus 11); US – Medicare Beneficiary Identifier (MBI format). Patient registration asks for the country's number (the NHI field shows only in New Zealand), refuses wrong ones in plain words, warns about the same number twice, and patient search finds it.
+- **Postcodes by country:** 4 digits (NZ, AU), UK postcodes (e.g. SW1A 1AA), US ZIP codes (10001 or 10001-1234).
+- **Phone numbers:** local numbers are turned into international form with the country's code (+64, +61, +44, +1); text messages go to the country's mobiles.
+- **Words on English screens:** "NHI" becomes the country's number (Medicare, NHS no., MBI), "Postcode" becomes "ZIP code" in the US, and "call 111" becomes the country's emergency number (000, 999, 911).
+- Regional settings show the country pack (health number, postcode, phone code, emergency number).
+- Tests: every country's health number, postcode and phone rules (published test numbers), emergency numbers.
+
+## 0.44.0 – (not yet released) – **Money, tax and time zone by country**
+- **Administration › Regional settings (ADR 0061, guide H61):** country (New Zealand, Australia, United Kingdom, United States), currency (19 offered), the name of the sales tax (GST, VAT, Sales tax…) and the time zone. Picking a country fills in its usual values. New Zealand is the default – nothing changes until someone saves.
+- Money on screens, patient pages, statements, estimates, letters and messages uses the organisation's currency (e.g. £1,234.50, or NZ$ when the currency is not the country's own).
+- Dates and times everywhere follow the organisation's time zone, with daylight saving (still called "NZ time" in the code; same rules).
+- English screens say the tax by its own name (VAT instead of GST in the UK); statement and estimate PDFs too.
+- Formats are read by the sign-in and patient pages before sign-in (`GET /api/regional`, formats only, rate-limited, through the patient gateway too). Every web server re-reads the settings each minute.
+- One time zone for the whole organisation for now; a time zone per hospital comes with multi-hospital (0.49).
+- Tests: currency symbols and decimals per country, date order per country, daylight saving in Sydney and London, wrong values refused in plain words, only administrators change the settings, formats readable before sign-in.
+
 ## 0.43.0 – (not yet released) – **Languages**
 - **Screens in 16 languages (ADR 0060, guide H60):** English (New Zealand, Australia, UK, US), Te Reo Māori, Spanish (Spain and Mexico), French, German, Portuguese (Brazil), Chinese (Simplified and Traditional), Japanese, Korean, Hindi and Arabic (right to left). Pick yours under **Display & help**; it follows you to any computer. The sign-in page and every patient page (questionnaire, check-in, e-consent, payment, portal) have their own language choice and start in the browser's language.
 - **Starting language** for everyone who has not chosen (Administration › Look & tips).

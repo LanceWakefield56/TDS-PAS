@@ -8,6 +8,8 @@ public sealed class Patient
     public required string Mrn { get; set; }
     /// <summary>National Health Index number (validated, upper case). Optional until confirmed with the NHI service.</summary>
     public string? Nhi { get; set; }
+    /// <summary>0.45.0: the national health number outside New Zealand (Medicare/IHI, NHS number, MBI), stored without spaces.</summary>
+    public string? NationalId { get; set; }
     public required string FamilyName { get; set; }
     public required string GivenNames { get; set; }
     public string? PreferredName { get; set; }

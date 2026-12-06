@@ -162,7 +162,7 @@ public sealed class JourneyService(
     }
 
     // ------------------------------------------------------------------ stages
-    private static string NzDate(DateOnly d) => d.ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-NZ"));
+    private static string NzDate(DateOnly d) => d.ToString("d MMM yyyy", BrightPAS.Core.Regional.Culture);
     private static JourneyStage Skip(string key, string label, string? why) => new(key, label, StageState.Skipped, why, null, null);
 
     private static IEnumerable<JourneyStage> LaterStages(bool fromQuestionnaire = false)

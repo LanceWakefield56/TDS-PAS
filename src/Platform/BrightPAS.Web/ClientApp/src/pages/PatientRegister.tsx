@@ -2,17 +2,19 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api, ApiError, ETHNICITY_QUICK, formatDate } from '../api';
 import { Tip } from '../components/Tip';
-import { tx } from '../i18n';
+import { regionalInfo, tx, useLanguageVersion } from '../i18n';
 
 interface Dup { id: string; mrn: string; nhi: string | null; familyName: string; givenNames: string; dateOfBirth: string }
 
 const empty = {
-  familyName: '', givenNames: '', preferredName: '', dateOfBirth: '', sex: 'Unknown', gender: '', nhi: '',
+  familyName: '', givenNames: '', preferredName: '', dateOfBirth: '', sex: 'Unknown', gender: '', nhi: '', nationalId: '',
   mobilePhone: '', homePhone: '', email: '', addressLine1: '', addressLine2: '', suburb: '', city: '', postcode: '',
 };
 
 export default function PatientRegister() {
   const navigate = useNavigate();
+  useLanguageVersion();
+  const region = regionalInfo(); const nz = region.country === 'NZ' || !region.pack; // 0.45.0 country packs
   const [f, setF] = useState(empty);
   const [ethnicities, setEthnicities] = useState<string[]>([]);
   const [otherCode, setOtherCode] = useState('');
@@ -73,7 +75,8 @@ export default function PatientRegister() {
           </select>
         </label>
         <label>{tx('Gender (as the patient describes it)')}<input value={f.gender} onChange={set('gender')} /></label>
-        <label>{tx('NHI number')}<input value={f.nhi} onChange={set('nhi')} maxLength={7} placeholder={tx('e.g. ZSC21TN')} className="upper" /></label>
+        {nz ? <label>{tx('NHI number')}<input value={f.nhi} onChange={set('nhi')} maxLength={7} placeholder={tx('e.g. ZSC21TN')} className="upper" /></label>
+          : <label>{tx(region.pack!.idName)}<input value={f.nationalId} onChange={set('nationalId')} maxLength={region.pack!.idMaxLength + 4} placeholder={tx('e.g. {0}', region.pack!.idExample)} className="upper" /></label>}
       </section>
 
       <section className="card">
@@ -99,7 +102,7 @@ export default function PatientRegister() {
         <label className="span-all"><span className="sr-only">{tx('Address line 2')}</span><input value={f.addressLine2} onChange={set('addressLine2')} placeholder={tx('Address line 2')} /></label>
         <label>{tx('Suburb')}<input value={f.suburb} onChange={set('suburb')} /></label>
         <label>{tx('Town / city')}<input value={f.city} onChange={set('city')} /></label>
-        <label>{tx('Postcode')}<input value={f.postcode} onChange={set('postcode')} inputMode="numeric" maxLength={4} /></label>
+        <label>{tx('Postcode')}<input value={f.postcode} onChange={set('postcode')} inputMode={region.country === 'GB' ? 'text' : 'numeric'} maxLength={nz ? 4 : 10} /></label>
       </section>
 
       <div className="row sticky-actions">

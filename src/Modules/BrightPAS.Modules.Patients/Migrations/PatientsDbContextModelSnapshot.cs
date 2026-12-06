@@ -298,6 +298,10 @@ namespace BrightPAS.Modules.Patients.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("NationalId")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Nhi")
                         .HasMaxLength(7)
                         .HasColumnType("nchar(7)")
@@ -333,6 +337,10 @@ namespace BrightPAS.Modules.Patients.Migrations
 
                     b.HasIndex("Mrn")
                         .IsUnique();
+
+                    b.HasIndex("NationalId")
+                        .IsUnique()
+                        .HasFilter("[NationalId] IS NOT NULL");
 
                     b.HasIndex("Nhi")
                         .IsUnique()
