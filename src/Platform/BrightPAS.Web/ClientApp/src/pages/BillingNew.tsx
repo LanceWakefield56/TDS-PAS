@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { api, errText, money, PatientSummary } from '../api';
 import PatientPicker from '../components/PatientPicker';
 import type { Fee } from './Billing';
+import { tx } from '../i18n';
 
 interface Line { code: string; description: string; quantity: number; unitPrice: number | null }
 
@@ -50,45 +51,45 @@ export default function BillingNew() {
 
   return (
     <div className="stack-lg">
-      <div className="page-head"><h1>New {kind.toLowerCase()}</h1></div>
+      <div className="page-head"><h1>{tx('New')}{' '}{kind.toLowerCase()}</h1></div>
       <section className="card stack">
         <PatientPicker value={patient} onChange={setPatient} />
         <div className="form-grid">
-          <label>Who pays<select value={f.payer} onChange={(e) => setF({ ...f, payer: e.target.value })}>{[['SelfFunded', 'Patient (self-funded)'], ['Insurer', 'Health insurer'], ['Acc', 'ACC'], ['HealthNz', 'Health NZ'], ['Other', 'Other']].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
-          {f.payer === 'Insurer' && <label>Insurer<input value={f.payerName} onChange={(e) => setF({ ...f, payerName: e.target.value })} placeholder="e.g. Southern Cross" /></label>}
-          {f.payer !== 'SelfFunded' && <label>Policy / claim / approval number<input value={f.payerReference} onChange={(e) => setF({ ...f, payerReference: e.target.value })} /></label>}
-          <label>Surgeon / endoscopist<input value={f.surgeon} onChange={(e) => setF({ ...f, surgeon: e.target.value })} /></label>
-          <label>Anaesthetist<input value={f.anaesthetist} onChange={(e) => setF({ ...f, anaesthetist: e.target.value })} /></label>
+          <label>{tx('Who pays')}<select value={f.payer} onChange={(e) => setF({ ...f, payer: e.target.value })}>{[['SelfFunded', 'Patient (self-funded)'], ['Insurer', 'Health insurer'], ['Acc', 'ACC'], ['HealthNz', 'Health NZ'], ['Other', 'Other']].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+          {f.payer === 'Insurer' && <label>{tx('Insurer')}<input value={f.payerName} onChange={(e) => setF({ ...f, payerName: e.target.value })} placeholder={tx('e.g. Southern Cross')} /></label>}
+          {f.payer !== 'SelfFunded' && <label>{tx('Policy / claim / approval number')}<input value={f.payerReference} onChange={(e) => setF({ ...f, payerReference: e.target.value })} /></label>}
+          <label>{tx('Surgeon / endoscopist')}<input value={f.surgeon} onChange={(e) => setF({ ...f, surgeon: e.target.value })} /></label>
+          <label>{tx('Anaesthetist')}<input value={f.anaesthetist} onChange={(e) => setF({ ...f, anaesthetist: e.target.value })} /></label>
         </div>
       </section>
       <section className="card stack">
-        <h2>Items</h2>
-        {fees.length === 0 && <p className="warn-box">The fee schedule is empty. Ask Finance to add fee items (Estimates &amp; invoices › Fee schedule).</p>}
+        <h2>{tx('Items')}</h2>
+        {fees.length === 0 && <p className="warn-box">{tx('The fee schedule is empty. Ask Finance to add fee items (Estimates & invoices › Fee schedule).')}</p>}
         {lines.map((l, i) => {
           const fee = fees.find((x) => x.code === l.code);
           return (
             <div key={i} className="form-grid">
-              <label>Item<select value={l.code} onChange={(e) => setLine(i, { code: e.target.value, unitPrice: null })}>
-                <option value="">Other (type below)</option>{fees.map((x) => <option key={x.code} value={x.code}>{x.code} – {x.description}</option>)}</select></label>
-              {!l.code && <label>Description<input value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} /></label>}
-              <label>Quantity<input type="number" min={1} step={1} value={l.quantity} onChange={(e) => setLine(i, { quantity: Number(e.target.value) })} /></label>
-              <label>Price excl GST<input type="number" step="0.01" value={l.unitPrice ?? fee?.price ?? ''} onChange={(e) => setLine(i, { unitPrice: e.target.value === '' ? null : Number(e.target.value) })} /></label>
-              <div className="row"><button type="button" className="btn btn-link danger" onClick={() => setLines(lines.filter((_, j) => j !== i))}>Remove</button></div>
+              <label>{tx('Item')}<select value={l.code} onChange={(e) => setLine(i, { code: e.target.value, unitPrice: null })}>
+                <option value="">{tx('Other (type below)')}</option>{fees.map((x) => <option key={x.code} value={x.code}>{x.code} – {x.description}</option>)}</select></label>
+              {!l.code && <label>{tx('Description')}<input value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} /></label>}
+              <label>{tx('Quantity')}<input type="number" min={1} step={1} value={l.quantity} onChange={(e) => setLine(i, { quantity: Number(e.target.value) })} /></label>
+              <label>{tx('Price excl GST')}<input type="number" step="0.01" value={l.unitPrice ?? fee?.price ?? ''} onChange={(e) => setLine(i, { unitPrice: e.target.value === '' ? null : Number(e.target.value) })} /></label>
+              <div className="row"><button type="button" className="btn btn-link danger" onClick={() => setLines(lines.filter((_, j) => j !== i))}>{tx('Remove')}</button></div>
             </div>
           );
         })}
-        <div><button type="button" className="btn btn-light" onClick={() => setLines([...lines, { code: '', description: '', quantity: 1, unitPrice: null }])}>Add item</button></div>
+        <div><button type="button" className="btn btn-light" onClick={() => setLines([...lines, { code: '', description: '', quantity: 1, unitPrice: null }])}>{tx('Add item')}</button></div>
         <table className="totals"><tbody>
-          <tr><th scope="row">Subtotal</th><td className="money">{money(preview.sub)}</td></tr>
-          <tr><th scope="row">GST</th><td className="money">{money(preview.gst)}</td></tr>
-          <tr className="grand"><th scope="row">Total</th><td className="money">{money(preview.total)}</td></tr>
-          <tr><th scope="row" className="muted">Surgeon share</th><td className="money muted">{money(preview.sur)}</td></tr>
-          <tr><th scope="row" className="muted">Anaesthetist share</th><td className="money muted">{money(preview.an)}</td></tr>
-          <tr><th scope="row" className="muted">Facility share</th><td className="money muted">{money(preview.fac)}</td></tr>
+          <tr><th scope="row">{tx('Subtotal')}</th><td className="money">{money(preview.sub)}</td></tr>
+          <tr><th scope="row">{tx('GST')}</th><td className="money">{money(preview.gst)}</td></tr>
+          <tr className="grand"><th scope="row">{tx('Total')}</th><td className="money">{money(preview.total)}</td></tr>
+          <tr><th scope="row" className="muted">{tx('Surgeon share')}</th><td className="money muted">{money(preview.sur)}</td></tr>
+          <tr><th scope="row" className="muted">{tx('Anaesthetist share')}</th><td className="money muted">{money(preview.an)}</td></tr>
+          <tr><th scope="row" className="muted">{tx('Facility share')}</th><td className="money muted">{money(preview.fac)}</td></tr>
         </tbody></table>
-        <label>Notes (printed)<textarea value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
+        <label>{tx('Notes (printed)')}<textarea value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
         {errors.length > 0 && <div className="error"><ul>{errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
-        <div className="row"><button className="btn btn-light" onClick={() => navigate('/billing')}>Cancel</button><button className="btn btn-primary" disabled={!patient} onClick={save}>Create {kind.toLowerCase()}</button></div>
+        <div className="row"><button className="btn btn-light" onClick={() => navigate('/billing')}>{tx('Cancel')}</button><button className="btn btn-primary" disabled={!patient} onClick={save}>{tx('Create')}{' '}{kind.toLowerCase()}</button></div>
       </section>
     </div>
   );

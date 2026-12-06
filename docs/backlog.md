@@ -66,6 +66,10 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☑ Test robot with virtual devices and outside systems (ADR 0024); fixes it found (send test 500, anaesthetist forms, typed-address guards, accessibility)
 
 ## Next
+- ☑ Languages – 0.43.0 (ADR 0060): 16 languages, picker for staff and patients, translator download/upload, organisation translations
+- ☐ Global plan (agreed with Lance 6 Dec 2026, plan doc https://claude.ai/artifact/FU3CequNRhKSFdjuMbLf6M): 0.44 currency, tax, locale and time zone per site; 0.45 country packs (NZ, Australia, then UK, US); 0.46 letters, PDFs, emails, SMS, installer and guide in any language + full right-to-left layout; 0.47 FHIR R4 + SMART on FHIR; 0.48 SSO, audit export, data residency, WCAG 2.2 AA; 0.49 scale-out and multi-hospital separation, load tests; 0.50 compliance evidence (ISO 27001, NZISM, ISM, DSPT, HIPAA) + privacy tools; 0.51–0.52 integration engine (any format incl. full DICOM)
+- ☐ New modules after the plan: emergency department, bed management (ADT), outpatients/telehealth, pharmacy, radiology (RIS), laboratory (LIS), revenue cycle per country, DRG groupers, enterprise patient index, analytics/national returns, public health, supply chain, scanning, downtime copy; specialties (maternity, ICU, oncology, mental health, renal, blood bank, CSSD, cardiology, then the rest) and surgical packs for every specialty
+- ☐ Languages follow-ups: professional translation + clinical review per language; whole-sentence keys where bold/links split a sentence; server messages, letters and PDFs (0.46)
 - ☐ Test robot: calendar day columns with many overlapping bookings are unreadable (text cut to "0 T…") – needs a denser layout or a list view for busy days
 - ☐ Test robot: DICOM C-ECHO/C-STORE virtual modality; REST interface (key) and folder interfaces; questionnaire completed end to end by the virtual patient; reset-demo option
 - ☑ Assets & CSSD (spec 7.9) – 0.13.0 (ADR 0025)

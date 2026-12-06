@@ -79,7 +79,10 @@ import Prescribing from './pages/Prescribing';
 import { MessagingDashboard, MessagingInterfaces, MessagingMessage, MessagingMessages, MessagingSettings, MessagingTables } from './pages/Messaging';
 import { FlowEditor, MessagingFlows } from './pages/FlowDesigner';
 import Nursing from './pages/Nursing';
+import Languages from './pages/Languages';
 import { MappingEditor, MessagingMappings } from './pages/MappingDesigner';
+import { setLanguage, tx, uiLocale, useLanguageVersion } from './i18n';
+import LanguagePicker, { DraftLanguageNote } from './components/LanguagePicker';
 
 interface Session { me: Me | null; refresh: () => Promise<void>; signOut: () => Promise<void>; can: (perm: string) => boolean; mod: (id: string) => boolean; writable: (id: string) => boolean }
 const SessionContext = createContext<Session>(null!);
@@ -91,6 +94,7 @@ export default function App() {
   const [needsSetup, setNeedsSetup] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  useLanguageVersion(); // redraw every screen when the language changes
 
   const refresh = useCallback(async () => {
     try { setMe(await api<Me>('/api/me')); } catch { setMe(null); }
@@ -106,7 +110,11 @@ export default function App() {
     })();
   }, [refresh]);
 
-  useEffect(() => { if (me?.ui) applyPrefs(cleanPrefs(me.ui)); }, [me]);
+  useEffect(() => {
+    if (me?.ui) applyPrefs(cleanPrefs(me.ui));
+    const lang = me?.ui?.language || me?.language;
+    if (lang && lang !== uiLocale()) setLanguage(lang).catch(() => { /* keep the current language */ });
+  }, [me]);
 
   useEffect(() => {
     const onSignedOut = () => { setMe(null); navigate('/signin?expired=1', { replace: true }); };
@@ -124,17 +132,19 @@ export default function App() {
     && (!!me.moduleSetup?.[id] || me.permissions.includes('admin.modules.manage')), [me]);
   const writable = useCallback((id: string) => me?.modules[id] === 'Full', [me]);
 
-  if (location.pathname.startsWith('/q/')) return <Routes><Route path="/q/:token" element={<PatientQuestionnaire />} /></Routes>;
-  if (location.pathname.startsWith('/c/')) return <Routes><Route path="/c/:token" element={<PatientCheckIn />} /></Routes>;
-  if (location.pathname.startsWith('/e/')) return <Routes><Route path="/e/:token" element={<PatientConsent />} /></Routes>;
-  if (location.pathname.startsWith('/pay/')) return <Routes><Route path="/pay/:token" element={<PatientPay />} /><Route path="/pay/:token/:step" element={<PatientPay />} /></Routes>;
-  if (location.pathname.startsWith('/my/')) return <Routes><Route path="/my/:token" element={<MyPortal />} /></Routes>;
-  if (loading) return <div className="splash"><div className="brand-mark">BrightPAS</div><p>Loading…</p></div>;
+  // Patient pages: a language choice at the top (the browser's own language is used to start with).
+  const patient = (r: React.ReactElement) => <><div className="patient-lang"><LanguagePicker compact /><DraftLanguageNote /></div>{r}</>;
+  if (location.pathname.startsWith('/q/')) return patient(<Routes><Route path="/q/:token" element={<PatientQuestionnaire />} /></Routes>);
+  if (location.pathname.startsWith('/c/')) return patient(<Routes><Route path="/c/:token" element={<PatientCheckIn />} /></Routes>);
+  if (location.pathname.startsWith('/e/')) return patient(<Routes><Route path="/e/:token" element={<PatientConsent />} /></Routes>);
+  if (location.pathname.startsWith('/pay/')) return patient(<Routes><Route path="/pay/:token" element={<PatientPay />} /><Route path="/pay/:token/:step" element={<PatientPay />} /></Routes>);
+  if (location.pathname.startsWith('/my/')) return patient(<Routes><Route path="/my/:token" element={<MyPortal />} /></Routes>);
+  if (loading) return <div className="splash"><div className="brand-mark">{tx('BrightPAS')}</div><p>{tx('Loading…')}</p></div>;
 
   const session: Session = { me, refresh, signOut, can, mod, writable };
   // 0.12.4: a page typed into the address bar that this person may not use says so, instead of failing on refused server calls.
   const allowed = (ok: boolean, page: React.ReactElement) => ok ? page
-    : <div className="card"><h1>Not available to you</h1><p>Your account does not include this page. If you need it for your work, ask your BrightPAS administrator.</p></div>;
+    : <div className="card"><h1>{tx('Not available to you')}</h1><p>{tx('Your account does not include this page. If you need it for your work, ask your BrightPAS administrator.')}</p></div>;
   const triageAny = ['triage.view', 'triage.assess', 'triage.review', 'triage.rules', 'triage.approve'].some(can);
   const medsAny = ['medicines.view', 'medicines.catalogue', 'medicines.rules', 'medicines.approve'].some(can);
   const onlinePayAny = [Perm.OnlinePayView, Perm.OnlinePayManage, Perm.OnlinePaySettings].some(can);
@@ -158,6 +168,7 @@ export default function App() {
           <Route path="/patients/:id" element={allowed(can(Perm.PatientView), <PatientView />)} />
           <Route path="/admin/users" element={allowed(can(Perm.UsersManage), <AdminUsers />)} />
           <Route path="/admin/appearance" element={allowed(can(Perm.OrganisationManage), <Appearance />)} />
+          <Route path="/admin/languages" element={allowed(can(Perm.OrganisationManage), <Languages />)} />
           <Route path="/admin/database" element={allowed(can(Perm.DatabaseMove), <DatabaseMove />)} />
           <Route path="/audit" element={allowed(can(Perm.AuditView), <AuditLog />)} />
           <Route path="/admin/licence" element={allowed(can(Perm.ModulesManage), <Licence />)} />
@@ -259,7 +270,7 @@ export default function App() {
           <Route path="/assets" element={allowed(mod('assets') && can(Perm.AssetsView), <Assets />)} />
           <Route path="/stock" element={allowed(mod('assets') && can(Perm.AssetsView), <Stock />)} />
           <Route path="/waitlist/nbrs" element={allowed(mod('referrals') && can(Perm.ReferralsView), <Nbrs />)} />
-          <Route path="*" element={<div className="card"><h1>Page not found</h1><p>Use the menu to find what you need.</p></div>} />
+          <Route path="*" element={<div className="card"><h1>{tx('Page not found')}</h1><p>{tx('Use the menu to find what you need.')}</p></div>} />
         </Route>
       </Routes>
     </SessionContext.Provider>

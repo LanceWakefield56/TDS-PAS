@@ -7,6 +7,7 @@ import ExportButton from '../components/ExportButton';
 import { TriageBadge } from './Triage';
 import { findProcedure, RefLists, useRefData, ClinicianSelect } from '../components/RefData';
 import { PageTip } from '../components/Tip';
+import { tx, uiLocale } from '../i18n';
 
 interface Booking {
   id: string; patientId: string; patientName: string; nhi: string | null; mrn: string; dateOfBirth: string; order: number; procedure: string; laterality: string;
@@ -77,57 +78,57 @@ export default function TheatreLists() {
     <div className="stack-lg">
       <RefLists {...ref} />
       <div className="row-between">
-        <PageTip id="theatre-lists">Each card is one theatre list. Use <strong>Add booking</strong> on a list to book a patient onto it.</PageTip>
-        <div className="page-head"><h1>Theatre lists</h1><p className="muted">{new Date(date + 'T00:00').toLocaleDateString('en-NZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
+        <PageTip id="theatre-lists">{tx('Each card is one theatre list. Use')}{' '}<strong>{tx('Add booking')}</strong>{' '}{tx('on a list to book a patient onto it.')}</PageTip>
+        <div className="page-head"><h1>{tx('Theatre lists')}</h1><p className="muted">{new Date(date + 'T00:00').toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
         <div className="row no-print">
-          <button className="btn btn-light btn-small" onClick={() => go(addDays(date, -1))}>← Previous day</button>
-          <button className="btn btn-light btn-small" onClick={() => go(todayIso())}>Today</button>
-          <button className="btn btn-light btn-small" onClick={() => go(addDays(date, 1))}>Next day →</button>
-          <input type="date" value={date} onChange={(e) => e.target.value && go(e.target.value)} aria-label="Choose date" />
-          <Link className="btn btn-light btn-small" to={`/calendar?date=${date}`}>Calendar</Link>
-          <ExportButton label="Day list PDF" className="btn btn-light btn-small" formats={['pdf']} path="/api/theatre/lists/pdf" body={{ date }} />
-          <Link className="btn btn-light btn-small" to="/theatre/templates">Regular lists</Link>
+          <button className="btn btn-light btn-small" onClick={() => go(addDays(date, -1))}>{tx('← Previous day')}</button>
+          <button className="btn btn-light btn-small" onClick={() => go(todayIso())}>{tx('Today')}</button>
+          <button className="btn btn-light btn-small" onClick={() => go(addDays(date, 1))}>{tx('Next day →')}</button>
+          <input type="date" value={date} onChange={(e) => e.target.value && go(e.target.value)} aria-label={tx('Choose date')} />
+          <Link className="btn btn-light btn-small" to={`/calendar?date=${date}`}>{tx('Calendar')}</Link>
+          <ExportButton label={tx('Day list PDF')} className="btn btn-light btn-small" formats={['pdf']} path="/api/theatre/lists/pdf" body={{ date }} />
+          <Link className="btn btn-light btn-small" to="/theatre/templates">{tx('Regular lists')}</Link>
         </div>
       </div>
-      {!canWrite && <p className="warn-box">Theatre bookings are read-only because of a licence problem.</p>}
-      {patientId && <p className="notice">Choose a list below and use “Add booking” – the patient you came from is selected automatically.</p>}
+      {!canWrite && <p className="warn-box">{tx('Theatre bookings are read-only because of a licence problem.')}</p>}
+      {patientId && <p className="notice">{tx('Choose a list below and use “Add booking” – the patient you came from is selected automatically.')}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {can(Perm.TheatreManage) && canWrite && (newList ? <NewList date={date} locations={locations} onDone={() => { setNewList(false); load(); }} onCancel={() => setNewList(false)} />
-        : <div className="no-print"><button className="btn btn-light" onClick={() => setNewList(true)}>New theatre list</button></div>)}
-      {sessions && sessions.length === 0 && <section className="card"><p className="muted">No theatre lists on this day.</p></section>}
+        : <div className="no-print"><button className="btn btn-light" onClick={() => setNewList(true)}>{tx('New theatre list')}</button></div>)}
+      {sessions && sessions.length === 0 && <section className="card"><p className="muted">{tx('No theatre lists on this day.')}</p></section>}
       {sessions?.map((s) => (
         <section key={s.id} className={`card session ${s.overrun ? 'over' : ''}`}>
           <div className="session-head">
             <h2>{s.locationName} · <span className="time">{hm(s.startTime)}–{hm(s.endTime)}</span></h2>
-            <span className="muted">{s.type} · {s.surgeon}{s.anaesthetist ? ` · Anaesthetist ${s.anaesthetist}` : ''}</span>
-            <span className={`pill ${s.overrun ? 'red' : 'green'}`}>{s.bookedMinutes} of {s.availableMinutes} min booked</span>
+            <span className="muted">{s.type} · {s.surgeon}{s.anaesthetist ? tx(' · Anaesthetist {0}', s.anaesthetist) : ''}</span>
+            <span className={`pill ${s.overrun ? 'red' : 'green'}`}>{s.bookedMinutes}{' '}{tx('of')}{' '}{s.availableMinutes}{' '}{tx('min booked')}</span>
           </div>
           {s.notes && <p className="muted">{s.notes}</p>}
-          {s.bookings.length === 0 ? <p className="muted">No bookings yet.</p> : (
+          {s.bookings.length === 0 ? <p className="muted">{tx('No bookings yet.')}</p> : (
             <table className="results compact">
-              <thead><tr><th>Time</th><th>Patient</th><th>Procedure</th><th>Anaesthetic</th><th>Status</th><th className="no-print">Actions</th></tr></thead>
+              <thead><tr><th>{tx('Time')}</th><th>{tx('Patient')}</th><th>{tx('Procedure')}</th><th>{tx('Anaesthetic')}</th><th>{tx('Status')}</th><th className="no-print">{tx('Actions')}</th></tr></thead>
               <tbody>{s.bookings.map((b) => {
                 const inactive = b.status === 'Cancelled' || b.status === 'DidNotAttend';
                 return (
                   <Fragment key={b.id}>
                   <tr className={inactive ? 'muted' : ''}>
-                    <td data-label="Time" className="time">{inactive ? '—' : `${hm(b.plannedStart)}–${hm(b.plannedEnd)}`}<div className="muted small">{b.durationMinutes} min</div></td>
+                    <td data-label="Time" className="time">{inactive ? '—' : `${hm(b.plannedStart)}–${hm(b.plannedEnd)}`}<div className="muted small">{b.durationMinutes}{' '}{tx('min')}</div></td>
                     <td data-label="Patient"><Link to={`/patients/${b.patientId}`}><strong>{b.patientName}</strong></Link><div className="muted small">{b.nhi ?? '—'}{b.mrn ? ` · ${b.mrn}` : ''}{b.dateOfBirth && !b.dateOfBirth.startsWith('0001') ? ` · ${formatDate(b.dateOfBirth)}` : ''}</div></td>
-                    <td data-label="Procedure">{b.procedure}{b.laterality !== 'NotApplicable' && <strong> ({b.laterality.toUpperCase()})</strong>}{b.notes && <div className="muted small">{b.notes}</div>}{b.cancelReason && <div className="small">Cancelled: {b.cancelReason}</div>}</td>
+                    <td data-label="Procedure">{b.procedure}{b.laterality !== 'NotApplicable' && <strong> ({b.laterality.toUpperCase()})</strong>}{b.notes && <div className="muted small">{b.notes}</div>}{b.cancelReason && <div className="small">{tx('Cancelled:')}{' '}{b.cancelReason}</div>}</td>
                     <td data-label="Anaesthetic">{b.anaesthetic}</td>
-                    <td data-label="Status"><span className={`pill ${statusClass[b.status]}`}>{label(b.status)}</span>{b.isTentative && <span className="pill amber">Tentative</span>}
-                      <div className="small muted">{b.payment !== 'NotSet' ? PAYMENTS.find(([k]) => k === b.payment)?.[1] : ''}{checkItems.length > 0 ? ` · ✓ ${b.checklist.length}/${checkItems.length}` : ''}{b.theatreIn ? ` · in ${hm(b.theatreIn)}${b.theatreOut ? `–${hm(b.theatreOut)}` : ''}` : ''}{b.scopeId ? ` · scope ${b.scopeId}` : ''}</div>{showTriage && !inactive && <TriageBadge t={triage[b.id]} />}</td>
+                    <td data-label="Status"><span className={`pill ${statusClass[b.status]}`}>{label(b.status)}</span>{b.isTentative && <span className="pill amber">{tx('Tentative')}</span>}
+                      <div className="small muted">{b.payment !== 'NotSet' ? PAYMENTS.find(([k]) => k === b.payment)?.[1] : ''}{checkItems.length > 0 ? ` · ✓ ${b.checklist.length}/${checkItems.length}` : ''}{b.theatreIn ? tx(' · in {0}{1}', hm(b.theatreIn), b.theatreOut ? `–${hm(b.theatreOut)}` : '') : ''}{b.scopeId ? tx(' · scope {0}', b.scopeId) : ''}</div>{showTriage && !inactive && <TriageBadge t={triage[b.id]} />}</td>
                     <td data-label="Actions" className="no-print">
-                      {mod('emr') && can(Perm.EmrView) && !inactive && <Link className="btn btn-link" to={`/emr/${b.id}`}>Clinical record</Link>}
-                      {mod('endoscopy') && can(Perm.EndoView) && !inactive && (s.type !== 'Surgical' || /colonoscop|gastroscop|sigmoidoscop|ogd/i.test(b.procedure)) && <Link className="btn btn-link" to={`/endoscopy/${b.id}`}>Endoscopy report</Link>}
+                      {mod('emr') && can(Perm.EmrView) && !inactive && <Link className="btn btn-link" to={`/emr/${b.id}`}>{tx('Clinical record')}</Link>}
+                      {mod('endoscopy') && can(Perm.EndoView) && !inactive && (s.type !== 'Surgical' || /colonoscop|gastroscop|sigmoidoscop|ogd/i.test(b.procedure)) && <Link className="btn btn-link" to={`/endoscopy/${b.id}`}>{tx('Endoscopy report')}</Link>}
                       {can(Perm.TheatreBook) && canWrite && (
                         <div className="status-actions">
                           {(next[b.status] ?? []).map(([st, t]) => <button key={st} className="btn btn-light btn-small" onClick={() => setStatus(b, st)}>{t}</button>)}
-                          {['Booked', 'Confirmed', 'Arrived'].includes(b.status) && <button className="btn btn-link danger" onClick={() => setStatus(b, 'Cancelled')}>Cancel</button>}
-                          {['Booked', 'Confirmed'].includes(b.status) && <button className="btn btn-link" onClick={() => setStatus(b, 'DidNotAttend')}>DNA</button>}
-                          <button className="btn btn-link" aria-label="Move up" onClick={() => move(s, b, -1)}>↑</button>
-                          <button className="btn btn-link" aria-label="Move down" onClick={() => move(s, b, 1)}>↓</button>
-                          <button className="btn btn-link" onClick={() => setDetailsOf(detailsOf === b.id ? null : b.id)}>Details</button>
+                          {['Booked', 'Confirmed', 'Arrived'].includes(b.status) && <button className="btn btn-link danger" onClick={() => setStatus(b, 'Cancelled')}>{tx('Cancel')}</button>}
+                          {['Booked', 'Confirmed'].includes(b.status) && <button className="btn btn-link" onClick={() => setStatus(b, 'DidNotAttend')}>{tx('DNA')}</button>}
+                          <button className="btn btn-link" aria-label={tx('Move up')} onClick={() => move(s, b, -1)}>↑</button>
+                          <button className="btn btn-link" aria-label={tx('Move down')} onClick={() => move(s, b, 1)}>↓</button>
+                          <button className="btn btn-link" onClick={() => setDetailsOf(detailsOf === b.id ? null : b.id)}>{tx('Details')}</button>
                         </div>
                       )}
                     </td>
@@ -140,10 +141,10 @@ export default function TheatreLists() {
           )}
           {can(Perm.TheatreBook) && canWrite && (bookOn === s.id
             ? <NewBooking session={s} patientId={patientId} onDone={() => { setBookOn(null); load(); }} onCancel={() => setBookOn(null)} />
-            : <div className="no-print"><button className="btn btn-primary" onClick={() => setBookOn(s.id)}>Add booking</button></div>)}
+            : <div className="no-print"><button className="btn btn-primary" onClick={() => setBookOn(s.id)}>{tx('Add booking')}</button></div>)}
         </section>
       ))}
-      <div className="no-print"><button className="btn btn-light" onClick={() => window.print()}>Print the day's lists</button></div>
+      <div className="no-print"><button className="btn btn-light" onClick={() => window.print()}>{tx('Print the day\'s lists')}</button></div>
     </div>
   );
 }
@@ -161,27 +162,27 @@ function BookingDetailsEditor({ b, items, onDone, onCancel }: { b: Booking; item
   };
   return (
     <div className="card subtle stack">
-      <h3>Booking details – {b.patientName}{b.phone ? ` · ${b.phone}` : ''}</h3>
+      <h3>{tx('Booking details –')}{' '}{b.patientName}{b.phone ? ` · ${b.phone}` : ''}</h3>
       <div className="form-grid">
-        <label className="check"><input type="checkbox" checked={f.isTentative} onChange={(e) => setF({ ...f, isTentative: e.target.checked })} /> Tentative (not confirmed)</label>
-        <label>Payment type<select value={f.payment} onChange={set('payment')}>{PAYMENTS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label>Deposit required (shortfall / self-funding)<input value={f.depositNote} onChange={set('depositNote')} placeholder="e.g. $350 shortfall" /></label>
-        <label className="check"><input type="checkbox" checked={f.billedExternally} onChange={(e) => setF({ ...f, billedExternally: e.target.checked })} /> Office only: entered in Incisive and Xero</label>
+        <label className="check"><input type="checkbox" checked={f.isTentative} onChange={(e) => setF({ ...f, isTentative: e.target.checked })} />{' '}{tx('Tentative (not confirmed)')}</label>
+        <label>{tx('Payment type')}<select value={f.payment} onChange={set('payment')}>{PAYMENTS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label>{tx('Deposit required (shortfall / self-funding)')}<input value={f.depositNote} onChange={set('depositNote')} placeholder={tx('e.g. $350 shortfall')} /></label>
+        <label className="check"><input type="checkbox" checked={f.billedExternally} onChange={(e) => setF({ ...f, billedExternally: e.target.checked })} />{' '}{tx('Office only: entered in Incisive and Xero')}</label>
       </div>
-      <fieldset className="perm-group"><legend>Check list</legend>
+      <fieldset className="perm-group"><legend>{tx('Check list')}</legend>
         <div className="checklist">{items.map((c) => <label key={c.key} className="check"><input type="checkbox" checked={f.checklist.includes(c.key)}
           onChange={(e) => setF({ ...f, checklist: e.target.checked ? [...f.checklist, c.key] : f.checklist.filter((k) => k !== c.key) })} /> {c.label}</label>)}</div></fieldset>
       <div className="form-grid">
-        <label>Theatre time in<input type="time" value={f.theatreIn} onChange={set('theatreIn')} /></label>
-        <label>Theatre time out<input type="time" value={f.theatreOut} onChange={set('theatreOut')} /></label>
-        <label>Instrument trays / gear needed<input value={f.traysNeeded} onChange={set('traysNeeded')} /></label>
-        <label>Instrument trays / gear used<input value={f.traysUsed} onChange={set('traysUsed')} /></label>
-        <label>Loan instruments &amp; consumables<input value={f.loanItems} onChange={set('loanItems')} /></label>
-        <label>Scope ID<input value={f.scopeId} onChange={set('scopeId')} /></label>
+        <label>{tx('Theatre time in')}<input type="time" value={f.theatreIn} onChange={set('theatreIn')} /></label>
+        <label>{tx('Theatre time out')}<input type="time" value={f.theatreOut} onChange={set('theatreOut')} /></label>
+        <label>{tx('Instrument trays / gear needed')}<input value={f.traysNeeded} onChange={set('traysNeeded')} /></label>
+        <label>{tx('Instrument trays / gear used')}<input value={f.traysUsed} onChange={set('traysUsed')} /></label>
+        <label>{tx('Loan instruments & consumables')}<input value={f.loanItems} onChange={set('loanItems')} /></label>
+        <label>{tx('Scope ID')}<input value={f.scopeId} onChange={set('scopeId')} /></label>
       </div>
-      <label>Comments<input value={f.notes} onChange={set('notes')} /></label>
+      <label>{tx('Comments')}<input value={f.notes} onChange={set('notes')} /></label>
       {error && <p className="error">{error}</p>}
-      <div className="row"><button className="btn btn-primary" onClick={save}>Save details</button><button className="btn btn-light" onClick={onCancel}>Cancel</button></div>
+      <div className="row"><button className="btn btn-primary" onClick={save}>{tx('Save details')}</button><button className="btn btn-light" onClick={onCancel}>{tx('Cancel')}</button></div>
     </div>
   );
 }
@@ -195,19 +196,19 @@ function NewList({ date, locations, onDone, onCancel }: { date: string; location
   };
   return (
     <form className="card stack" onSubmit={save}>
-      <h2>New theatre list</h2>
+      <h2>{tx('New theatre list')}</h2>
       <div className="form-grid">
-        <label>Theatre / room<select value={f.locationId} onChange={(e) => setF({ ...f, locationId: e.target.value })} required>{locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
-        <label>Date<input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} required /></label>
-        <label>Starts<input type="time" value={f.startTime} onChange={(e) => setF({ ...f, startTime: e.target.value })} required /></label>
-        <label>Finishes<input type="time" value={f.endTime} onChange={(e) => setF({ ...f, endTime: e.target.value })} required /></label>
-        <label>Type<select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>{['Surgical', 'Endoscopy', 'Mixed'].map((t) => <option key={t}>{t}</option>)}</select></label>
-        <ClinicianSelect label="Surgeon / endoscopist" role="surgeon" required value={f.surgeonId} onChange={(id) => setF({ ...f, surgeonId: id })} />
-        <ClinicianSelect label="Anaesthetist" role="anaesthetist" value={f.anaesthetistId} onChange={(id) => setF({ ...f, anaesthetistId: id })} />
-        <label>Notes<input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
+        <label>{tx('Theatre / room')}<select value={f.locationId} onChange={(e) => setF({ ...f, locationId: e.target.value })} required>{locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
+        <label>{tx('Date')}<input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} required /></label>
+        <label>{tx('Starts')}<input type="time" value={f.startTime} onChange={(e) => setF({ ...f, startTime: e.target.value })} required /></label>
+        <label>{tx('Finishes')}<input type="time" value={f.endTime} onChange={(e) => setF({ ...f, endTime: e.target.value })} required /></label>
+        <label>{tx('Type')}<select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>{['Surgical', 'Endoscopy', 'Mixed'].map((t) => <option key={t}>{t}</option>)}</select></label>
+        <ClinicianSelect label={tx('Surgeon / endoscopist')} role="surgeon" required value={f.surgeonId} onChange={(id) => setF({ ...f, surgeonId: id })} />
+        <ClinicianSelect label={tx('Anaesthetist')} role="anaesthetist" value={f.anaesthetistId} onChange={(id) => setF({ ...f, anaesthetistId: id })} />
+        <label>{tx('Notes')}<input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
       </div>
       {error && <p className="error">{error}</p>}
-      <div className="row"><button type="button" className="btn btn-light" onClick={onCancel}>Cancel</button><button className="btn btn-primary">Create list</button></div>
+      <div className="row"><button type="button" className="btn btn-light" onClick={onCancel}>{tx('Cancel')}</button><button className="btn btn-primary">{tx('Create list')}</button></div>
     </form>
   );
 }
@@ -234,24 +235,24 @@ function NewBooking({ session, patientId, onDone, onCancel }: { session: Session
   };
   return (
     <div className="card subtle stack">
-      <h2>Add booking – {session.locationName}, {formatDate(session.date)}</h2>
+      <h2>{tx('Add booking –')}{' '}{session.locationName}, {formatDate(session.date)}</h2>
       <PatientPicker value={patient} onChange={setPatient} />
       <div className="form-grid">
-        <label className="span-all">Procedure<input list="dl-procedures" value={f.procedure} onChange={(e) => pickProcedure(e.target.value)} placeholder="Start typing – pick from the catalogue" /></label>
-        <label>Side<select value={f.laterality} onChange={(e) => setF({ ...f, laterality: e.target.value })}>{[['NotApplicable', 'Not applicable'], ['Left', 'Left'], ['Right', 'Right'], ['Bilateral', 'Both sides']].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
-        <label>Expected minutes<input type="number" min={5} max={720} step={5} value={f.durationMinutes} onChange={(e) => setF({ ...f, durationMinutes: Number(e.target.value) })} /></label>
-        <label>Anaesthetic<select value={f.anaesthetic} onChange={(e) => setF({ ...f, anaesthetic: e.target.value })}>{['General', 'Sedation', 'Regional', 'Local', 'None'].map((t) => <option key={t}>{t}</option>)}</select></label>
-        <label>Payment type<select value={f.payment} onChange={(e) => setF({ ...f, payment: e.target.value })}>{PAYMENTS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label className="check"><input type="checkbox" checked={f.isTentative} onChange={(e) => setF({ ...f, isTentative: e.target.checked })} /> Tentative (not confirmed)</label>
-        <label className="span-all">Notes<input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
+        <label className="span-all">{tx('Procedure')}<input list="dl-procedures" value={f.procedure} onChange={(e) => pickProcedure(e.target.value)} placeholder={tx('Start typing – pick from the catalogue')} /></label>
+        <label>{tx('Side')}<select value={f.laterality} onChange={(e) => setF({ ...f, laterality: e.target.value })}>{[['NotApplicable', 'Not applicable'], ['Left', 'Left'], ['Right', 'Right'], ['Bilateral', 'Both sides']].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+        <label>{tx('Expected minutes')}<input type="number" min={5} max={720} step={5} value={f.durationMinutes} onChange={(e) => setF({ ...f, durationMinutes: Number(e.target.value) })} /></label>
+        <label>{tx('Anaesthetic')}<select value={f.anaesthetic} onChange={(e) => setF({ ...f, anaesthetic: e.target.value })}>{['General', 'Sedation', 'Regional', 'Local', 'None'].map((t) => <option key={t}>{t}</option>)}</select></label>
+        <label>{tx('Payment type')}<select value={f.payment} onChange={(e) => setF({ ...f, payment: e.target.value })}>{PAYMENTS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label className="check"><input type="checkbox" checked={f.isTentative} onChange={(e) => setF({ ...f, isTentative: e.target.checked })} />{' '}{tx('Tentative (not confirmed)')}</label>
+        <label className="span-all">{tx('Notes')}<input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
       </div>
-      {sideMissing && <p className="warn-box">{picked!.name} needs a side: choose left, right or both.</p>}
+      {sideMissing && <p className="warn-box">{picked!.name}{' '}{tx('needs a side: choose left, right or both.')}</p>}
       {warnings.length > 0 && (
-        <div className="warn-box"><strong>Please check:</strong><ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
-          <div className="row"><button className="btn btn-warn" onClick={() => save(true)}>Book anyway</button></div></div>
+        <div className="warn-box"><strong>{tx('Please check:')}</strong><ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+          <div className="row"><button className="btn btn-warn" onClick={() => save(true)}>{tx('Book anyway')}</button></div></div>
       )}
       {error && <p className="error">{error}</p>}
-      <div className="row"><button className="btn btn-light" onClick={onCancel}>Cancel</button><button className="btn btn-primary" disabled={!patient || !f.procedure.trim() || sideMissing} onClick={() => save(false)}>Book</button></div>
+      <div className="row"><button className="btn btn-light" onClick={onCancel}>{tx('Cancel')}</button><button className="btn btn-primary" disabled={!patient || !f.procedure.trim() || sideMissing} onClick={() => save(false)}>{tx('Book')}</button></div>
     </div>
   );
 }

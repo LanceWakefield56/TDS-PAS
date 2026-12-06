@@ -7,6 +7,7 @@ import PatientPicker from '../components/PatientPicker';
 import { findProcedure, RefLists, useRefData, ClinicianSelect } from '../components/RefData';
 import { ANAES, FUNDERS, label, PRIORITIES, SIDES } from './Referrals';
 import { PageTip } from '../components/Tip';
+import { tx } from '../i18n';
 
 export interface WaitRow {
   id: string; referralId: string | null; referralNumber: string | null; patientId: string; patientName: string; mrn: string; nhi: string | null; dateOfBirth: string;
@@ -51,22 +52,22 @@ export default function Waitlist() {
     <div className="stack-lg">
       <RefLists {...ref} />
       <div className="row-between">
-        <PageTip id="waitlist">The list is sorted by target date, so the patient at the top has waited longest against their target. Book from here and the entry is marked Booked.</PageTip>
-        <div className="page-head"><h1>Waitlist</h1><p className="muted">Patients accepted for a procedure, oldest target first. Book them onto a theatre list from here.</p></div>
+        <PageTip id="waitlist">{tx('The list is sorted by target date, so the patient at the top has waited longest against their target. Book from here and the entry is marked Booked.')}</PageTip>
+        <div className="page-head"><h1>{tx('Waitlist')}</h1><p className="muted">{tx('Patients accepted for a procedure, oldest target first. Book them onto a theatre list from here.')}</p></div>
         <div className="row">
-          <Link className="btn btn-light" to="/referrals">Referrals{summary?.toTriage ? <span className="count">{summary.toTriage}</span> : null}</Link>
-          {can(Perm.ReferralsManage) && <ExportButton label="Export" formats={["pdf", "zip"]} path="/api/waitlist/export" body={{ view: view === 'waiting' ? 'all-open' : view }} />}
-          {can(Perm.ReferralsManage) && <Link className="btn btn-light" to="/waitlist/nbrs">NBRS extract</Link>}
-          {can(Perm.ReferralsManage) && canWrite && !adding && <button className="btn btn-primary" onClick={() => setAdding(true)}>Add to waitlist</button>}
+          <Link className="btn btn-light" to="/referrals">{tx('Referrals')}{summary?.toTriage ? <span className="count">{summary.toTriage}</span> : null}</Link>
+          {can(Perm.ReferralsManage) && <ExportButton label={tx('Export')} formats={["pdf", "zip"]} path="/api/waitlist/export" body={{ view: view === 'waiting' ? 'all-open' : view }} />}
+          {can(Perm.ReferralsManage) && <Link className="btn btn-light" to="/waitlist/nbrs">{tx('NBRS extract')}</Link>}
+          {can(Perm.ReferralsManage) && canWrite && !adding && <button className="btn btn-primary" onClick={() => setAdding(true)}>{tx('Add to waitlist')}</button>}
         </div>
       </div>
-      {!canWrite && <p className="warn-box">The waitlist is read-only because of a licence problem.</p>}
+      {!canWrite && <p className="warn-box">{tx('The waitlist is read-only because of a licence problem.')}</p>}
       {summary && !patientFilter && (
         <div className="tiles">
-          <div className="tile"><span className="big">{summary.waiting}</span>waiting</div>
-          <div className={`tile ${summary.overdue ? 'bad' : ''}`}><span className="big">{summary.overdue}</span>past target date</div>
-          <div className={`tile ${summary.dueIn14Days ? 'warn' : ''}`}><span className="big">{summary.dueIn14Days}</span>reach target in 14 days</div>
-          <div className="tile"><span className="big">{summary.onHold}</span>on hold</div>
+          <div className="tile"><span className="big">{summary.waiting}</span>{tx('waiting')}</div>
+          <div className={`tile ${summary.overdue ? 'bad' : ''}`}><span className="big">{summary.overdue}</span>{tx('past target date')}</div>
+          <div className={`tile ${summary.dueIn14Days ? 'warn' : ''}`}><span className="big">{summary.dueIn14Days}</span>{tx('reach target in 14 days')}</div>
+          <div className="tile"><span className="big">{summary.onHold}</span>{tx('on hold')}</div>
         </div>
       )}
       {notice && <p className="notice" role="status">{notice}</p>}
@@ -74,19 +75,19 @@ export default function Waitlist() {
       {adding && <AddEntry onCancel={() => setAdding(false)} onDone={(m) => { setAdding(false); done(m); }} />}
       <section className="card">
         {patientFilter
-          ? <p className="notice">Showing one patient. <Link to="/waitlist">Show everyone</Link></p>
+          ? <p className="notice">{tx('Showing one patient.')}{' '}<Link to="/waitlist">{tx('Show everyone')}</Link></p>
           : <div className="row-between">
               <div className="tabs">{[['waiting', 'Waiting'], ['on-hold', 'On hold'], ['booked', 'Booked'], ['closed', 'Done / removed']].map(([k, t]) =>
                 <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{t}</button>)}</div>
               <div className="row">
-                <label className="inline">Specialist<select value={specialist} onChange={(e) => setSpecialist(e.target.value)}><option value="">All</option>{summary?.specialists.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-                <label className="inline">Priority<select value={priority} onChange={(e) => setPriority(e.target.value)}><option value="">All</option>{PRIORITIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+                <label className="inline">{tx('Specialist')}<select value={specialist} onChange={(e) => setSpecialist(e.target.value)}><option value="">{tx('All')}</option>{summary?.specialists.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+                <label className="inline">{tx('Priority')}<select value={priority} onChange={(e) => setPriority(e.target.value)}><option value="">{tx('All')}</option>{PRIORITIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
               </div>
             </div>}
-        {rows?.length === 0 && <p className="muted">No patients here.</p>}
+        {rows?.length === 0 && <p className="muted">{tx('No patients here.')}</p>}
         {rows && rows.length > 0 && (
           <table className="results">
-            <thead><tr><th>Patient</th><th>Procedure</th><th>Priority</th><th>Waiting</th><th>Target</th><th>Status</th><th className="no-print">Actions</th></tr></thead>
+            <thead><tr><th>{tx('Patient')}</th><th>{tx('Procedure')}</th><th>{tx('Priority')}</th><th>{tx('Waiting')}</th><th>{tx('Target')}</th><th>{tx('Status')}</th><th className="no-print">{tx('Actions')}</th></tr></thead>
             <tbody>{rows.map((r) => {
               const isOpen = r.status === 'Waiting' || r.status === 'OnHold';
               return (
@@ -94,24 +95,24 @@ export default function Waitlist() {
                   <tr className={r.overdue ? 'overdue' : ''}>
                     <td data-label="Patient"><Link to={`/patients/${r.patientId}`}><strong>{r.patientName}</strong></Link><div className="muted small">{r.nhi ?? '—'} · {r.mrn} · {formatDate(r.dateOfBirth)}</div></td>
                     <td data-label="Procedure">{r.procedure}{r.laterality !== 'NotApplicable' && <strong> ({r.laterality.toUpperCase()})</strong>}
-                      <div className="muted small">{r.specialist} · {r.durationMinutes} min · {r.anaesthetic} · {label(FUNDERS, r.funder)}{r.publiclyFunded && <span className="badge">NBRS</span>}</div>
+                      <div className="muted small">{r.specialist} · {r.durationMinutes}{' '}{tx('min ·')}{' '}{r.anaesthetic} · {label(FUNDERS, r.funder)}{r.publiclyFunded && <span className="badge">{tx('NBRS')}</span>}</div>
                       {r.notes && <div className="small">{r.notes}</div>}</td>
                     <td data-label="Priority"><span className={`pill ${prClass[r.priority]}`}>{label(PRIORITIES, r.priority)}</span></td>
-                    <td data-label="Waiting">{r.daysWaiting} days<div className="muted small">since {formatDate(r.addedOn)}</div></td>
+                    <td data-label="Waiting">{r.daysWaiting}{' '}{tx('days')}<div className="muted small">{tx('since')}{' '}{formatDate(r.addedOn)}</div></td>
                     <td data-label="Target">{formatDate(r.targetDate)}<div className={`small ${r.overdue ? 'warn-text' : 'muted'}`}>{isOpen ? (r.overdue ? `${-r.daysToTarget} days over` : `${r.daysToTarget} days left`) : ''}</div></td>
                     <td data-label="Status">
-                      {r.status === 'Booked' ? <><span className="pill green">Booked</span><div className="small"><Link to={`/theatre?date=${r.bookedFor}`}>{r.bookedFor && formatDate(r.bookedFor)}</Link></div></>
-                        : r.status === 'OnHold' ? <><span className="pill amber">On hold</span><div className="small">{r.holdReason}{r.holdUntil ? ` (until ${formatDate(r.holdUntil)})` : ''}</div></>
-                        : r.status === 'Removed' ? <><span className="pill">Removed</span><div className="small">{r.removedReason}</div></>
-                        : <span className={`pill ${r.status === 'Completed' ? 'green' : ''}`}>{r.status === 'Completed' ? 'Done' : 'Waiting'}</span>}
+                      {r.status === 'Booked' ? <><span className="pill green">{tx('Booked')}</span><div className="small"><Link to={`/theatre?date=${r.bookedFor}`}>{r.bookedFor && formatDate(r.bookedFor)}</Link></div></>
+                        : r.status === 'OnHold' ? <><span className="pill amber">{tx('On hold')}</span><div className="small">{r.holdReason}{r.holdUntil ? tx(' (until {0})', formatDate(r.holdUntil)) : ''}</div></>
+                        : r.status === 'Removed' ? <><span className="pill">{tx('Removed')}</span><div className="small">{r.removedReason}</div></>
+                        : <span className={`pill ${r.status === 'Completed' ? 'green' : ''}`}>{r.status === 'Completed' ? tx('Done') : tx('Waiting')}</span>}
                     </td>
                     <td data-label="Actions" className="no-print">
                       {can(Perm.ReferralsManage) && canWrite && isOpen && (
                         <div className="status-actions">
-                          {r.status === 'Waiting' && mod('theatre') && can(Perm.TheatreBook) && <button className="btn btn-primary btn-small" onClick={() => setOpen({ id: r.id, action: 'book' })}>Book</button>}
-                          <button className="btn btn-light btn-small" onClick={() => setOpen({ id: r.id, action: 'hold' })}>{r.status === 'OnHold' ? 'Resume' : 'Hold'}</button>
-                          <button className="btn btn-link" onClick={() => setOpen({ id: r.id, action: 'edit' })}>Edit</button>
-                          <button className="btn btn-link danger" onClick={() => setOpen({ id: r.id, action: 'remove' })}>Remove</button>
+                          {r.status === 'Waiting' && mod('theatre') && can(Perm.TheatreBook) && <button className="btn btn-primary btn-small" onClick={() => setOpen({ id: r.id, action: 'book' })}>{tx('Book')}</button>}
+                          <button className="btn btn-light btn-small" onClick={() => setOpen({ id: r.id, action: 'hold' })}>{r.status === 'OnHold' ? tx('Resume') : tx('Hold')}</button>
+                          <button className="btn btn-link" onClick={() => setOpen({ id: r.id, action: 'edit' })}>{tx('Edit')}</button>
+                          <button className="btn btn-link danger" onClick={() => setOpen({ id: r.id, action: 'remove' })}>{tx('Remove')}</button>
                         </div>
                       )}
                     </td>
@@ -158,9 +159,9 @@ function BookFromWaitlist({ r, onDone, onCancel }: { r: WaitRow; onDone: (m: str
   const sorted = sessions ? [...sessions].sort((a, b) => Number(mine(b)) - Number(mine(a)) || a.date.localeCompare(b.date)) : null;
   return (
     <div className="card subtle stack">
-      <div className="row-between"><h3>Book {r.procedure} – {r.patientName}</h3><label className="inline">Lists from<input type="date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label></div>
-      <p className="hint">Next 6 weeks. {r.specialist}'s lists are shown first. Needs {r.durationMinutes} minutes; target date {formatDate(r.targetDate)}.</p>
-      {sorted?.length === 0 && <p className="muted">No theatre lists in these 6 weeks. Create lists in <Link to="/theatre">Theatre lists</Link>.</p>}
+      <div className="row-between"><h3>{tx('Book')}{' '}{r.procedure} – {r.patientName}</h3><label className="inline">{tx('Lists from')}<input type="date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label></div>
+      <p className="hint">{tx('Next 6 weeks.')}{' '}{r.specialist}{tx('\'s lists are shown first. Needs')}{' '}{r.durationMinutes}{' '}{tx('minutes; target date')}{' '}{formatDate(r.targetDate)}.</p>
+      {sorted?.length === 0 && <p className="muted">{tx('No theatre lists in these 6 weeks. Create lists in')}{' '}<Link to="/theatre">{tx('Theatre lists')}</Link>.</p>}
       {sorted && sorted.length > 0 && (
         <ul className="choose-list">{sorted.map((s) => {
           const free = s.availableMinutes - s.bookedMinutes;
@@ -168,17 +169,17 @@ function BookFromWaitlist({ r, onDone, onCancel }: { r: WaitRow; onDone: (m: str
             <li key={s.id}><label className={`choice ${choice === s.id ? 'on' : ''}`}>
               <input type="radio" name={`s-${r.id}`} checked={choice === s.id} onChange={() => { setChoice(s.id); setWarnings([]); }} />
               <span><strong>{formatDate(s.date)}</strong> {hm(s.startTime)}–{hm(s.endTime)} · {s.locationName} · {s.surgeon}{mine(s) && <span className="badge ok">{r.specialist}</span>}
-                <span className={`small ${free < r.durationMinutes ? 'warn-text' : 'muted'}`}> · {free > 0 ? `${free} min free` : 'full'}</span>{s.date > r.targetDate && <span className="small warn-text"> · after target</span>}</span>
+                <span className={`small ${free < r.durationMinutes ? 'warn-text' : 'muted'}`}> · {free > 0 ? tx('{0} min free', free) : tx('full')}</span>{s.date > r.targetDate && <span className="small warn-text">{' '}{tx('· after target')}</span>}</span>
             </label></li>
           );
         })}</ul>
       )}
       <Errors list={errors} />
-      {warnings.length > 0 && <div className="warn-box"><strong>Please check:</strong><ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>}
+      {warnings.length > 0 && <div className="warn-box"><strong>{tx('Please check:')}</strong><ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>}
       <div className="row">
-        {warnings.length === 0 ? <button className="btn btn-primary" disabled={!choice} onClick={() => book(false)}>Book</button>
-          : <button className="btn btn-warn" onClick={() => book(true)}>Book anyway</button>}
-        <button className="btn btn-light" onClick={onCancel}>Cancel</button>
+        {warnings.length === 0 ? <button className="btn btn-primary" disabled={!choice} onClick={() => book(false)}>{tx('Book')}</button>
+          : <button className="btn btn-warn" onClick={() => book(true)}>{tx('Book anyway')}</button>}
+        <button className="btn btn-light" onClick={onCancel}>{tx('Cancel')}</button>
       </div>
     </div>
   );
@@ -196,15 +197,15 @@ function HoldEntry({ r, onDone, onCancel }: { r: WaitRow; onDone: (m: string) =>
   };
   return (
     <div className="card subtle stack">
-      <h3>{resume ? 'Resume' : 'Put on hold'}: {r.patientName}</h3>
-      {resume ? <p>On hold because: {r.holdReason}. Resume waiting now?</p> : (
+      <h3>{resume ? tx('Resume') : tx('Put on hold')}: {r.patientName}</h3>
+      {resume ? <p>{tx('On hold because:')}{' '}{r.holdReason}{tx('. Resume waiting now?')}</p> : (
         <div className="form-grid">
-          <label>Reason<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. not fit for surgery yet, overseas" /></label>
-          <label>Until (optional – resumes automatically)<input type="date" min={addDays(todayIso(), 1)} value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+          <label>{tx('Reason')}<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tx('e.g. not fit for surgery yet, overseas')} /></label>
+          <label>{tx('Until (optional – resumes automatically)')}<input type="date" min={addDays(todayIso(), 1)} value={until} onChange={(e) => setUntil(e.target.value)} /></label>
         </div>
       )}
       <Errors list={errors} />
-      <div className="row"><button className="btn btn-primary" onClick={save}>{resume ? 'Resume' : 'Put on hold'}</button><button className="btn btn-light" onClick={onCancel}>Cancel</button></div>
+      <div className="row"><button className="btn btn-primary" onClick={save}>{resume ? tx('Resume') : tx('Put on hold')}</button><button className="btn btn-light" onClick={onCancel}>{tx('Cancel')}</button></div>
     </div>
   );
 }
@@ -220,18 +221,18 @@ function EditEntry({ r, onDone, onCancel }: { r: WaitRow; onDone: (m: string) =>
   };
   return (
     <div className="card subtle stack">
-      <h3>Edit: {r.patientName}</h3>
+      <h3>{tx('Edit:')}{' '}{r.patientName}</h3>
       <div className="form-grid">
-        <label>Procedure<input list="dl-procedures" value={f.procedure} onChange={set('procedure')} /></label>
-        <label>Side<select value={f.laterality} onChange={set('laterality')}>{SIDES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-        <label>Anaesthetic<select value={f.anaesthetic} onChange={set('anaesthetic')}>{ANAES.map((a) => <option key={a}>{a}</option>)}</select></label>
-        <label>Expected minutes<input type="number" min={5} max={720} value={f.durationMinutes} onChange={set('durationMinutes')} /></label>
-        <ClinicianSelect label="Specialist" role="surgeon" required value={f.specialistId} currentName={r.specialist} onChange={(id) => setF({ ...f, specialistId: id })} />
-        <label>Priority<select value={f.priority} onChange={set('priority')}>{PRIORITIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+        <label>{tx('Procedure')}<input list="dl-procedures" value={f.procedure} onChange={set('procedure')} /></label>
+        <label>{tx('Side')}<select value={f.laterality} onChange={set('laterality')}>{SIDES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+        <label>{tx('Anaesthetic')}<select value={f.anaesthetic} onChange={set('anaesthetic')}>{ANAES.map((a) => <option key={a}>{a}</option>)}</select></label>
+        <label>{tx('Expected minutes')}<input type="number" min={5} max={720} value={f.durationMinutes} onChange={set('durationMinutes')} /></label>
+        <ClinicianSelect label={tx('Specialist')} role="surgeon" required value={f.specialistId} currentName={r.specialist} onChange={(id) => setF({ ...f, specialistId: id })} />
+        <label>{tx('Priority')}<select value={f.priority} onChange={set('priority')}>{PRIORITIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
       </div>
-      <label>Notes<input value={f.notes} onChange={set('notes')} /></label>
+      <label>{tx('Notes')}<input value={f.notes} onChange={set('notes')} /></label>
       <Errors list={errors} />
-      <div className="row"><button className="btn btn-primary" onClick={save}>Save</button><button className="btn btn-light" onClick={onCancel}>Cancel</button></div>
+      <div className="row"><button className="btn btn-primary" onClick={save}>{tx('Save')}</button><button className="btn btn-light" onClick={onCancel}>{tx('Cancel')}</button></div>
     </div>
   );
 }
@@ -246,10 +247,10 @@ function RemoveEntry({ r, onDone, onCancel }: { r: WaitRow; onDone: (m: string) 
   };
   return (
     <div className="card subtle stack">
-      <h3>Remove from the waitlist: {r.patientName}</h3>
-      <label>Reason<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. treated elsewhere, no longer wants surgery, deceased" /></label>
+      <h3>{tx('Remove from the waitlist:')}{' '}{r.patientName}</h3>
+      <label>{tx('Reason')}<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tx('e.g. treated elsewhere, no longer wants surgery, deceased')} /></label>
       <Errors list={errors} />
-      <div className="row"><button className="btn btn-warn" onClick={save}>Remove</button><button className="btn btn-light" onClick={onCancel}>Cancel</button></div>
+      <div className="row"><button className="btn btn-warn" onClick={save}>{tx('Remove')}</button><button className="btn btn-light" onClick={onCancel}>{tx('Cancel')}</button></div>
     </div>
   );
 }
@@ -269,23 +270,23 @@ function AddEntry({ onDone, onCancel }: { onDone: (m: string) => void; onCancel:
   };
   return (
     <form className="card stack" onSubmit={save}>
-      <h2>Add to the waitlist</h2>
-      <p className="hint">For patients already seen by the specialist. New referral letters go in <Link to="/referrals">Referrals</Link> instead.</p>
+      <h2>{tx('Add to the waitlist')}</h2>
+      <p className="hint">{tx('For patients already seen by the specialist. New referral letters go in')}{' '}<Link to="/referrals">{tx('Referrals')}</Link>{' '}{tx('instead.')}</p>
       <PatientPicker value={patient} onChange={setPatient} />
       <div className="form-grid">
-        <label>Procedure<input list="dl-procedures" value={f.procedure} onChange={(e) => pick(e.target.value)} required /></label>
-        <label>Side<select value={f.laterality} onChange={set('laterality')}>{SIDES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-        <label>Service<select value={f.service} onChange={set('service')}><option>Surgical</option><option>Endoscopy</option></select></label>
-        <label>Anaesthetic<select value={f.anaesthetic} onChange={set('anaesthetic')}>{ANAES.map((a) => <option key={a}>{a}</option>)}</select></label>
-        <label>Expected minutes<input type="number" min={5} max={720} value={f.durationMinutes} onChange={set('durationMinutes')} /></label>
-        <ClinicianSelect label="Specialist" role="surgeon" required value={f.specialistId} onChange={(id) => setF({ ...f, specialistId: id })} />
-        <label>Funder<select value={f.funder} onChange={set('funder')}>{FUNDERS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-        <label>Priority<select value={f.priority} onChange={set('priority')}>{PRIORITIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-        <label>Decision to treat (date)<input type="date" max={todayIso()} value={f.addedOn} onChange={set('addedOn')} /></label>
+        <label>{tx('Procedure')}<input list="dl-procedures" value={f.procedure} onChange={(e) => pick(e.target.value)} required /></label>
+        <label>{tx('Side')}<select value={f.laterality} onChange={set('laterality')}>{SIDES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+        <label>{tx('Service')}<select value={f.service} onChange={set('service')}><option>{tx('Surgical')}</option><option>{tx('Endoscopy')}</option></select></label>
+        <label>{tx('Anaesthetic')}<select value={f.anaesthetic} onChange={set('anaesthetic')}>{ANAES.map((a) => <option key={a}>{a}</option>)}</select></label>
+        <label>{tx('Expected minutes')}<input type="number" min={5} max={720} value={f.durationMinutes} onChange={set('durationMinutes')} /></label>
+        <ClinicianSelect label={tx('Specialist')} role="surgeon" required value={f.specialistId} onChange={(id) => setF({ ...f, specialistId: id })} />
+        <label>{tx('Funder')}<select value={f.funder} onChange={set('funder')}>{FUNDERS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+        <label>{tx('Priority')}<select value={f.priority} onChange={set('priority')}>{PRIORITIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+        <label>{tx('Decision to treat (date)')}<input type="date" max={todayIso()} value={f.addedOn} onChange={set('addedOn')} /></label>
       </div>
-      <label>Notes (optional)<input value={f.notes} onChange={set('notes')} /></label>
+      <label>{tx('Notes (optional)')}<input value={f.notes} onChange={set('notes')} /></label>
       <Errors list={errors} />
-      <div className="row"><button className="btn btn-primary">Add to waitlist</button><button type="button" className="btn btn-light" onClick={onCancel}>Cancel</button></div>
+      <div className="row"><button className="btn btn-primary">{tx('Add to waitlist')}</button><button type="button" className="btn btn-light" onClick={onCancel}>{tx('Cancel')}</button></div>
     </form>
   );
 }

@@ -22,6 +22,7 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
     public DbSet<ProcedureItem> Procedures => Set<ProcedureItem>();
     public DbSet<SystemSetting> Settings => Set<SystemSetting>();
     public DbSet<KeyEscrowRecord> KeyEscrow => Set<KeyEscrowRecord>();
+    public DbSet<Localisation.Translation> Translations => Set<Localisation.Translation>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -51,6 +52,16 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
             e.HasKey(x => x.Key);
             e.Property(x => x.Key).HasMaxLength(60);
             e.Property(x => x.Value).HasMaxLength(500);
+            e.Property(x => x.UpdatedBy).HasMaxLength(100);
+        });
+        b.Entity<Localisation.Translation>(e =>
+        {
+            e.ToTable("Translations");
+            e.HasKey(x => new { x.Language, x.TextHash });
+            e.Property(x => x.Language).HasMaxLength(16);
+            e.Property(x => x.TextHash).HasMaxLength(64);
+            e.Property(x => x.Text).HasMaxLength(4000);
+            e.Property(x => x.Value).HasMaxLength(4000);
             e.Property(x => x.UpdatedBy).HasMaxLength(100);
         });
         b.Entity<KeyEscrowRecord>(e =>

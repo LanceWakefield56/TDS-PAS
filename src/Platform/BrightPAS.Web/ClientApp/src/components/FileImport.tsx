@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { tx } from '../i18n';
 
 /** Result of one imported file, as returned by the import endpoints (0.18.0). */
 interface ImportItem { name: string; outcome: string; detail?: string | null }
@@ -37,21 +38,21 @@ export default function FileImport({ url, title, hint, accept, onDone, folder }:
     <section className="card stack file-import">
       <h3>{title}</h3>
       <p className="hint">{hint}</p>
-      <label className="btn btn-light file-pick">Choose file(s)…
+      <label className="btn btn-light file-pick">{tx('Choose file(s)…')}
         <input type="file" multiple accept={accept} className="sr-only" disabled={!!busy} onChange={(e) => { void send(e.target.files); e.target.value = ''; }} />
       </label>
-      {folder && <label className="btn btn-light file-pick">Choose a folder (CD or USB)…
+      {folder && <label className="btn btn-light file-pick">{tx('Choose a folder (CD or USB)…')}
         <input type="file" multiple className="sr-only" disabled={!!busy} {...{ webkitdirectory: '' }} onChange={(e) => { void send(e.target.files); e.target.value = ''; }} />
       </label>}
       {busy && <p role="status">{busy}</p>}
       {error && <div className="error">{error}</div>}
-      {totals && <p role="status"><strong>{totals.accepted}</strong> accepted · <strong>{totals.duplicates}</strong> already held · <strong>{totals.rejected}</strong> not imported</p>}
+      {totals && <p role="status"><strong>{totals.accepted}</strong>{' '}{tx('accepted ·')}{' '}<strong>{totals.duplicates}</strong>{' '}{tx('already held ·')}{' '}<strong>{totals.rejected}</strong>{' '}{tx('not imported')}</p>}
       {items && items.length > 0 && (
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="Import results (scrolls sideways)">
+        <div className="table-scroll" tabIndex={0} role="region" aria-label={tx('Import results (scrolls sideways)')}>
           <table className="results compact">
-            <thead><tr><th>File / message</th><th>Result</th><th>Detail</th></tr></thead>
+            <thead><tr><th>{tx('File / message')}</th><th>{tx('Result')}</th><th>{tx('Detail')}</th></tr></thead>
             <tbody>{items.map((i, n) => (
-              <tr key={n}><td className="small">{i.name}</td><td><span className={`badge ${i.outcome === 'Accepted' ? 'ok' : i.outcome === 'Duplicate' ? '' : 'warn'}`}>{i.outcome === 'Duplicate' ? 'Already held' : i.outcome === 'Accepted' ? 'Accepted' : 'Not imported'}</span></td><td className="small">{i.detail ?? ''}</td></tr>
+              <tr key={n}><td className="small">{i.name}</td><td><span className={`badge ${i.outcome === 'Accepted' ? 'ok' : i.outcome === 'Duplicate' ? '' : 'warn'}`}>{i.outcome === 'Duplicate' ? tx('Already held') : i.outcome === 'Accepted' ? 'Accepted' : 'Not imported'}</span></td><td className="small">{i.detail ?? ''}</td></tr>
             ))}</tbody>
           </table>
         </div>

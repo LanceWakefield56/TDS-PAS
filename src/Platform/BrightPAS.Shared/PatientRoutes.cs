@@ -5,7 +5,7 @@ namespace BrightPAS.Shared;
 /// Used twice – by the gateway, which forwards nothing else, and by the main server's gateway port (8443), which answers nothing
 /// else – so a mistake on one side is caught by the other. Everything here is made for patients: secret links checked with the
 /// date of birth (questionnaires, follow-up check-ins, e-consent, payments, the patient portal) plus the SMS and card-payment
-/// providers' callbacks. Staff pages, sign-in and administration are never listed.
+/// providers' callbacks, and (0.43.0) the screen words for the patient's language. Staff pages, sign-in and administration are never listed.
 /// </summary>
 public static class PatientRoutes
 {
@@ -14,7 +14,7 @@ public static class PatientRoutes
 
     /// <summary>API addresses the patient pages and the providers use.</summary>
     public static readonly IReadOnlyList<string> ApiPrefixes =
-        ["/api/q/", "/api/c/", "/api/e/", "/api/pay/", "/api/pay-notify/", "/api/my/", "/api/hooks/sms/"];
+        ["/api/q/", "/api/c/", "/api/e/", "/api/pay/", "/api/pay-notify/", "/api/my/", "/api/hooks/sms/", "/api/i18n/"];
 
     /// <summary>Scripts, styles and icons the pages need (built files, no data).</summary>
     public static readonly IReadOnlyList<string> StaticPrefixes = ["/assets/"];

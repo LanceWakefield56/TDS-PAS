@@ -69,6 +69,7 @@ if (!string.IsNullOrWhiteSpace(keysPath)) builder.Services.AddHostedService<Brig
 builder.Services.AddSingleton(sp => new BrightPAS.Identity.TotpReplayGuard(sp.GetRequiredService<TimeProvider>()) { Enabled = builder.Configuration.GetValue("Security:TotpReplayProtection", true) });
 builder.Services.AddScoped<BrightPAS.Core.Setup.SettingsService>();
 builder.Services.AddScoped<BrightPAS.Web.Api.UiPreferencesService>();
+builder.Services.AddScoped<BrightPAS.Core.Localisation.TranslationService>();
 builder.Services.AddScoped<BrightPAS.Web.Security.SecureExportService>();
 builder.Services.AddSingleton<BrightPAS.Modules.Patients.IDocumentCipher, BrightPAS.Web.Security.DataProtectionDocumentCipher>();
 builder.Services.AddScoped<BrightPAS.Web.Integration.OffboardingService>();
@@ -282,6 +283,7 @@ app.MapPatientEndpoints();
 app.MapOrganisationEndpoints();
 app.MapAdminEndpoints();
 app.MapDisplayEndpoints();
+app.MapLanguageEndpoints();
 app.MapDatabaseEndpoints();
 app.MapModuleEndpoints();
 app.MapRemindersEndpoints();

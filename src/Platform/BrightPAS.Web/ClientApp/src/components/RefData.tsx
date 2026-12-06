@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { tx } from '../i18n';
 
 export interface ClinicianRef { id: string; name: string; type: string; specialty: string | null }
 export interface ProcedureRef { id: string; code: string; name: string; service: string; defaultMinutes: number; defaultAnaesthetic: string; sideRequired: boolean; feeCode: string | null; isActive: boolean }
@@ -22,7 +23,7 @@ export function RefLists({ clinicians, procedures }: { clinicians: ClinicianRef[
       <datalist id="dl-surgeons">{clinicians.filter((c) => c.type !== 'Anaesthetist').map((c) => <option key={c.id} value={c.name}>{c.specialty ?? c.type}</option>)}</datalist>
       <datalist id="dl-anaesthetists">{clinicians.filter((c) => c.type === 'Anaesthetist').map((c) => <option key={c.id} value={c.name} />)}</datalist>
       <datalist id="dl-clinicians">{clinicians.map((c) => <option key={c.id} value={c.name}>{c.type}</option>)}</datalist>
-      <datalist id="dl-procedures">{procedures.map((p) => <option key={p.id} value={p.name}>{p.defaultMinutes} min · {p.defaultAnaesthetic}</option>)}</datalist>
+      <datalist id="dl-procedures">{procedures.map((p) => <option key={p.id} value={p.name}>{p.defaultMinutes}{' '}{tx('min ·')}{' '}{p.defaultAnaesthetic}</option>)}</datalist>
     </>
   );
 }
@@ -46,11 +47,11 @@ export function ClinicianSelect({ label, value, onChange, role = 'any', required
   return (
     <label>{label}
       <select value={value ?? ''} onChange={(e) => onChange(e.target.value)} required={required}>
-        <option value="">{required ? 'Choose…' : '— none —'}</option>
-        {missing && <option value={value!}>{currentName ?? 'Current clinician'} (inactive)</option>}
+        <option value="">{required ? tx('Choose…') : tx('— none —')}</option>
+        {missing && <option value={value!}>{currentName ?? tx('Current clinician')}{' '}{tx('(inactive)')}</option>}
         {shown.map((c) => <option key={c.id} value={c.id}>{c.name}{c.specialty ? ` – ${c.specialty}` : ''}</option>)}
       </select>
-      {list.length === 0 && <span className="hint">Add clinicians in Organisation set-up › Clinicians.</span>}
+      {list.length === 0 && <span className="hint">{tx('Add clinicians in Organisation set-up › Clinicians.')}</span>}
     </label>
   );
 }

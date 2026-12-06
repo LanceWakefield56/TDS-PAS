@@ -479,3 +479,32 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206104138_Translations043'
+)
+BEGIN
+    CREATE TABLE [core].[Translations] (
+        [Language] nvarchar(16) NOT NULL,
+        [TextHash] nvarchar(64) NOT NULL,
+        [Text] nvarchar(4000) NOT NULL,
+        [Value] nvarchar(4000) NOT NULL,
+        [UpdatedAt] datetimeoffset NOT NULL,
+        [UpdatedBy] nvarchar(100) NOT NULL,
+        CONSTRAINT [PK_Translations] PRIMARY KEY ([Language], [TextHash])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206104138_Translations043'
+)
+BEGIN
+    INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206104138_Translations043', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

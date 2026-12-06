@@ -976,3 +976,14 @@ tr.short td { background: var(--danger-bg); }
 .health-summary.health-warn, .pill.health-warn { background: var(--warn-bg); color: var(--warn); }
 .health-summary.health-fail, .pill.health-fail { background: var(--danger-bg); color: var(--danger); }
 .pill.health-info { background: var(--light); color: var(--muted); }
+
+/* 0.43.0 Languages: picker, machine-translation note, right-to-left basics */
+.lang-pick { display: flex; flex-direction: column; gap: .3rem; font-weight: 700; font-size: .9rem; }
+.lang-pick select { font-weight: 400; }
+.lang-pick.compact { display: inline-flex; }
+.auth-lang, .patient-lang { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; margin: 0 0 .75rem; }
+.patient-lang { max-width: 760px; margin: .75rem auto 0; padding: 0 1rem; }
+.lang-draft { margin: 0; padding: .35rem 1.25rem; font-size: .85rem; background: var(--warn-bg); color: var(--warn); }
+[dir="rtl"] body { text-align: right; }
+[dir="rtl"] .prefs-panel { right: auto; left: 0; }
+[dir="rtl"] .auth-lang, [dir="rtl"] .patient-lang { justify-content: flex-start; }

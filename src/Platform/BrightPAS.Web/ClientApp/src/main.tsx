@@ -4,16 +4,20 @@ import { BrowserRouter } from 'react-router';
 import App from './App';
 import './styles.css';
 import { applyPrefs, storedPrefs } from './prefs';
+import { setLanguage, storedLanguage } from './i18n';
 
 applyPrefs(storedPrefs()); // last look chosen in this browser, before anything draws
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </React.StrictMode>,
-);
+// 0.43.0: the words for this browser's language load first, so the first screen is already in that language.
+setLanguage(storedLanguage()).catch(() => { /* English is built in */ }).finally(() => {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </React.StrictMode>,
+  );
+});
 
 // 0.40.0: lets staff add BrightPAS to their phone's home screen. The service worker stores nothing (see public/sw.js).
 const patientPage = ['/q/', '/c/', '/e/', '/pay/', '/my/'].some(p => window.location.pathname.startsWith(p)); // 0.42: the staff app only

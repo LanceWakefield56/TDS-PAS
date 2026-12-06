@@ -62,10 +62,14 @@ Setup writes backup and encryption results to core.Settings: backup.lastFull, ba
 
 0.42.0 (ADR 0059) – no new tables. Setup writes the patient gateway and site answers to core.Settings: gateway.mode (single/gateway), gateway.port, gateway.address (the gateway's IP), gateway.clientThumbprint (SHA-256 of the gateway's client certificate), gateway.clientCertExpires, gateway.serverCertExpires, patients.publicUrl (address patients' links start with), setup.size, setup.role.<server>, setup.activeDirectory, setup.offSiteAccess, setup.sites. Which tables exist depends on the licence (BrightPAS.Shared.ModuleTables): core, identity, patients, reporting and maintenance always; each module's schema only when licensed (or when it already exists).
 
+## core.Translations (0.43.0)
+The organisation's own translations of screen texts (ADR 0060), entered on Administration › Languages or uploaded from a translator's CSV; they win over the machine drafts built into the web app.
+Columns: Language (PK part, e.g. fr-FR, max 16), TextHash (PK part, SHA-256 hex of the English text), Text (the English text, max 4000), Value (the translation, max 4000), UpdatedAt, UpdatedBy. No patient or staff information.
+
 ## core.Settings – look and tips keys (0.38.0)
 | Key | Value |
 |---|---|
-| ui.defaults | JSON {theme: auto/light/dark/bold, textSize: normal/large/larger, tips: true/false} – the starting look (Administration › Look & tips) |
+| ui.defaults | JSON {theme: auto/light/dark/bold, textSize: normal/large/larger, tips: true/false, language (0.43.0): e.g. en-NZ, fr-FR or null} – the starting look and language (Administration › Look & tips) |
 | ui.user.<32 hex> | JSON, same shape – one person's own choice; the key is the first 32 hex characters of SHA-256 of the upper-cased user name (no name in the key) |
 
 On PostgreSQL (0.38.0 preview) every text column is citext and every DateTimeOffset is stored as UTC (timestamp with time zone); otherwise the tables are the same as on SQL Server.

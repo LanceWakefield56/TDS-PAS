@@ -23,7 +23,7 @@ public sealed partial class Crawler(Bot bot)
         "/", "/patients", "/patients/new", "/admin/users", "/audit", "/admin/licence", "/admin/referral-targets", "/referrals", "/admin/organisation", "/admin/roles",
         "/theatre/templates", "/calendar", "/roster", "/letters", "/letters/new", "/admin/letters", "/waitlist", "/admin/interfaces", "/messaging", "/messaging/interfaces",
         "/messaging/messages", "/messaging/flows", "/messaging/mappings", "/messaging/tables", "/messaging/settings", "/labs", "/theatre", "/forms", "/billing", "/billing/new",
-        "/reminders", "/admin/identity", "/credentialing", "/portal", "/portal/requests", "/admin/security", "/admin/health", "/waitlist/nbrs", "/cssd", "/assets", "/stock", "/emr", "/endoscopy", "/scribe", "/devices",
+        "/reminders", "/admin/identity", "/credentialing", "/portal", "/portal/requests", "/admin/security", "/admin/health", "/admin/languages", "/waitlist/nbrs", "/cssd", "/assets", "/stock", "/emr", "/endoscopy", "/scribe", "/devices",
         "/quality", "/quality/report", "/quality/mine", "/coding", "/estimates", "/estimates/followup", "/estimates/new", "/estimates/outbox", "/estimates/admin", "/triage", "/triage/rules", "/triage/report", "/medicines", "/rooms-bookings", "/consent", "/payments", "/prescribing", "/imaging", "/nursing", "/day", "/myday", "/followup", "/followup/ssi", "/followup/plans", "/followup/report", "/outbox", "/research", "/forms/designer", "/claims", "/claims/settings", "/claims/xero", "/claims/eftpos",
     ];
 

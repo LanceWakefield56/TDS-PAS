@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useSession } from '../App';
 import { dismissTip, dismissedTips } from '../prefs';
+import { tx } from '../i18n';
 
 /**
  * A small "?" beside a heading, field or button. Click, tap or focus it and press Enter to read a short explanation;
@@ -40,10 +41,10 @@ export function PageTip({ id, children }: { id: string; children: ReactNode }) {
   }, []);
   if (hidden || (me?.ui && !me.ui.tips)) return null;
   return (
-    <aside className="page-tip" aria-label="Tip">
+    <aside className="page-tip" aria-label={tx('Tip')}>
       <span className="page-tip-icon" aria-hidden="true">i</span>
       <p>{children}</p>
-      <button type="button" className="btn btn-light" onClick={() => { dismissTip(user, id); setHidden(true); }}>Got it</button>
+      <button type="button" className="btn btn-light" onClick={() => { dismissTip(user, id); setHidden(true); }}>{tx('Got it')}</button>
     </aside>
   );
 }

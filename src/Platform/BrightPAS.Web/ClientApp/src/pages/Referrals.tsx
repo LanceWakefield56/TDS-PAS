@@ -4,6 +4,7 @@ import { api, errText, formatDate, nzDateTime, PatientSummary, Perm, todayIso } 
 import { useSession } from '../App';
 import PatientPicker from '../components/PatientPicker';
 import { findProcedure, RefLists, useRefData, ClinicianSelect } from '../components/RefData';
+import { tx } from '../i18n';
 
 export interface ReferralRow {
   id: string; number: string; patientId: string; patientName: string; mrn: string; nhi: string | null; dateOfBirth: string; receivedOn: string; source: string;
@@ -38,32 +39,32 @@ export default function Referrals() {
     <div className="stack-lg">
       <RefLists {...ref} />
       <div className="row-between">
-        <div className="page-head"><h1>Referrals</h1><p className="muted">Record referral letters as they arrive. The specialist triages each one: accept (adds to the waitlist) or decline.</p></div>
+        <div className="page-head"><h1>{tx('Referrals')}</h1><p className="muted">{tx('Record referral letters as they arrive. The specialist triages each one: accept (adds to the waitlist) or decline.')}</p></div>
         <div className="row">
-          <Link className="btn btn-light" to="/waitlist">Waitlist</Link>
-          {can(Perm.ReferralsManage) && canWrite && !adding && <button className="btn btn-primary" onClick={() => { setAdding(true); setNotice(null); }}>New referral</button>}
+          <Link className="btn btn-light" to="/waitlist">{tx('Waitlist')}</Link>
+          {can(Perm.ReferralsManage) && canWrite && !adding && <button className="btn btn-primary" onClick={() => { setAdding(true); setNotice(null); }}>{tx('New referral')}</button>}
         </div>
       </div>
-      {!canWrite && <p className="warn-box">Referrals are read-only because of a licence problem.</p>}
+      {!canWrite && <p className="warn-box">{tx('Referrals are read-only because of a licence problem.')}</p>}
       {notice && <p className="notice" role="status">{notice}</p>}
-      {adding && <NewReferral onCancel={() => setAdding(false)} onDone={(n) => { setAdding(false); setNotice(`Referral ${n} recorded and waiting for triage.`); setView('to-triage'); load(); }} />}
+      {adding && <NewReferral onCancel={() => setAdding(false)} onDone={(n) => { setAdding(false); setNotice(tx('Referral {0} recorded and waiting for triage.', n)); setView('to-triage'); load(); }} />}
       <section className="card">
         <div className="tabs">{[['to-triage', 'To triage'], ['recent', 'Last 90 days'], ['all', 'All']].map(([k, t]) =>
           <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{t}</button>)}</div>
         {error && <p className="error">{error}</p>}
-        {rows?.length === 0 && <p className="muted">{view === 'to-triage' ? 'No referrals waiting for triage.' : 'No referrals.'}</p>}
+        {rows?.length === 0 && <p className="muted">{view === 'to-triage' ? tx('No referrals waiting for triage.') : tx('No referrals.')}</p>}
         {rows && rows.length > 0 && (
           <table className="results">
-            <thead><tr><th>Received</th><th>Patient</th><th>From</th><th>To</th><th>Reason</th><th>Status</th></tr></thead>
+            <thead><tr><th>{tx('Received')}</th><th>{tx('Patient')}</th><th>{tx('From')}</th><th>{tx('To')}</th><th>{tx('Reason')}</th><th>{tx('Status')}</th></tr></thead>
             <tbody>{rows.map((r) => (
               <Fragment key={r.id}>
                 <tr className="clickable" onClick={() => setOpen(open === r.id ? null : r.id)}>
-                  <td data-label="Received"><button type="button" className="btn btn-link row-toggle" aria-expanded={open === r.id} onClick={(e) => { e.stopPropagation(); setOpen(open === r.id ? null : r.id); }}>{formatDate(r.receivedOn)}</button><div className="muted small">{r.number} · {r.daysSinceReceived} day{r.daysSinceReceived === 1 ? '' : 's'} ago</div></td>
+                  <td data-label="Received"><button type="button" className="btn btn-link row-toggle" aria-expanded={open === r.id} onClick={(e) => { e.stopPropagation(); setOpen(open === r.id ? null : r.id); }}>{formatDate(r.receivedOn)}</button><div className="muted small">{r.number} · {r.daysSinceReceived}{' '}{tx('day')}{r.daysSinceReceived === 1 ? '' : 's'}{' '}{tx('ago')}</div></td>
                   <td data-label="Patient"><strong>{r.patientName}</strong><div className="muted small">{r.nhi ?? '—'} · {r.mrn}</div></td>
                   <td data-label="From">{r.referrerName}<div className="muted small">{r.referrerOrganisation ?? label(SOURCES, r.source)}</div></td>
                   <td data-label="To">{r.specialist}<div className="muted small">{r.service} · {label(FUNDERS, r.funder)}</div></td>
                   <td data-label="Reason" className="small">{r.reason.length > 90 ? r.reason.slice(0, 90) + '…' : r.reason}</td>
-                  <td data-label="Status"><span className={`pill ${statusClass[r.status] ?? ''}`}>{r.status === 'Received' ? 'To triage' : r.status}</span></td>
+                  <td data-label="Status"><span className={`pill ${statusClass[r.status] ?? ''}`}>{r.status === 'Received' ? tx('To triage') : r.status}</span></td>
                 </tr>
                 {open === r.id && <tr className="detail-row"><td colSpan={6}><ReferralDetail r={r} canWrite={canWrite} onChange={(msg) => { setOpen(null); setNotice(msg); load(); }} /></td></tr>}
               </Fragment>
@@ -88,23 +89,23 @@ function NewReferral({ onDone, onCancel }: { onDone: (number: string) => void; o
   };
   return (
     <form className="card stack" onSubmit={save}>
-      <h2>New referral</h2>
+      <h2>{tx('New referral')}</h2>
       <PatientPicker value={patient} onChange={setPatient} />
-      {!patient && <p className="hint">New patient? <Link to="/patients/new">Register them first</Link>, then come back.</p>}
+      {!patient && <p className="hint">{tx('New patient?')}{' '}<Link to="/patients/new">{tx('Register them first')}</Link>{tx(', then come back.')}</p>}
       <div className="form-grid">
-        <label>Date received<input type="date" value={f.receivedOn} max={todayIso()} onChange={set('receivedOn')} required /></label>
-        <label>Referral from<select value={f.source} onChange={set('source')}>{SOURCES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-        <label>Referrer's name<input value={f.referrerName} onChange={set('referrerName')} required placeholder="e.g. Dr Mere Smith" /></label>
-        <label>Practice / organisation<input value={f.referrerOrganisation} onChange={set('referrerOrganisation')} /></label>
-        <label>Referrer HPI number (optional)<input value={f.referrerHpi} onChange={set('referrerHpi')} placeholder="e.g. 12ABC345" /></label>
-        <ClinicianSelect label="Referred to (specialist)" role="surgeon" required value={f.specialistId} onChange={(id) => setF({ ...f, specialistId: id })} />
-        <label>Service<select value={f.service} onChange={set('service')}><option>Surgical</option><option>Endoscopy</option></select></label>
-        <label>Funder<select value={f.funder} onChange={set('funder')}>{FUNDERS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-        <label>Approval / claim / referral number<input value={f.funderReference} onChange={set('funderReference')} placeholder="Insurer approval, ACC claim or Health NZ id" /></label>
+        <label>{tx('Date received')}<input type="date" value={f.receivedOn} max={todayIso()} onChange={set('receivedOn')} required /></label>
+        <label>{tx('Referral from')}<select value={f.source} onChange={set('source')}>{SOURCES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+        <label>{tx('Referrer\'s name')}<input value={f.referrerName} onChange={set('referrerName')} required placeholder={tx('e.g. Dr Mere Smith')} /></label>
+        <label>{tx('Practice / organisation')}<input value={f.referrerOrganisation} onChange={set('referrerOrganisation')} /></label>
+        <label>{tx('Referrer HPI number (optional)')}<input value={f.referrerHpi} onChange={set('referrerHpi')} placeholder={tx('e.g. 12ABC345')} /></label>
+        <ClinicianSelect label={tx('Referred to (specialist)')} role="surgeon" required value={f.specialistId} onChange={(id) => setF({ ...f, specialistId: id })} />
+        <label>{tx('Service')}<select value={f.service} onChange={set('service')}><option>{tx('Surgical')}</option><option>{tx('Endoscopy')}</option></select></label>
+        <label>{tx('Funder')}<select value={f.funder} onChange={set('funder')}>{FUNDERS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+        <label>{tx('Approval / claim / referral number')}<input value={f.funderReference} onChange={set('funderReference')} placeholder={tx('Insurer approval, ACC claim or Health NZ id')} /></label>
       </div>
-      <label>Reason for referral<textarea value={f.reason} onChange={set('reason')} required placeholder="Summary from the letter. Scan the letter itself to the patient record." /></label>
+      <label>{tx('Reason for referral')}<textarea value={f.reason} onChange={set('reason')} required placeholder={tx('Summary from the letter. Scan the letter itself to the patient record.')} /></label>
       {errors.length > 0 && <div className="error" role="alert">{errors.map((x) => <div key={x}>{x}</div>)}</div>}
-      <div className="row"><button className="btn btn-primary">Save referral</button><button type="button" className="btn btn-light" onClick={onCancel}>Cancel</button></div>
+      <div className="row"><button className="btn btn-primary">{tx('Save referral')}</button><button type="button" className="btn btn-light" onClick={onCancel}>{tx('Cancel')}</button></div>
     </form>
   );
 }
@@ -131,49 +132,49 @@ function ReferralDetail({ r, canWrite, onChange }: { r: ReferralRow; canWrite: b
   return (
     <div className="stack">
       <dl className="facts">
-        <dt>Patient</dt><dd><Link to={`/patients/${r.patientId}`}>{r.patientName}</Link> · born {formatDate(r.dateOfBirth)}</dd>
-        <dt>Referrer</dt><dd>{r.referrerName}{r.referrerOrganisation ? `, ${r.referrerOrganisation}` : ''}{r.referrerHpi ? ` (HPI ${r.referrerHpi})` : ''} · {label(SOURCES, r.source)}</dd>
-        <dt>Funder</dt><dd>{label(FUNDERS, r.funder)}{r.funderReference ? ` · ${r.funderReference}` : ''}</dd>
-        <dt>Reason</dt><dd className="pre">{r.reason}</dd>
-        {r.triagedAt && <><dt>Triage</dt><dd>{r.status} by {r.triagedBy}, {nzDateTime(r.triagedAt)}{r.triageNotes ? ` – ${r.triageNotes}` : ''}</dd></>}
-        {r.declineReason && <><dt>{r.status === 'Withdrawn' ? 'Withdrawn' : 'Declined'}</dt><dd>{r.declineReason}</dd></>}
-        {r.waitlistEntryId && <><dt>Waitlist</dt><dd><Link to={`/waitlist?patient=${r.patientId}`}>On the waitlist</Link></dd></>}
+        <dt>{tx('Patient')}</dt><dd><Link to={`/patients/${r.patientId}`}>{r.patientName}</Link>{' '}{tx('· born')}{' '}{formatDate(r.dateOfBirth)}</dd>
+        <dt>{tx('Referrer')}</dt><dd>{r.referrerName}{r.referrerOrganisation ? `, ${r.referrerOrganisation}` : ''}{r.referrerHpi ? tx(' (HPI {0})', r.referrerHpi) : ''} · {label(SOURCES, r.source)}</dd>
+        <dt>{tx('Funder')}</dt><dd>{label(FUNDERS, r.funder)}{r.funderReference ? ` · ${r.funderReference}` : ''}</dd>
+        <dt>{tx('Reason')}</dt><dd className="pre">{r.reason}</dd>
+        {r.triagedAt && <><dt>{tx('Triage')}</dt><dd>{r.status}{' '}{tx('by')}{' '}{r.triagedBy}, {nzDateTime(r.triagedAt)}{r.triageNotes ? ` – ${r.triageNotes}` : ''}</dd></>}
+        {r.declineReason && <><dt>{r.status === 'Withdrawn' ? tx('Withdrawn') : tx('Declined')}</dt><dd>{r.declineReason}</dd></>}
+        {r.waitlistEntryId && <><dt>{tx('Waitlist')}</dt><dd><Link to={`/waitlist?patient=${r.patientId}`}>{tx('On the waitlist')}</Link></dd></>}
       </dl>
       {mod('letters') && can(Perm.LettersWrite) && (
         <div className="row">
-          <Link className="btn btn-light btn-small" to={`/letters/new?patient=${r.patientId}&template=REFACK&referral=${r.id}`}>Letter: referral received</Link>
-          {r.status === 'Declined' && <Link className="btn btn-light btn-small" to={`/letters/new?patient=${r.patientId}&template=REFDEC&referral=${r.id}`}>Letter: referral declined</Link>}
+          <Link className="btn btn-light btn-small" to={`/letters/new?patient=${r.patientId}&template=REFACK&referral=${r.id}`}>{tx('Letter: referral received')}</Link>
+          {r.status === 'Declined' && <Link className="btn btn-light btn-small" to={`/letters/new?patient=${r.patientId}&template=REFDEC&referral=${r.id}`}>{tx('Letter: referral declined')}</Link>}
         </div>
       )}
       {r.status === 'Received' && canWrite && mode === 'none' && (
         <div className="row">
-          {can(Perm.ReferralsTriage) && <><button className="btn btn-primary" onClick={() => setMode('accept')}>Accept – add to waitlist</button><button className="btn btn-light" onClick={() => setMode('decline')}>Decline</button></>}
-          {can(Perm.ReferralsManage) && <button className="btn btn-link" onClick={() => setMode('withdraw')}>Withdraw</button>}
-          {!can(Perm.ReferralsTriage) && <p className="hint">Waiting for {r.specialist} to triage.</p>}
+          {can(Perm.ReferralsTriage) && <><button className="btn btn-primary" onClick={() => setMode('accept')}>{tx('Accept – add to waitlist')}</button><button className="btn btn-light" onClick={() => setMode('decline')}>{tx('Decline')}</button></>}
+          {can(Perm.ReferralsManage) && <button className="btn btn-link" onClick={() => setMode('withdraw')}>{tx('Withdraw')}</button>}
+          {!can(Perm.ReferralsTriage) && <p className="hint">{tx('Waiting for')}{' '}{r.specialist}{' '}{tx('to triage.')}</p>}
         </div>
       )}
       {mode === 'accept' && (
         <div className="card subtle stack">
-          <h3>Accept and add to the waitlist</h3>
+          <h3>{tx('Accept and add to the waitlist')}</h3>
           <div className="form-grid">
-            <label>Planned procedure<input list="dl-procedures" value={f.procedure} onChange={(e) => pick(e.target.value)} required /></label>
-            <label>Side<select value={f.laterality} onChange={set('laterality')}>{SIDES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-            <label>Anaesthetic<select value={f.anaesthetic} onChange={set('anaesthetic')}>{ANAES.map((a) => <option key={a}>{a}</option>)}</select></label>
-            <label>Expected minutes<input type="number" min={5} max={720} value={f.durationMinutes} onChange={set('durationMinutes')} /></label>
-            <label>Priority<select value={f.priority} onChange={set('priority')}>{PRIORITIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-            <label>Decision to treat (date)<input type="date" max={todayIso()} value={f.decisionDate} onChange={set('decisionDate')} /></label>
+            <label>{tx('Planned procedure')}<input list="dl-procedures" value={f.procedure} onChange={(e) => pick(e.target.value)} required /></label>
+            <label>{tx('Side')}<select value={f.laterality} onChange={set('laterality')}>{SIDES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+            <label>{tx('Anaesthetic')}<select value={f.anaesthetic} onChange={set('anaesthetic')}>{ANAES.map((a) => <option key={a}>{a}</option>)}</select></label>
+            <label>{tx('Expected minutes')}<input type="number" min={5} max={720} value={f.durationMinutes} onChange={set('durationMinutes')} /></label>
+            <label>{tx('Priority')}<select value={f.priority} onChange={set('priority')}>{PRIORITIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+            <label>{tx('Decision to treat (date)')}<input type="date" max={todayIso()} value={f.decisionDate} onChange={set('decisionDate')} /></label>
           </div>
-          <label>Notes for the booking team (optional)<input value={f.notes} onChange={set('notes')} /></label>
+          <label>{tx('Notes for the booking team (optional)')}<input value={f.notes} onChange={set('notes')} /></label>
           {errors.length > 0 && <div className="error" role="alert">{errors.map((x) => <div key={x}>{x}</div>)}</div>}
-          <div className="row"><button className="btn btn-primary" onClick={submit}>Accept</button><button className="btn btn-light" onClick={() => setMode('none')}>Back</button></div>
+          <div className="row"><button className="btn btn-primary" onClick={submit}>{tx('Accept')}</button><button className="btn btn-light" onClick={() => setMode('none')}>{tx('Back')}</button></div>
         </div>
       )}
       {(mode === 'decline' || mode === 'withdraw') && (
         <div className="card subtle stack">
-          <h3>{mode === 'decline' ? 'Decline the referral' : 'Withdraw the referral'}</h3>
-          <label>Reason{mode === 'decline' ? ' (tell the referrer)' : ''}<input value={f.reason} onChange={set('reason')} required /></label>
+          <h3>{mode === 'decline' ? tx('Decline the referral') : tx('Withdraw the referral')}</h3>
+          <label>{tx('Reason')}{mode === 'decline' ? tx(' (tell the referrer)') : ''}<input value={f.reason} onChange={set('reason')} required /></label>
           {errors.length > 0 && <div className="error" role="alert">{errors.map((x) => <div key={x}>{x}</div>)}</div>}
-          <div className="row"><button className="btn btn-warn" onClick={submit}>{mode === 'decline' ? 'Decline' : 'Withdraw'}</button><button className="btn btn-light" onClick={() => setMode('none')}>Back</button></div>
+          <div className="row"><button className="btn btn-warn" onClick={submit}>{mode === 'decline' ? tx('Decline') : tx('Withdraw')}</button><button className="btn btn-light" onClick={() => setMode('none')}>{tx('Back')}</button></div>
         </div>
       )}
     </div>

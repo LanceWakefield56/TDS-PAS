@@ -86,6 +86,39 @@ namespace BrightPAS.Core.Data.Migrations
                     b.ToTable("AuditEvents", "core");
                 });
 
+            modelBuilder.Entity("BrightPAS.Core.Localisation.Translation", b =>
+                {
+                    b.Property<string>("Language")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("TextHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.HasKey("Language", "TextHash");
+
+                    b.ToTable("Translations", "core");
+                });
+
             modelBuilder.Entity("BrightPAS.Core.Organisation.Clinician", b =>
                 {
                     b.Property<Guid>("Id")

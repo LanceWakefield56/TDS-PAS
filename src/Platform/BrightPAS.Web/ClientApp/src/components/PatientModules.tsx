@@ -12,6 +12,7 @@ import { PatientFollowUp } from '../pages/FollowUp';
 import { PatientForms } from '../pages/FormDesigner';
 import { PatientMedicines } from '../pages/Medicines';
 import { PatientImaging } from '../pages/Imaging';
+import { tx, uiLocale } from '../i18n';
 
 /** The licensed-module panels on a patient's record: bookings, lab results, pre-admission forms, billing. */
 export default function PatientModules({ patientId }: { patientId: string }) {
@@ -61,77 +62,77 @@ export default function PatientModules({ patientId }: { patientId: string }) {
     <>
       {refs && waits && (
         <section className="card">
-          <div className="row-between"><h2>Referrals &amp; waitlist</h2>{can(Perm.ReferralsManage) && writable('referrals') && <Link className="btn btn-light btn-small" to="/referrals?new=1">New referral</Link>}</div>
-          {refs.length === 0 && waits.length === 0 ? <p className="muted">No referrals.</p> : <ul className="plain">
-            {waits.map((w) => <li key={w.id}><Link to={`/waitlist?patient=${patientId}`}><strong>{w.procedure}</strong></Link> · {w.specialist} · {w.priority === 'SemiUrgent' ? 'Semi-urgent' : w.priority} · target {formatDate(w.targetDate)} <span className={`pill ${w.overdue ? 'red' : w.status === 'Booked' ? 'green' : ''}`}>{w.status === 'OnHold' ? 'On hold' : w.status}{w.overdue ? ' – past target' : ''}</span></li>)}
-            {refs.filter((r) => r.status !== 'Accepted').map((r) => <li key={r.id}><Link to="/referrals">{r.number}</Link> · {formatDate(r.receivedOn)} from {r.referrerName} to {r.specialist} <span className="pill">{r.status === 'Received' ? 'To triage' : r.status}</span></li>)}
+          <div className="row-between"><h2>{tx('Referrals & waitlist')}</h2>{can(Perm.ReferralsManage) && writable('referrals') && <Link className="btn btn-light btn-small" to="/referrals?new=1">{tx('New referral')}</Link>}</div>
+          {refs.length === 0 && waits.length === 0 ? <p className="muted">{tx('No referrals.')}</p> : <ul className="plain">
+            {waits.map((w) => <li key={w.id}><Link to={`/waitlist?patient=${patientId}`}><strong>{w.procedure}</strong></Link> · {w.specialist} · {w.priority === 'SemiUrgent' ? tx('Semi-urgent') : w.priority}{' '}{tx('· target')}{' '}{formatDate(w.targetDate)} <span className={`pill ${w.overdue ? 'red' : w.status === 'Booked' ? 'green' : ''}`}>{w.status === 'OnHold' ? tx('On hold') : w.status}{w.overdue ? tx(' – past target') : ''}</span></li>)}
+            {refs.filter((r) => r.status !== 'Accepted').map((r) => <li key={r.id}><Link to="/referrals">{r.number}</Link> · {formatDate(r.receivedOn)}{' '}{tx('from')}{' '}{r.referrerName}{' '}{tx('to')}{' '}{r.specialist} <span className="pill">{r.status === 'Received' ? tx('To triage') : r.status}</span></li>)}
           </ul>}
         </section>
       )}
       {letters && (
         <section className="card span-all">
-          <div className="row-between"><h2>Letters</h2>{can(Perm.LettersWrite) && writable('letters') && <Link className="btn btn-light btn-small" to={`/letters/new?patient=${patientId}`}>Write a letter</Link>}</div>
-          {letters.length === 0 ? <p className="muted">No letters.</p> : <LetterTable rows={letters} showPatient={false} />}
+          <div className="row-between"><h2>{tx('Letters')}</h2>{can(Perm.LettersWrite) && writable('letters') && <Link className="btn btn-light btn-small" to={`/letters/new?patient=${patientId}`}>{tx('Write a letter')}</Link>}</div>
+          {letters.length === 0 ? <p className="muted">{tx('No letters.')}</p> : <LetterTable rows={letters} showPatient={false} />}
         </section>
       )}
       {bookings && (
         <section className="card">
-          <div className="row-between"><h2>Theatre bookings</h2>{can(Perm.TheatreBook) && writable('theatre') && <Link className="btn btn-light btn-small" to={`/theatre?patient=${patientId}`}>Book a procedure</Link>}</div>
-          {bookings.length === 0 ? <p className="muted">No bookings.</p> : <ul className="plain">{bookings.map((b) => (
+          <div className="row-between"><h2>{tx('Theatre bookings')}</h2>{can(Perm.TheatreBook) && writable('theatre') && <Link className="btn btn-light btn-small" to={`/theatre?patient=${patientId}`}>{tx('Book a procedure')}</Link>}</div>
+          {bookings.length === 0 ? <p className="muted">{tx('No bookings.')}</p> : <ul className="plain">{bookings.map((b) => (
             <li key={b.id}><Link to={`/theatre?date=${b.date}`}><strong>{formatDate(b.date)}</strong></Link> · {b.procedure}{b.laterality !== 'NotApplicable' ? ` (${b.laterality})` : ''} · {b.locationName}, {b.surgeon} <span className="pill">{b.status}</span></li>
           ))}</ul>}
         </section>
       )}
       {labs && (
         <section className="card">
-          <h2>Lab results</h2>
-          {labs.length === 0 ? <p className="muted">No results.</p> : <ul className="plain">{labs.slice(0, 10).map((r) => (
-            <li key={r.id}><Link to={`/labs/${r.id}`}><strong>{r.testName}</strong></Link> · {nzDateTime(r.collectedAt ?? r.receivedAt)} {r.isAbnormal && <span className="pill red">Abnormal</span>} {r.acknowledgedAt ? <span className="pill green">Acknowledged</span> : <span className="pill blue">New</span>}</li>
+          <h2>{tx('Lab results')}</h2>
+          {labs.length === 0 ? <p className="muted">{tx('No results.')}</p> : <ul className="plain">{labs.slice(0, 10).map((r) => (
+            <li key={r.id}><Link to={`/labs/${r.id}`}><strong>{r.testName}</strong></Link> · {nzDateTime(r.collectedAt ?? r.receivedAt)} {r.isAbnormal && <span className="pill red">{tx('Abnormal')}</span>} {r.acknowledgedAt ? <span className="pill green">{tx('Acknowledged')}</span> : <span className="pill blue">{tx('New')}</span>}</li>
           ))}</ul>}
         </section>
       )}
       {forms && (
         <section className="card" id="forms">
-          <div className="row-between"><h2>Pre-admission form</h2>{writable('forms') && <button className="btn btn-light btn-small" onClick={sendForm}>{forms.length ? 'Send a new link' : 'Send pre-admission form'}</button>}</div>
+          <div className="row-between"><h2>{tx('Pre-admission form')}</h2>{writable('forms') && <button className="btn btn-light btn-small" onClick={sendForm}>{forms.length ? tx('Send a new link') : tx('Send pre-admission form')}</button>}</div>
           {remindersOn && writable('forms') && writable('reminders') && (
-            <div className="row small"><span className="muted">Send the link by</span>
-              <label className="check"><input type="checkbox" checked={sendBy.sms} onChange={(e) => setSendBy({ ...sendBy, sms: e.target.checked })} /> text message</label>
-              <label className="check"><input type="checkbox" checked={sendBy.email} onChange={(e) => setSendBy({ ...sendBy, email: e.target.checked })} /> email</label></div>)}
+            <div className="row small"><span className="muted">{tx('Send the link by')}</span>
+              <label className="check"><input type="checkbox" checked={sendBy.sms} onChange={(e) => setSendBy({ ...sendBy, sms: e.target.checked })} />{' '}{tx('text message')}</label>
+              <label className="check"><input type="checkbox" checked={sendBy.email} onChange={(e) => setSendBy({ ...sendBy, email: e.target.checked })} />{' '}{tx('email')}</label></div>)}
           {error && <p className="error">{error}</p>}
-          {link?.sent && link.sent.map((m) => <p key={m.channel} className={m.status === 'Sent' ? 'notice' : 'warn-box'}>{m.channel === 'Sms' ? 'Text message' : 'Email'}: {m.status}{m.lastError ? ` – ${m.lastError}` : ''}</p>)}
+          {link?.sent && link.sent.map((m) => <p key={m.channel} className={m.status === 'Sent' ? 'notice' : 'warn-box'}>{m.channel === 'Sms' ? tx('Text message') : tx('Email')}: {m.status}{m.lastError ? ` – ${m.lastError}` : ''}</p>)}
           {link && (
             <div className="stack">
-              <p className="notice">Send this link to the patient (text or email). It works until {nzDateTime(link.expiresAt)} and needs their date of birth.</p>
-              <div className="copy-box"><code>{link.link}</code><button className="btn btn-light btn-small" onClick={() => navigator.clipboard?.writeText(link.link)}>Copy</button></div>
+              <p className="notice">{tx('Send this link to the patient (text or email). It works until')}{' '}{nzDateTime(link.expiresAt)}{' '}{tx('and needs their date of birth.')}</p>
+              <div className="copy-box"><code>{link.link}</code><button className="btn btn-light btn-small" onClick={() => navigator.clipboard?.writeText(link.link)}>{tx('Copy')}</button></div>
             </div>
           )}
-          {forms.length === 0 ? <p className="muted">Not sent yet.</p> : <ul className="plain">{forms.slice(0, 3).map((f) => (
-            <li key={f.id}>{f.submittedAt ? <>Submitted {nzDateTime(f.submittedAt)}</> : <>Sent {nzDateTime(f.createdAt)}</>} · <span className="pill">{f.status}</span>{' '}
+          {forms.length === 0 ? <p className="muted">{tx('Not sent yet.')}</p> : <ul className="plain">{forms.slice(0, 3).map((f) => (
+            <li key={f.id}>{f.submittedAt ? <>{tx('Submitted')}{' '}{nzDateTime(f.submittedAt)}</> : <>{tx('Sent')}{' '}{nzDateTime(f.createdAt)}</>} · <span className="pill">{f.status}</span>{' '}
               {(f.category ?? f.suggested) && <span className={`pill ${catClass(f.category ?? f.suggested)}`}>{f.category ?? `Suggested ${f.suggested}`}</span>}{' '}
-              {f.submittedAt && can(Perm.FormsTriage) && <Link to={`/forms/${f.id}`}>Open</Link>}</li>
+              {f.submittedAt && can(Perm.FormsTriage) && <Link to={`/forms/${f.id}`}>{tx('Open')}</Link>}</li>
           ))}</ul>}
         </section>
       )}
       {comms && (
         <section className="card">
-          <div className="row-between"><h2>Text messages &amp; email</h2><Link className="btn btn-light btn-small" to="/reminders">All messages</Link></div>
+          <div className="row-between"><h2>{tx('Text messages & email')}</h2><Link className="btn btn-light btn-small" to="/reminders">{tx('All messages')}</Link></div>
           <div className="row small">
-            <span>Mobile: <strong>{comms.preference.mobile ?? 'none'}</strong>{comms.preference.mobileOptedOut && <span className="pill amber">Opted out (STOP)</span>}</span>
-            <span>Email: <strong>{comms.preference.email ?? 'none'}</strong>{comms.preference.emailOptedOut && <span className="pill amber">Opted out</span>}</span>
+            <span>{tx('Mobile:')}{' '}<strong>{comms.preference.mobile ?? tx('none')}</strong>{comms.preference.mobileOptedOut && <span className="pill amber">{tx('Opted out (STOP)')}</span>}</span>
+            <span>{tx('Email:')}{' '}<strong>{comms.preference.email ?? tx('none')}</strong>{comms.preference.emailOptedOut && <span className="pill amber">{tx('Opted out')}</span>}</span>
           </div>
           {writable('reminders') && (
             <div className="row small">
-              <label className="check"><input type="checkbox" checked={comms.preference.allowSms} onChange={(e) => savePref({ ...comms.preference, allowSms: e.target.checked })} /> Texts allowed</label>
-              <label className="check"><input type="checkbox" checked={comms.preference.allowEmail} onChange={(e) => savePref({ ...comms.preference, allowEmail: e.target.checked })} /> Email allowed</label>
-              <label>Language<select value={comms.preference.language} onChange={(e) => savePref({ ...comms.preference, language: e.target.value })}><option value="en">English</option><option value="mi">Te reo Māori</option></select></label>
+              <label className="check"><input type="checkbox" checked={comms.preference.allowSms} onChange={(e) => savePref({ ...comms.preference, allowSms: e.target.checked })} />{' '}{tx('Texts allowed')}</label>
+              <label className="check"><input type="checkbox" checked={comms.preference.allowEmail} onChange={(e) => savePref({ ...comms.preference, allowEmail: e.target.checked })} />{' '}{tx('Email allowed')}</label>
+              <label>{tx('Language')}<select value={comms.preference.language} onChange={(e) => savePref({ ...comms.preference, language: e.target.value })}><option value="en">{tx('English')}</option><option value="mi">{tx('Te reo Māori')}</option></select></label>
             </div>)}
-          {comms.messages.length === 0 ? <p className="muted">No messages yet.</p> : <MessageTable rows={comms.messages.slice(0, 10)} showPatient={false} />}
+          {comms.messages.length === 0 ? <p className="muted">{tx('No messages yet.')}</p> : <MessageTable rows={comms.messages.slice(0, 10)} showPatient={false} />}
         </section>
       )}
       {docs && (
         <section className="card">
-          <div className="row-between"><h2>Estimates &amp; invoices</h2>{can(Perm.BillingManage) && writable('billing') && <Link className="btn btn-light btn-small" to={`/billing/new?kind=Estimate&patient=${patientId}`}>New estimate</Link>}</div>
-          {docs.length === 0 ? <p className="muted">None.</p> : <ul className="plain">{docs.map((d) => (
+          <div className="row-between"><h2>{tx('Estimates & invoices')}</h2>{can(Perm.BillingManage) && writable('billing') && <Link className="btn btn-light btn-small" to={`/billing/new?kind=Estimate&patient=${patientId}`}>{tx('New estimate')}</Link>}</div>
+          {docs.length === 0 ? <p className="muted">{tx('None.')}</p> : <ul className="plain">{docs.map((d) => (
             <li key={d.id}><Link to={`/billing/${d.id}`}><strong>{d.number ?? `Draft ${d.kind.toLowerCase()}`}</strong></Link> · {money(d.totals.total)} <span className={`pill ${docStatusClass(d.status)}`}>{d.status}</span></li>
           ))}</ul>}
         </section>
@@ -144,11 +145,11 @@ export default function PatientModules({ patientId }: { patientId: string }) {
       {mod('estimates') && (can(Perm.EstimatesBuild) || can(Perm.EstimatesManage)) && <PatientEstimates patientId={patientId} />}
       {trace && implants && (
         <section className="card">
-          <h2>Sterile items, scopes &amp; implants</h2>
-          {trace.trays.length === 0 && trace.scopes.length === 0 && implants.length === 0 ? <p className="muted">None recorded.</p> : <ul className="plain">
-            {implants.map((i) => <li key={i.id}><strong>Implant:</strong> {i.item} · lot {i.lot}{i.serialNumber && ` · serial ${i.serialNumber}`}{i.site && ` · ${i.site}`} · {formatDate(i.implantedOn)}</li>)}
-            {trace.scopes.map((s: any, n: number) => <li key={`s${n}`}><strong>Endoscope:</strong> {s.scope} · {new Date(s.at).toLocaleDateString('en-NZ')}</li>)}
-            {trace.trays.map((t: any) => <li key={t.id}><strong>Tray:</strong> {t.tray} ({t.barcode}) · load {t.loadNumber} · {t.caseDate ? formatDate(t.caseDate) : new Date(t.issuedAt).toLocaleDateString('en-NZ')}</li>)}
+          <h2>{tx('Sterile items, scopes & implants')}</h2>
+          {trace.trays.length === 0 && trace.scopes.length === 0 && implants.length === 0 ? <p className="muted">{tx('None recorded.')}</p> : <ul className="plain">
+            {implants.map((i) => <li key={i.id}><strong>{tx('Implant:')}</strong> {i.item}{' '}{tx('· lot')}{' '}{i.lot}{i.serialNumber && ` · serial ${i.serialNumber}`}{i.site && ` · ${i.site}`} · {formatDate(i.implantedOn)}</li>)}
+            {trace.scopes.map((s: any, n: number) => <li key={`s${n}`}><strong>{tx('Endoscope:')}</strong> {s.scope} · {new Date(s.at).toLocaleDateString(uiLocale())}</li>)}
+            {trace.trays.map((t: any) => <li key={t.id}><strong>{tx('Tray:')}</strong> {t.tray} ({t.barcode}{tx(') · load')}{' '}{t.loadNumber} · {t.caseDate ? formatDate(t.caseDate) : new Date(t.issuedAt).toLocaleDateString(uiLocale())}</li>)}
           </ul>}
         </section>
       )}

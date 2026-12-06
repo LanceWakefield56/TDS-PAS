@@ -68,6 +68,7 @@ public class EndpointSecurityTests(PasWebFactory factory) : IClassFixture<PasWeb
         ("/api/auth/microsoft/info", "0.40.0: whether to show the Microsoft 365 sign-in button (no data).", true),
         ("/api/auth/microsoft/start", "0.40.0: redirect to Microsoft sign-in; state, nonce and PKCE verifier kept on the server for 10 minutes.", true),
         ("/api/auth/microsoft/callback", "0.40.0: Microsoft returns here; one-use state, ID token checked (signature, tenant, audience, nonce); never creates accounts.", true),
+        ("/api/i18n/{language}", "0.43.0: the organisation's translated screen words for the sign-in and patient pages; no patient or staff information.", true),
         ("/api/{**rest}", "Unknown API routes answer 404.", false),
         ("/{*path:nonfile}", "The browser app shell (index.html); holds no data.", false),
     ];
@@ -81,7 +82,7 @@ public class EndpointSecurityTests(PasWebFactory factory) : IClassFixture<PasWeb
         ("/api/labs", "labs"), ("/api/theatre", "theatre"), ("/api/forms", "forms"), ("/api/q/", "forms"), ("/api/billing", "billing"),
         ("/api/reminders", "reminders"), ("/api/hooks/sms", "reminders"), ("/api/referrals", "referrals"), ("/api/ebookings", "ebookings"), ("/api/consent", "consent"), ("/api/e/", "consent"), ("/api/payments", "payments"), ("/api/pay/", "payments"), ("/api/pay-notify", "payments"), ("/api/prescribing", "prescribing"), ("/api/imaging", "imaging"), ("/api/nursing", "nursing"), ("/api/waitlist", "referrals"), ("/api/letters", "letters"), ("/api/roster", "rostering"), ("/api/credentialing", "credentialing"), ("/api/portal", "portal"), ("/api/my/", "portal"), ("/api/messaging", "messaging"), ("/api/integration/in", "messaging"), ("/api/mcp", "messaging"), ("/api/assets", "assets"), ("/api/emr", "emr"), ("/api/endoscopy", "endoscopy"), ("/api/scribe", "scribe"), ("/api/devices", "devices"), ("/api/imports/labs", "labs"), ("/api/imports/monitors", "devices"), ("/api/imports/safersleep", "devices"), ("/api/quality", "quality"), ("/api/coding", "reporting"), ("/api/estimates", "estimates"), ("/api/triage", "triage"), ("/api/medicines", "medicines"), ("/api/followup", "followup"), ("/api/c/", "followup"), ("/api/journey", null), ("/api/outbox", null), ("/api/research", "reporting"), ("/api/claims", "claims"), ("/api/identity", "claims"), ("/api/export-policy", null),
         ("/api/patients", null), ("/api/admin", null), ("/api/audit", null), ("/api/auth", null), ("/api/setup", null), ("/api/me", null),
-        ("/api/organisation", null), ("/api/{**rest}", null), ("/health", null), ("/{*path", null),
+        ("/api/organisation", null), ("/api/i18n", null), ("/api/{**rest}", null), ("/health", null), ("/{*path", null),
     ];
 
     private IReadOnlyList<RouteEndpoint> Endpoints()
