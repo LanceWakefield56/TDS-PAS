@@ -1,6 +1,6 @@
-# BrightHMS build VM – setup
+# BrightPAS build VM – setup
 
-A Windows VM where Claude Code builds, tests and installs BrightHMS. One-time setup, about an hour.
+A Windows VM where Claude Code builds, tests and installs BrightPAS. One-time setup, about an hour.
 
 ## 1. The VM
 - Windows 11 Pro or Windows Server 2025, 4+ cores, 16 GB RAM (8 GB minimum), 120 GB disk.
@@ -41,7 +41,7 @@ Better long-term: a **private GitHub repository** (push there instead of bundles
 ## 4. Settings for tests
 In *System › Environment variables* (user), add:
 - `PAS_TEST_SQLSERVER` = `Server=localhost;User ID=sa;Password=<your sa password>;TrustServerCertificate=True`
-- `BRIGHTHMS_SQL_PASSWORD` = `<your sa password>`
+- `BRIGHTPAS_SQL_PASSWORD` = `<your sa password>`
 
 ## 5. First run
 In *Git Bash*:

@@ -1,12 +1,12 @@
-# BrightHMS – go-live checklist for Tasman Day Surgery (0.42.0)
+# BrightPAS – go-live checklist for Tasman Day Surgery (0.42.0)
 
 Tick each item, with who and when. Nothing with real patients until every **Must** is done.
 
 ## Server and security (Must)
 - [ ] Live server built (Windows Server 2022/2025, SQL Server 2022 **Standard**, IIS) – not the test VM
-- [ ] BrightHMS installed with Setup → 2; Setup → 4 security test passes (no failures)
+- [ ] BrightPAS installed with Setup → 2; Setup → 4 security test passes (no failures)
 - [ ] Trusted HTTPS certificate (not self-signed); renewal date in the calendar
-- [ ] `sa` disabled; BrightHMS uses its own least-privilege database account (Setup does this)
+- [ ] `sa` disabled; BrightPAS uses its own least-privilege database account (Setup does this)
 - [ ] Backups set up (Setup → 6) with a second copy off the server; first restore test passed
 - [ ] Database encryption on (Setup → 8); certificate files + password in the safe
 - [ ] Key recovery set up (System health); recovery file + passphrase in the safe

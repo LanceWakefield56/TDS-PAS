@@ -5,13 +5,13 @@ Status: Accepted (0.30.0)
 ## Context
 Self-funded patients pay at reception (EFTPOS, ADR 0039), by bank transfer or by phone. Unpaid invoices are chased by hand and there are no
 statements. Competitor systems let patients pay online from a link. It was suggested as 0.30 and Lance chose it on 28 Nov 2026. TDS has no online
-merchant agreement yet; Windcave is the common New Zealand provider and offers a hosted payment page, so card numbers never reach BrightHMS
-(keeping BrightHMS out of PCI DSS card-data scope beyond SAQ A).
+merchant agreement yet; Windcave is the common New Zealand provider and offers a hosted payment page, so card numbers never reach BrightPAS
+(keeping BrightPAS out of PCI DSS card-data scope beyond SAQ A).
 
 ## Decision
-Module `BrightHMS.Modules.Payments` (schema `payments`, licence `payments`, depends on `billing` and `reminders`).
+Module `BrightPAS.Modules.Payments` (schema `payments`, licence `payments`, depends on `billing` and `reminders`).
 
-**Provider.** Off (default) / Simulator (training and the robot; approve, decline or cancel on a BrightHMS page, no money moves) / Windcave
+**Provider.** Off (default) / Simulator (training and the robot; approve, decline or cancel on a BrightPAS page, no money moves) / Windcave
 (REST API: create a purchase session, send the patient to Windcave's hosted page, read the session back). The Windcave API key is stored protected
 (Data Protection), like the Xero secret. `IWindcaveApi` is faked in tests.
 
@@ -21,7 +21,7 @@ invoices on a statement. Sent by text/email (Reminders kinds PaymentLink and Sta
 are rate-limited per IP; the patient sees what is owing (current balances, oldest first) and pays the whole balance or part of it (at least the
 minimum, $10 by default).
 
-**Results are only believed from the provider.** The return address and Windcave's notification (`/api/pay-notify`) only make BrightHMS ask
+**Results are only believed from the provider.** The return address and Windcave's notification (`/api/pay-notify`) only make BrightPAS ask
 Windcave for the session itself. A background worker asks again every 10 minutes for payments the patient started but never came back from;
 unfinished simulator payments close after an hour, Windcave ones after 2 days. Completion is decided by one atomic status change
 (Started → Approved/Declined/Cancelled), so the return page and the notification arriving together apply the money once.
@@ -41,5 +41,5 @@ go through Claims, not statements. A statement PDF can be downloaded by staff, a
 - Patients can pay from home at any time; payments reach the invoice without anyone keying them in.
 - Needs, before going live: a Windcave merchant agreement and REST API credentials, a published https address, and a test of the hosted page in
   Windcave's UAT environment.
-- Not yet: refunds through Windcave from BrightHMS, payment plans / scheduled payments, card surcharges, automatic monthly runs, overdue reminder
+- Not yet: refunds through Windcave from BrightPAS, payment plans / scheduled payments, card surcharges, automatic monthly runs, overdue reminder
   texts, statements for insurer shortfalls.

@@ -10,7 +10,7 @@ Barcode medicine administration (BCMA) is the main defence against wrong-patient
 pharmacy dispense from a barcode on the printed prescription; connecting needs a Health NZ agreement, conformance testing and keys TDS does not have yet.
 
 ## Decision
-Module `BrightHMS.Modules.Prescribing` (schema `rx`, licence `prescribing`, depends on `emr` and `medicines`). Permissions View / Prescribe / Manage
+Module `BrightPAS.Modules.Prescribing` (schema `rx`, licence `prescribing`, depends on `emr` and `medicines`). Permissions View / Prescribe / Manage
 (Anaesthetist all three, Surgeon View and Prescribe, Nurse View, System administrator Manage).
 
 **Medicine chart (orders).** A prescriber writes an order on the episode: medicine (from the list or typed), dose, route, once / regular / as needed,
@@ -27,7 +27,7 @@ someone else's wristband can never be overridden; an unscanned wristband is a St
 Every check is kept (`rx.Scans`: what was scanned, batch, expiry, serial, result, reason) and linked to the charted medicine; stops and overrides are audited.
 A report shows how often wristbands and packs were scanned and lists every stop and override. A lookup endpoint shows the nurse what a scan means before Record.
 
-**Prescriptions.** Prescribers are set up with their BrightHMS user, HPI person number (CPN), registration and scope. Only a registered prescriber
+**Prescriptions.** Prescribers are set up with their BrightPAS user, HPI person number (CPN), registration and scope. Only a registered prescriber
 writes; only the same prescriber signs. Each prescription gets a number (RX000001) and an 18-character NZePS id (17 random characters + ISO 7064
 Mod 37,2 check character), printed as a Code 128 barcode (own PNG writer – no new package). Items: medicine (NZMT id when from the NZULM list), directions,
 quantity and unit, repeats (0–11; none for controlled drugs). Sending: Print only (default) / Simulator / NZePS (`INzepsApi`: FHIR R4 bundle – Patient

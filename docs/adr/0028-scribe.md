@@ -1,4 +1,4 @@
-# ADR 0028 – BrightHMS Scribe (AI dictation and ambient documentation)
+# ADR 0028 – BrightPAS Scribe (AI dictation and ambient documentation)
 
 Status: Accepted (0.16.0 – foundations)
 
@@ -8,7 +8,7 @@ Spec 7.22 asks for TDS's own AI dictation and ambient scribe, with the engine ch
 ## Decision
 - New module `scribe` (schema `scribe`), licensed separately. Sessions belong to a patient (and optionally a booking), a context and an **approved** template version.
 - **Engines are pluggable over HTTP** (`ScribeEngines`): speech uses the OpenAI-compatible `/v1/audio/transcriptions` (verbose_json segments; works with on-site Whisper/faster-whisper/whisper.cpp servers and cloud services); drafting uses either nothing (template only), an OpenAI-compatible `/v1/chat/completions` on-site model, or the Claude Messages API. This lets TDS start with option A (all on site, preferred) or B (on-site speech, cloud drafting) without code changes.
-- **Cloud drafting is always de-identified** (`ScribeText.DeIdentify`): the patient's names, NHI, MRN, date of birth, phone, email and address (plus anything NHI- or phone-shaped) become tokens; the draft is re-identified inside BrightHMS. Cloud use needs a recorded privacy reference (who/when stored).
+- **Cloud drafting is always de-identified** (`ScribeText.DeIdentify`): the patient's names, NHI, MRN, date of birth, phone, email and address (plus anything NHI- or phone-shaped) become tokens; the draft is re-identified inside BrightPAS. Cloud use needs a recorded privacy reference (who/when stored).
 - Drafts are requested as JSON sections of sentences with **source segment numbers**, stored in `DraftSentences`, so the review screen links each sentence to the conversation. Parsing tolerates surrounding text and drops invalid sources.
 - **Safety checks** are deterministic (no AI): dose/unit patterns, "units", trailing zeros, a look-alike/sound-alike list, laterality, unsure markers and low-confidence words. NZMT lookup is a later step (the dictionary's Medicine category is used meanwhile).
 - **Consent** rows (per session or standing, withdrawable, product named) gate audio upload and external drafts. **Audio** is stored encrypted (Data Protection) in numbered parts under `<data>\scribe`; deleted on sign/discard or after retention; abandoned sessions after 7 days.

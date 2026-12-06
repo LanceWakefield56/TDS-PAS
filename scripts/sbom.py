@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""0.41.0: software bill of materials (CycloneDX 1.5 JSON) for a BrightHMS release, from the .NET SDK's own package list and the
+"""0.41.0: software bill of materials (CycloneDX 1.5 JSON) for a BrightPAS release, from the .NET SDK's own package list and the
 UI's package-lock.json – no extra tools. Usage: scripts/sbom.py <version> <output.json>
 Lists every NuGet package (direct and transitive) of the shipped projects and every npm package bundled into the web UI."""
 import json, subprocess, sys, uuid, datetime, pathlib
 
 root = pathlib.Path(__file__).resolve().parent.parent
 version, out = sys.argv[1], sys.argv[2]
-projects = ["src/Platform/BrightHMS.Web/BrightHMS.Web.csproj", "src/Installer/BrightHMS.Setup/BrightHMS.Setup.csproj"]
+projects = ["src/Platform/BrightPAS.Web/BrightPAS.Web.csproj", "src/Installer/BrightPAS.Setup/BrightPAS.Setup.csproj"]
 components, seen = [], set()
 
 for proj in projects:
@@ -21,9 +21,9 @@ for proj in projects:
                     if purl in seen: continue
                     seen.add(purl)
                     components.append({"type": "library", "name": name, "version": ver, "purl": purl, "bom-ref": purl,
-                                       "properties": [{"name": "brighthms:scope", "value": "direct" if kind == "topLevelPackages" else "transitive"}]})
+                                       "properties": [{"name": "brightpas:scope", "value": "direct" if kind == "topLevelPackages" else "transitive"}]})
 
-lock = json.loads((root / "src/Platform/BrightHMS.Web/ClientApp/package-lock.json").read_text())
+lock = json.loads((root / "src/Platform/BrightPAS.Web/ClientApp/package-lock.json").read_text())
 for path, pkg in lock.get("packages", {}).items():
     if not path or pkg.get("dev"): continue          # the root project and build-only tools are not shipped
     name = path.split("node_modules/")[-1]
@@ -37,7 +37,7 @@ for path, pkg in lock.get("packages", {}).items():
 
 bom = {"bomFormat": "CycloneDX", "specVersion": "1.5", "serialNumber": f"urn:uuid:{uuid.uuid4()}", "version": 1,
        "metadata": {"timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
-                    "component": {"type": "application", "name": "BrightHMS", "version": version, "bom-ref": "brighthms"}},
+                    "component": {"type": "application", "name": "BrightPAS", "version": version, "bom-ref": "brightpas"}},
        "components": sorted(components, key=lambda c: c["purl"])}
 pathlib.Path(out).write_text(json.dumps(bom, indent=1))
 print(f"SBOM: {len(components)} components -> {out}")

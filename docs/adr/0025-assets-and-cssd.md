@@ -18,6 +18,6 @@ Spec 7.9: equipment register with PPM, calibration, test-and-tag (AS/NZS 3760) a
 - Tray labels: ZPL to the default Zebra label printer (tray, barcode, load, sterilised and use-by dates, packer).
 
 ## Consequences
-- AS/NZS 5369 traceability and recall can be shown to auditors from BrightHMS (reporting.vTrayTrace) instead of paper tray sheets.
+- AS/NZS 5369 traceability and recall can be shown to auditors from BrightPAS (reporting.vTrayTrace) instead of paper tray sheets.
 - The theatre record's free-text "trays used" and "scope" fields remain; the CSSD issue and scope-use records are the authoritative trace. Linking the two screens (scan at the case) is a follow-up.
 - Found while building the demo data: the demonstration loader failed on some days of the week (a short last window created no lists) – fixed.

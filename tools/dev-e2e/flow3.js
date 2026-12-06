@@ -7,7 +7,7 @@ async function userCtx(b,admin,userName,role){const pw='correct horse battery st
   const d=await post(ctx.request,'/api/auth/enrol/complete',{code:totp(e.json.sharedKey)});if(d.json?.next!=='done')throw new Error('enrol');return ctx;}
 (async()=>{const b=await chromium.launch();const admin=await adminContext(b,process.argv[2]);const p=await admin.newPage();const errs=[];
 const watch=(pg,n)=>{pg.on('pageerror',e=>errs.push(n+': '+e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(n+': '+m.text())});};watch(p,'admin');
-await post(admin.request,'/api/admin/licence',{text:require('fs').readFileSync('/home/claude/repo/TDS-PAS/licensing/sandbox/BrightHMS-Sandbox-Licence.lic','utf8')});
+await post(admin.request,'/api/admin/licence',{text:require('fs').readFileSync('/home/claude/repo/TDS-PAS/licensing/sandbox/BrightPAS-Sandbox-Licence.lic','utf8')});
 // Organisation: details
 await p.goto(BASE+'/admin/organisation');await p.waitForSelector('form');
 await p.locator('label:has-text("Street address") input').fill('12 Example Street');await p.locator('label:has-text("Town / city") input').fill('Nelson');

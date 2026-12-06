@@ -9,7 +9,7 @@ ingredients, strengths and pack data, but states that it carries **no clinical d
 NZ Formulary, which needs a licence. A day-surgery unit gives a small set of medicines (about 50), so a short, clinician-owned rule set is practical.
 
 ## Decision
-Module `BrightHMS.Modules.Medicines` (schema `meds`, licence `medicines`).
+Module `BrightPAS.Modules.Medicines` (schema `meds`, licence `medicines`).
 
 **Medicines list.** Ingredients (NZMT substance names, lower case) with other names (brand, older, overseas – Panadol, lignocaine), medicines
 (product, form, usual route, source TDS / NZULM / Example, on the TDS list) with per-ingredient strength (amount + unit, and "per mL" for liquids)
@@ -47,7 +47,7 @@ Allergy alerts can be linked to an ingredient or allergy group (`meds.AllergyLin
 Lance confirmed the NZF and NZFC PDFs (nzf.org.nz, released the first working day of each month) can be used. `NzfPdf` (PdfPig, Apache-2.0) reads
 lines with position, size and bold; `NzfParser` (pure) uses the NZF's own layout – drug names in large bold lower case, bold section headings,
 dosing as indication → route → population lines – after scaling sizes so the NZFC (set larger) reads the same. Each dosing line is kept as published
-and BrightHMS reads limits from it (dose, per kg, maximum daily, "without exceeding", hours apart, ages and body-weight bands; titration and
+and BrightPAS reads limits from it (dose, per kg, maximum daily, "without exceeding", hours apart, ages and body-weight bands; titration and
 infusions are not turned into limits). Only the current release per edition keeps content; release rows are history. Imports: upload, watched
 folder, or monthly download (retries every 6 h). The NZF holds no interaction data. NZF text is TDS's copy for internal use – check the NZF terms
-before distributing BrightHMS with or for other organisations; no NZF content ships with BrightHMS.
+before distributing BrightPAS with or for other organisations; no NZF content ships with BrightPAS.

@@ -4,17 +4,17 @@ Status: accepted (release 0.42.0, 3 December 2026)
 
 ## Context
 Patient-facing pages (pre-admission questionnaires, follow-up check-ins, e-consent, card payments, the patient portal) and the SMS and
-card-provider callbacks must be reachable from the internet. Until now that meant publishing the main BrightHMS server – which holds the
-database connection and every staff screen – through Cloudflare Tunnel. BrightHMS must also suit sites from a single VM (TDS, no Active
+card-provider callbacks must be reachable from the internet. Until now that meant publishing the main BrightPAS server – which holds the
+database connection and every staff screen – through Cloudflare Tunnel. BrightPAS must also suit sites from a single VM (TDS, no Active
 Directory) to multi-server enterprises, and a site should only carry the database tables for the modules it pays for.
 
 ## Decision
 1. **Patient gateway.** A second VM in a DMZ (Windows Server 2025, workgroup) runs a small ASP.NET Core reverse proxy
-   (`src/Gateway/BrightHMS.Gateway`) in IIS, bound to 127.0.0.1:443 with a Cloudflare Origin CA certificate. cloudflared on the same VM is the
-   only way in (no inbound ports). It forwards only the addresses in `BrightHMS.Shared.PatientRoutes` (patient pages and their APIs, the
+   (`src/Gateway/BrightPAS.Gateway`) in IIS, bound to 127.0.0.1:443 with a Cloudflare Origin CA certificate. cloudflared on the same VM is the
+   only way in (no inbound ports). It forwards only the addresses in `BrightPAS.Shared.PatientRoutes` (patient pages and their APIs, the
    built scripts and icons) with GET/HEAD/POST, written plainly (no `..`, encoded characters, double slashes); everything else is answered 404
    on the gateway. It strips cookies, authorisation and forwarding headers, and passes the patient's address (from CF-Connecting-IP, trusted
-   only from the local connector) in `X-BrightHMS-Client-IP`. It holds no data and no database connection. Its log never contains patient
+   only from the local connector) in `X-BrightPAS-Client-IP`. It holds no data and no database connection. Its log never contains patient
    tokens (`PatientRoutes.LogLabel`).
 2. **Main server gateway port.** A second HTTPS binding on TCP 8443 of the same IIS site, with HTTP.sys negotiating client certificates
    (`clientcertnegotiation=enable`), and a Windows Firewall rule allowing 8443 from the gateway's address only. `PatientGatewayService`
@@ -35,10 +35,10 @@ Directory) to multi-server enterprises, and a site should only carry the databas
    matching steps; `--answers` repeats an install silently or on another server; `check --answers` checks the server suits the role.
    Without a domain the NAS sign-in is stored with DPAPI (machine scope) in a file only SYSTEM and Administrators can read, and used through
    WNetAddConnection2. With a domain, the app pool uses a gMSA (`--app-windows-login`) and the NAS the computer account.
-5. **Licensed-only tables.** `BrightHMS.Shared.ModuleTables` maps each licensable module to its Setup scripts, schemas and dependencies.
+5. **Licensed-only tables.** `BrightPAS.Shared.ModuleTables` maps each licensable module to its Setup scripts, schemas and dependencies.
    Setup creates the core platform's tables and those of the modules in the licence (`--licence` file, else the licence loaded in the
    database, else – no licence yet, demo data or `--all-modules` – every module), always upgrades modules that already have tables, and
-   leaves out reporting views whose schemas are absent. BrightHMS treats a licensed module whose schemas are missing as unavailable (no
+   leaves out reporting views whose schemas are absent. BrightPAS treats a licensed module whose schemas are missing as unavailable (no
    screen, endpoint or background job touches it) and says to run Setup.
 
 ## Consequences

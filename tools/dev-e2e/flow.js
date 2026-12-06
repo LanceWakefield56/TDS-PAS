@@ -13,7 +13,7 @@ async function userContext(b,admin,userName,role){
 (async()=>{const b=await chromium.launch();const admin=await adminContext(b,process.argv[2]);const p=await admin.newPage();
 const errs=[];p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});p.on('pageerror',e=>errs.push(e.message));
 await p.goto(BASE+'/admin/licence');await p.waitForSelector('h1');await shot(p,'01-licence-none');
-await p.setInputFiles('#licfile','/home/claude/repo/TDS-PAS/licensing/sandbox/BrightHMS-Sandbox-Licence.lic');
+await p.setInputFiles('#licfile','/home/claude/repo/TDS-PAS/licensing/sandbox/BrightPAS-Sandbox-Licence.lic');
 await p.waitForSelector('.notice',{timeout:10000});await shot(p,'02-licence-loaded');
 console.log('notice:',await p.locator('.notice').first().textContent());
 await p.click('a:has-text("Set up") >> nth=0').catch(()=>{});

@@ -11,7 +11,7 @@
     <AnalysisModeReliability>All</AnalysisModeReliability>
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
     <Company>Tasman Day Surgery</Company>
-    <Product>BrightHMS</Product>
+    <Product>BrightPAS</Product>
     <Copyright>Copyright © Tasman Day Surgery</Copyright>
     <Version>0.42.0</Version>
   </PropertyGroup>

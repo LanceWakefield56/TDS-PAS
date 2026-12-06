@@ -11,7 +11,7 @@ async function userCtx(b,admin,userName,display,role){const pw='correct horse ba
   const d=await post(ctx.request,'/api/auth/enrol/complete',{code:totp(e.json.sharedKey)});if(d.json?.next!=='done')throw new Error('enrol '+userName);return ctx;}
 process.on('unhandledRejection',()=>{});(async()=>{const b=await chromium.launch();const admin=await adminContext(b,process.argv[2]);
 const watch=(pg,n)=>{pg.on('response',async r=>{if(r.url().includes('/api/')&&r.status()>=400){let t='';try{t=await r.text();}catch{}ERR.push(n+' '+r.status()+' '+r.request().method()+' '+r.url().replace(BASE,'')+' '+t.slice(0,200));}});pg.on('pageerror',e=>ERR.push(n+': '+e.message));pg.on('console',m=>{if(m.type()==='error')ERR.push(n+': '+m.text())});};
-ok(await post(admin.request,'/api/admin/licence',{text:fs.readFileSync('/home/claude/repo/TDS-PAS/licensing/sandbox/BrightHMS-Sandbox-Licence.lic','utf8')}),'licence');
+ok(await post(admin.request,'/api/admin/licence',{text:fs.readFileSync('/home/claude/repo/TDS-PAS/licensing/sandbox/BrightPAS-Sandbox-Licence.lic','utf8')}),'licence');
 const ia=await userCtx(b,admin,'iris.integration','Iris Integration','Integration Administrator');
 const ia2=await userCtx(b,admin,'ian.integration','Ian Integration','Integration Administrator');
 console.log('setup messaging',(await post(admin.request,'/api/admin/modules/messaging/setup/complete',{})).status);
@@ -25,7 +25,7 @@ await p.click('button:has-text("Generate key")');await p.waitForTimeout(400);con
 await shot(p,'01-interface-editor');await p.click('.side-panel button:has-text("Save")');await p.waitForSelector('.ok-text');
 for(const [code,name,fmt,folder] of [['lab-oru-out','Lab system (HL7 files)','Hl7v2','/tmp/e6-out'],['dicom-copy','DICOM archive copy','Dicom','/tmp/e6-out']])
   ok(await post(ia.request,'/api/messaging/interfaces',{code,name,direction:'Outbound',transport:'FolderWrite',format:fmt,handler:'None',folderPath:folder,allowedClients:[],isActive:true,alertAfterFailures:3}),'iface '+code);
-ok(await post(ia.request,'/api/messaging/interfaces',{code:'devices',name:'Endoscopy towers (DICOM)',direction:'Inbound',transport:'DicomListen',format:'Dicom',handler:'None',port:11112,aeTitle:'BRIGHTHMS',allowedClients:[{address:'127.0.0.1',aeTitle:'ENDO1',description:'Tower 1'}],isActive:true,alertAfterFailures:3}),'dicom listener');
+ok(await post(ia.request,'/api/messaging/interfaces',{code:'devices',name:'Endoscopy towers (DICOM)',direction:'Inbound',transport:'DicomListen',format:'Dicom',handler:'None',port:11112,aeTitle:'BRIGHTPAS',allowedClients:[{address:'127.0.0.1',aeTitle:'ENDO1',description:'Tower 1'}],isActive:true,alertAfterFailures:3}),'dicom listener');
 await p.reload();await p.waitForSelector('td:has-text("Endoscopy towers")');await shot(p,'02-interfaces');
 // ---- translation table
 ok(await post(ia.request,'/api/messaging/tables',{name:'DICOM sex to HL7',description:'',whenMissing:'UseDefault',defaultValue:'U',entries:[{from:'F',to:'F'},{from:'M',to:'M'},{from:'O',to:'O'}]}),'table');
@@ -42,7 +42,7 @@ await addRule('PID-3.1','PatientID');await addRule('PID-5','PatientName');await 
 await addRule('OBR-4.2','StudyDescription');await addRule('MSH-10','AccessionNumber');await addRule('PID-8','PatientSex');
 const r7=p.locator('table.rules tbody tr').last();await r7.locator('select[aria-label="How"]').selectOption('Translate');await p.waitForTimeout(200);
 const tables=(await get(ia,'/api/messaging/tables')).json;await r7.locator('select[aria-label="Translation table"]').selectOption(tables[0].id);
-await p.locator('textarea').nth(1).fill('MSH|^~\\&|BrightHMS|TDS|LAB|LAB|||ORM^O01||P|2.4\rPID|1\rORC|NW\rOBR|1\r');
+await p.locator('textarea').nth(1).fill('MSH|^~\\&|BrightPAS|TDS|LAB|LAB|||ORM^O01||P|2.4\rPID|1\rORC|NW\rOBR|1\r');
 await p.waitForTimeout(1500);await shot(p,'03-mapping-designer');
 await p.click('button:has-text("Send for approval")');await p.waitForSelector('.ok-text');
 const mapId=p.url().split('/').pop();
@@ -74,9 +74,9 @@ await shot(p,'05-flow-canvas-test');
 await p.locator('label:has-text("Switched on") input').check();await p.click('button:has-text("Save flow")');await p.waitForSelector('.ok-text');
 // ---- live message through the REST interface
 const sample=(await get(ia,'/api/messaging/samples/Dicom')).json.sample;
-const r=await b.newContext({ignoreHTTPSErrors:true});const res=await r.request.post(BASE+'/api/integration/in/endo-in',{headers:{'X-BrightHMS-Key':key,'Content-Type':'application/dicom+json'},data:sample});
+const r=await b.newContext({ignoreHTTPSErrors:true});const res=await r.request.post(BASE+'/api/integration/in/endo-in',{headers:{'X-BrightPAS-Key':key,'Content-Type':'application/dicom+json'},data:sample});
 console.log('REST in:',res.status(),(await res.text()).slice(0,80));
-const bad=await r.request.post(BASE+'/api/integration/in/endo-in',{headers:{'X-BrightHMS-Key':'wrong'},data:sample});console.log('wrong key:',bad.status());
+const bad=await r.request.post(BASE+'/api/integration/in/endo-in',{headers:{'X-BrightPAS-Key':'wrong'},data:sample});console.log('wrong key:',bad.status());
 await p.waitForTimeout(7000);console.log('files written:',fs.readdirSync('/tmp/e6-out').filter(f=>!f.startsWith('.')));
 await p.goto(BASE+'/messaging');await p.waitForSelector('.iface-card');await shot(p,'06-dashboard');
 await p.goto(BASE+'/messaging/messages');await p.waitForSelector('table.results');await p.locator('table.results tbody tr a').first().click();await p.waitForSelector('h2:has-text("What happened")');

@@ -1,0 +1,76 @@
+namespace BrightPAS.Shared;
+
+/// <summary>One licensable module's database tables: the Setup scripts that create them, their schemas, and the modules it needs.</summary>
+public sealed record ModuleTableSet(string ModuleId, IReadOnlyList<string> Scripts, IReadOnlyList<string> Schemas, IReadOnlyList<string> DependsOn);
+
+/// <summary>
+/// 0.42 (ADR 0059): which database tables belong to which licensed module, so Setup creates tables only for the modules a site has
+/// licensed (the core platform always), and BrightPAS treats a licensed module as unavailable until Setup has created its tables.
+/// Setup cannot remove tables, and never does: an upgrade keeps every table that exists.
+/// </summary>
+public static class ModuleTables
+{
+    /// <summary>Always created: platform core, sign-in and accounts, the patient register, reporting views and cross-module links.</summary>
+    public static readonly IReadOnlyList<string> CoreScripts = ["01-core.sql", "02-identity.sql", "03-patients.sql", "90-reporting.sql"];
+    public static readonly IReadOnlyList<string> CoreSchemas = ["core", "identity", "patients", "reporting", "maintenance", "dbo"];
+
+    public static readonly IReadOnlyList<ModuleTableSet> All =
+    [
+        new("labs", ["04-labs.sql"], ["labs"], []),
+        new("theatre", ["05-theatre.sql"], ["theatre"], []),
+        new("forms", ["06-forms.sql"], ["forms"], []),
+        new("billing", ["07-billing.sql"], ["billing"], []),
+        new("reminders", ["08-reminders.sql"], ["reminders"], ["theatre"]),
+        new("referrals", ["09-referrals.sql"], ["referrals"], ["theatre"]),
+        new("letters", ["10-letters.sql"], ["letters"], []),
+        new("rostering", ["11-roster.sql"], ["roster"], []),
+        new("credentialing", ["12-credentialing.sql"], ["cred"], []),
+        new("portal", ["13-portal.sql"], ["portal"], []),
+        new("messaging", ["14-messaging.sql"], ["msg"], []),
+        new("assets", ["15-assets.sql"], ["assets"], []),
+        new("emr", ["16-emr.sql"], ["emr"], []),
+        new("endoscopy", ["17-endoscopy.sql"], ["endo"], []),
+        new("scribe", ["18-scribe.sql"], ["scribe"], []),
+        new("devices", ["19-devices.sql"], ["devices"], []),
+        new("quality", ["20-quality.sql"], ["quality"], []),
+        new("reporting", ["21-coding.sql", "25-research.sql"], ["coding", "research"], []),
+        new("estimates", ["22-estimates.sql"], ["est"], []),
+        new("triage", ["23-triage.sql"], ["triage"], ["forms"]),
+        new("followup", ["24-followup.sql"], ["followup"], ["theatre"]),
+        new("claims", ["26-claims.sql"], ["claims"], ["billing"]),
+        new("medicines", ["27-medicines.sql"], ["meds"], []),
+        new("ebookings", ["28-ebookings.sql"], ["ebookings"], ["referrals", "portal"]),
+        new("consent", ["29-consent.sql"], ["consent"], ["theatre", "reminders"]),
+        new("payments", ["30-payments.sql"], ["payments"], ["billing", "reminders"]),
+        new("prescribing", ["31-prescribing.sql"], ["rx"], ["emr", "medicines"]),
+        new("imaging", ["37-imaging.sql"], ["imaging"], []),
+        new("nursing", ["39-nursing.sql"], ["nursing"], []),
+    ];
+
+    public static ModuleTableSet? For(string moduleId) => All.FirstOrDefault(m => m.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The licensed modules plus everything they depend on. "*" means every module.</summary>
+    public static IReadOnlySet<string> WithDependencies(IEnumerable<string> licensed)
+    {
+        var list = licensed.ToList();
+        if (list.Any(m => m == "*")) return All.Select(m => m.ModuleId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var queue = new Queue<string>(list);
+        while (queue.TryDequeue(out var id))
+        {
+            if (For(id) is not { } m || !result.Add(m.ModuleId)) continue;
+            foreach (var d in m.DependsOn) queue.Enqueue(d);
+        }
+        return result;
+    }
+
+    /// <summary>True when a Setup script is needed for these modules (core scripts always are).</summary>
+    public static bool ScriptNeeded(string scriptName, IReadOnlySet<string> modules) =>
+        CoreScripts.Contains(scriptName, StringComparer.OrdinalIgnoreCase)
+        || All.Any(m => modules.Contains(m.ModuleId) && m.Scripts.Contains(scriptName, StringComparer.OrdinalIgnoreCase))
+        || All.All(m => !m.Scripts.Contains(scriptName, StringComparer.OrdinalIgnoreCase)); // an unknown script is never skipped
+
+    /// <summary>Licensed modules whose tables are not in the database (schemas missing).</summary>
+    public static IReadOnlyList<string> Missing(IEnumerable<string> modules, IReadOnlySet<string> presentSchemas) =>
+        [.. modules.Where(id => For(id) is { } m && m.Schemas.Any(s => !presentSchemas.Contains(s)))];
+}

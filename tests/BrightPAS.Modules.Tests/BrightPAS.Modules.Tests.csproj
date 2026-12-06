@@ -1,0 +1,60 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.14" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.14" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Labs\BrightPAS.Modules.Labs.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Theatre\BrightPAS.Modules.Theatre.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Forms\BrightPAS.Modules.Forms.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Billing\BrightPAS.Modules.Billing.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Reminders\BrightPAS.Modules.Reminders.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Referrals\BrightPAS.Modules.Referrals.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Letters\BrightPAS.Modules.Letters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Rostering\BrightPAS.Modules.Rostering.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Credentialing\BrightPAS.Modules.Credentialing.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Assets\BrightPAS.Modules.Assets.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Emr\BrightPAS.Modules.Emr.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Endoscopy\BrightPAS.Modules.Endoscopy.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Scribe\BrightPAS.Modules.Scribe.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Devices\BrightPAS.Modules.Devices.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Quality\BrightPAS.Modules.Quality.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Estimates\BrightPAS.Modules.Estimates.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Triage\BrightPAS.Modules.Triage.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Medicines\BrightPAS.Modules.Medicines.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.EBookings\BrightPAS.Modules.EBookings.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Consent\BrightPAS.Modules.Consent.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Payments\BrightPAS.Modules.Payments.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Pacs\BrightPAS.Modules.Pacs.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Nursing\BrightPAS.Modules.Nursing.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Prescribing\BrightPAS.Modules.Prescribing.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.FollowUp\BrightPAS.Modules.FollowUp.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Research\BrightPAS.Modules.Research.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Claims\BrightPAS.Modules.Claims.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Coding\BrightPAS.Modules.Coding.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Portal\BrightPAS.Modules.Portal.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Messaging\BrightPAS.Modules.Messaging.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -16,7 +16,7 @@ await rp.click('td button:has-text("Book")');await rp.waitForSelector('.choose-l
 await rp.click('.detail-row button.btn-primary:has-text("Book")');await rp.waitForTimeout(800);
 if(await rp.locator('button:has-text("Book anyway")').count()){await shot(rp,'11b-warnings');await rp.click('button:has-text("Book anyway")');}
 await rp.waitForSelector('.notice');await shot(rp,'12-booked');console.log('booked:',await rp.locator('.notice').textContent());
-const pid=(await (await ctx.request.get(BASE+'/api/patients?q=ZSC21TN',{headers:{'X-BrightHMS-Request':'1'}})).json())[0].id;
+const pid=(await (await ctx.request.get(BASE+'/api/patients?q=ZSC21TN',{headers:{'X-BrightPAS-Request':'1'}})).json())[0].id;
 await rp.goto(BASE+'/patients/'+pid);await rp.waitForTimeout(1000);await shot(rp,'13-patient');
 await rp.goto(BASE+'/');await rp.waitForTimeout(800);await shot(rp,'15-home-rec');
 const ap=await adm.newPage();await ap.setViewportSize({width:1366,height:900});await ap.goto(BASE+'/admin/licence');await ap.waitForSelector('.module-grid');await shot(ap,'14-modules-after');

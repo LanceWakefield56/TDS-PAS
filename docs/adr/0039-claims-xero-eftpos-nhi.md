@@ -8,7 +8,7 @@ keys invoices into Xero; reception takes EFTPOS payments on a stand-alone termin
 terminal and Health NZ connections all need agreements TDS does not yet hold, so every connection must have a file or manual fallback that works today.
 
 ## Decision
-Module `BrightHMS.Modules.Claims` (schema `claims`, licence `claims`), depending on Patients, Billing and Reminders (secret protection).
+Module `BrightPAS.Modules.Claims` (schema `claims`, licence `claims`), depending on Patients, Billing and Reminders (secret protection).
 
 **Funders and prior approvals.** Funder register (ACC, Southern Cross, nib, AIA, Partners Life, Accuro, UniMed, Health NZ outsourced) with how claims
 are sent (file, portal, direct), whether prior approval is needed and TDS's provider number. Prior approvals: draft → sent → approved / part approved /
@@ -22,7 +22,7 @@ balance on the invoice. One open claim per invoice (filtered unique index).
 
 **Remittances.** Funder CSV (claim reference, amount, outcome, reason – header names matched loosely). Each paid line records a payment on the invoice
 through `BillingService.RecordPaymentAsync`, so Billing remains the single source of the balance; declined lines reject the claim; unmatched lines are
-kept with what BrightHMS did. SHA-256 of the file prevents double import.
+kept with what BrightPAS did. SHA-256 of the file prevents double import.
 
 **Xero.** File mode: Xero "Import sales invoices" CSV (tax exclusive, NZ dates, OUTPUT2/NONE). API mode: OAuth 2.0 refresh token (rotated and stored
 protected on every use), invoices as ACCREC AUTHORISED, then payments against the Xero invoice ID. `XeroLinks` records each invoice/payment sent so
@@ -41,6 +41,6 @@ a GP practice. Fallback: GP practice list imported from CSV (matched by facility
 rejections and prior approvals not yet sent.
 
 ## Consequences
-- BrightHMS suggests (checks, matching); Finance decides (send, accept, write off).
+- BrightPAS suggests (checks, matching); Finance decides (send, accept, write off).
 - Every external connection has a working fallback: claim files/portal, remittance CSV, Xero file, manual terminal, practice CSV.
 - 3NF: claim lines, remittance lines and Xero links are rows; settings are single-row tables.
