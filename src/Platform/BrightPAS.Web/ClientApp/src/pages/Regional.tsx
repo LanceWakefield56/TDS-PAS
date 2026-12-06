@@ -3,7 +3,7 @@ import { api, errText } from '../api';
 import { PageTip, Tip } from '../components/Tip';
 import { setRegional, tx } from '../i18n';
 
-type Settings = { country: string; currency: string; timeZone: string; taxName: string };
+type Settings = { country: string; currency: string; timeZone: string; taxName: string; patientDocuments?: boolean };
 type Pack = { country: string; idName: string; idExample: string; postcodeName: string; postcodeExample: string; emergency: string; dialCode: string };
 type Country = { code: string; name: string; culture: string; currency: string; timeZone: string; taxName: string; taxPercent: number };
 
@@ -30,7 +30,7 @@ export default function Regional() {
 
   const pickCountry = (code: string) => {
     const c = countries.find((x) => x.code === code);
-    setS(c ? { country: c.code, currency: c.currency, timeZone: c.timeZone, taxName: c.taxName } : { ...s, country: code });
+    setS(c ? { ...s, country: c.code, currency: c.currency, timeZone: c.timeZone, taxName: c.taxName } : { ...s, country: code });
   };
   const save = async () => {
     setError(null); setMsg(null);
@@ -65,6 +65,10 @@ export default function Regional() {
           <select value={s.timeZone} onChange={(e) => setS({ ...s, timeZone: e.target.value })}>
             {zoneList.map((z) => <option key={z} value={z}>{z}</option>)}
           </select>
+        </label>
+        <label className="switch-row narrow-row">
+          <span>{tx("Patient documents in the patient's language")}<Tip>{tx('Consent forms and statements print in the language recorded for the patient, where the translation is ready (Latin-alphabet languages for now). Clinical text written by staff is printed as written.')}</Tip></span>
+          <input type="checkbox" role="switch" className="switch" checked={!!s.patientDocuments} onChange={(e) => setS({ ...s, patientDocuments: e.target.checked })} />
         </label>
         {pack && (
           <div className="stack">

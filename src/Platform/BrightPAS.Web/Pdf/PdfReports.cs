@@ -77,10 +77,19 @@ public static class PdfReports
         sec.PageSetup.LeftMargin = Unit.FromCentimeter(2); sec.PageSetup.RightMargin = Unit.FromCentimeter(2);
         var footer = sec.Footers.Primary.AddParagraph();
         footer.Format.Font.Size = 7; footer.Format.Font.Color = Colors.Gray;
-        footer.AddText($"{title} · BrightPAS {DateTimeOffset.UtcNow.ToNz():d MMM yyyy HH:mm} · Contains health information – handle under the Health Information Privacy Code · Page ");
+        footer.AddText($"{title} · BrightPAS {DateTimeOffset.UtcNow.ToNz():d MMM yyyy HH:mm} · {PrivacyLine()} · Page ");
         footer.AddPageField(); footer.AddText(" of "); footer.AddNumPagesField();
         return d;
     }
+
+    /// <summary>0.46.0: the privacy law named in PDF footers follows the organisation's country.</summary>
+    internal static string PrivacyLine() => BrightPAS.Core.Regional.CountryCode switch
+    {
+        "AU" => "Contains health information – handle under the Privacy Act 1988 (Australian Privacy Principles)",
+        "GB" => "Contains health information – handle under UK GDPR and the Data Protection Act 2018",
+        "US" => "Contains protected health information (PHI) – handle under HIPAA",
+        _ => "Contains health information – handle under the Health Information Privacy Code",
+    };
 
     /// <summary>Renders and (when a password is given) encrypts with AES-256; the owner password is random and never stored.</summary>
     public static byte[] Render(Document d, string? password)

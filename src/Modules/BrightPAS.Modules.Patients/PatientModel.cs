@@ -10,6 +10,8 @@ public sealed class Patient
     public string? Nhi { get; set; }
     /// <summary>0.45.0: the national health number outside New Zealand (Medicare/IHI, NHS number, MBI), stored without spaces.</summary>
     public string? NationalId { get; set; }
+    /// <summary>0.46.0: preferred language (e.g. es-MX); patient documents print in it when switched on.</summary>
+    public string? Language { get; set; }
     public required string FamilyName { get; set; }
     public required string GivenNames { get; set; }
     public string? PreferredName { get; set; }

@@ -55,6 +55,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Pdf\Fonts\*.ttf" />
+    <EmbeddedResource Include="ClientApp\src\i18n\locales\*.json" LogicalName="i18n.%(Filename).json" />
     <EmbeddedResource Include="Pdf\Estimates\*.png" />
     <EmbeddedResource Include="Demo\Estimates\*.xlsx" />
     <!-- 0.38.0: Setup's own database scripts, so "Move the database" builds a new SQL Server database exactly as Setup does. -->

@@ -6,17 +6,21 @@ using BrightPAS.Identity;
 namespace BrightPAS.Web.Api;
 
 /// <summary>Regional settings (0.44.0): country, currency, time zone and tax name – see <see cref="Regional"/>.</summary>
-public sealed record RegionalSettings(string Country, string Currency, string TimeZone, string TaxName);
+/// <param name="PatientDocuments">0.46.0: print patient documents (consent, statement) in the patient's preferred language.</param>
+public sealed record RegionalSettings(string Country, string Currency, string TimeZone, string TaxName, bool PatientDocuments = false);
 
-public sealed class RegionalService(SettingsService settings)
+public sealed class RegionalService(SettingsService settings, BrightPAS.Core.Localisation.TranslationService translations)
 {
+    public const string PatientDocumentsKey = "regional.patientDocuments";
+
     public async Task<RegionalSettings> LoadAsync(CancellationToken ct = default)
     {
         var country = Regional.CountryOf(await settings.GetAsync(Regional.CountryKey, ct) ?? "NZ");
         return new RegionalSettings(country.Code,
             await settings.GetAsync(Regional.CurrencyKey, ct) ?? country.Currency,
             await settings.GetAsync(Regional.TimeZoneKey, ct) ?? country.TimeZone,
-            await settings.GetAsync(Regional.TaxNameKey, ct) ?? country.TaxName);
+            await settings.GetAsync(Regional.TaxNameKey, ct) ?? country.TaxName,
+            await settings.GetAsync(PatientDocumentsKey, ct) == "on");
     }
 
     /// <summary>Reads the stored settings and applies them to this server.</summary>
@@ -24,6 +28,10 @@ public sealed class RegionalService(SettingsService settings)
     {
         var r = await LoadAsync(ct);
         Regional.Apply(r.Country, r.Currency, r.TimeZone, r.TaxName);
+        BrightPAS.Web.Localisation.DocText.Enabled = r.PatientDocuments;
+        if (r.PatientDocuments)
+            foreach (var lang in BrightPAS.Web.Localisation.DocText.PrintableLanguages.Where(l => !l.StartsWith("en", StringComparison.Ordinal)))
+                BrightPAS.Web.Localisation.DocText.SetOrganisationWords(lang, await translations.ForLanguageAsync(lang, ct));
         return r;
     }
 
@@ -35,7 +43,8 @@ public sealed class RegionalService(SettingsService settings)
         await settings.SetAsync(Regional.CurrencyKey, r.Currency, user, ct);
         await settings.SetAsync(Regional.TimeZoneKey, r.TimeZone, user, ct);
         await settings.SetAsync(Regional.TaxNameKey, r.TaxName.Trim(), user, ct);
-        Regional.Apply(r.Country, r.Currency, r.TimeZone, r.TaxName);
+        await settings.SetAsync(PatientDocumentsKey, r.PatientDocuments ? "on" : "off", user, ct);
+        await ApplyStoredAsync(ct);
         return errors;
     }
 

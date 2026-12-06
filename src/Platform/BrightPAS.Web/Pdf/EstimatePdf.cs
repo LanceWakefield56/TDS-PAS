@@ -30,7 +30,7 @@ public sealed class EstimatePdf : IEstimatePdf
         return "base64:" + Convert.ToBase64String(ms.ToArray());
     }
 
-    private static string Money(decimal v) => v.ToString("$#,##0.00", Nz);
+    private static string Money(decimal v) => v.ToString("C", Nz) /* 0.46.0: organisation currency */;
     private static string Dt(DateOnly? d) => d?.ToString("dd.MM.yyyy", Nz) ?? "";
 
     public byte[] Render(Estimate e, EstSettings s, string? password)

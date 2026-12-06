@@ -44,6 +44,7 @@ public sealed class PatientsDbContext(DbContextOptions<PatientsDbContext> option
             e.Property(x => x.Nhi).HasMaxLength(7).IsFixedLength();
             e.HasIndex(x => x.Nhi).IsUnique().HasFilter("[Nhi] IS NOT NULL");
             e.Property(x => x.NationalId).HasMaxLength(20);
+            e.Property(x => x.Language).HasMaxLength(16);
             e.HasIndex(x => x.NationalId).IsUnique().HasFilter("[NationalId] IS NOT NULL");
             e.Property(x => x.FamilyName).HasMaxLength(100);
             e.Property(x => x.GivenNames).HasMaxLength(150);

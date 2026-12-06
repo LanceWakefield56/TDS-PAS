@@ -15,11 +15,15 @@ public sealed record PatientRegistration(
     /// <summary>Set when staff have checked the possible duplicates and confirmed this is a different person.</summary>
     bool ConfirmedNotDuplicate = false,
     /// <summary>0.45.0: national health number outside New Zealand (checked by the country pack).</summary>
-    string? NationalId = null);
+    string? NationalId = null,
+    /// <summary>0.46.0: preferred language, e.g. es-MX (patient documents print in it when switched on).</summary>
+    string? Language = null);
 
 /// <summary>Contact and GP details that reception and nurses keep up to date. Identity (name, date of birth, NHI) changes go through a separate, stricter process.</summary>
 public sealed record ContactUpdate(string? PreferredName, string? MobilePhone, string? HomePhone, string? Email, string? AddressLine1, string? AddressLine2,
-    string? Suburb, string? City, string? Postcode, string? GpPracticeHpiFacilityId);
+    string? Suburb, string? City, string? Postcode, string? GpPracticeHpiFacilityId,
+    /// <summary>0.46.0: the language the patient prefers for documents and messages (null leaves it unchanged; empty clears it).</summary>
+    string? Language = null);
 
 public sealed record PossibleDuplicate(Guid Id, string Mrn, string? Nhi, string FamilyName, string GivenNames, DateOnly DateOfBirth);
 
@@ -58,6 +62,7 @@ public sealed class PatientService(PatientsDbContext db, AuditWriter audit, Time
             Mrn = await NextMrnAsync(ct),
             Nhi = nhi,
             NationalId = nationalId,
+            Language = Clean(r.Language),
             FamilyName = r.FamilyName.Trim(),
             GivenNames = r.GivenNames.Trim(),
             PreferredName = Clean(r.PreferredName),
@@ -101,8 +106,11 @@ public sealed class PatientService(PatientsDbContext db, AuditWriter audit, Time
     {
         var errors = new List<string>();
         if (Clean(u.Email) is { } e && !System.Text.RegularExpressions.Regex.IsMatch(e, @"^[^@\s]+@[^@\s]+\.[^@\s]+$")) errors.Add("The email address looks wrong.");
-        if (Clean(u.Postcode) is { } pc && !System.Text.RegularExpressions.Regex.IsMatch(pc, "^[0-9]{4}$")) errors.Add("NZ postcodes have 4 digits.");
-        if (Clean(u.GpPracticeHpiFacilityId)?.ToUpperInvariant() is { } gp && !System.Text.RegularExpressions.Regex.IsMatch(gp, "^F[0-9A-Z]{5}-[0-9A-Z]$"))
+        var nz = BrightPAS.Core.Regional.CountryCode == "NZ";
+        if (nz && Clean(u.Postcode) is { } pc && !System.Text.RegularExpressions.Regex.IsMatch(pc, "^[0-9]{4}$")) errors.Add("NZ postcodes have 4 digits.");
+        if (!nz && BrightPAS.Core.CountryPacks.CheckPostcode(BrightPAS.Core.Regional.CountryCode, u.Postcode) is { } pcError) errors.Add(pcError); // 0.46.0 fix: country pack postcodes
+        if (u.Language is { Length: > 0 } lang && !BrightPAS.Core.Localisation.TranslationService.IsLanguage(lang)) errors.Add("Choose a language from the list.");
+        if (nz && Clean(u.GpPracticeHpiFacilityId)?.ToUpperInvariant() is { } gp && !System.Text.RegularExpressions.Regex.IsMatch(gp, "^F[0-9A-Z]{5}-[0-9A-Z]$"))
             errors.Add("The GP practice HPI facility number looks wrong (format F12345-A).");
         if (errors.Count > 0) return errors;
         var p = await db.Patients.SingleOrDefaultAsync(x => x.Id == id, ct);
@@ -116,6 +124,7 @@ public sealed class PatientService(PatientsDbContext db, AuditWriter audit, Time
         Set("address", $"{p.AddressLine1}|{p.AddressLine2}|{p.Suburb}|{p.City}|{p.Postcode}", $"{Clean(u.AddressLine1)}|{Clean(u.AddressLine2)}|{Clean(u.Suburb)}|{Clean(u.City)}|{Clean(u.Postcode)}", _ =>
         { p.AddressLine1 = Clean(u.AddressLine1); p.AddressLine2 = Clean(u.AddressLine2); p.Suburb = Clean(u.Suburb); p.City = Clean(u.City); p.Postcode = Clean(u.Postcode); });
         Set("GP practice", p.GpPracticeHpiFacilityId, Clean(u.GpPracticeHpiFacilityId)?.ToUpperInvariant(), v => p.GpPracticeHpiFacilityId = v);
+        if (u.Language is not null) Set("language", p.Language, Clean(u.Language), v => p.Language = v); // 0.46.0
         if (changed.Count == 0) return errors;
         p.UpdatedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(ct);
@@ -226,6 +235,7 @@ public sealed class PatientService(PatientsDbContext db, AuditWriter audit, Time
             }
             if (BrightPAS.Core.CountryPacks.CheckPostcode(country, r.Postcode) is { } pcError) errors.Add(pcError);
         }
+        if (r.Language is { Length: > 0 } lang && !BrightPAS.Core.Localisation.TranslationService.IsLanguage(lang.Trim())) errors.Add("Choose a language from the list.");
         var eth = r.EthnicityCodes ?? [];
         if (eth.Count > MaxEthnicities) errors.Add($"Up to {MaxEthnicities} ethnicities can be recorded.");
         if (eth.Any(c => c.Trim().Length != 5 || !c.Trim().All(char.IsAsciiDigit))) errors.Add("Ethnicity codes must be 5-digit HISO 10001 codes.");

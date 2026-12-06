@@ -7,7 +7,7 @@ import JourneyPanel from '../components/Journey';
 import PatientRecords from '../components/PatientRecords';
 import { NhiCheck } from './Claims';
 import Modal from '../components/Modal';
-import { regionalInfo, tx, uiLocale } from '../i18n';
+import { LANGUAGES, regionalInfo, tx, uiLocale } from '../i18n';
 
 export default function PatientView() {
   const { id } = useParams();
@@ -38,7 +38,7 @@ export default function PatientView() {
     const v = (x: string | null | undefined) => x ?? '';
     setError(null);
     setEditContact({ preferredName: v(p.preferredName), mobilePhone: v(p.mobilePhone), homePhone: v(p.homePhone), email: v(p.email), addressLine1: v(p.addressLine1),
-      addressLine2: v(p.addressLine2), suburb: v(p.suburb), city: v(p.city), postcode: v(p.postcode), gpPracticeHpiFacilityId: v(p.gpPracticeHpiFacilityId) });
+      addressLine2: v(p.addressLine2), suburb: v(p.suburb), city: v(p.city), postcode: v(p.postcode), gpPracticeHpiFacilityId: v(p.gpPracticeHpiFacilityId), language: v(p.language) });
   };
   const saveContact = async () => {
     setError(null);
@@ -107,7 +107,12 @@ export default function PatientView() {
             <div className="form-grid">
               {([['preferredName', 'Preferred name'], ['mobilePhone', 'Mobile'], ['homePhone', 'Home phone'], ['email', 'Email'], ['addressLine1', 'Street address'],
                 ['addressLine2', 'Address line 2'], ['suburb', 'Suburb'], ['city', 'Town / city'], ['postcode', 'Postcode']] as [string, string][]).map(([k, t]) =>
-                <label key={k}>{t}<input value={editContact[k]} onChange={(e) => setEditContact({ ...editContact, [k]: e.target.value })} /></label>)}
+                <label key={k}>{tx(t)}<input value={editContact[k]} onChange={(e) => setEditContact({ ...editContact, [k]: e.target.value })} /></label>)}
+              <label>{tx('Preferred language')}
+                <select value={editContact.language} onChange={(e) => setEditContact({ ...editContact, language: e.target.value })}>
+                  <option value="">{tx('Not recorded')}</option>{LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name}{l.name === l.english ? '' : ` – ${l.english}`}</option>)}
+                </select>
+              </label>
               <label>{tx('GP practice')}
                 {practices.length > 0
                   ? <select value={editContact.gpPracticeHpiFacilityId} onChange={(e) => setEditContact({ ...editContact, gpPracticeHpiFacilityId: e.target.value })}>
@@ -135,6 +140,7 @@ export default function PatientView() {
           <dl className="facts">
             <dt>{tx('Gender')}</dt><dd>{p.gender ?? '—'}</dd>
             <dt>{tx('Ethnicity')}</dt><dd>{p.ethnicities.length ? p.ethnicities.map((c) => ethnicityName(c) ? `${ethnicityName(c)} (${c})` : c).join(', ') : '—'}</dd>
+            <dt>{tx('Preferred language')}</dt><dd>{LANGUAGES.find((l) => l.code === p.language)?.name ?? '—'}</dd>
             <dt>{tx('GP practice')}</dt><dd>{practices.find((x) => x.hpiFacilityId === p.gpPracticeHpiFacilityId)?.name ?? p.gpPracticeHpiFacilityId ?? '—'}</dd>
           </dl>
         </section>

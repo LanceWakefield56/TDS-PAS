@@ -55,6 +55,7 @@ public static class PatientEndpoints
         p.Mrn,
         p.Nhi,
         p.NationalId, // 0.45.0
+        p.Language, // 0.46.0
         p.FamilyName,
         p.GivenNames,
         p.PreferredName,
@@ -69,6 +70,7 @@ public static class PatientEndpoints
         p.Mrn,
         p.Nhi,
         p.NationalId, // 0.45.0
+        p.Language, // 0.46.0
         p.FamilyName,
         p.GivenNames,
         p.PreferredName,

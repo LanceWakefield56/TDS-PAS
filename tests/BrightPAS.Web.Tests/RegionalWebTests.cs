@@ -56,4 +56,18 @@ public class RegionalWebTests(PasWebFactory factory) : IClassFixture<PasWebFacto
         Assert.False(PatientRoutes.IsAllowed("PUT", "/api/admin/regional"));
         Assert.Equal("NZ", (await (await admin.GetAsync("/api/me")).Json()).GetProperty("regional").GetProperty("country").GetString());
     }
+
+    [SqlServerFact]
+    public async Task Patients_preferred_language_is_recorded_and_checked()
+    {
+        using var nurse = await SignInAsync("regional.nurse2", BrightPAS.Identity.DefaultRoles.Nurse);
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await nurse.PostAsJsonAsync("/api/patients", new { familyName = "Lingua", givenNames = "Bad", dateOfBirth = "1980-02-29", sex = "Female", language = "xx-YY" })).StatusCode);
+        var reg = await nurse.PostAsJsonAsync("/api/patients", new { familyName = "Lingua" + Guid.NewGuid().ToString("N")[..6], givenNames = "Ana" + Guid.NewGuid().ToString("N")[..6], dateOfBirth = "1980-02-29", sex = "Female", language = "es-MX" });
+        Assert.Equal(System.Net.HttpStatusCode.Created, reg.StatusCode);
+        var id = (await reg.Json()).GetProperty("id").GetString();
+        Assert.Equal("es-MX", (await (await nurse.GetAsync($"/api/patients/{id}")).Json()).GetProperty("language").GetString());
+        var put = await nurse.PutAsJsonAsync($"/api/patients/{id}/contact", new { language = "fr-FR" });
+        Assert.Equal(System.Net.HttpStatusCode.OK, put.StatusCode);
+        Assert.Equal("fr-FR", (await (await nurse.GetAsync($"/api/patients/{id}")).Json()).GetProperty("language").GetString());
+    }
 }

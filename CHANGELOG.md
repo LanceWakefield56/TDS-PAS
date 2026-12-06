@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.46.0 – (not yet released) – **Patient documents in the patient's language, right-to-left screens**
+- **Preferred language per patient (ADR 0063, guide H63):** recorded at registration and in Edit contact; shown on the patient page.
+- **Consent forms and statements print in the patient's language** when Administration › Regional settings › "Patient documents in the patient's language" is on (off by default). Spanish (Spain, Mexico), French, German, Portuguese (Brazil) and Te Reo Māori are ready; dates use the language's month names; money stays in the organisation's currency. Clinical text written by staff (information sheets, answers) prints as written. Chinese, Japanese, Korean, Hindi and Arabic print in English until fonts for those scripts are added.
+- Document texts are in the same catalogues as the screens, so Administration › Languages (download/upload for a translator) covers them too, and the organisation's own translations win.
+- **Right-to-left:** the screen layout now mirrors properly in Arabic (margins, borders, alignment, pop-up panels use logical sides).
+- Statement and estimate PDFs show money in the organisation's currency (were always "$"). PDF footers name the country's privacy law (HIPC, Privacy Act 1988, UK GDPR, HIPAA).
+- Fix: outside New Zealand, Edit contact no longer insists on a 4-digit postcode or an NZ GP practice number.
+- Tests: document texts per language (with placeholders), when documents switch language, a Spanish statement renders, patients' language saved, changed and checked.
+
 ## 0.45.0 – (not yet released) – **Country packs: New Zealand, Australia, United Kingdom, United States**
 - **Country packs (ADR 0062, guide H62):** choosing the country on Administration › Regional settings now also brings its rules. New Zealand works exactly as before.
 - **Health numbers checked by country:** Australia – Medicare number (check digit, issue number) or IHI (16 digits, Luhn); UK – NHS number (modulus 11); US – Medicare Beneficiary Identifier (MBI format). Patient registration asks for the country's number (the NHI field shows only in New Zealand), refuses wrong ones in plain words, warns about the same number twice, and patient search finds it.

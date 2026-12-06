@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api, ApiError, ETHNICITY_QUICK, formatDate } from '../api';
 import { Tip } from '../components/Tip';
-import { regionalInfo, tx, useLanguageVersion } from '../i18n';
+import { LANGUAGES, regionalInfo, tx, useLanguageVersion } from '../i18n';
 
 interface Dup { id: string; mrn: string; nhi: string | null; familyName: string; givenNames: string; dateOfBirth: string }
 
 const empty = {
-  familyName: '', givenNames: '', preferredName: '', dateOfBirth: '', sex: 'Unknown', gender: '', nhi: '', nationalId: '',
+  familyName: '', givenNames: '', preferredName: '', dateOfBirth: '', sex: 'Unknown', gender: '', nhi: '', nationalId: '', language: '',
   mobilePhone: '', homePhone: '', email: '', addressLine1: '', addressLine2: '', suburb: '', city: '', postcode: '',
 };
 
@@ -98,6 +98,11 @@ export default function PatientRegister() {
         <label>{tx('Mobile phone')}<input type="tel" value={f.mobilePhone} onChange={set('mobilePhone')} /></label>
         <label>{tx('Home phone')}<input type="tel" value={f.homePhone} onChange={set('homePhone')} /></label>
         <label>{tx('Email')}<input type="email" value={f.email} onChange={set('email')} /></label>
+        <label>{tx('Preferred language')}
+          <select value={f.language} onChange={set('language')}>
+            <option value="">{tx('Not recorded')}</option>{LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name}{l.name === l.english ? '' : ` – ${l.english}`}</option>)}
+          </select>
+        </label>
         <label className="span-all">{tx('Address')}<input value={f.addressLine1} onChange={set('addressLine1')} placeholder={tx('Street address')} /></label>
         <label className="span-all"><span className="sr-only">{tx('Address line 2')}</span><input value={f.addressLine2} onChange={set('addressLine2')} placeholder={tx('Address line 2')} /></label>
         <label>{tx('Suburb')}<input value={f.suburb} onChange={set('suburb')} /></label>

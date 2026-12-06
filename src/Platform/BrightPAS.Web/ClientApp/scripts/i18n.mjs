@@ -20,6 +20,8 @@ function scan(file) {
   visit(sf);
 }
 walk(root);
+// 0.46.0: texts printed on patient documents (server side) – translated in the same catalogues.
+for (const k of JSON.parse(fs.readFileSync(path.resolve(root, '../../Localisation/document-texts.json'), 'utf8'))) keys.add(k);
 const sorted = [...keys].sort((a, b) => a.localeCompare(b, 'en'));
 const locales = path.join(root, 'i18n/locales');
 const holes = (s) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');

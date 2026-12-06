@@ -72,6 +72,7 @@ Columns: Language (PK part, e.g. fr-FR, max 16), TextHash (PK part, SHA-256 hex 
 | regional.country | NZ, AU, GB or US (default NZ) |
 | regional.currency | ISO 4217 code, e.g. NZD, AUD, GBP, USD (default: the country's) |
 | regional.timeZone | IANA or Windows time zone name, e.g. Pacific/Auckland (default: the country's) |
+| regional.patientDocuments | on/off (0.46.0, default off): print patient documents in the patient's preferred language |
 | regional.taxName | Name of the sales tax shown on screens and documents, e.g. GST, VAT (max 20) |
 
 ## core.Settings – look and tips keys (0.38.0)
@@ -125,6 +126,7 @@ Standard ASP.NET Core Identity tables (`AspNetUsers`, `AspNetRoles`, `AspNetUser
 | Id | uniqueidentifier | No | Primary key | I | FHIR Patient.id |
 | Mrn | nvarchar(20) | No | TDS record number, unique (TDS0000001…) | R | Patient.identifier (local) |
 | Nhi | nchar(7) | Yes | NHI, validated (HISO 10046), unique when present | R | Patient.identifier (NHI); HL7 PID-3 |
+| Language | nvarchar(16) | Yes | 0.46.0: preferred language (e.g. es-MX); consent and statement PDFs print in it when regional.patientDocuments is on | I | Patient.communication.language |
 | NationalId | nvarchar(20) | Yes | 0.45.0: national health number outside New Zealand (AU Medicare/IHI, UK NHS number, US MBI), checked by the country pack, stored without spaces, unique when present | R | Patient.identifier |
 | FamilyName / GivenNames / PreferredName | nvarchar | No/No/Yes | Names as given (macrons kept) | R | Patient.name; PID-5 |
 | FamilyNameSearch / GivenNamesSearch | nvarchar | No | Upper-case, macron-free search keys | R | – |

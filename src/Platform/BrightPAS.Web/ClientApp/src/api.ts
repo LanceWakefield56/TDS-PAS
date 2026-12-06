@@ -36,7 +36,7 @@ export interface Me {
   licence: { health: string; edition: string | null; developmentKey: boolean; testBuild?: boolean; message: string | null };
 }
 export interface PatientSummary {
-  id: string; mrn: string; nhi: string | null; nationalId?: string | null; familyName: string; givenNames: string; preferredName: string | null;
+  id: string; mrn: string; nhi: string | null; nationalId?: string | null; language?: string | null; familyName: string; givenNames: string; preferredName: string | null;
   dateOfBirth: string; sex: string; isTestPatient: boolean;
 }
 export interface Alert { id: string; type: string; severity: string; description: string; recordedBy: string; recordedAt: string }

@@ -36,7 +36,8 @@ public sealed record PrepareRow(Guid BookingId, Guid PatientId, string Patient, 
 /// <summary>Everything the signed PDF shows.</summary>
 public sealed record ConsentPdfModel(string Number, string Patient, string? Nhi, DateOnly DateOfBirth, string Procedure, string Side, string? Clinician, SheetSnapshot Sheet,
     IReadOnlyList<string> ExtraRisks, IReadOnlyList<(string Question, string? Answer)> Questions, string Method, string? Signer, string? SignerName, string? Relationship,
-    string? Interpreter, byte[]? Signature, DateTimeOffset? SignedAt, string? ConfirmedBy, DateTimeOffset? ConfirmedAt, string? ConfirmNote, string ClinicName);
+    string? Interpreter, byte[]? Signature, DateTimeOffset? SignedAt, string? ConfirmedBy, DateTimeOffset? ConfirmedAt, string? ConfirmNote, string ClinicName,
+    string? Language = null); // 0.46.0: the patient's preferred language
 
 /// <summary>Draws the signed consent as a PDF (MigraDoc in the web host).</summary>
 public interface IConsentPdf
@@ -527,7 +528,7 @@ public sealed class ConsentService(ConsentDbContext db, TheatreDbContext theatre
         var clinic = await core.Organisations.AsNoTracking().Select(o => o.Name).FirstOrDefaultAsync(ct) ?? "Tasman Day Surgery";
         return new(c.Number, $"{p.GivenNames} {p.FamilyName}", p.Nhi, p.DateOfBirth, c.Procedure, SideText(c.Laterality), c.ClinicianName, ReadSnapshot(c), ExtraRiskLines(c),
             [.. c.Questions.OrderBy(q => q.AskedAt).Select(q => (q.Text, q.Answer))], c.Method.ToString(), c.Signer?.ToString(), c.SignerName, c.SignerRelationship, c.Interpreter,
-            c.SignatureImage is null ? null : cipher.Unprotect(c.SignatureImage), c.SignedAt, c.ConfirmedBy, c.ConfirmedAt, c.ConfirmNote, clinic);
+            c.SignatureImage is null ? null : cipher.Unprotect(c.SignatureImage), c.SignedAt, c.ConfirmedBy, c.ConfirmedAt, c.ConfirmNote, clinic, p.Language);
     }
 
     public async Task<byte[]?> PdfAsync(Guid id, CancellationToken ct = default)

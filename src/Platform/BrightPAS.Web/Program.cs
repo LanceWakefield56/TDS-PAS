@@ -198,7 +198,7 @@ builder.Services.AddSingleton(new BrightPAS.Web.Database.PasContextCatalogue(bui
     .Where(t => typeof(DbContext).IsAssignableFrom(t) && t != typeof(DbContext) && !t.IsAbstract).Distinct().ToList(), dbProvider, switchFile));
 builder.Services.AddSingleton<BrightPAS.Web.Database.DatabaseMoveService>();
 var app = builder.Build();
-FellowOakDicom.DicomSetupBuilder.UseServiceProvider(app.Services);
+FellowOakDicom.DicomSetupBuilder.UseServiceProvider(BrightPAS.Web.Integration.DicomRuntime.UnderTest ? BrightPAS.Web.Integration.DicomRuntime.Shared : app.Services);
 
 // Idempotent start-up seeding: default roles and, on a brand-new installation, the TDS organisation structure.
 using (var scope = app.Services.CreateScope())

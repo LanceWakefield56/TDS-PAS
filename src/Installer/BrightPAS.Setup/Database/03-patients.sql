@@ -567,3 +567,24 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [patients].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206225610_PatientLanguage046'
+)
+BEGIN
+    ALTER TABLE [patients].[Patients] ADD [Language] nvarchar(16) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [patients].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206225610_PatientLanguage046'
+)
+BEGIN
+    INSERT INTO [patients].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206225610_PatientLanguage046', N'10.0.14');
+END;
+
+COMMIT;
+GO
+
