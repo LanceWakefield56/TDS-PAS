@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.52.0 – (not yet released) – **Scheduled batch jobs (extract, transform, load)**
+- **Messaging › Batch jobs (ADR 0069, guide H69):** copy rows on a schedule from another database (SELECT) or from CSV/Excel files dropped in a folder, through a mapping, to any interface – one message per row or one CSV/Excel file. Every few minutes, daily at a set time (daylight saving handled) or on demand; run history with rows read, sent and rejected and why. Runs on one server in a web farm.
+- Robot: the Arabic right-to-left check waits for the page to turn (it read the direction too early).
+- Tests: folder rows mapped to HL7 one message each, Excel rows into one CSV, bad files set aside, schedule checks, daily time across daylight saving.
+
+## 0.51.0 – (not yet released) – **Integration engine: CSV, Excel, Word and PDF**
+- **New formats in the messaging engine (ADR 0068, guide H68):** CSV and other delimited text (comma, tab, pipe, semicolon), Excel (.xlsx), Word (.docx) and PDF, beside HL7 v2, FHIR, JSON, CDA/XML, X12 and DICOM. Folder interfaces read and write these files; no Microsoft Office is needed on the server.
+- **Rows map like repeating segments:** `row[*].Result` can become one OBX per row, one FHIR entry per row or one JSON array item per row – and the other way round (e.g. JSON results to a CSV file).
+- Excel dates are read as dates; Word tables become tab-separated lines; PDFs are read from their text layer and written as plain documents. Oversized or malformed files are refused safely.
+- Tests: separators, quotes and line breaks, CSV ↔ HL7 and JSON → CSV mappings, Excel and Word round trips, Excel dates, zip-bomb refusal.
+
+## 0.50.0 – (not yet released) – **Compliance map and privacy requests**
+- **Administration › Compliance (ADR 0067, guide H67):** 17 security and privacy controls mapped to ISO/IEC 27001:2022, the NZ Information Security Manual, the Australian ISM, the NHS Data Security and Protection Toolkit and HIPAA, each with how BrightPAS meets it, who is responsible and its live state on this system (backups, encryption, audit copy, break-glass reviews, overdue privacy requests…). Download for the assessor as an encrypted CSV.
+- **Administration › Privacy requests:** record requests for a copy, correction, deletion or restriction and privacy complaints; the due date follows the country's law (NZ 20 working days – weekends, the Christmas break and national holidays skipped; AU and US 30 days; UK one month); extensions need a reason; closing needs an outcome; overdue ones are flagged.
+- **Patient's copy:** for an access request, an encrypted file with the patient's record and who has viewed or changed it.
+- Tests: NZ working days (Easter, Mondayised ANZAC, King's Birthday, Labour Day, Christmas break), other countries' periods, controls map access and contents, privacy request rules and audit.
+
+## 0.49.0 – (not yet released) – **Several web servers, hospital number prefix, load test**
+- **Web farm (ADR 0066, guide H66):** two or more BrightPAS web servers can share one database behind a load balancer. Background jobs (messages, reminders, folder watchers, interfaces) run on one server at a time and move to another within about 90 seconds if it stops – never twice. Sign-ins with Microsoft 365 or single sign-on finish on whichever server answers. Encryption keys can be shared with a certificate. One server works exactly as before.
+- **System health › Servers:** every server, its role and version, and warnings when no server runs background jobs, when several servers use one database without farm mode, or versions differ.
+- **Hospital number prefix** (Regional settings): new hospital numbers can start with the organisation's own letters instead of TDS. Existing numbers stay; search finds both.
+- **Load test tool** (BrightPAS-LoadTest): many simulated staff using everyday screens at once, with speed per screen and a pass/fail target.
+- Tests: background lease taken, renewed and handed over; shared sign-in state used once; single-server jobs unchanged; servers on System health; prefix rules.
+
+## 0.48.0 – (not yet released) – **Government-ready security: single sign-on, audit copy, data residency, accessibility**
+- **Single sign-on with any identity provider (ADR 0065, guide H65):** Okta, Google Workspace, Keycloak, AD FS, NHS CIS2 and other OpenID Connect services, next to the Microsoft 365 button. Same safety rules: never creates accounts, links only by a verified email, roles stay in BrightPAS, BrightPAS's own code still asked unless the provider's MFA is trusted. Off by default.
+- **Audit copy to the security team's monitoring (SIEM):** every audit event, once and in order, as syslog (TLS) or as files in a folder. Ids only – no names or clinical text – and each event's hash so the copy can be checked. Administration › Security › Audit copy.
+- **Administration › Data residency:** every outside connection, what it sends and where it goes. "Keep patient information in <country>" switches cloud AI and cloud speech services off and stops them being switched on.
+- **Accessibility statement** (header link): what BrightPAS does to meet WCAG 2.2 AA, known gaps and how to report a problem.
+- Tests: single sign-on settings, good/forged/replayed/unverified sign-ins, audit copy to a folder and to a syslog server, syslog format, data residency access and switch.
+
 ## 0.47.0 – (not yet released) – **FHIR R4 and SMART on FHIR**
 - **FHIR R4 read API (ADR 0064, guide H64)** at `/fhir/r4`: Patient, Practitioner, Organization, Location, AllergyIntolerance and (with Theatre) Appointment – read and search, JSON (application/fhir+json), CapabilityStatement at `/fhir/r4/metadata`. Patients carry MRN, NHI or the country's national number (Medicare/IHI, NHS number, MBI) with the standard identifier systems, preferred language, and merged records point to the surviving one.
 - **SMART on FHIR Backend Services:** other systems get one-hour tokens from `/fhir/r4/auth/token` by signing a JWT with their own key (RS384/ES384, replay-protected) or, if they cannot, with a client secret. Discovery at `/fhir/r4/.well-known/smart-configuration`. Each system only gets the resources ticked for it.

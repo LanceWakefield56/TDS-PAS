@@ -69,6 +69,15 @@ Columns: Language (PK part, e.g. fr-FR, max 16), TextHash (PK part, SHA-256 hex 
 ## core.FhirClients, core.FhirTokens, core.FhirJtis (0.47.0)
 Systems allowed to read through the FHIR API (ADR 0064). FhirClients: Id, Name, ClientId (unique, sent by the system), SecretHash (SHA-256, only for secret clients), PublicKeyPem (private_key_jwt), Scopes (space-separated, e.g. system/Patient.read), IsActive, CreatedAt/By, LastUsedAt. FhirTokens: TokenHash (PK, SHA-256), ClientId, Scopes, ExpiresAt (one hour; removed a day later). FhirJtis: Id (client id + JWT jti, PK), ExpiresAt – stops a signed assertion being used twice. Setting fhir.enabled = on/off (default off). **Restricted:** secrets are stored only as hashes.
 
+## core.PrivacyRequests (0.50.0)
+ADR 0067. Id, Kind (Access/Correction/Deletion/Restriction/Complaint/Other), PatientId (optional, patients.Patients.Id – no FK), RequestedBy (who asked and on what authority), Details, ReceivedOn, DueOn (by country: NZ 20 working days, AU/US 30 days, UK one month), ExtendedTo, ExtensionReason, Status (Open/Extended/Completed/Refused/Withdrawn), Outcome, CreatedAt/By, ClosedAt/By. **Restricted:** may name the patient's representative.
+
+## core.ServerNodes, core.ClusterLeases, core.SharedCache (0.49.0)
+ADR 0066. ServerNodes: Name (PK, server name or Cluster:NodeName), Role (all/web), Version, StartedAt, LastSeenAt (heartbeat every 30 s; rows unseen for 7 days removed), RunsBackground. ClusterLeases: Name (PK, "background"), Holder (server name), ExpiresAt (90 s, renewed every 30 s). SharedCache: Key (PK, e.g. oidc-signin:<state>), Value (varbinary, ≤ 8000; sign-in hand-off state – no patient data), ExpiresAt (minutes). Setting patients.mrnPrefix (hospital number prefix, default TDS).
+
+## core.Settings – single sign-on, audit copy, data residency (0.48.0)
+0.48.0 (ADR 0065) – no new tables. auth.oidc.enabled, auth.oidc.button, auth.oidc.issuer, auth.oidc.clientId, auth.oidc.clientSecret (**Restricted:** encrypted with the data protection key), auth.oidc.publicUrl, auth.oidc.trustMfa, auth.oidc.scopes; audit.forward.mode (off/file/syslog), audit.forward.folder, audit.forward.host, audit.forward.port, audit.forward.tls, audit.forward.lastSequence (last audit Sequence sent), audit.forward.lastSentAt, audit.forward.lastError; residency.strict (on/off, default off). Users signed in with single sign-on get an AspNetUserLogins row with provider "OIDC" and key "<issuer>|<sub>".
+
 ## core.Settings – regional keys (0.44.0)
 | Key | Value |
 |---|---|
@@ -381,7 +390,9 @@ Sensitivity: **R** restricted (patient data), **I** internal, **S** secret (encr
 
 | Table | Key columns and meaning |
 |---|---|
-| msg.Interfaces | Id, Code (unique), Name, Direction (Inbound/Outbound), Transport (MllpListen, MllpSend, FolderWatch, FolderWrite, HttpPost, HttpReceive, DicomListen, SqlQuery, SqlWrite, Monitored), Format (Hl7v2, Fhir, Json, Dicom, Xml, X12, Text), Handler (None, LabResults), Host, Port, FolderPath, Url, AeTitle, SqlText, PollSeconds, WatermarkColumn, **Secret** (S – auth header / REST key / SQL connection string, encrypted), SystemKey (monitored modules), IsActive, AlertAfterFailures, SilentAlertHours, Notes, Created/Updated At/By; 0.35.0: UseTls, CertificateThumbprint, PeerThumbprint (thumbprints only – keys stay in the Windows store). **I** |
+| msg.Interfaces | Id, Code (unique), Name, Direction (Inbound/Outbound), Transport (MllpListen, MllpSend, FolderWatch, FolderWrite, HttpPost, HttpReceive, DicomListen, SqlQuery, SqlWrite, Monitored), Format (Hl7v2, Fhir, Json, Dicom, Xml, X12, Text; 0.51.0: Csv, Xlsx, Docx, Pdf), Handler (None, LabResults), Host, Port, FolderPath, Url, AeTitle, SqlText, PollSeconds, WatermarkColumn, **Secret** (S – auth header / REST key / SQL connection string, encrypted), SystemKey (monitored modules), IsActive, AlertAfterFailures, SilentAlertHours, Notes, Created/Updated At/By; 0.35.0: UseTls, CertificateThumbprint, PeerThumbprint (thumbprints only – keys stay in the Windows store). **I** |
+| msg.BatchJobs | 0.52.0 (ADR 0069): Id, Name, SourceKind (sql/folder), ConnectionInterfaceId (SQL interface whose connection is used), SqlText, FolderPath, FileFormat (Csv/Xlsx), MappingId, DestinationInterfaceId, OneFile, EveryMinutes, DailyAt (HH:mm local), IsActive, NextRunAt, LastRunAt, LastStatus, CreatedAt/By. **I** |
+| msg.BatchRuns | 0.52.0: Id, JobId, StartedAt, FinishedAt, RowsRead, RowsSent, RowsRejected, Status, Detail (first 20 reasons – may quote row values), StartedBy. **I** |
 | msg.AllowedClients | InterfaceId → Interfaces; Address (IP), AeTitle (DICOM devices), Description. **I** |
 | msg.States | InterfaceId (PK/FK); Watermark, LastPolledAt, LastRows, LastError (SQL polling). **I** |
 | msg.Messages | Id, InterfaceId, Direction, Status (Received, Processed, Queued, Sending, Sent, Failed, DeadLetter, Filtered, Recorded, Rejected), MessageType, ControlId, Reference (accession/order/letter), PatientId → patients.Patients, Nhi, **Content** (R, encrypted), Sha256, SizeBytes, Attempts, NextAttemptAt, LastError, AckCode, AckText, ParentId → Messages (routed/replayed from), FlowId → Flows, CreatedAt/By, CompletedAt. **R** |

@@ -82,6 +82,11 @@ import Nursing from './pages/Nursing';
 import Languages from './pages/Languages';
 import Regional from './pages/Regional';
 import FhirAccess from './pages/FhirAccess';
+import DataResidency from './pages/DataResidency';
+import Accessibility from './pages/Accessibility';
+import Compliance from './pages/Compliance';
+import MessagingBatch from './pages/MessagingBatch';
+import PrivacyRequests from './pages/PrivacyRequests';
 import { MappingEditor, MessagingMappings } from './pages/MappingDesigner';
 import { setLanguage, setRegional, tx, uiLocale, useLanguageVersion } from './i18n';
 import LanguagePicker, { DraftLanguageNote } from './components/LanguagePicker';
@@ -174,6 +179,10 @@ export default function App() {
           <Route path="/admin/languages" element={allowed(can(Perm.OrganisationManage), <Languages />)} />
           <Route path="/admin/regional" element={allowed(can(Perm.OrganisationManage), <Regional />)} />
           <Route path="/admin/fhir" element={allowed(can(Perm.OrganisationManage), <FhirAccess />)} />
+          <Route path="/admin/residency" element={allowed(can(Perm.OrganisationManage), <DataResidency />)} />
+          <Route path="/accessibility" element={<Accessibility />} />
+          <Route path="/admin/compliance" element={allowed(can(Perm.AuditView), <Compliance />)} />
+          <Route path="/privacy/requests" element={allowed(can(Perm.AuditView), <PrivacyRequests />)} />
           <Route path="/admin/database" element={allowed(can(Perm.DatabaseMove), <DatabaseMove />)} />
           <Route path="/audit" element={allowed(can(Perm.AuditView), <AuditLog />)} />
           <Route path="/admin/licence" element={allowed(can(Perm.ModulesManage), <Licence />)} />
@@ -237,6 +246,7 @@ export default function App() {
           <Route path="/messaging/messages/:id" element={allowed(mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)), <MessagingMessage />)} />
           <Route path="/messaging/flows" element={allowed(mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)), <MessagingFlows />)} />
           <Route path="/messaging/flows/:id" element={allowed(mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)), <FlowEditor />)} />
+          <Route path="/messaging/batch" element={allowed(mod('messaging') && can(Perm.Integration), <MessagingBatch />)} />
           <Route path="/messaging/mappings" element={allowed(mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)), <MessagingMappings />)} />
           <Route path="/messaging/mappings/:id" element={allowed(mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)), <MappingEditor />)} />
           <Route path="/messaging/tables" element={allowed(mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)), <MessagingTables />)} />

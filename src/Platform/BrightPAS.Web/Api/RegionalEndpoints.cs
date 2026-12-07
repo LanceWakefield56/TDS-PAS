@@ -7,7 +7,8 @@ namespace BrightPAS.Web.Api;
 
 /// <summary>Regional settings (0.44.0): country, currency, time zone and tax name – see <see cref="Regional"/>.</summary>
 /// <param name="PatientDocuments">0.46.0: print patient documents (consent, statement) in the patient's preferred language.</param>
-public sealed record RegionalSettings(string Country, string Currency, string TimeZone, string TaxName, bool PatientDocuments = false);
+/// <param name="MrnPrefix">0.49.0: hospital number prefix (1–6 capitals/digits, starting with a letter); null keeps the current one.</param>
+public sealed record RegionalSettings(string Country, string Currency, string TimeZone, string TaxName, bool PatientDocuments = false, string? MrnPrefix = null);
 
 public sealed class RegionalService(SettingsService settings, BrightPAS.Core.Localisation.TranslationService translations)
 {
@@ -20,7 +21,8 @@ public sealed class RegionalService(SettingsService settings, BrightPAS.Core.Loc
             await settings.GetAsync(Regional.CurrencyKey, ct) ?? country.Currency,
             await settings.GetAsync(Regional.TimeZoneKey, ct) ?? country.TimeZone,
             await settings.GetAsync(Regional.TaxNameKey, ct) ?? country.TaxName,
-            await settings.GetAsync(PatientDocumentsKey, ct) == "on");
+            await settings.GetAsync(PatientDocumentsKey, ct) == "on",
+            await settings.GetAsync(BrightPAS.Core.Patients.PatientNumbers.PrefixKey, ct) is { Length: > 0 } mp ? mp : BrightPAS.Core.Patients.PatientNumbers.DefaultPrefix);
     }
 
     /// <summary>Reads the stored settings and applies them to this server.</summary>
@@ -29,6 +31,8 @@ public sealed class RegionalService(SettingsService settings, BrightPAS.Core.Loc
         var r = await LoadAsync(ct);
         Regional.Apply(r.Country, r.Currency, r.TimeZone, r.TaxName);
         BrightPAS.Web.Localisation.DocText.Enabled = r.PatientDocuments;
+        DataResidency.Strict = await settings.GetAsync(DataResidency.StrictKey, ct) == "on"; // 0.48.0
+        if (BrightPAS.Core.Patients.PatientNumbers.IsValidPrefix(r.MrnPrefix)) BrightPAS.Core.Patients.PatientNumbers.Prefix = r.MrnPrefix!; // 0.49.0
         if (r.PatientDocuments)
             foreach (var lang in BrightPAS.Web.Localisation.DocText.PrintableLanguages.Where(l => !l.StartsWith("en", StringComparison.Ordinal)))
                 BrightPAS.Web.Localisation.DocText.SetOrganisationWords(lang, await translations.ForLanguageAsync(lang, ct));
@@ -37,8 +41,11 @@ public sealed class RegionalService(SettingsService settings, BrightPAS.Core.Loc
 
     public async Task<IReadOnlyList<string>> SaveAsync(RegionalSettings r, string user, CancellationToken ct = default)
     {
-        var errors = Regional.Problems(r.Country, r.Currency, r.TimeZone, r.TaxName);
+        var errors = Regional.Problems(r.Country, r.Currency, r.TimeZone, r.TaxName).ToList();
+        var prefix = r.MrnPrefix?.Trim().ToUpperInvariant();
+        if (prefix is not null && !BrightPAS.Core.Patients.PatientNumbers.IsValidPrefix(prefix)) errors.Add("The hospital number prefix is 1–6 capital letters or digits, starting with a letter (e.g. TDS or NHH).");
         if (errors.Count > 0) return errors;
+        if (prefix is not null) await settings.SetAsync(BrightPAS.Core.Patients.PatientNumbers.PrefixKey, prefix, user, ct);
         await settings.SetAsync(Regional.CountryKey, r.Country, user, ct);
         await settings.SetAsync(Regional.CurrencyKey, r.Currency, user, ct);
         await settings.SetAsync(Regional.TimeZoneKey, r.TimeZone, user, ct);

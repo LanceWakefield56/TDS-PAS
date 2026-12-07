@@ -27,9 +27,17 @@ export default function SignIn() {
     cancelled: 'Microsoft 365 sign-in was cancelled.',
     off: 'Microsoft 365 sign-in is not switched on.',
   };
-  const [error, setError] = useState<string | null>(params.get('expired') ? 'You were signed out. Please sign in again.' : msMessages[params.get('ms') ?? ''] ?? null);
+  const ssoMessages: Record<string, string> = {
+    failed: 'Single sign-on did not work. Try again, or sign in with your BrightPAS username.',
+    noaccount: 'There is no BrightPAS account for that sign-on account. Ask your administrator to add your email address to your BrightPAS account.',
+    cancelled: 'Single sign-on was cancelled.',
+    off: 'Single sign-on is not switched on.',
+  };
+  const [error, setError] = useState<string | null>(params.get('expired') ? 'You were signed out. Please sign in again.' : msMessages[params.get('ms') ?? ''] ?? ssoMessages[params.get('sso') ?? ''] ?? null);
   const [microsoft, setMicrosoft] = useState(false);
   useEffect(() => { api<{ enabled: boolean }>('/api/auth/microsoft/info').then((r) => setMicrosoft(r.enabled)).catch(() => { /* not available */ }); }, []);
+  const [sso, setSso] = useState<string | null>(null); // 0.48.0: button words for single sign-on
+  useEffect(() => { api<{ enabled: boolean; button: string | null }>('/api/auth/oidc/info').then((r) => setSso(r.enabled ? r.button : null)).catch(() => { /* not available */ }); }, []);
   useEffect(() => {
     if (msStep !== 'enrol') return;
     api<{ sharedKey: string; otpAuthUri: string }>('/api/auth/enrol/begin', { body: {} }).then((e) => { setEnrol(e); setStage('enrol'); })
@@ -88,6 +96,10 @@ export default function SignIn() {
             {microsoft && <>
               <div className="or-line" aria-hidden="true">{tx('or')}</div>
               <a className="btn btn-light btn-big" href="/api/auth/microsoft/start">{tx('Sign in with Microsoft 365')}</a>
+            </>}
+            {sso && <>
+              {!microsoft && <div className="or-line" aria-hidden="true">{tx('or')}</div>}
+              <a className="btn btn-light btn-big" href="/api/auth/oidc/start">{sso}</a>
             </>}
             {demo && <DemoPanel demo={demo} pick={setUserName} />}
           </form>

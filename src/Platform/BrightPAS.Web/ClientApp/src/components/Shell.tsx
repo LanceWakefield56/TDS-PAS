@@ -33,6 +33,7 @@ export default function Shell() {
           <div className="top-tools"><GoTo /><DisplayMenu /></div>
           <span className="user-name">{me?.displayName}</span>
           <span className="user-role">{me?.roles.join(', ')}</span>
+          <NavLink to="/accessibility" className="btn btn-light btn-small">{tx('Accessibility')}</NavLink>
           <button className="btn btn-light btn-small" onClick={signOut}>{tx('Sign out')}</button>
         </div>
       </header>
@@ -111,7 +112,7 @@ export default function Shell() {
             {can(Perm.PatientMerge) && <NavLink to="/admin/identity">{tx('Identity checks')}</NavLink>}
             {mod('reporting') && (can(Perm.ResearchBuild) || can(Perm.ResearchApprove)) && <NavLink to="/research">{tx('De-identified reports')}</NavLink>}
           </Group>
-          <Group title={<>{tx('Administration')}{setupCount > 0 && <span className="count">{setupCount}</span>}</>} paths={['/admin/organisation', '/admin/users', '/admin/roles', '/admin/security', '/admin/health', '/admin/letters', '/admin/licence', '/admin/modules', '/messaging', '/admin/interfaces', '/admin/appearance', '/admin/languages', '/admin/regional', '/admin/fhir', '/admin/database', '/audit', '/theatre/templates', '/triage/rules', '/estimates/admin', '/followup/plans', '/forms/designer']}>
+          <Group title={<>{tx('Administration')}{setupCount > 0 && <span className="count">{setupCount}</span>}</>} paths={['/admin/organisation', '/admin/users', '/admin/roles', '/admin/security', '/admin/health', '/admin/letters', '/admin/licence', '/admin/modules', '/messaging', '/admin/interfaces', '/admin/appearance', '/admin/languages', '/admin/regional', '/admin/fhir', '/admin/residency', '/admin/compliance', '/privacy/requests', '/admin/database', '/audit', '/theatre/templates', '/triage/rules', '/estimates/admin', '/followup/plans', '/forms/designer']}>
             {can(Perm.OrganisationManage) && <NavLink to="/admin/organisation">{tx('Organisation set-up')}</NavLink>}
             {mod('theatre') && can(Perm.TheatreManage) && <NavLink to="/theatre/templates">{tx('Regular theatre lists')}</NavLink>}
             {mod('triage') && (can(Perm.TriageRules) || can(Perm.TriageApprove)) && <NavLink to="/triage/rules">{tx('Triage rules')}</NavLink>}
@@ -130,8 +131,11 @@ export default function Shell() {
             {can(Perm.OrganisationManage) && <NavLink to="/admin/languages">{tx('Languages')}</NavLink>}
             {can(Perm.OrganisationManage) && <NavLink to="/admin/regional">{tx('Regional settings')}</NavLink>}
             {can(Perm.OrganisationManage) && <NavLink to="/admin/fhir">{tx('FHIR access')}</NavLink>}
+            {can(Perm.OrganisationManage) && <NavLink to="/admin/residency">{tx('Data residency')}</NavLink>}
             {can(Perm.DatabaseMove) && <NavLink to="/admin/database">{tx('Move the database')}</NavLink>}
             {can(Perm.AuditView) && <NavLink to="/audit">{tx('Audit log')}</NavLink>}
+            {can(Perm.AuditView) && <NavLink to="/privacy/requests">{tx('Privacy requests')}</NavLink>}
+            {can(Perm.AuditView) && <NavLink to="/admin/compliance">{tx('Compliance')}</NavLink>}
           </Group>
         </nav>
         <main className="content" id="main" tabIndex={-1}><Outlet /></main>

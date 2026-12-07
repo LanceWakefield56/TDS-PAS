@@ -591,3 +591,107 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207031815_ClusterPrivacy050'
+)
+BEGIN
+    CREATE TABLE [core].[ClusterLeases] (
+        [Name] nvarchar(40) NOT NULL,
+        [Holder] nvarchar(100) NOT NULL,
+        [ExpiresAt] datetimeoffset NOT NULL,
+        CONSTRAINT [PK_ClusterLeases] PRIMARY KEY ([Name])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207031815_ClusterPrivacy050'
+)
+BEGIN
+    CREATE TABLE [core].[PrivacyRequests] (
+        [Id] uniqueidentifier NOT NULL,
+        [Kind] nvarchar(20) NOT NULL,
+        [PatientId] uniqueidentifier NULL,
+        [RequestedBy] nvarchar(200) NOT NULL,
+        [Details] nvarchar(2000) NOT NULL,
+        [ReceivedOn] date NOT NULL,
+        [DueOn] date NOT NULL,
+        [ExtendedTo] date NULL,
+        [ExtensionReason] nvarchar(500) NULL,
+        [Status] nvarchar(20) NOT NULL,
+        [Outcome] nvarchar(2000) NULL,
+        [CreatedAt] datetimeoffset NOT NULL,
+        [CreatedBy] nvarchar(100) NOT NULL,
+        [ClosedAt] datetimeoffset NULL,
+        [ClosedBy] nvarchar(100) NULL,
+        CONSTRAINT [PK_PrivacyRequests] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207031815_ClusterPrivacy050'
+)
+BEGIN
+    CREATE TABLE [core].[ServerNodes] (
+        [Name] nvarchar(100) NOT NULL,
+        [Role] nvarchar(20) NOT NULL,
+        [Version] nvarchar(40) NOT NULL,
+        [StartedAt] datetimeoffset NOT NULL,
+        [LastSeenAt] datetimeoffset NOT NULL,
+        [RunsBackground] bit NOT NULL,
+        CONSTRAINT [PK_ServerNodes] PRIMARY KEY ([Name])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207031815_ClusterPrivacy050'
+)
+BEGIN
+    CREATE TABLE [core].[SharedCache] (
+        [Key] nvarchar(200) NOT NULL,
+        [Value] varbinary(8000) NOT NULL,
+        [ExpiresAt] datetimeoffset NOT NULL,
+        CONSTRAINT [PK_SharedCache] PRIMARY KEY ([Key])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207031815_ClusterPrivacy050'
+)
+BEGIN
+    CREATE INDEX [IX_PrivacyRequests_PatientId] ON [core].[PrivacyRequests] ([PatientId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207031815_ClusterPrivacy050'
+)
+BEGIN
+    CREATE INDEX [IX_PrivacyRequests_Status_DueOn] ON [core].[PrivacyRequests] ([Status], [DueOn]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207031815_ClusterPrivacy050'
+)
+BEGIN
+    CREATE INDEX [IX_SharedCache_ExpiresAt] ON [core].[SharedCache] ([ExpiresAt]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207031815_ClusterPrivacy050'
+)
+BEGIN
+    INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261207031815_ClusterPrivacy050', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

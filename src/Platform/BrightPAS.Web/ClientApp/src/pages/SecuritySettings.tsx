@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, errText, Perm } from '../api';
+import { api, errText, nzDateTime, Perm } from '../api';
 import { useSession } from '../App';
 import Modal from '../components/Modal';
 import { tx } from '../i18n';
@@ -13,6 +13,8 @@ export default function SecuritySettings() {
     <div className="stack-lg">
       <div className="page-head"><h1>{tx('Security, exports & printers')}</h1><p className="muted">{tx('These settings change straight away and every change is recorded in the audit log.')}</p></div>
       {can(Perm.UsersManage) && <MicrosoftSignIn />}
+      {can(Perm.UsersManage) && <SingleSignOn />}
+      {can(Perm.UsersManage) && <AuditForwarding />}
       {can(Perm.UsersManage) && <RemoteAccess />}
       {can(Perm.UsersManage) && <Exports />}
       {can(Perm.OrganisationManage) && <Printers />}
@@ -212,6 +214,76 @@ function MicrosoftSignIn() {
       <label className="check"><input type="checkbox" checked={s.trustMicrosoftMfa} onChange={(e) => setS({ ...s, trustMicrosoftMfa: e.target.checked })} />{' '}{tx('Accept Microsoft\'s two-step sign-in instead of the BrightPAS code (only when Microsoft confirms it was done)')}</label>
       {errors.length > 0 && <div className="error" role="alert">{errors.map((e) => <div key={e}>{e}</div>)}</div>}{msg && <p className="ok-text" role="status">{msg}</p>}
       <div><button className="btn btn-primary" onClick={save}>{tx('Save')}</button></div>
+    </section>
+  );
+}
+
+/** 0.48.0 (ADR 0065): single sign-on with any OpenID Connect provider (Okta, Google Workspace, Keycloak, AD FS, NHS CIS2…). */
+function SingleSignOn() {
+  const [s, setS] = useState<any>(null);
+  const [secret, setSecret] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const load = () => api('/api/admin/sso').then(setS).catch((e) => setErrors([errText(e)]));
+  useEffect(() => { load(); }, []);
+  const save = async () => {
+    setErrors([]); setMsg(null);
+    try { await api('/api/admin/sso', { method: 'PUT', body: { ...s, clientSecret: secret || null } }); setSecret(''); setMsg(tx('Saved.')); load(); }
+    catch (x: any) { setErrors(x?.body?.errors ?? [errText(x)]); }
+  };
+  if (!s) return <section className="card">{errors.length ? <div className="error" role="alert">{errors.join(' ')}</div> : <p>{tx('Loading…')}</p>}</section>;
+  return (
+    <section className="card stack">
+      <h2>{tx('Single sign-on (any OpenID Connect provider)')}</h2>
+      <p className="small">{tx('For Okta, Google Workspace, Ping, Keycloak, AD FS or a government identity service. Same rules as Microsoft 365: accounts are linked by email address the first time, nobody gets an account this way, and roles still come from BrightPAS.')}</p>
+      <label className="check"><input type="checkbox" checked={s.enabled} onChange={(e) => setS({ ...s, enabled: e.target.checked })} />{' '}{tx('Show the single sign-on button on the sign-in page')}</label>
+      <div className="form-grid">
+        <label>{tx('Words on the button')}<input value={s.buttonText ?? ''} maxLength={40} onChange={(e) => setS({ ...s, buttonText: e.target.value })} placeholder={tx('e.g. Sign in with Okta')} /></label>
+        <label>{tx('Issuer address')}<input value={s.issuer ?? ''} onChange={(e) => setS({ ...s, issuer: e.target.value })} placeholder="https://login.example.com" /></label>
+        <label>{tx('Client ID')}<input value={s.clientId ?? ''} onChange={(e) => setS({ ...s, clientId: e.target.value })} /></label>
+        <label>{tx('Client secret')}<input type="password" autoComplete="new-password" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={s.hasSecret ? tx('saved – type to replace') : ''} /></label>
+        <label>{tx('BrightPAS address')}<input value={s.publicUrl ?? ''} onChange={(e) => setS({ ...s, publicUrl: e.target.value })} placeholder={tx('https://pas.example.co.nz')} /></label>
+        <label>{tx('Extra scopes (optional)')}<input value={s.scopes ?? ''} onChange={(e) => setS({ ...s, scopes: e.target.value })} placeholder="groups" /></label>
+      </div>
+      <p className="hint">{tx('Register this redirect address with the provider:')}{' '}<code>{(s.publicUrl || 'https://your-address').replace(/\/$/, '')}/api/auth/oidc/callback</code></p>
+      <label className="check"><input type="checkbox" checked={s.trustProviderMfa} onChange={(e) => setS({ ...s, trustProviderMfa: e.target.checked })} />{' '}{tx("Accept the provider's two-step sign-in instead of the BrightPAS code (only when the provider confirms it was done)")}</label>
+      {errors.length > 0 && <div className="error" role="alert">{errors.map((e) => <div key={e}>{e}</div>)}</div>}{msg && <p className="ok-text" role="status">{msg}</p>}
+      <div><button className="btn btn-primary" onClick={save}>{tx('Save single sign-on')}</button></div>
+    </section>
+  );
+}
+
+/** 0.48.0 (ADR 0065): copy of the audit trail to the organisation's security monitoring (SIEM). */
+function AuditForwarding() {
+  const [s, setS] = useState<any>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const load = () => api('/api/admin/audit-forwarding').then(setS).catch((e) => setErrors([errText(e)]));
+  useEffect(() => { load(); }, []);
+  const save = async () => {
+    setErrors([]); setMsg(null);
+    try { await api('/api/admin/audit-forwarding', { method: 'PUT', body: { mode: s.mode, folder: s.folder, host: s.host, port: Number(s.port) || 0, tls: s.tls } }); setMsg(tx('Saved.')); load(); }
+    catch (x: any) { setErrors(x?.body?.errors ?? [errText(x)]); }
+  };
+  if (!s) return <section className="card">{errors.length ? <div className="error" role="alert">{errors.join(' ')}</div> : <p>{tx('Loading…')}</p>}</section>;
+  return (
+    <section className="card stack">
+      <h2>{tx('Copy the audit trail to security monitoring (SIEM)')}</h2>
+      <p className="small">{tx('Every audit entry is copied once, in order: who, what, which record, when, from where and why – never names or clinical text. Each entry carries its hash so the copy can be checked.')}</p>
+      <label className="narrow-row">{tx('Send to')}
+        <select value={s.mode} onChange={(e) => setS({ ...s, mode: e.target.value })}>
+          <option value="off">{tx('Off')}</option><option value="syslog">{tx('Syslog server (RFC 5424)')}</option><option value="file">{tx('Files in a folder the SIEM collects')}</option>
+        </select>
+      </label>
+      {s.mode === 'syslog' && <div className="form-grid">
+        <label>{tx('Server')}<input value={s.host ?? ''} onChange={(e) => setS({ ...s, host: e.target.value })} placeholder="siem.hospital.local" /></label>
+        <label>{tx('Port')}<input inputMode="numeric" value={s.port} onChange={(e) => setS({ ...s, port: e.target.value })} /></label>
+        <label className="check"><input type="checkbox" checked={s.tls} onChange={(e) => setS({ ...s, tls: e.target.checked })} />{' '}{tx('Encrypt (TLS)')}</label>
+      </div>}
+      {s.mode === 'file' && <label>{tx('Folder')}<input value={s.folder ?? ''} onChange={(e) => setS({ ...s, folder: e.target.value })} placeholder="D:\\SIEM\\BrightPAS" /></label>}
+      {s.mode !== 'off' && <p className="hint">{s.lastSentAt ? tx('Last sent {0}, up to entry {1}.', nzDateTime(s.lastSentAt), s.lastSequence) : tx('Nothing sent yet.')}{s.lastError && <> {tx('Last problem:')} {s.lastError}</>}</p>}
+      {errors.length > 0 && <div className="error" role="alert">{errors.map((e) => <div key={e}>{e}</div>)}</div>}{msg && <p className="ok-text" role="status">{msg}</p>}
+      <div><button className="btn btn-primary" onClick={save}>{tx('Save audit copy')}</button></div>
     </section>
   );
 }

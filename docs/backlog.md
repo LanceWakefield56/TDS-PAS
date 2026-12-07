@@ -71,6 +71,15 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☑ Country packs NZ, AU, UK, US – 0.45.0 (ADR 0062): health number checks (NHI, Medicare/IHI, NHS number, MBI), postcodes, phone codes, emergency numbers
 - ☑ Patient documents in the patient's language – 0.46.0 (ADR 0063): preferred language, consent + statement PDFs (Latin-alphabet languages), right-to-left screens
 - ☑ FHIR R4 read API + SMART Backend Services – 0.47.0 (ADR 0064): Patient, Practitioner, Organization, Location, AllergyIntolerance, Appointment
+- ☑ Single sign-on (any OIDC), audit copy to SIEM (syslog/file), data residency register + strict switch, accessibility statement – 0.48.0 (ADR 0065)
+- ☑ Web farm (background-jobs lease, shared sign-in state, shared keys), servers on System health, hospital number prefix, load test tool – 0.49.0 (ADR 0066)
+- ☑ Compliance controls map (ISO 27001, NZISM, ISM, DSPT, HIPAA) with live state, privacy requests register with legal due dates, patient's copy – 0.50.0 (ADR 0067)
+- ☑ Integration engine formats: CSV/delimited, Excel, Word, PDF in folders and mappings – 0.51.0 (ADR 0068)
+- ☑ Scheduled batch jobs (SSIS-style ETL) – 0.52.0 (ADR 0069)
+- ☐ Integration next: per-job watermarks, lookups/joins, several destinations, full DICOM services (C-FIND/MOVE/GET, MPPS, DICOMweb, SR)
+- ☐ Privacy next: retention review list, Matariki dates, HISO 10029 column, PIA templates
+- ☐ Multi-hospital next: per-hospital time zone and currency, staff and lists separated by hospital in one database, shared rate limits, read replicas for reports
+- ☐ Next for government buyers: SAML 2.0, SCIM provisioning, external WCAG 2.2 audit, per-hospital residency
 - ☐ FHIR, next: write (create/update) with clinical approval, Encounter/Observation/Condition/DocumentReference, SMART App Launch for staff apps, Bulk Data export ($export), country profiles (NZ Base, AU Core, UK Core, US Core) validation
 - ☐ Documents, next: fonts for Chinese/Japanese/Korean/Hindi and Arabic shaping in PDFs, letters and estimates in the patient's language, Setup.exe messages translated, reminder messages per language
 - ☐ Country packs, next: ethnicity code sets per country (NZ HISO 10001 only today), record number prefix (TDS…) configurable, claims/coding per country (with revenue cycle), address lookup per country

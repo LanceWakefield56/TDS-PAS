@@ -3,7 +3,7 @@ import { api, errText } from '../api';
 import { PageTip, Tip } from '../components/Tip';
 import { setRegional, tx } from '../i18n';
 
-type Settings = { country: string; currency: string; timeZone: string; taxName: string; patientDocuments?: boolean };
+type Settings = { country: string; currency: string; timeZone: string; taxName: string; patientDocuments?: boolean; mrnPrefix?: string | null };
 type Pack = { country: string; idName: string; idExample: string; postcodeName: string; postcodeExample: string; emergency: string; dialCode: string };
 type Country = { code: string; name: string; culture: string; currency: string; timeZone: string; taxName: string; taxPercent: number };
 
@@ -65,6 +65,9 @@ export default function Regional() {
           <select id="reg-zone" value={s.timeZone} onChange={(e) => setS({ ...s, timeZone: e.target.value })}>
             {zoneList.map((z) => <option key={z} value={z}>{z}</option>)}
           </select>
+        </label>
+        <label htmlFor="reg-mrn" className="narrow-row">{tx('Hospital number prefix')}<Tip>{tx('Letters at the start of new hospital numbers, e.g. TDS0000123. Existing numbers do not change.')}</Tip>
+          <input id="reg-mrn" value={s.mrnPrefix ?? ''} maxLength={6} onChange={(e) => setS({ ...s, mrnPrefix: e.target.value.toUpperCase() })} />
         </label>
         <label htmlFor="reg-docs" className="switch-row narrow-row">
           <span>{tx("Patient documents in the patient's language")}<Tip>{tx('Consent forms and statements print in the language recorded for the patient, where the translation is ready (Latin-alphabet languages for now). Clinical text written by staff is printed as written.')}</Tip></span>

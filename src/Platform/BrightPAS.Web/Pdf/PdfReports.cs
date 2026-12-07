@@ -91,6 +91,15 @@ public static class PdfReports
         _ => "Contains health information – handle under the Health Information Privacy Code",
     };
 
+    /// <summary>0.51.0: a plain PDF from text – the messaging engine's PDF output (one paragraph per line).</summary>
+    public static byte[] PlainText(string text)
+    {
+        var d = NewDocument("Document");
+        var sec = d.LastSection;
+        foreach (var line in text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n')) sec.AddParagraph(line);
+        return Render(d, null);
+    }
+
     /// <summary>Renders and (when a password is given) encrypts with AES-256; the owner password is random and never stored.</summary>
     public static byte[] Render(Document d, string? password)
     {

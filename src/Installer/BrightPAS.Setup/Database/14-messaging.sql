@@ -846,3 +846,80 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [msg].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207031825_BatchJobs052'
+)
+BEGIN
+    CREATE TABLE [msg].[BatchJobs] (
+        [Id] uniqueidentifier NOT NULL,
+        [Name] nvarchar(100) NOT NULL,
+        [SourceKind] nvarchar(10) NOT NULL,
+        [ConnectionInterfaceId] uniqueidentifier NULL,
+        [SqlText] nvarchar(4000) NULL,
+        [FolderPath] nvarchar(400) NULL,
+        [FileFormat] nvarchar(10) NOT NULL,
+        [MappingId] uniqueidentifier NULL,
+        [DestinationInterfaceId] uniqueidentifier NOT NULL,
+        [OneFile] bit NOT NULL,
+        [EveryMinutes] int NULL,
+        [DailyAt] nvarchar(5) NULL,
+        [IsActive] bit NOT NULL,
+        [NextRunAt] datetimeoffset NULL,
+        [LastRunAt] datetimeoffset NULL,
+        [LastStatus] nvarchar(200) NULL,
+        [CreatedAt] datetimeoffset NOT NULL,
+        [CreatedBy] nvarchar(100) NOT NULL,
+        CONSTRAINT [PK_BatchJobs] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [msg].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207031825_BatchJobs052'
+)
+BEGIN
+    CREATE TABLE [msg].[BatchRuns] (
+        [Id] uniqueidentifier NOT NULL,
+        [JobId] uniqueidentifier NOT NULL,
+        [StartedAt] datetimeoffset NOT NULL,
+        [FinishedAt] datetimeoffset NULL,
+        [RowsRead] int NOT NULL,
+        [RowsSent] int NOT NULL,
+        [RowsRejected] int NOT NULL,
+        [Status] nvarchar(20) NOT NULL,
+        [Detail] nvarchar(2000) NULL,
+        [StartedBy] nvarchar(100) NOT NULL,
+        CONSTRAINT [PK_BatchRuns] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [msg].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207031825_BatchJobs052'
+)
+BEGIN
+    CREATE INDEX [IX_BatchJobs_IsActive_NextRunAt] ON [msg].[BatchJobs] ([IsActive], [NextRunAt]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [msg].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207031825_BatchJobs052'
+)
+BEGIN
+    CREATE INDEX [IX_BatchRuns_JobId_StartedAt] ON [msg].[BatchRuns] ([JobId], [StartedAt]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [msg].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207031825_BatchJobs052'
+)
+BEGIN
+    INSERT INTO [msg].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261207031825_BatchJobs052', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

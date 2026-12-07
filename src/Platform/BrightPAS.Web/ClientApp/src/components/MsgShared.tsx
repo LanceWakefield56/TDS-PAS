@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { NavLink } from 'react-router';
 import { tx } from '../i18n';
 
-export const FORMATS = ['Hl7v2', 'Fhir', 'Json', 'Dicom', 'Xml', 'X12', 'Text'] as const;
+export const FORMATS = ['Hl7v2', 'Fhir', 'Json', 'Dicom', 'Xml', 'X12', 'Csv', 'Xlsx', 'Docx', 'Pdf', 'Text'] as const;
 export type Format = typeof FORMATS[number];
-export const FORMAT_LABEL: Record<string, string> = { Hl7v2: 'HL7 v2', Fhir: 'FHIR (JSON)', Json: 'JSON / REST', Dicom: 'DICOM', Xml: 'CDA / XML', X12: 'X12 EDI', Text: 'Plain text' };
+export const FORMAT_LABEL: Record<string, string> = { Hl7v2: 'HL7 v2', Fhir: 'FHIR (JSON)', Json: 'JSON / REST', Dicom: 'DICOM', Xml: 'CDA / XML', X12: 'X12 EDI', Csv: 'CSV / delimited text', Xlsx: 'Excel (.xlsx)', Docx: 'Word (.docx)', Pdf: 'PDF', Text: 'Plain text' };
 export const TRANSPORT_LABEL: Record<string, string> = {
   SqlQuery: 'Receive – read another database (SQL SELECT)', SqlWrite: 'Send – write to another database (SQL)',
   MllpListen: 'Receive – MLLP (HL7 listener)', DicomListen: 'Receive – DICOM node (devices)', HttpReceive: 'Receive – REST API (others post to BrightPAS)', FolderWatch: 'Receive – watch a folder',
@@ -15,7 +15,7 @@ export const OP_LABEL: Record<string, string> = { Equals: 'equals', NotEquals: '
 export const PATH_HINT: Record<string, string> = {
   Hl7v2: 'e.g. PID-5.1, MSH-9.1, OBX[*]-5', Fhir: 'e.g. name[0].family, identifier[0].value', Json: 'e.g. patient.nhi, results[*].value',
   Dicom: 'e.g. PatientName, (0008,0050), RequestAttributesSequence[0].RequestedProcedureID', Xml: 'e.g. ClinicalDocument/recordTarget/patientRole/id/@extension',
-  X12: 'e.g. NM1[2]-3, CLM-1', Text: 'text',
+  X12: 'e.g. NM1[2]-3, CLM-1', Csv: 'e.g. row[*].Surname, row[1].#3', Xlsx: 'e.g. row[*].Surname, row[1].#3', Docx: 'text', Pdf: 'text', Text: 'text',
 };
 
 export interface DocNode { path: string; label: string; value: string | null; children: DocNode[] }
@@ -29,6 +29,7 @@ export function MsgNav() {
       <NavLink to="/messaging/interfaces">{tx('Interfaces')}</NavLink>
       <NavLink to="/messaging/mappings">{tx('Mappings')}</NavLink>
       <NavLink to="/messaging/tables">{tx('Translation tables')}</NavLink>
+      <NavLink to="/messaging/batch">{tx('Batch jobs')}</NavLink>
       <NavLink to="/messaging/messages">{tx('Messages')}</NavLink>
       <NavLink to="/messaging/settings">{tx('Settings')}</NavLink>
     </nav>

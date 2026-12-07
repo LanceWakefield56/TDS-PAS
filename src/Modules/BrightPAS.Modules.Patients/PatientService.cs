@@ -160,7 +160,7 @@ public sealed class PatientService(PatientsDbContext db, AuditWriter audit, Time
             var id = BrightPAS.Core.CountryPacks.Clean(upper);
             q = q.Where(p => p.NationalId == id);
         }
-        else if (upper.StartsWith("TDS", StringComparison.Ordinal) && upper.Length > 3 && upper[3..].All(char.IsAsciiDigit))
+        else if (IsMrn(upper))
             q = q.Where(p => p.Mrn == upper);
         else if (term.Length > 0)
         {
@@ -252,7 +252,16 @@ public sealed class PatientService(PatientsDbContext db, AuditWriter audit, Time
         // Allocated inside the same unit of work; the counter row update and patient insert commit together.
         var counter = await db.MrnCounter.SingleAsync(c => c.Id == 1, ct);
         var value = counter.NextValue++;
-        return $"TDS{value:D7}";
+        return BrightPAS.Core.Patients.PatientNumbers.Format(value); // 0.49.0: prefix per organisation
+    }
+
+    /// <summary>A hospital number: any prefix (current or earlier) followed by 7 digits, or the current prefix with digits.</summary>
+    private static bool IsMrn(string upper)
+    {
+        var prefix = BrightPAS.Core.Patients.PatientNumbers.Prefix;
+        if (upper.StartsWith(prefix, StringComparison.Ordinal) && upper.Length > prefix.Length && upper[prefix.Length..].All(char.IsAsciiDigit)) return true;
+        var digits = upper.Length - 7;
+        return digits is >= 1 and <= 6 && char.IsAsciiLetterUpper(upper[0]) && upper[..digits].All(char.IsAsciiLetterOrDigit) && upper[digits..].All(char.IsAsciiDigit) && upper.Any(char.IsAsciiLetter);
     }
 
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

@@ -26,6 +26,10 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
     public DbSet<Fhir.FhirClient> FhirClients => Set<Fhir.FhirClient>(); // 0.47.0
     public DbSet<Fhir.FhirToken> FhirTokens => Set<Fhir.FhirToken>();
     public DbSet<Fhir.FhirJti> FhirJtis => Set<Fhir.FhirJti>();
+    public DbSet<Cluster.ServerNode> ServerNodes => Set<Cluster.ServerNode>(); // 0.49.0
+    public DbSet<Cluster.ClusterLease> ClusterLeases => Set<Cluster.ClusterLease>();
+    public DbSet<Cluster.SharedCacheEntry> SharedCache => Set<Cluster.SharedCacheEntry>();
+    public DbSet<Privacy.PrivacyRequest> PrivacyRequests => Set<Privacy.PrivacyRequest>(); // 0.50.0
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -72,6 +76,30 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
         b.Entity<Fhir.FhirJti>(e =>
         {
             e.ToTable("FhirJtis"); e.HasKey(x => x.Id); e.Property(x => x.Id).HasMaxLength(200); e.HasIndex(x => x.ExpiresAt);
+        });
+        b.Entity<Cluster.ServerNode>(e =>
+        {
+            e.ToTable("ServerNodes"); e.HasKey(x => x.Name);
+            e.Property(x => x.Name).HasMaxLength(100); e.Property(x => x.Role).HasMaxLength(20); e.Property(x => x.Version).HasMaxLength(40);
+        });
+        b.Entity<Cluster.ClusterLease>(e =>
+        {
+            e.ToTable("ClusterLeases"); e.HasKey(x => x.Name);
+            e.Property(x => x.Name).HasMaxLength(40); e.Property(x => x.Holder).HasMaxLength(100);
+        });
+        b.Entity<Cluster.SharedCacheEntry>(e =>
+        {
+            e.ToTable("SharedCache"); e.HasKey(x => x.Key);
+            e.Property(x => x.Key).HasMaxLength(200); e.Property(x => x.Value).HasMaxLength(8000); e.HasIndex(x => x.ExpiresAt);
+        });
+        b.Entity<Privacy.PrivacyRequest>(e =>
+        {
+            e.ToTable("PrivacyRequests");
+            e.Property(x => x.Kind).HasMaxLength(20); e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.RequestedBy).HasMaxLength(200); e.Property(x => x.Details).HasMaxLength(2000);
+            e.Property(x => x.ExtensionReason).HasMaxLength(500); e.Property(x => x.Outcome).HasMaxLength(2000);
+            e.Property(x => x.CreatedBy).HasMaxLength(100); e.Property(x => x.ClosedBy).HasMaxLength(100);
+            e.HasIndex(x => x.PatientId); e.HasIndex(x => new { x.Status, x.DueOn });
         });
         b.Entity<Localisation.Translation>(e =>
         {

@@ -411,6 +411,8 @@ public sealed class MappingService(MsgDbContext db, AuditWriter audit, TimeProvi
                              "      <patient>\n        <name><given>Aroha</given><family>Test</family></name>\n        <administrativeGenderCode code=\"F\"/>\n        <birthTime value=\"19800517\"/>\n      </patient>\n    </patientRole>\n  </recordTarget>\n</ClinicalDocument>",
         MessageFormat.X12 => "ISA*00*          *00*          *ZZ*TDS            *ZZ*INSURER        *261110*1030*^*00501*000000001*0*T*:~\nGS*HC*TDS*INSURER*20261110*1030*1*X*005010X222A1~\nST*837*0001*005010X222A1~\n" +
                              "NM1*IL*1*TEST*AROHA****MI*ZZZ0016~\nCLM*ACC456*4800***24:B:1~\nSE*4*0001~\nGE*1*1~\nIEA*1*000000001~",
+        MessageFormat.Csv or MessageFormat.Xlsx => "NHI,Surname,Given names,Date of birth,Test,Result\r\nZZZ0016,Test,Aroha,1980-05-17,HbA1c,48\r\nZZZ0024,Sample,Wiremu,1975-02-03,HbA1c,52\r\n",
+        MessageFormat.Docx or MessageFormat.Pdf => "Referral letter\nPatient: Aroha Test (NHI ZZZ0016)\nDate of birth: 17/05/1980\nReason: colonoscopy for iron deficiency\n",
         _ => "Sample text",
     };
 
@@ -422,6 +424,7 @@ public sealed class MappingService(MsgDbContext db, AuditWriter audit, TimeProvi
         MessageFormat.Json => "{}",
         MessageFormat.Xml => "<ClinicalDocument xmlns=\"urn:hl7-org:v3\"><recordTarget><patientRole/></recordTarget></ClinicalDocument>",
         MessageFormat.X12 => SampleFor(MessageFormat.X12),
+        MessageFormat.Csv or MessageFormat.Xlsx => "NHI,Surname,Given names\r\n",
         _ => "",
     };
 

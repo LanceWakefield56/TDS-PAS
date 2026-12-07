@@ -338,6 +338,10 @@ public sealed class MessagingHost(IServiceScopeFactory scopes, MessagingRuntime 
         [MsgFormat.X12] = [".x12", ".edi", ".txt"],
         [MsgFormat.Dicom] = [".dcm", ".dicom", ""],
         [MsgFormat.Text] = [".txt"],
+        [MsgFormat.Csv] = [".csv", ".txt", ".tsv", ".psv"], // 0.51.0
+        [MsgFormat.Xlsx] = [".xlsx"],
+        [MsgFormat.Docx] = [".docx"],
+        [MsgFormat.Pdf] = [".pdf"],
     };
 
     private async Task WatchFoldersAsync(MessagingService svc, CancellationToken ct)
@@ -354,7 +358,7 @@ public sealed class MessagingHost(IServiceScopeFactory scopes, MessagingRuntime 
                 {
                     var bytes = await File.ReadAllBytesAsync(file, ct);
                     if (bytes.Length > MessagingService.MaxContentBytes * 20) throw new InvalidOperationException("File too large.");
-                    content = i.Format == MsgFormat.Dicom ? DicomConvert.ToJson(bytes) : Encoding.UTF8.GetString(bytes);
+                    content = i.Format == MsgFormat.Dicom ? DicomConvert.ToJson(bytes) : OfficeDocs.ToText(i.Format, bytes); // 0.51.0: Excel, Word, PDF read as text
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or MappingException or InvalidOperationException)
                 {
@@ -438,7 +442,7 @@ public sealed class MessagingHost(IServiceScopeFactory scopes, MessagingRuntime 
                             var name = $"{(m.ControlId ?? m.Id.ToString("N"))}".Replace('/', '_').Replace('\\', '_');
                             var tmp = Path.Combine(dir, name + ".tmp");
                             if (i.Format == MsgFormat.Dicom) await File.WriteAllBytesAsync(tmp, DicomConvert.ToFile(content), ct);
-                            else await File.WriteAllTextAsync(tmp, content, new UTF8Encoding(false), ct);
+                            else await File.WriteAllBytesAsync(tmp, OfficeDocs.ToBytes(i.Format, content), ct); // 0.51.0: Excel, Word, PDF made from the text
                             // Never overwrite a file the other system has not collected yet (control IDs can repeat, e.g. after a database rebuild): add a suffix.
                             var dest = Path.Combine(dir, name + ext);
                             if (File.Exists(dest)) dest = Path.Combine(dir, $"{name}-{m.Id.ToString("N")[..8]}{ext}");
@@ -484,6 +488,7 @@ public sealed class MessagingHost(IServiceScopeFactory scopes, MessagingRuntime 
         MsgFormat.Xml => "application/xml",
         MsgFormat.X12 => "application/edi-x12",
         MsgFormat.Dicom => "application/dicom+json",
+        MsgFormat.Csv => "text/csv",
         _ => "text/plain",
     };
 

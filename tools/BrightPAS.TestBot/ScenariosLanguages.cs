@@ -55,6 +55,8 @@ public sealed partial class Scenarios
         await Assertions.Expect(s.Page.GetByRole(AriaRole.Button, new() { Name = "Siguiente" })).ToBeVisibleAsync(new() { Timeout = 15000 });
         var lang = await s.Page.Locator("html").GetAttributeAsync("lang");
         await s.Page.Locator(".auth-lang select").SelectOptionAsync("ar");
+        // The Arabic words load first, then the page turns (0.47: wait for it rather than read at once).
+        try { await Assertions.Expect(s.Page.Locator("html")).ToHaveAttributeAsync("dir", "rtl", new() { Timeout = 15000 }); } catch (PlaywrightException) { /* reported below */ }
         var dir = await s.Page.Locator("html").GetAttributeAsync("dir");
         return lang == "es-ES" && dir == "rtl"
             ? (Outcome.Pass, "Spanish words appeared at once; Arabic turns the page right-to-left.")

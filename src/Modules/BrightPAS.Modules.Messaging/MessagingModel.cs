@@ -22,6 +22,7 @@ public sealed class MessagingModule : IPasModule
         services.AddDbContext<MsgDbContext>((sp, o) => sp.GetRequiredService<PasDatabaseOptions>().Configure(o, MsgDbContext.Schema));
         services.AddScoped<MessagingService>();
         services.AddScoped<MappingService>();
+        services.AddScoped<BatchJobService>(); // 0.52.0
         services.AddScoped<FlowService>();
         services.AddScoped<WorkflowService>();
         services.AddScoped<McpService>();
@@ -39,7 +40,7 @@ public enum InterfaceDirection { Inbound = 1, Outbound = 2 }
 public enum Transport { MllpListen = 1, MllpSend = 2, FolderWatch = 3, FolderWrite = 4, HttpPost = 5, Monitored = 6, DicomListen = 7, HttpReceive = 8, SqlQuery = 9, SqlWrite = 10 }
 
 /// <summary>Dicom messages are stored as the DICOM JSON model (PS3.18 Annex F) without pixel data.</summary>
-public enum MessageFormat { Hl7v2 = 1, Json = 2, Fhir = 3, Text = 4, Dicom = 5, Xml = 6, X12 = 7 }
+public enum MessageFormat { Hl7v2 = 1, Json = 2, Fhir = 3, Text = 4, Dicom = 5, Xml = 6, X12 = 7, Csv = 8, Xlsx = 9, Docx = 10, Pdf = 11 } // 8–11: 0.51.0
 
 /// <summary>What BrightPAS does with an inbound message before routing it on.</summary>
 /// <summary>DeviceObservations: bedside monitor vital signs (Devices module); AnaesthesiaRecord: the SaferSleep anaesthetic record (0.17.0).</summary>
@@ -423,6 +424,8 @@ public sealed class MsgDbContext(DbContextOptions<MsgDbContext> options) : DbCon
     public DbSet<McpClient> McpClients => Set<McpClient>();
     public DbSet<WorkTask> Tasks => Set<WorkTask>();
     public DbSet<FlowWait> Waits => Set<FlowWait>();
+    public DbSet<BatchJob> BatchJobs => Set<BatchJob>(); // 0.52.0
+    public DbSet<BatchRun> BatchRuns => Set<BatchRun>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
     {
@@ -617,6 +620,20 @@ public sealed class MsgDbContext(DbContextOptions<MsgDbContext> options) : DbCon
             e.Property(x => x.Value).HasMaxLength(200);
             e.HasIndex(x => new { x.VersionId, x.Sequence });
             e.HasOne<MappingVersion>().WithMany().HasForeignKey(x => x.VersionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<BatchJob>(e =>
+        {
+            e.ToTable("BatchJobs");
+            e.Property(x => x.Name).HasMaxLength(100); e.Property(x => x.SourceKind).HasMaxLength(10); e.Property(x => x.SqlText).HasMaxLength(4000);
+            e.Property(x => x.FolderPath).HasMaxLength(400); e.Property(x => x.FileFormat).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.DailyAt).HasMaxLength(5); e.Property(x => x.LastStatus).HasMaxLength(200); e.Property(x => x.CreatedBy).HasMaxLength(100);
+            e.HasIndex(x => new { x.IsActive, x.NextRunAt });
+        });
+        b.Entity<BatchRun>(e =>
+        {
+            e.ToTable("BatchRuns");
+            e.Property(x => x.Status).HasMaxLength(20); e.Property(x => x.Detail).HasMaxLength(2000); e.Property(x => x.StartedBy).HasMaxLength(100);
+            e.HasIndex(x => new { x.JobId, x.StartedAt });
         });
         b.Entity<Alert>(e =>
         {

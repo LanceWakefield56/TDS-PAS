@@ -171,6 +171,29 @@ public sealed class SystemHealthService(SettingsService settings, PasDbContext d
         var keysPath = config["DataProtection:KeysPath"];
         if (string.IsNullOrWhiteSpace(keysPath)) items.Add(new(Enc, "Key storage", env.IsDevelopment() ? "info" : "warn", "Encryption keys are not kept in a fixed folder.", "Run Setup (install) so the keys folder is configured."));
 
+        const string Servers = "Servers";
+        try
+        {
+            var nodes = await db.ServerNodes.AsNoTracking().Where(n => n.LastSeenAt > now.AddMinutes(-10)).OrderBy(n => n.Name).ToListAsync(ct);
+            var farm = BrightPAS.Core.Cluster.ClusterState.Farm;
+            foreach (var n in nodes)
+            {
+                var stale = now - n.LastSeenAt > TimeSpan.FromMinutes(2);
+                items.Add(new(Servers, n.Name, stale ? "warn" : "ok",
+                    $"{(n.Role == "web" ? "Screens only" : n.RunsBackground ? "Screens and background jobs" : "Screens (ready to take over background jobs)")}; version {n.Version}; last seen {Ago(n.LastSeenAt)}.",
+                    stale ? "This server has stopped reporting. Check it is running; another server takes over background jobs automatically." : null));
+            }
+            var runners = nodes.Count(n => n.RunsBackground && now - n.LastSeenAt < TimeSpan.FromMinutes(2));
+            if (farm && runners == 0) items.Add(new(Servers, "Background jobs", "fail", "No server is running the background jobs (messages, reminders, folder watchers).", "Check at least one server has Cluster:Role = all and can reach the database."));
+            if (!farm && nodes.Count(n => now - n.LastSeenAt < TimeSpan.FromMinutes(2)) > 1)
+                items.Add(new(Servers, "More than one server", "fail", "Several servers are using this database in single-server mode, so background jobs may run twice (for example duplicate text messages).", "Set Cluster:Mode = farm in appsettings.Production.json on every server (see the install guide, H66)."));
+            if (nodes.Select(n => n.Version).Distinct().Count() > 1)
+                items.Add(new(Servers, "Versions", "warn", "Servers are running different BrightPAS versions.", "Upgrade every server to the same version."));
+            if (farm && OperatingSystem.IsWindows() && string.IsNullOrEmpty(config["DataProtection:CertificateThumbprint"]))
+                items.Add(new(Servers, "Shared keys", "warn", "Web farm mode, but the encryption keys are protected for this server only.", "Install the same certificate on every server and set DataProtection:CertificateThumbprint, with DataProtection:KeysPath on a shared folder."));
+        }
+        catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or InvalidOperationException) { /* table not there yet */ }
+
         const string Other = "System";
         var lic = licence.Status;
         items.Add(new(Other, "Licence", lic.Health switch { LicenceHealth.Valid => "ok", LicenceHealth.ExpiringSoon => "warn", _ => "fail" },

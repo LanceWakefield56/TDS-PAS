@@ -59,6 +59,7 @@
   <Folder Name="/tools/">
     <Project Path="tools/BrightPAS.LicenceManager/BrightPAS.LicenceManager.csproj" />
     <Project Path="tools/BrightPAS.LicenceServer/BrightPAS.LicenceServer.csproj" />
+    <Project Path="tools/BrightPAS.LoadTest/BrightPAS.LoadTest.csproj" />
     <Project Path="tools/BrightPAS.TestBot/BrightPAS.TestBot.csproj" />
   </Folder>
 </Solution>
