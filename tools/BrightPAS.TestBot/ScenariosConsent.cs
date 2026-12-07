@@ -73,8 +73,9 @@ public sealed partial class Scenarios
         var page = nurse.Page;
         await page.GotoAsync($"{bot.O.Url}/consent/{_consentId}");
         // 0.53.0: confirmed on admission – the performing clinician goes through everything (NZ right 6), notes it, and the patient signs again (here: on a printed copy).
-        var items = page.GetByRole(AriaRole.Group, new() { Name = "Gone through with the patient" }).GetByRole(AriaRole.Checkbox);
-        for (var i = 0; i < await items.CountAsync(); i++) await items.Nth(i).CheckAsync();
+        var view = (await nurse.GetAsync($"/api/consent/{_consentId}")).Json!.Value;
+        foreach (var item in view.GetProperty("allAdmissionItems").EnumerateArray())
+            await page.GetByLabel(item.GetProperty("label").GetString()!, new() { Exact = true }).CheckAsync();
         await page.GetByLabel("Clinician doing the procedure").FillAsync("Dr Robot Surgeon");
         await page.GetByLabel("Note of the discussion (what was explained, the risks discussed, and that the patient agreed)").FillAsync("Procedure, options, risks and recovery explained; the patient agreed.");
         await page.GetByLabel("The patient is able to consent right now (not affected by medication or acute distress)").CheckAsync();

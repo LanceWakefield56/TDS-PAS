@@ -247,7 +247,7 @@ function ConfirmOnAdmission({ c, onConfirm }: { c: any; onConfirm: (body: any) =
       <h2>{tx('Confirm on admission')}</h2>
       <p>{tx('What the patient signed before coming in is the pre-admission consent. The clinician doing the procedure goes through it with them now, in a language they understand (with an interpreter if needed), and the patient signs again. The patient can still change their mind at any time.')}</p>
       <fieldset><legend>{tx('Gone through with the patient')}</legend>
-        <div className="checklist">{all.map((i) => <label key={i.key} className="check"><input type="checkbox" checked={items.includes(i.key)} onChange={(e) => setItems(e.target.checked ? [...items, i.key] : items.filter((k) => k !== i.key))} />{' '}{tx(i.label)}</label>)}</div>
+        <div className="checklist">{all.map((i) => <label key={i.key} className="check"><input type="checkbox" checked={items.includes(i.key)} onChange={(e) => { const on = e.target.checked; setItems((prev) => on ? [...prev.filter((k) => k !== i.key), i.key] : prev.filter((k) => k !== i.key)); }} />{' '}{tx(i.label)}</label>)}</div>
       </fieldset>
       <div className="form-grid">
         <label htmlFor="adm-clinician">{tx('Clinician doing the procedure')}<input id="adm-clinician" value={f.clinician} onChange={(e) => setF({ ...f, clinician: e.target.value })} /></label>
