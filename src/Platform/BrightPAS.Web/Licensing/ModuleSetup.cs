@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -79,6 +79,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "payments" => await PaymentsChecksAsync(ct),
         "imaging" => await ImagingChecksAsync(ct),
         "nursing" => await NursingChecksAsync(ct),
+        "ed" => await EdChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -406,6 +407,23 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 watched, s.ImportFolder is null ? "Not set – staff upload files." : watched ? s.ImportFolder : $"{s.ImportFolder} not found or not readable by the BrightPAS service account.", true, "Open settings", "/imaging?tab=settings", Permissions.ImagingManage),
             new("staff", "Staff who view and file images", "Surgeons, anaesthetists and nurses view images; nurses, surgeons and reception file pictures that could not be matched (adjust in roles).",
                 viewers > 0 && filers > 0, $"{viewers} can view, {filers} can file.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> EdChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Ed.EdService>().SettingsAsync(ct);
+        var bays = BrightPAS.Modules.Ed.EdService.BayList(s).Count;
+        var triage = await UsersWithAsync(Permissions.EdWrite, ct);
+        var arrive = await UsersWithAsync(Permissions.EdArrive, ct);
+        return
+        [
+            new("bays", "Bays and areas", "The beds, chairs and rooms patients are placed in, so the board shows who is where.",
+                bays > 0, bays > 0 ? $"{bays} bay(s)." : "None yet.", false, "Open settings", "/ed?tab=settings", Permissions.EdManage),
+            new("targets", "Triage scale and targets", "The triage scale in use and the longest wait for each category, plus the time-in-department target. Defaults follow the Australasian Triage Scale and a 6-hour stay.",
+                s.UpdatedAt is not null, s.UpdatedAt is not null ? $"{s.ScaleName}, {s.StayTargetHours} h stay." : "Defaults in use – check them.", true, "Open settings", "/ed?tab=settings", Permissions.EdManage),
+            new("staff", "Who uses it", "Reception books patients in; nurses triage; nurses and doctors place, see and discharge patients (adjust in roles).",
+                triage > 0 && arrive > 0, $"{arrive} can book in, {triage} can triage and treat.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
         ];
     }
 

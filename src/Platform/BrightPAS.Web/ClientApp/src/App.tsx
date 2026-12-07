@@ -79,6 +79,7 @@ import Prescribing from './pages/Prescribing';
 import { MessagingDashboard, MessagingInterfaces, MessagingMessage, MessagingMessages, MessagingSettings, MessagingTables } from './pages/Messaging';
 import { FlowEditor, MessagingFlows } from './pages/FlowDesigner';
 import Nursing from './pages/Nursing';
+import Ed from './pages/Ed';
 import Languages from './pages/Languages';
 import Regional from './pages/Regional';
 import FhirAccess from './pages/FhirAccess';
@@ -213,6 +214,7 @@ export default function App() {
           <Route path="/triage" element={allowed(mod('triage') && triageAny, <Triage />)} />
           <Route path="/payments" element={allowed(mod('payments') && onlinePayAny, <Payments />)} />
           <Route path="/imaging" element={allowed(mod('imaging') && [Perm.ImagingView, Perm.ImagingImport, Perm.ImagingManage].some(can), <Imaging />)} />
+          <Route path="/ed" element={allowed(mod('ed') && [Perm.EdView, Perm.EdArrive, Perm.EdWrite, Perm.EdManage].some(can), <Ed />)} />
           <Route path="/nursing" element={allowed(mod('nursing') && [Perm.NursingView, Perm.NursingWrite, Perm.NursingManage, Perm.NursingStaff, Perm.NursingStaffHealth, Perm.NursingCareTeam].some(can), <Nursing />)} />
           <Route path="/imaging/studies/:id" element={allowed(mod('imaging') && (can(Perm.ImagingView) || can(Perm.ImagingImport)), <ImagingStudy />)} />
           <Route path="/prescribing" element={allowed(mod('prescribing') && rxAny, <Prescribing />)} />

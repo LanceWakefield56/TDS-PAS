@@ -168,6 +168,9 @@ EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareReferrals_Booking', N
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareInterventions_Patient', N'[nursing].[CareInterventions]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareInterventions_Booking', N'[nursing].[CareInterventions]', N'BookingId', N'[theatre].[Bookings]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareInterventions_Site', N'[nursing].[CareInterventions]', N'SiteId', N'[core].[Sites]';
+-- Emergency department (0.54.0)
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ed_Attendances_Patient', N'[ed].[Attendances]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ed_Attendances_Site', N'[ed].[Attendances]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareServices_Site', N'[nursing].[CareServices]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Settings_Site', N'[nursing].[Settings]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Handover_Site', N'[nursing].[Handover]', N'SiteId', N'[core].[Sites]';

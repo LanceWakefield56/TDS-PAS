@@ -77,6 +77,7 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☑ Integration engine formats: CSV/delimited, Excel, Word, PDF in folders and mappings – 0.51.0 (ADR 0068)
 - ☑ Scheduled batch jobs (SSIS-style ETL) – 0.52.0 (ADR 0069)
 - ☑ Pre-admission consent confirmed on admission (patient signs again, NZ right 6 checklist, anaesthetist's consent, theatre warning/gate) – 0.53.0 (ADR 0070)
+- ☑ Emergency department module: board, book in, triage 1–5, bays, seen, decision to admit, outcomes, figures, targets – 0.54.0 (ADR 0071)
 - ☐ Consent: observers/tissue choices on the patient's home link; separate anaesthetic information sheet
 - ☐ Full build list, in order (clinical, IT, informatics, research and software gaps approved by Lance 7 Dec 2026): see docs/build-list.md
 - ☐ Integration next: per-job watermarks, lookups/joins, several destinations, full DICOM services (C-FIND/MOVE/GET, MPPS, DICOMweb, SR)

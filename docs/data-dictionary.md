@@ -677,3 +677,7 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 ## 0.53.0 – Pre-admission consent, confirmed on admission (schema `consent`)
 - **consent.Consents** adds: AdmissionSignerName, AdmissionSignature (encrypted PNG), AdmissionSignedOnPaper, AdmissionClinician (clinician doing the procedure), AdmissionItemsCovered (keys gone through), AdmissionInterpreter, ObserversAgreed (null = not asked), TissueWish, AnaesthetistName, AnaestheticNote, AnaestheticConfirmedAt/By. Status Signed = pre-admission consent; Confirmed = confirmed on admission (ConfirmedAt/By).
 - **consent.Settings** adds: RequireConfirmBeforeTheatre (off), AdmissionItems (default condition,options,risks,recovery,costs,who,tissue,questions – per country), MinDaysBefore (default 1).
+
+## 0.54.0 – Emergency department (schema `ed`, licence "ed")
+- **ed.Attendances:** Number (ED000001…, unique), PatientId, SiteId (optional), ArrivedAt, ArrivalMode (WalkIn/Ambulance/Helicopter/Police/Referral/Other), PresentingComplaint, TriageCategory (1–5), TriagedAt/By, TriageNote, Bay, Clinician, SeenAt/By, Status (Waiting/InTreatment/AwaitingBed/Departed), DecisionAt, ReferredTo (team, ward or hospital), Outcome (Discharged/Admitted/Transferred/LeftWithoutBeingSeen/LeftAgainstAdvice/Died), OutcomeNote, DepartedAt/By, CreatedAt/By.
+- **ed.Settings** (one row): NextNumber, ScaleName (default Australasian Triage Scale), TargetMinutes (comma list for categories 1–5, default 0,10,30,60,120), StayTargetHours (default 6), Bays (comma list), UpdatedAt/By.

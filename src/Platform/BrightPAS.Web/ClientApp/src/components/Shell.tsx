@@ -7,7 +7,7 @@ import GoTo from './GoTo';
 import { tx } from '../i18n';
 import { DraftLanguageNote } from './LanguagePicker';
 
-const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing'];
+const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed'];
 
 export default function Shell() {
   const { me, signOut, can, mod } = useSession();
@@ -79,7 +79,8 @@ export default function Shell() {
             {mod('portal') && can(Perm.PortalSpecialist) && <NavLink to="/portal" end>{tx('My TDS patients')}</NavLink>}
             {mod('portal') && can(Perm.PortalManage) && <NavLink to="/portal/requests">{tx('Portal requests')}</NavLink>}
           </Group>
-          <Group title={tx('Day of surgery')} paths={['/theatre', '/emr', '/medicines', '/prescribing', '/endoscopy', '/imaging', '/nursing', '/scribe', '/devices', '/cssd']}>
+          <Group title={tx('Day of surgery')} paths={['/ed', '/theatre', '/emr', '/medicines', '/prescribing', '/endoscopy', '/imaging', '/nursing', '/scribe', '/devices', '/cssd']}>
+            {mod('ed') && [Perm.EdView, Perm.EdArrive, Perm.EdWrite, Perm.EdManage].some(can) && <NavLink to="/ed">{tx('Emergency department')}</NavLink>}
             {mod('theatre') && can(Perm.TheatreView) && <NavLink to="/theatre" end>{tx('Theatre lists')}</NavLink>}
             {mod('emr') && can(Perm.EmrView) && <NavLink to="/emr">{tx('Clinical record')}</NavLink>}
             {mod('medicines') && (can(Perm.MedicinesView) || can(Perm.MedicinesCatalogue) || can(Perm.MedicinesRules) || can(Perm.MedicinesApprove)) && <NavLink to="/medicines">{tx('Medicines')}</NavLink>}

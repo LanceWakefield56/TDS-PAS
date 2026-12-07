@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.54.0 – (not yet released) – **Emergency department**
+- **New module: Emergency department (ADR 0071, guide H71, licence "ed"):** the ED board shows everyone in the department – triage category, bay, clinician, status and time in ED – with category 1 at the top, then patients not yet triaged, then the rest. Waits longer than the category target, triage not done within 10 minutes, and stays over the time-in-department target are highlighted.
+- **Book in, triage, bay, seen, admit, depart:** reception books patients in (how they arrived and why); nurses triage (1–5, re-triage recorded) and place them in a bay; the clinician who saw them and when; decision to admit to a team or ward; how they left (home, admitted, transferred, left without being seen, left against advice, died).
+- **Figures:** attendances, % within the stay target, median stay, left without being seen, admitted, and seen in time for each category, for any period.
+- **Settings:** triage scale and target minutes per category (default Australasian Triage Scale), stay target (default 6 hours), bays. Guided set-up in Modules.
+- Tests: visit rules in order, board order and flags, figures, settings checks, patient merge. Robot: board and booking in + triage on screen.
+
 ## 0.53.0 – (not yet released) – **Pre-admission consent, confirmed on admission**
 - **Two steps (ADR 0070, guide H70):** what the patient signs at home is now called the **pre-admission consent** (preliminary). On the day it must be **confirmed on admission**: the clinician doing the procedure goes through it with the patient and the patient signs again (on the screen or on a printed copy). BrightPAS records who confirmed it and when.
 - **NZ consent rules built in:** confirming needs every right-6 point ticked (condition, options including doing nothing, risks, recovery, costs, who is doing it and any students or observers, tissue, questions answered – the list is set per country in Consent › Settings), a note of the discussion, and a tick that the patient can consent right now (otherwise delay the procedure). Students/observers agreed or declined, the patient's wish about tissue and any interpreter are recorded and printed on the PDF.

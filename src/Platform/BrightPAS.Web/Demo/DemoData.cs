@@ -22,6 +22,7 @@ using Qm = BrightPAS.Modules.Quality;
 using Cod = BrightPAS.Modules.Coding;
 using Est = BrightPAS.Modules.Estimates;
 using Let = BrightPAS.Modules.Letters;
+using EdM = BrightPAS.Modules.Ed;
 using Msg = BrightPAS.Modules.Messaging;
 using Por = BrightPAS.Modules.Portal;
 using Rem = BrightPAS.Modules.Reminders;
@@ -142,6 +143,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await PaymentsAsync(ct);
         await ImagingAsync(ct);
         await NursingAsync(ct);
+        await EdAsync(ct);
         await PrescribingAsync(ct);
         await SafetyFormsResearchAsync(ct);
         await ClaimsAsync(ct);
@@ -1644,6 +1646,35 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     /// handover, food orders and pathways for the next list day, discharge delay reasons and finished pathways on recent past lists, and loan equipment.
     /// Dates come from the lists found, so nothing depends on the weekday.
     /// </summary>
+    /// <summary>Emergency department (0.54.0): bays and five patients in the department at different stages; one has already gone home.</summary>
+    private async Task EdAsync(CancellationToken ct)
+    {
+        var ed = S<EdM.EdService>();
+        Ok(await ed.SaveSettingsAsync(new("Australasian Triage Scale", [0, 10, 30, 60, 120], 6, "Resus 1, Resus 2, Bed 1, Bed 2, Bed 3, Bed 4, Chair 1, Chair 2, Waiting room"), "admin", ct), "ED settings");
+        async Task<Guid> Arrive(int p, EdM.ArrivalMode mode, string complaint)
+        {
+            var (a, errors) = await ed.ArriveAsync(new(_patients[p].Id, mode, complaint), "reception", ct);
+            return Must(a, errors, "ED arrival").Id;
+        }
+        var chest = await Arrive(30, EdM.ArrivalMode.Ambulance, "Central chest pain, 1 hour");
+        Ok(await ed.TriageAsync(chest, 2, "Pale, sweaty. ECG done at triage.", "nurse", ct), "ED triage");
+        Ok(await ed.AssignAsync(chest, "Resus 1", "Dr A. Patel", "nurse", ct), "ED bay");
+        Ok(await ed.SeenAsync(chest, "Dr A. Patel", "nurse", ct), "ED seen");
+        Ok(await ed.DecideAdmitAsync(chest, "Cardiology", "nurse", ct), "ED admit");
+        var wrist = await Arrive(31, EdM.ArrivalMode.WalkIn, "Fall on outstretched hand, sore wrist");
+        Ok(await ed.TriageAsync(wrist, 4, "Swelling, no deformity. Analgesia given.", "nurse", ct), "ED triage");
+        Ok(await ed.AssignAsync(wrist, "Chair 1", null, "nurse", ct), "ED bay");
+        var fever = await Arrive(32, EdM.ArrivalMode.Referral, "Fever and cough, sent by GP");
+        Ok(await ed.TriageAsync(fever, 3, null, "nurse", ct), "ED triage");
+        Ok(await ed.AssignAsync(fever, "Bed 2", "Dr L. Ngata", "nurse", ct), "ED bay");
+        Ok(await ed.SeenAsync(fever, "Dr L. Ngata", "nurse", ct), "ED seen");
+        await Arrive(33, EdM.ArrivalMode.WalkIn, "Cut finger, kitchen knife");
+        var home = await Arrive(34, EdM.ArrivalMode.WalkIn, "Insect bite, swelling");
+        Ok(await ed.TriageAsync(home, 5, null, "nurse", ct), "ED triage");
+        Ok(await ed.SeenAsync(home, "Dr L. Ngata", "nurse", ct), "ED seen");
+        Ok(await ed.DepartAsync(home, new(EdM.EdOutcome.Discharged, "Antihistamine, advice given.", null), "nurse", ct), "ED depart");
+    }
+
     private async Task NursingAsync(CancellationToken ct)
     {
         var staffing = S<Nur.StaffingService>();
