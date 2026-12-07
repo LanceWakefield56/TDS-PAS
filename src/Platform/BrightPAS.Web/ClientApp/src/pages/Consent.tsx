@@ -9,7 +9,7 @@ const errs = (e: unknown) => (e instanceof ApiError && e.body?.errors ? e.body.e
 const FREQ: [string, string][] = [['Common', 'Common (more than 1 in 100)'], ['Uncommon', 'Uncommon (1 in 100 to 1 in 1,000)'], ['Rare', 'Rare (1 in 1,000 to 1 in 10,000)'], ['VeryRare', 'Very rare (less than 1 in 10,000)']];
 const SIGNERS: [string, string][] = [['Patient', 'The patient'], ['Parent', 'Parent or guardian'], ['WelfareGuardian', 'Welfare guardian'], ['Epoa', 'Enduring power of attorney (EPOA)'], ['Other', 'Other person with authority']];
 const STATUS_PILL: Record<string, string> = { Draft: 'pill', Sent: 'pill amber', Signed: 'pill blue', Confirmed: 'pill green', Withdrawn: 'pill red' };
-const STATUS_TEXT: Record<string, string> = { Draft: 'Prepared', Sent: 'Sent to the patient', Signed: 'Signed', Confirmed: 'Confirmed on the day', Withdrawn: 'Withdrawn' };
+const STATUS_TEXT: Record<string, string> = { Draft: 'Prepared', Sent: 'Sent to the patient', Signed: 'Pre-admission consent signed', Confirmed: 'Confirmed on admission', Withdrawn: 'Withdrawn' };
 
 function Errors({ list }: { list: string[] }) {
   return list.length > 0 ? <div className="error" role="alert"><ul>{list.map((e) => <li key={e}>{e}</li>)}</ul></div> : null;
@@ -19,11 +19,11 @@ export default function Consent() {
   const [params, setParams] = useSearchParams();
   const { can } = useSession();
   const tab = params.get('tab') ?? (params.get('booking') ? 'prepare' : 'prepare');
-  const tabs: [string, string][] = [['prepare', 'To prepare'], ['sent', 'Waiting for the patient'], ['questions', 'Questions'], ['signed', 'Signed – confirm on the day'], ['confirmed', 'Confirmed'], ['withdrawn', 'Withdrawn'], ['sheets', 'Information sheets']];
+  const tabs: [string, string][] = [['prepare', 'To prepare'], ['sent', 'Waiting for the patient'], ['questions', 'Questions'], ['signed', 'Pre-admission – confirm on admission'], ['confirmed', 'Confirmed on admission'], ['withdrawn', 'Withdrawn'], ['sheets', 'Information sheets']];
   if (can(Perm.ConsentSheets) || can(Perm.ConsentApprove)) tabs.push(['settings', 'Settings']);
   return (
     <div className="stack-lg">
-      <div className="page-head"><h1>{tx('Consent')}</h1><p className="muted">{tx('Prepare each patient\'s consent from an approved information sheet, send it to them by a secure link, answer their questions, and confirm it with them on the day. Paper consent forms can be scanned in.')}</p></div>
+      <div className="page-head"><h1>{tx('Consent')}</h1><p className="muted">{tx('Prepare each patient\'s consent from an approved information sheet, send it to them by a secure link as their pre-admission consent, answer their questions, then on admission go through it with them and have them sign again. Paper consent forms can be scanned in.')}</p></div>
       <div className="tabs" role="tablist">{tabs.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setParams({ tab: k })}>{t}</button>)}</div>
       {tab === 'prepare' && <Prepare bookingId={params.get('booking')} />}
       {['sent', 'questions', 'signed', 'confirmed', 'withdrawn'].includes(tab) && <ConsentList view={tab} />}
@@ -159,7 +159,6 @@ export function ConsentDetail() {
   const [msg, setMsg] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [note, setNote] = useState('');
   const [reason, setReason] = useState('');
   const [draft, setDraft] = useState<{ extraRisks: string; noteToPatient: string } | null>(null);
   const load = useCallback(() => api(`/api/consent/${id}`).then((x: any) => { setC(x); setDraft({ extraRisks: x.extraRisks ?? '', noteToPatient: x.noteToPatient ?? '' }); }).catch((e) => setErrors(errs(e))), [id]);
@@ -181,8 +180,13 @@ export function ConsentDetail() {
           <dt>{tx('Prepared')}</dt><dd>{nzDateTime(c.createdAt)}{' '}{tx('by')}{' '}{c.createdBy}</dd>
           {c.linkSentAt && <><dt>{tx('Link sent')}</dt><dd>{nzDateTime(c.linkSentAt)}{' '}{tx('(works until')}{' '}{nzDateTime(c.linkExpiresAt)}){c.locked ? tx(' – locked after wrong dates of birth') : ''}</dd></>}
           {c.openedAt && <><dt>{tx('Opened by the patient')}</dt><dd>{nzDateTime(c.openedAt)}{' '}{tx('– read')}{' '}{c.sectionsRead.length}{' '}{tx('of')}{' '}{c.sections.length}{' '}{tx('sections')}</dd></>}
-          {c.signedAt && <><dt>{tx('Signed')}</dt><dd>{nzDateTime(c.signedAt)} {c.method === 'Paper' ? tx('on paper') : tx('online')}{' '}{tx('by')}{' '}{c.signerName}{c.signer !== 'Patient' ? ` (${c.signerRelationship})` : tx(' (the patient)')}{c.interpreter ? tx(' · interpreter {0}', c.interpreter) : ''}</dd></>}
-          {c.confirmedAt && <><dt>{tx('Confirmed on the day')}</dt><dd>{nzDateTime(c.confirmedAt)}{' '}{tx('by')}{' '}{c.confirmedBy}{c.confirmNote ? ` – ${c.confirmNote}` : ''}</dd></>}
+          {c.signedAt && <><dt>{tx('Pre-admission consent signed')}</dt><dd>{nzDateTime(c.signedAt)} {c.method === 'Paper' ? tx('on paper') : tx('online')}{' '}{tx('by')}{' '}{c.signerName}{c.signer !== 'Patient' ? ` (${c.signerRelationship})` : tx(' (the patient)')}{c.interpreter ? tx(' · interpreter {0}', c.interpreter) : ''}</dd></>}
+          {c.confirmedAt && <><dt>{tx('Confirmed on admission')}</dt><dd>{nzDateTime(c.confirmedAt)}{' '}{tx('by')}{' '}{c.confirmedBy}{c.confirmNote ? ` – ${c.confirmNote}` : ''}</dd></>}
+          {c.admissionSignerName && <><dt>{tx('Signed again on admission by')}</dt><dd>{c.admissionSignerName}{c.admissionSignedOnPaper ? tx(' (on a printed copy)') : ''}</dd></>}
+          {c.admissionClinician && <><dt>{tx('Clinician doing the procedure')}</dt><dd>{c.admissionClinician}{c.admissionInterpreter ? tx(' · interpreter {0}', c.admissionInterpreter) : ''}</dd></>}
+          {c.observersAgreed != null && <><dt>{tx('Students or observers')}</dt><dd>{c.observersAgreed ? tx('The patient agreed') : tx('The patient declined')}</dd></>}
+          {c.tissueWish && <><dt>{tx('Tissue removed – the patient\'s wish')}</dt><dd>{c.tissueWish}</dd></>}
+          {c.anaestheticConfirmedAt && <><dt>{tx('Anaesthetic consent')}</dt><dd>{nzDateTime(c.anaestheticConfirmedAt)}{' '}{tx('by')}{' '}{c.anaesthetistName}: {c.anaestheticNote}</dd></>}
           {c.withdrawnAt && <><dt>{tx('Withdrawn')}</dt><dd>{nzDateTime(c.withdrawnAt)}{' '}{tx('by')}{' '}{c.withdrawnBy === 'patient-link' ? tx('the patient') : c.withdrawnBy}: {c.withdrawnReason}</dd></>}
         </dl>
         <div className="row">
@@ -213,14 +217,8 @@ export function ConsentDetail() {
             </div>))}
         </section>
       )}
-      {c.status === 'Signed' && can(Perm.ConsentConfirm) && (
-        <section className="card stack">
-          <h2>{tx('Confirm with the patient on the day')}</h2>
-          <p>{tx('Go through the consent with the patient: the procedure and side, the main risks, and any questions. Confirming ticks the theatre consent check and files the confirmed copy in the patient record.')}</p>
-          <label>{tx('Note (optional)')}<input value={note} onChange={(e) => setNote(e.target.value)} /></label>
-          <div><button className="btn btn-primary" onClick={() => void act(() => api(`/api/consent/${c.id}/confirm`, { body: { text: note || null } }), 'Consent confirmed.')}>{tx('Confirm consent')}</button></div>
-        </section>
-      )}
+      {(c.status === 'Signed' || c.status === 'Confirmed') && !c.anaestheticConfirmedAt && can(Perm.ConsentConfirm) && <AnaestheticConsent onSave={(body) => act(() => api(`/api/consent/${c.id}/anaesthetic`, { body }), 'Anaesthetic consent recorded.')} />}
+      {c.status === 'Signed' && can(Perm.ConsentConfirm) && <ConfirmOnAdmission c={c} onConfirm={(body) => act(() => api(`/api/consent/${c.id}/confirm`, { body }), 'Consent confirmed on admission.')} />}
       <section className="card stack">
         <h2>{tx('What the patient reads')}</h2>
         <SheetText sheet={c.sheet} extraRisks={c.extraRisks} />
@@ -234,6 +232,54 @@ export function ConsentDetail() {
         </section>
       )}
     </div>
+  );
+}
+
+/** 0.53.0: the clinician doing the procedure goes through the pre-admission consent with the patient on admission (NZ Code of Rights, right 6), and the patient signs again. */
+function ConfirmOnAdmission({ c, onConfirm }: { c: any; onConfirm: (body: any) => Promise<void> }) {
+  const [f, setF] = useState({ text: '', signerName: c.signerName ?? '', clinician: c.clinicianName ?? '', interpreter: c.interpreter ?? '', tissueWish: '', observers: '', able: false });
+  const [items, setItems] = useState<string[]>([]);
+  const [sig, setSig] = useState<string | null>(null);
+  const [paper, setPaper] = useState(false);
+  const all: { key: string; label: string }[] = c.allAdmissionItems ?? [];
+  return (
+    <section className="card stack">
+      <h2>{tx('Confirm on admission')}</h2>
+      <p>{tx('What the patient signed before coming in is the pre-admission consent. The clinician doing the procedure goes through it with them now, in a language they understand (with an interpreter if needed), and the patient signs again. The patient can still change their mind at any time.')}</p>
+      <fieldset><legend>{tx('Gone through with the patient')}</legend>
+        <div className="checklist">{all.map((i) => <label key={i.key} className="check"><input type="checkbox" checked={items.includes(i.key)} onChange={(e) => setItems(e.target.checked ? [...items, i.key] : items.filter((k) => k !== i.key))} />{' '}{tx(i.label)}</label>)}</div>
+      </fieldset>
+      <div className="form-grid">
+        <label htmlFor="adm-clinician">{tx('Clinician doing the procedure')}<input id="adm-clinician" value={f.clinician} onChange={(e) => setF({ ...f, clinician: e.target.value })} /></label>
+        <label htmlFor="adm-interpreter">{tx('Interpreter (if one helped)')}<input id="adm-interpreter" value={f.interpreter} onChange={(e) => setF({ ...f, interpreter: e.target.value })} /></label>
+        <label htmlFor="adm-observers">{tx('Students or observers')}<select id="adm-observers" value={f.observers} onChange={(e) => setF({ ...f, observers: e.target.value })}><option value="">{tx('None present / not asked')}</option><option value="yes">{tx('The patient agreed')}</option><option value="no">{tx('The patient declined')}</option></select></label>
+        <label htmlFor="adm-tissue">{tx('Tissue removed – the patient\'s wish')}<input id="adm-tissue" value={f.tissueWish} onChange={(e) => setF({ ...f, tissueWish: e.target.value })} placeholder={tx('e.g. dispose respectfully; return to the patient')} /></label>
+        <label htmlFor="adm-note" className="span-all">{tx('Note of the discussion (what was explained, the risks discussed, and that the patient agreed)')}<textarea id="adm-note" rows={3} value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></label>
+        <label htmlFor="adm-signer">{tx('Signing again (the patient, or their representative)')}<input id="adm-signer" value={f.signerName} onChange={(e) => setF({ ...f, signerName: e.target.value })} /></label>
+      </div>
+      <label className="check"><input type="checkbox" checked={f.able} onChange={(e) => setF({ ...f, able: e.target.checked })} />{' '}{tx('The patient is able to consent right now (not affected by medication or acute distress)')}</label>
+      {!paper && <><p className="small">{tx('Signature on admission (draw on the screen):')}</p><SignaturePad onChange={setSig} label={tx('Signature on admission')} /></>}
+      <label className="check"><input type="checkbox" checked={paper} onChange={(e) => setPaper(e.target.checked)} />{' '}{tx('The patient signed a printed copy instead (scan it into the record)')}</label>
+      <div><button className="btn btn-primary" onClick={() => void onConfirm({ text: f.text || null, signerName: f.signerName, signature: paper ? null : sig, signedOnPaper: paper, clinician: f.clinician || null, itemsCovered: items,
+        ableToConsent: f.able, interpreter: f.interpreter || null, observersAgreed: f.observers === '' ? null : f.observers === 'yes', tissueWish: f.tissueWish || null })}>{tx('Confirm on admission')}</button></div>
+    </section>
+  );
+}
+
+/** 0.53.0: the anaesthetist's own consent discussion for the anaesthetic. */
+function AnaestheticConsent({ onSave }: { onSave: (body: { anaesthetist: string; text: string }) => Promise<void> }) {
+  const [name, setName] = useState('');
+  const [text, setText] = useState('');
+  return (
+    <section className="card stack">
+      <h2>{tx('Anaesthetic consent')}</h2>
+      <p className="small muted">{tx('The anaesthetist records their own discussion with the patient about the anaesthetic: the type, its risks, and that the patient agreed.')}</p>
+      <div className="form-grid">
+        <label htmlFor="an-name">{tx('Anaesthetist')}<input id="an-name" value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label htmlFor="an-note" className="span-all">{tx('Note of the anaesthetic discussion')}<textarea id="an-note" rows={2} value={text} onChange={(e) => setText(e.target.value)} /></label>
+      </div>
+      <div><button className="btn btn-light" onClick={() => void onSave({ anaesthetist: name, text })}>{tx('Record anaesthetic consent')}</button></div>
+    </section>
   );
 }
 
@@ -376,7 +422,7 @@ function Settings() {
   if (!s) return <section className="card"><p>{errors.join(' ') || tx('Loading…')}</p></section>;
   const save = async () => {
     setErrors([]); setMsg(null);
-    try { await api('/api/consent/settings', { method: 'PUT', body: { publicUrl: s.publicUrl || null, linkDays: Number(s.linkDays), requireBeforeConfirm: s.requireBeforeConfirm, prepareDaysAhead: Number(s.prepareDaysAhead) } }); setMsg(tx('Settings saved.')); await load(); }
+    try { await api('/api/consent/settings', { method: 'PUT', body: { publicUrl: s.publicUrl || null, linkDays: Number(s.linkDays), requireBeforeConfirm: s.requireBeforeConfirm, requireConfirmBeforeTheatre: !!s.requireConfirmBeforeTheatre, admissionItems: s.admissionItems, minDaysBefore: Number(s.minDaysBefore), prepareDaysAhead: Number(s.prepareDaysAhead) } }); setMsg(tx('Settings saved.')); await load(); }
     catch (e) { setErrors(errs(e)); }
   };
   return (
@@ -387,7 +433,12 @@ function Settings() {
         <label>{tx('Links work for (days)')}<input value={s.linkDays} inputMode="numeric" onChange={(e) => setS({ ...s, linkDays: e.target.value })} /></label>
         <label>{tx('Show bookings this many days ahead on "To prepare"')}<input value={s.prepareDaysAhead} inputMode="numeric" onChange={(e) => setS({ ...s, prepareDaysAhead: e.target.value })} /></label>
       </div>
-      <label className="check"><input type="checkbox" checked={s.requireBeforeConfirm} onChange={(e) => setS({ ...s, requireBeforeConfirm: e.target.checked })} />{' '}{tx('A theatre booking cannot be confirmed until the consent is signed')}</label>
+      <label className="check"><input type="checkbox" checked={s.requireBeforeConfirm} onChange={(e) => setS({ ...s, requireBeforeConfirm: e.target.checked })} />{' '}{tx('A theatre booking cannot be confirmed until the pre-admission consent is signed')}</label>
+      <label className="check"><input type="checkbox" checked={!!s.requireConfirmBeforeTheatre} onChange={(e) => setS({ ...s, requireConfirmBeforeTheatre: e.target.checked })} />{' '}{tx('A patient cannot go into theatre until the consent is confirmed on admission (otherwise the theatre list only warns)')}</label>
+      <label>{tx('Warn when the pre-admission consent is signed fewer than this many days before the procedure')}<input value={s.minDaysBefore} inputMode="numeric" onChange={(e) => setS({ ...s, minDaysBefore: e.target.value })} /></label>
+      <fieldset><legend>{tx('Must be gone through on admission (set for your country – the default follows the NZ Code of Rights)')}</legend>
+        <div className="checklist">{(s.allAdmissionItems ?? []).map((i: any) => <label key={i.key} className="check"><input type="checkbox" checked={s.admissionItems.includes(i.key)} onChange={(e) => setS({ ...s, admissionItems: e.target.checked ? [...s.admissionItems, i.key] : s.admissionItems.filter((k: string) => k !== i.key) })} />{' '}{tx(i.label)}</label>)}</div>
+      </fieldset>
       {msg && <p className="notice" role="status">{msg}</p>}
       <Errors list={errors} />
       <div><button className="btn btn-primary" onClick={() => void save()}>{tx('Save settings')}</button></div>
@@ -397,7 +448,7 @@ function Settings() {
 
 // ------------------------------------------------------------------ the patient's page (no sign-in)
 
-function SignaturePad({ onChange }: { onChange: (png: string | null) => void }) {
+function SignaturePad({ onChange, label }: { onChange: (png: string | null) => void; label?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const used = useRef(false);
@@ -408,7 +459,7 @@ function SignaturePad({ onChange }: { onChange: (png: string | null) => void }) 
   const clear = () => { const c = ref.current!; c.getContext('2d')!.clearRect(0, 0, c.width, c.height); used.current = false; onChange(null); };
   return (
     <div className="stack-sm">
-      <canvas ref={ref} width={600} height={160} className="signature-pad" aria-label={tx('Draw your signature (optional)')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} />
+      <canvas ref={ref} width={600} height={160} className="signature-pad" aria-label={label ?? tx('Draw your signature (optional)')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} />
       <div><button type="button" className="btn btn-light btn-small" onClick={clear}>{tx('Clear the signature')}</button></div>
     </div>
   );
@@ -438,7 +489,7 @@ export function PatientConsent() {
         {stage === 'loading' && <p>{tx('Loading…')}</p>}
         {stage === 'closed' && <section className="card"><h1>{tx('This link is no longer active')}</h1><p>{tx('Please phone Tasman Day Surgery if you have any questions about your procedure.')}</p></section>}
         {stage === 'withdrawn' && <section className="card"><h1>{tx('Your consent has been withdrawn')}</h1><p>{tx('We have let your surgeon\'s team know. They will be in touch. If you change your mind, please phone us.')}</p></section>}
-        {stage === 'done' && <section className="card"><h1>{tx('Thank you')}</h1><p>{tx('Your consent has been signed and sent to Tasman Day Surgery. On the day, a member of the team will go through it with you again – you can still ask questions or change your mind at any time.')}</p></section>}
+        {stage === 'done' && <section className="card"><h1>{tx('Thank you')}</h1><p>{tx('Your consent has been signed and sent to Tasman Day Surgery. This is your pre-admission consent. When you come in, your surgeon or a member of the team will go through it with you again and ask you to sign once more – you can still ask questions or change your mind at any time.')}</p></section>}
         {stage === 'dob' && (
           <form className="card stack" onSubmit={async (e) => { e.preventDefault(); setErrors([]); try { await open(); } catch (x) { fail(x); } }}>
             <h1>{tx('Kia ora')}</h1><p>{tx('To keep your information private, enter your date of birth.')}</p>
@@ -449,7 +500,7 @@ export function PatientConsent() {
         )}
         {stage === 'signed' && v && (
           <section className="card stack">
-            <h1>{tx('You have signed your consent')}</h1>
+            <h1>{tx('You have signed your pre-admission consent')}</h1>
             <p>{v.procedure}{v.side ? ` (${v.side})` : ''}{v.surgeryDate ? tx(' on {0}', formatDate(v.surgeryDate)) : ''}{tx('. If you no longer want to go ahead, you can withdraw your consent here, or phone us.')}</p>
             <label>{tx('Reason (optional)')}<input value={reason} onChange={(e) => setReason(e.target.value)} /></label>
             <Errors list={errors} />

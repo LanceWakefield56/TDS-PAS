@@ -295,3 +295,146 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    ALTER TABLE [consent].[Settings] ADD [AdmissionItems] nvarchar(300) NOT NULL DEFAULT N'condition,options,risks,recovery,costs,who,tissue,questions';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    ALTER TABLE [consent].[Settings] ADD [MinDaysBefore] int NOT NULL DEFAULT 1;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    ALTER TABLE [consent].[Settings] ADD [RequireConfirmBeforeTheatre] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    ALTER TABLE [consent].[Consents] ADD [AdmissionClinician] nvarchar(150) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    ALTER TABLE [consent].[Consents] ADD [AdmissionInterpreter] nvarchar(150) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    ALTER TABLE [consent].[Consents] ADD [AdmissionItemsCovered] nvarchar(300) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    ALTER TABLE [consent].[Consents] ADD [AdmissionSignature] varbinary(max) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    ALTER TABLE [consent].[Consents] ADD [AdmissionSignedOnPaper] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    ALTER TABLE [consent].[Consents] ADD [AdmissionSignerName] nvarchar(150) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    ALTER TABLE [consent].[Consents] ADD [AnaestheticConfirmedAt] datetimeoffset NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    ALTER TABLE [consent].[Consents] ADD [AnaestheticConfirmedBy] nvarchar(100) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    ALTER TABLE [consent].[Consents] ADD [AnaestheticNote] nvarchar(1000) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    ALTER TABLE [consent].[Consents] ADD [AnaesthetistName] nvarchar(150) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    ALTER TABLE [consent].[Consents] ADD [ObserversAgreed] bit NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    ALTER TABLE [consent].[Consents] ADD [TissueWish] nvarchar(200) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    EXEC(N'UPDATE [consent].[Settings] SET [AdmissionItems] = N''condition,options,risks,recovery,costs,who,tissue,questions'', [MinDaysBefore] = 1, [RequireConfirmBeforeTheatre] = CAST(0 AS bit)
+    WHERE [Id] = 1;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [consent].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207054858_AdmissionConfirm053'
+)
+BEGIN
+    INSERT INTO [consent].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261207054858_AdmissionConfirm053', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

@@ -21,7 +21,10 @@ public static class ConsentEndpoints
     public sealed record DraftRequest(string? ExtraRisks, string? NoteToPatient);
     public sealed record TextRequest(string? Text);
     public sealed record ReasonRequest(string? Reason);
-    public sealed record SettingsRequest(string? PublicUrl, int LinkDays, bool RequireBeforeConfirm, int PrepareDaysAhead);
+    public sealed record SettingsRequest(string? PublicUrl, int LinkDays, bool RequireBeforeConfirm, int PrepareDaysAhead, bool? RequireConfirmBeforeTheatre = null, string[]? AdmissionItems = null, int? MinDaysBefore = null);
+    public sealed record ConfirmRequest(string? Text, string? SignerName, string? Signature, bool SignedOnPaper, string? Clinician = null, string[]? ItemsCovered = null,
+        bool AbleToConsent = false, string? Interpreter = null, bool? ObserversAgreed = null, string? TissueWish = null);
+    public sealed record AnaestheticRequest(string? Anaesthetist, string? Text);
     public sealed record DobRequest(DateOnly DateOfBirth);
     public sealed record ReadRequest(DateOnly DateOfBirth, string? Section);
     public sealed record AskRequest(DateOnly DateOfBirth, string? Text);
@@ -59,7 +62,7 @@ public static class ConsentEndpoints
         s.RetiredAt,
     };
 
-    private static object ConsentView(ConsentRecord c, Patient? p, DateOnly? surgery, DateOnly today) => new
+    private static object ConsentView(ConsentRecord c, Patient? p, DateOnly? surgery, IReadOnlyList<string> flags) => new
     {
         c.Id,
         c.Number,
@@ -93,13 +96,26 @@ public static class ConsentEndpoints
         c.ConfirmedAt,
         c.ConfirmedBy,
         c.ConfirmNote,
+        c.AdmissionSignerName,
+        c.AdmissionSignedOnPaper,
+        c.AdmissionClinician,
+        admissionItemsCovered = AdmissionItems.Parse(c.AdmissionItemsCovered),
+        c.AdmissionInterpreter,
+        c.ObserversAgreed,
+        c.TissueWish,
+        c.AnaesthetistName,
+        c.AnaestheticNote,
+        c.AnaestheticConfirmedAt,
+        c.AnaestheticConfirmedBy,
+        allAdmissionItems = AdmissionItems.All.Select(a => new { key = a.Key, label = a.Label }),
+        hasAdmissionSignature = c.AdmissionSignature is not null,
         c.WithdrawnAt,
         c.WithdrawnBy,
         c.WithdrawnReason,
         c.CreatedAt,
         c.CreatedBy,
         questions = c.Questions.OrderBy(q => q.AskedAt).Select(q => new { q.Id, q.Text, q.AskedAt, q.Answer, q.AnsweredAt, q.AnsweredBy }),
-        flags = ConsentService.Flags(c, p?.DateOfBirth ?? default, surgery, today),
+        flags,
     };
 
     private static async Task<DateOnly?> SurgeryDateAsync(Guid bookingId, BrightPAS.Modules.Theatre.TheatreDbContext theatre) =>
@@ -147,7 +163,7 @@ public static class ConsentEndpoints
             if (c is null) return Results.NotFound();
             var p = await patients.Patients.AsNoTracking().SingleOrDefaultAsync(x => x.Id == c.PatientId);
             await audit.WriteAsync(Me(u), "View", "Consent", c.Id.ToString(), c.PatientId.ToString());
-            return Results.Ok(ConsentView(c, p, await SurgeryDateAsync(c.BookingId, theatre), BrightPAS.Core.NzTime.Today(clock)));
+            return Results.Ok(ConsentView(c, p, await SurgeryDateAsync(c.BookingId, theatre), await svc.FlagsForAsync(c, p?.DateOfBirth ?? default)));
         }).RequireAuthorization(Permissions.ConsentAny);
         g.MapGet("/{id:guid}/pdf", async (Guid id, ClaimsPrincipal u, ConsentService svc, BrightPAS.Core.Audit.AuditWriter audit) =>
         {
@@ -175,16 +191,18 @@ public static class ConsentEndpoints
             var (c, e) = await svc.RecordPaperAsync(r, Me(u));
             return c is null ? Errs(e) : Results.Ok(new { c.Id, c.Number });
         }).RequireAuthorization(Permissions.ConsentManage).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(40L * 1024 * 1024));
-        g.MapPost("/{id:guid}/confirm", async (Guid id, TextRequest r, ClaimsPrincipal u, ConsentService svc) => Err(await svc.ConfirmAsync(id, r.Text, Me(u))))
+        g.MapPost("/{id:guid}/confirm", async (Guid id, ConfirmRequest r, ClaimsPrincipal u, ConsentService svc) => Err(await svc.ConfirmAsync(id, new ConfirmInput(r.Text, r.SignerName, r.Signature, r.SignedOnPaper, r.Clinician, r.ItemsCovered, r.AbleToConsent, r.Interpreter, r.ObserversAgreed, r.TissueWish), Me(u))))
+            .RequireAuthorization(Permissions.ConsentConfirm);
+        g.MapPost("/{id:guid}/anaesthetic", async (Guid id, AnaestheticRequest r, ClaimsPrincipal u, ConsentService svc) => Err(await svc.ConfirmAnaestheticAsync(id, r.Anaesthetist, r.Text, Me(u))))
             .RequireAuthorization(Permissions.ConsentConfirm);
         g.MapPost("/{id:guid}/withdraw", async (Guid id, ReasonRequest r, ClaimsPrincipal u, ConsentService svc) => Err(await svc.WithdrawAsync(id, r.Reason ?? "", Me(u))))
             .RequireAuthorization(Permissions.ConsentManage);
         g.MapGet("/settings", async (ConsentService svc) =>
         {
             var s = await svc.SettingsAsync();
-            return Results.Ok(new { s.PublicUrl, s.LinkDays, s.RequireBeforeConfirm, s.PrepareDaysAhead, s.UpdatedAt, s.UpdatedBy });
+            return Results.Ok(new { s.PublicUrl, s.LinkDays, s.RequireBeforeConfirm, s.RequireConfirmBeforeTheatre, admissionItems = AdmissionItems.Parse(s.AdmissionItems), s.MinDaysBefore, allAdmissionItems = AdmissionItems.All.Select(a => new { key = a.Key, label = a.Label }), s.PrepareDaysAhead, s.UpdatedAt, s.UpdatedBy });
         }).RequireAuthorization(Permissions.ConsentAny);
-        g.MapPut("/settings", async (SettingsRequest r, ClaimsPrincipal u, ConsentService svc) => Errs(await svc.SaveSettingsAsync(r.PublicUrl, r.LinkDays, r.RequireBeforeConfirm, r.PrepareDaysAhead, Me(u))))
+        g.MapPut("/settings", async (SettingsRequest r, ClaimsPrincipal u, ConsentService svc) => Errs(await svc.SaveSettingsAsync(r.PublicUrl, r.LinkDays, r.RequireBeforeConfirm, r.PrepareDaysAhead, r.RequireConfirmBeforeTheatre, Me(u), default, r.AdmissionItems, r.MinDaysBefore)))
             .RequireAuthorization(Permissions.ConsentSheetsAny);
 
         // ---- the patient's own link (no staff sign-in): secret link + date of birth; rate-limited per IP; locks after 5 wrong dates.

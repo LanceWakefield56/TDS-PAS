@@ -76,6 +76,8 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☑ Compliance controls map (ISO 27001, NZISM, ISM, DSPT, HIPAA) with live state, privacy requests register with legal due dates, patient's copy – 0.50.0 (ADR 0067)
 - ☑ Integration engine formats: CSV/delimited, Excel, Word, PDF in folders and mappings – 0.51.0 (ADR 0068)
 - ☑ Scheduled batch jobs (SSIS-style ETL) – 0.52.0 (ADR 0069)
+- ☑ Pre-admission consent confirmed on admission (patient signs again, NZ right 6 checklist, anaesthetist's consent, theatre warning/gate) – 0.53.0 (ADR 0070)
+- ☐ Consent: observers/tissue choices on the patient's home link; separate anaesthetic information sheet
 - ☐ Integration next: per-job watermarks, lookups/joins, several destinations, full DICOM services (C-FIND/MOVE/GET, MPPS, DICOMweb, SR)
 - ☐ Privacy next: retention review list, Matariki dates, HISO 10029 column, PIA templates
 - ☐ Multi-hospital next: per-hospital time zone and currency, staff and lists separated by hospital in one database, shared rate limits, read replicas for reports

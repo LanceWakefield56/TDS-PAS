@@ -38,7 +38,7 @@ public sealed record TodayItem(string Group, Guid PatientId, string Patient, str
 
 /// <summary>A theatre booking on the day board.</summary>
 public sealed record DayCard(Guid BookingId, Guid PatientId, string Patient, string? Nhi, string Procedure, string Anaesthetic, string Session, TimeOnly Start, string Column, string Status,
-    string? Triage, string? Precautions, string? Alert, Guid? EpisodeId);
+    string? Triage, string? Precautions, string? Alert, Guid? EpisodeId, bool ConsentNotConfirmed = false); // 0.53.0: consent not confirmed on admission yet
 
 /// <summary>
 /// The patient journey (ADR 0036): reads every module (read only) and puts the patient's care in one order with one next step.
@@ -250,9 +250,9 @@ public sealed class JourneyService(
         {
             ConsentStatus.Draft => new("consent", "Consent", StageState.Now, $"{c.Number} prepared – not sent", c.CreatedAt, open with { Label = "Send to the patient", Permission = Permissions.ConsentManage }),
             ConsentStatus.Sent => new("consent", "Consent", StageState.Waiting, c.OpenedAt is null ? "Sent – waiting for the patient" : "Opened by the patient – not signed", c.LinkSentAt, open),
-            ConsentStatus.Signed => new("consent", "Consent", date <= today && !finished ? StageState.Now : StageState.Done, $"Signed {(c.Method == ConsentMethod.Paper ? "on paper" : "online")} – confirm on the day", c.SignedAt,
-                open with { Label = "Confirm with the patient", Permission = Permissions.ConsentConfirm }),
-            _ => new("consent", "Consent", StageState.Done, $"Signed and confirmed by {c.ConfirmedBy}", c.ConfirmedAt, open),
+            ConsentStatus.Signed => new("consent", "Consent", date <= today && !finished ? StageState.Now : StageState.Done, $"Pre-admission consent signed {(c.Method == ConsentMethod.Paper ? "on paper" : "online")} – confirm on admission", c.SignedAt,
+                open with { Label = "Confirm on admission", Permission = Permissions.ConsentConfirm }),
+            _ => new("consent", "Consent", StageState.Done, $"Confirmed on admission by {c.ConfirmedBy}", c.ConfirmedAt, open),
         };
     }
 
@@ -562,6 +562,9 @@ public sealed class JourneyService(
         var tri = On("triage") ? await triage.Assessments.AsNoTracking().Where(a => a.BookingId != null && bids.Contains(a.BookingId.Value) && a.Status != AssessmentStatus.Superseded).ToListAsync(ct) : [];
         var eps = On("emr") ? await emr.Episodes.AsNoTracking().Where(e => bids.Contains(e.BookingId)).ToListAsync(ct) : [];
         var locs = await theatre.Sessions.AsNoTracking().Where(s => s.Date == date).Select(s => new { s.Id, s.LocationId }).ToListAsync(ct);
+        var consentOk = On("consent")
+            ? (await consentDb.Consents.AsNoTracking().Where(c => bids.Contains(c.BookingId) && c.Status == ConsentStatus.Confirmed).Select(c => c.BookingId).ToListAsync(ct)).ToHashSet()
+            : null;
         return [.. rows.Select(r =>
         {
             var p = pts.GetValueOrDefault(r.PatientId);
@@ -571,7 +574,8 @@ public sealed class JourneyService(
             if (ep is not null) col = Math.Max(col, ep.Stage switch { EpisodeStage.Admitted => 1, EpisodeStage.InTheatre => 2, EpisodeStage.Recovery or EpisodeStage.ReadyForDischarge => 3, EpisodeStage.Discharged or EpisodeStage.Transferred => 4, _ => 0 });
             return new DayCard(r.Id, r.PatientId, p is null ? "?" : $"{p.FamilyName.ToUpperInvariant()}, {p.GivenNames}", p?.Nhi, r.Procedure, r.Anaesthetic.ToString(), "", r.StartTime, Columns[col], r.Status.ToString(),
                 t is null ? null : Outcomes.Labels[t.FinalOutcome ?? t.SuggestedOutcome] + (t.Status == AssessmentStatus.Open ? " (not signed off)" : ""), t?.Precautions,
-                alerts.Where(a => a.PatientId == r.PatientId).Select(a => a.Text).FirstOrDefault(), ep?.Id);
+                alerts.Where(a => a.PatientId == r.PatientId).Select(a => a.Text).FirstOrDefault(), ep?.Id,
+                consentOk is not null && col <= 1 && !consentOk.Contains(r.Id));
         })];
     }
 }

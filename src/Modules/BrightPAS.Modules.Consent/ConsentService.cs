@@ -21,6 +21,14 @@ public sealed record SnapshotLink(string Title, string Url);
 /// <summary>One section the patient reads (and marks as read) before signing.</summary>
 public sealed record ConsentSection(string Key, string Title, string? Text, IReadOnlyList<SnapshotRisk>? Risks);
 
+/// <summary>Confirming on admission (0.53.0): who signed again, and either a drawn signature or a tick that they signed a printed copy.</summary>
+/// <summary>
+/// Confirming on admission (0.53.0): the performing clinician, what was gone through, a note of the discussion, that the patient can consent right now,
+/// who signed again and either a drawn signature or a tick that they signed a printed copy.
+/// </summary>
+public sealed record ConfirmInput(string? Note, string? SignerName, string? SignatureBase64, bool SignedOnPaper,
+    string? Clinician = null, IReadOnlyList<string>? ItemsCovered = null, bool AbleToConsent = false, string? Interpreter = null, bool? ObserversAgreed = null, string? TissueWish = null);
+
 public sealed record SignInput(SignerKind Signer, string? SignerName, string? Relationship, string? Interpreter, string? SignatureBase64,
     bool Understood, bool HadChanceToAsk, bool Agree);
 
@@ -37,7 +45,9 @@ public sealed record PrepareRow(Guid BookingId, Guid PatientId, string Patient, 
 public sealed record ConsentPdfModel(string Number, string Patient, string? Nhi, DateOnly DateOfBirth, string Procedure, string Side, string? Clinician, SheetSnapshot Sheet,
     IReadOnlyList<string> ExtraRisks, IReadOnlyList<(string Question, string? Answer)> Questions, string Method, string? Signer, string? SignerName, string? Relationship,
     string? Interpreter, byte[]? Signature, DateTimeOffset? SignedAt, string? ConfirmedBy, DateTimeOffset? ConfirmedAt, string? ConfirmNote, string ClinicName,
-    string? Language = null); // 0.46.0: the patient's preferred language
+    string? Language = null, // 0.46.0: the patient's preferred language
+    string? AdmissionSignerName = null, byte[]? AdmissionSignature = null, bool AdmissionSignedOnPaper = false, // 0.53.0: signed again on admission
+    string? AdmissionClinician = null, bool? ObserversAgreed = null, string? TissueWish = null, string? Anaesthetist = null, DateTimeOffset? AnaestheticConfirmedAt = null);
 
 /// <summary>Draws the signed consent as a PDF (MigraDoc in the web host).</summary>
 public interface IConsentPdf
@@ -69,18 +79,28 @@ public sealed class ConsentService(ConsentDbContext db, TheatreDbContext theatre
         return s;
     }
 
-    public async Task<IReadOnlyList<string>> SaveSettingsAsync(string? publicUrl, int linkDays, bool requireBeforeConfirm, int prepareDaysAhead, string user, CancellationToken ct = default)
+    public async Task<IReadOnlyList<string>> SaveSettingsAsync(string? publicUrl, int linkDays, bool requireBeforeConfirm, int prepareDaysAhead, string user, CancellationToken ct = default) =>
+        await SaveSettingsAsync(publicUrl, linkDays, requireBeforeConfirm, prepareDaysAhead, null, user, ct);
+
+    /// <summary>0.53.0 settings: null keeps the current value.</summary>
+    public async Task<IReadOnlyList<string>> SaveSettingsAsync(string? publicUrl, int linkDays, bool requireBeforeConfirm, int prepareDaysAhead, bool? requireConfirmBeforeTheatre, string user, CancellationToken ct = default,
+        IReadOnlyList<string>? admissionItems = null, int? minDaysBefore = null)
     {
         var errors = new List<string>();
         var url = string.IsNullOrWhiteSpace(publicUrl) ? null : publicUrl.Trim().TrimEnd('/');
         if (url is not null && (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme != Uri.UriSchemeHttps)) errors.Add("The public web address must start with https://.");
         if (linkDays is < 2 or > 60) errors.Add("Links must last between 2 and 60 days.");
         if (prepareDaysAhead is < 1 or > 120) errors.Add("Show bookings 1 to 120 days ahead.");
+        if (minDaysBefore is < 0 or > 14) errors.Add("The pre-admission consent warning must be 0 to 14 days before the procedure.");
+        if (admissionItems is not null && admissionItems.Any(k => AdmissionItems.All.All(a => a.Key != k))) errors.Add("Unknown item to go through on admission.");
         if (errors.Count > 0) return errors;
         var s = await SettingsAsync(ct);
         (s.PublicUrl, s.LinkDays, s.RequireBeforeConfirm, s.PrepareDaysAhead, s.UpdatedAt, s.UpdatedBy) = (url, linkDays, requireBeforeConfirm, prepareDaysAhead, clock.GetUtcNow(), user);
+        if (requireConfirmBeforeTheatre is { } rt) s.RequireConfirmBeforeTheatre = rt;
+        if (admissionItems is not null) s.AdmissionItems = string.Join(",", AdmissionItems.Parse(string.Join(",", admissionItems)));
+        if (minDaysBefore is { } md) s.MinDaysBefore = md;
         await db.SaveChangesAsync(ct);
-        await audit.WriteAsync(user, "Settings", "ConsentSettings", "1", reason: $"Link {linkDays} days; required before confirming: {(requireBeforeConfirm ? "yes" : "no")}", ct: ct);
+        await audit.WriteAsync(user, "Settings", "ConsentSettings", "1", reason: $"Link {linkDays} days; required before confirming: {(requireBeforeConfirm ? "yes" : "no")}; confirmed on admission before theatre: {(s.RequireConfirmBeforeTheatre ? "yes" : "no")}", ct: ct);
         return [];
     }
 
@@ -166,14 +186,16 @@ public sealed class ConsentService(ConsentDbContext db, TheatreDbContext theatre
         var dates = await (from b in theatre.Bookings.AsNoTracking()
                            join x in theatre.Sessions.AsNoTracking() on b.SessionId equals x.Id
                            where bookingIds.Contains(b.Id)
-                           select new { b.Id, x.Date }).ToDictionaryAsync(b => b.Id, b => b.Date, ct);
+                           select new { b.Id, x.Date, b.Anaesthetic }).ToDictionaryAsync(b => b.Id, ct);
+        var minDays = (await SettingsAsync(ct)).MinDaysBefore;
         var ages = await patients.Patients.AsNoTracking().Where(p => rows.Select(r => r.PatientId).Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.DateOfBirth, ct);
         return rows.Select(c =>
         {
             var (n, nhi) = names.GetValueOrDefault(c.PatientId, ("Unknown", null));
-            DateOnly? date = dates.TryGetValue(c.BookingId, out var d) ? d : null;
+            var bk = dates.GetValueOrDefault(c.BookingId);
+            DateOnly? date = bk?.Date;
             return new ConsentRow(c.Id, c.Number, c.PatientId, n, nhi, c.BookingId, date, c.Procedure, c.ClinicianName, c.Status.ToString(), c.Method.ToString(),
-                SheetName(c), c.LinkSentAt, c.SignedAt, c.Questions.Count(x => x.AnsweredAt is null), Flags(c, ages.GetValueOrDefault(c.PatientId), date, Today));
+                SheetName(c), c.LinkSentAt, c.SignedAt, c.Questions.Count(x => x.AnsweredAt is null), Flags(c, ages.GetValueOrDefault(c.PatientId), date, Today, minDays, bk?.Anaesthetic is AnaestheticType.General or AnaestheticType.Sedation));
         }).OrderBy(r => r.SurgeryDate ?? DateOnly.MaxValue).ThenBy(r => r.Number, StringComparer.Ordinal).ToList();
     }
 
@@ -184,17 +206,29 @@ public sealed class ConsentService(ConsentDbContext db, TheatreDbContext theatre
     }
 
     /// <summary>Points for staff to check (advice only).</summary>
-    public static IReadOnlyList<string> Flags(ConsentRecord c, DateOnly dob, DateOnly? surgery, DateOnly today)
+    public static IReadOnlyList<string> Flags(ConsentRecord c, DateOnly dob, DateOnly? surgery, DateOnly today, int minDaysBefore = 1, bool anaestheticNeeded = false)
     {
         var f = new List<string>();
+        if (c.SignedAt is { } sa && surgery is { } sd && minDaysBefore > 0 && sa.NzDate() > sd.AddDays(-minDaysBefore))
+            f.Add($"The pre-admission consent was signed less than {minDaysBefore} day{(minDaysBefore == 1 ? "" : "s")} before the procedure. Make sure the patient had time to think, ask questions and talk with whānau – and was not under pressure.");
+        if (anaestheticNeeded && c.Status is ConsentStatus.Signed or ConsentStatus.Confirmed && c.AnaestheticConfirmedAt is null && surgery is { } ad && ad >= today && ad <= today.AddDays(1))
+            f.Add("The anaesthetist has not recorded their own consent discussion yet (needed for a general anaesthetic or sedation).");
         if (c.Questions.Any(q => q.AnsweredAt is null)) f.Add("The patient has a question waiting for an answer.");
         if (c.Status is ConsentStatus.Draft or ConsentStatus.Sent && surgery is { } s && s <= today.AddDays(2)) f.Add("Not signed and the procedure is within 2 days.");
         if (c.Status == ConsentStatus.Sent && c.LinkExpiresAt is { } exp && exp.NzDate() < today) f.Add("The link has expired – send a new one.");
         if (c.Signer == SignerKind.Patient && dob != default && NzTime.Age(dob, c.SignedAt?.NzDate() ?? today) < 16) f.Add("The patient is under 16 and signed for themselves – check they are competent to consent, or ask a parent or guardian.");
         if (c.Signer is not null and not SignerKind.Patient) f.Add($"Signed by {c.SignerName} ({c.SignerRelationship ?? c.Signer.ToString()}) – check their authority.");
         if (c.Interpreter is not null) f.Add($"Interpreter: {c.Interpreter}.");
-        if (c.Status == ConsentStatus.Signed && surgery is { } d && d < today) f.Add("The procedure date has passed and the consent was not confirmed on the day.");
+        if (c.Status == ConsentStatus.Signed && surgery is { } t && t == today) f.Add("This is the pre-admission consent. Go through it with the patient on admission, and have them sign again, before theatre.");
+        if (c.Status == ConsentStatus.Signed && surgery is { } d && d < today) f.Add("The procedure date has passed and the consent was not confirmed on admission.");
         return f;
+    }
+
+    /// <summary>The points to check for one consent, with this site's settings and the booking's anaesthetic.</summary>
+    public async Task<IReadOnlyList<string>> FlagsForAsync(ConsentRecord c, DateOnly dob, CancellationToken ct = default)
+    {
+        var bk = await (from b in theatre.Bookings.AsNoTracking() join x in theatre.Sessions.AsNoTracking() on b.SessionId equals x.Id where b.Id == c.BookingId select new { x.Date, b.Anaesthetic }).FirstOrDefaultAsync(ct);
+        return Flags(c, dob, bk?.Date, Today, (await SettingsAsync(ct)).MinDaysBefore, bk?.Anaesthetic is AnaestheticType.General or AnaestheticType.Sedation);
     }
 
     public async Task<ConsentRecord?> GetAsync(Guid id, CancellationToken ct = default) =>
@@ -482,25 +516,65 @@ public sealed class ConsentService(ConsentDbContext db, TheatreDbContext theatre
         return (c, []);
     }
 
-    /// <summary>On the day: a clinician goes through the consent with the patient and confirms it. Ticks the theatre "consent" check and files the confirmed copy.</summary>
-    public async Task<string?> ConfirmAsync(Guid id, string? note, string user, CancellationToken ct = default)
+    /// <summary>
+    /// Confirmed on admission (0.53.0): the surgeon or clinician goes through the pre-admission consent with the patient on the day, and the patient
+    /// (or their representative) signs again – drawn on the screen, or on a printed copy. Records who confirmed and when, ticks the theatre "consent"
+    /// check and files the confirmed copy.
+    /// </summary>
+    public async Task<string?> ConfirmAsync(Guid id, ConfirmInput r, string user, CancellationToken ct = default)
     {
         var c = await db.Consents.Include(x => x.Questions).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (c is null) return "Consent not found.";
-        if (c.Status != ConsentStatus.Signed) return c.Status == ConsentStatus.Confirmed ? "This consent is already confirmed." : "The consent must be signed before it can be confirmed.";
+        if (c.Status != ConsentStatus.Signed) return c.Status == ConsentStatus.Confirmed ? "This consent is already confirmed on admission." : "The pre-admission consent must be signed before it can be confirmed on admission.";
         if (c.Questions.Any(q => q.AnsweredAt is null)) return "Answer the patient's question first.";
+        if (!r.AbleToConsent) return "Only confirm when the patient can consent right now. If they are temporarily unable to (for example after medication, or in acute distress), delay the procedure unless it is an emergency.";
+        var settings = await SettingsAsync(ct);
+        var covered = AdmissionItems.Parse(string.Join(",", r.ItemsCovered ?? []));
+        var missing = AdmissionItems.Parse(settings.AdmissionItems).Where(k => !covered.Contains(k)).ToList();
+        if (missing.Count > 0) return "Go through everything with the patient first: " + string.Join("; ", missing.Select(k => AdmissionItems.All.Single(a => a.Key == k).Label.ToLowerInvariant())) + ".";
+        var clinician = Blank(r.Clinician);
+        if (clinician is null) return "Enter the clinician doing the procedure who went through the consent with the patient.";
+        if (Blank(r.Note) is not { Length: >= 10 }) return "Write a short note of the discussion (what was explained, the risks discussed, and that the patient agreed).";
+        var signer = Blank(r.SignerName);
+        if (signer is null) return "Enter the name of the person signing again on admission (the patient, or their representative).";
+        if (signer.Length > 150) return "The name is too long.";
+        byte[]? image = null;
+        if (!string.IsNullOrWhiteSpace(r.SignatureBase64))
+        {
+            var b64 = r.SignatureBase64.Contains(',', StringComparison.Ordinal) ? r.SignatureBase64[(r.SignatureBase64.IndexOf(',', StringComparison.Ordinal) + 1)..] : r.SignatureBase64;
+            try { image = Convert.FromBase64String(b64); }
+            catch (FormatException) { return "The signature could not be read – clear it and sign again."; }
+            if (image.Length > 500_000) return "The signature is too large – clear it and sign again.";
+        }
+        if (image is null && !r.SignedOnPaper) return "The patient must sign again on admission: have them draw their signature, or tick that they signed a printed copy.";
         var now = clock.GetUtcNow();
-        c.Status = ConsentStatus.Confirmed; c.ConfirmedAt = now; c.ConfirmedBy = user; c.ConfirmNote = Blank(note) is { } n && n.Length <= 1000 ? n : null; c.TokenHash = null;
+        c.Status = ConsentStatus.Confirmed; c.ConfirmedAt = now; c.ConfirmedBy = user; c.ConfirmNote = Trunc(Blank(r.Note)!, 1000); c.TokenHash = null;
+        c.AdmissionSignerName = signer; c.AdmissionSignature = image is null ? null : cipher.Protect(image); c.AdmissionSignedOnPaper = image is null;
+        c.AdmissionClinician = Trunc(clinician, 150); c.AdmissionItemsCovered = string.Join(",", covered); c.AdmissionInterpreter = Blank(r.Interpreter) is { } ai ? Trunc(ai, 150) : null;
+        c.ObserversAgreed = r.ObserversAgreed; c.TissueWish = Blank(r.TissueWish) is { } tw ? Trunc(tw, 200) : null;
         if (!await theatre.Checks.AnyAsync(k => k.BookingId == c.BookingId && k.ItemKey == "consent", ct))
             theatre.Checks.Add(new BookingCheck { BookingId = c.BookingId, ItemKey = "consent", CheckedAt = now, CheckedBy = user });
         await theatre.SaveChangesAsync(ct);
         await db.SaveChangesAsync(ct);
-        await audit.WriteAsync(user, "ConsentConfirmed", "Consent", c.Id.ToString(), c.PatientId.ToString(), reason: $"{c.Number} confirmed with the patient", ct: ct);
-        if (c.Method == ConsentMethod.Online)
-        {
-            var p = await patients.Patients.AsNoTracking().SingleAsync(x => x.Id == c.PatientId, ct);
-            await FileAsync(c, p, user, "Replaced by the copy confirmed on the day", ct);
-        }
+        await audit.WriteAsync(user, "ConsentConfirmed", "Consent", c.Id.ToString(), c.PatientId.ToString(), reason: $"{c.Number} confirmed on admission; signed again by {signer}{(image is null ? " on paper" : "")}", ct: ct);
+        var p = await patients.Patients.AsNoTracking().SingleAsync(x => x.Id == c.PatientId, ct);
+        // Online: the confirmed copy replaces the pre-admission one. Paper: the scanned form stays and the confirmed copy is filed beside it.
+        await FileAsync(c, p, user, c.Method == ConsentMethod.Online ? "Replaced by the copy confirmed on admission" : null, ct);
+        return null;
+    }
+
+    /// <summary>0.53.0: the anaesthetist records their own consent discussion for the anaesthetic (separate from the surgeon's).</summary>
+    public async Task<string?> ConfirmAnaestheticAsync(Guid id, string? anaesthetist, string? note, string user, CancellationToken ct = default)
+    {
+        var c = await db.Consents.SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (c is null) return "Consent not found.";
+        if (c.Status is not (ConsentStatus.Signed or ConsentStatus.Confirmed)) return "The pre-admission consent must be signed first.";
+        if (c.AnaestheticConfirmedAt is not null) return "The anaesthetic consent is already recorded.";
+        if (Blank(anaesthetist) is not { } name) return "Enter the anaesthetist's name.";
+        if (Blank(note) is not { Length: >= 10 } n) return "Write a short note of the anaesthetic discussion (type of anaesthetic, risks discussed, that the patient agreed).";
+        (c.AnaesthetistName, c.AnaestheticNote, c.AnaestheticConfirmedBy, c.AnaestheticConfirmedAt) = (Trunc(name, 150), Trunc(n, 1000), user, clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        await audit.WriteAsync(user, "AnaestheticConsent", "Consent", c.Id.ToString(), c.PatientId.ToString(), reason: $"{c.Number} anaesthetic consent discussed by {name}", ct: ct);
         return null;
     }
 
@@ -528,7 +602,9 @@ public sealed class ConsentService(ConsentDbContext db, TheatreDbContext theatre
         var clinic = await core.Organisations.AsNoTracking().Select(o => o.Name).FirstOrDefaultAsync(ct) ?? "Tasman Day Surgery";
         return new(c.Number, $"{p.GivenNames} {p.FamilyName}", p.Nhi, p.DateOfBirth, c.Procedure, SideText(c.Laterality), c.ClinicianName, ReadSnapshot(c), ExtraRiskLines(c),
             [.. c.Questions.OrderBy(q => q.AskedAt).Select(q => (q.Text, q.Answer))], c.Method.ToString(), c.Signer?.ToString(), c.SignerName, c.SignerRelationship, c.Interpreter,
-            c.SignatureImage is null ? null : cipher.Unprotect(c.SignatureImage), c.SignedAt, c.ConfirmedBy, c.ConfirmedAt, c.ConfirmNote, clinic, p.Language);
+            c.SignatureImage is null ? null : cipher.Unprotect(c.SignatureImage), c.SignedAt, c.ConfirmedBy, c.ConfirmedAt, c.ConfirmNote, clinic, p.Language,
+            c.AdmissionSignerName, c.AdmissionSignature is null ? null : cipher.Unprotect(c.AdmissionSignature), c.AdmissionSignedOnPaper,
+            c.AdmissionClinician, c.ObserversAgreed, c.TissueWish, c.AnaesthetistName, c.AnaestheticConfirmedAt);
     }
 
     public async Task<byte[]?> PdfAsync(Guid id, CancellationToken ct = default)
@@ -542,7 +618,7 @@ public sealed class ConsentService(ConsentDbContext db, TheatreDbContext theatre
     private async Task FileAsync(ConsentRecord c, Patient p, string user, string? replaceReason, CancellationToken ct)
     {
         var bytes = pdf.Render(await PdfModelAsync(c, p, ct));
-        var title = $"Consent {c.Number}{(c.Status == ConsentStatus.Confirmed ? " (confirmed)" : " (signed)")} – {c.Procedure}";
+        var title = $"Consent {c.Number}{(c.Status == ConsentStatus.Confirmed ? " (confirmed on admission)" : " (pre-admission)")} – {c.Procedure}";
         var (doc, errors) = await documents.AddAsync(new NewPatientDocument(c.PatientId, c.BookingId, DocumentCategory.Consent, Trunc(title, 150), $"consent-{c.Number}.pdf", Convert.ToBase64String(bytes), DocumentSource.Portal), user, ct: ct);
         if (doc is null) throw new InvalidOperationException("The signed consent could not be filed: " + string.Join(" ", errors));
         if (replaceReason is not null && c.DocumentId is { } old) await documents.DeleteAsync(old, replaceReason, user, ct);
@@ -561,6 +637,17 @@ public sealed class ConsentService(ConsentDbContext db, TheatreDbContext theatre
         var status = await db.Consents.AsNoTracking().Where(c => c.BookingId == bookingId && c.Status != ConsentStatus.Withdrawn)
             .OrderByDescending(c => c.CreatedAt).Select(c => (ConsentStatus?)c.Status).FirstOrDefaultAsync(ct);
         return status is ConsentStatus.Signed or ConsentStatus.Confirmed ? null : "The patient's consent is not signed yet (Consent). TDS requires it before a booking is confirmed.";
+    }
+
+    /// <summary>
+    /// For the theatre gate (0.53.0): null when the patient may go into theatre. When Consent › Settings asks for it, the consent must be confirmed
+    /// on admission first; otherwise only a warning is shown on the theatre list.
+    /// </summary>
+    public static async Task<string?> TheatreGateAsync(ConsentDbContext db, Guid bookingId, CancellationToken ct = default)
+    {
+        if (await db.Settings.AsNoTracking().Select(s => (bool?)s.RequireConfirmBeforeTheatre).SingleOrDefaultAsync(ct) != true) return null;
+        var confirmed = await db.Consents.AsNoTracking().AnyAsync(c => c.BookingId == bookingId && c.Status == ConsentStatus.Confirmed, ct);
+        return confirmed ? null : "The consent has not been confirmed on admission (Consent). Go through it with the patient and have them sign again before theatre.";
     }
 
     public async Task<int> MergeAsync(Guid survivorId, Guid duplicateId, CancellationToken ct = default) =>

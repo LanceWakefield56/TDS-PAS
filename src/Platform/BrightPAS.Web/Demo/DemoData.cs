@@ -1542,7 +1542,8 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
             if (k == 6) { Ok(await svc.PatientWithdrawAsync(token, dob, "I would like to talk it over with my family first.", ct), "consent withdrawn"); continue; }
             var name = $"{patient!.GivenNames} {patient.FamilyName}";
             Ok(await svc.SignAsync(token, dob, new(BrightPAS.Modules.Consent.SignerKind.Patient, name, null, null, null, true, true, true), ct), "sign consent");
-            if (k == 4 && r.SurgeryDate == _today) Ok(await svc.ConfirmAsync(c.Id, "Gone through with the patient on admission.", "nurse", ct), "confirm consent");
+            if (k == 4 && r.SurgeryDate == _today) Ok(await svc.ConfirmAsync(c.Id, new BrightPAS.Modules.Consent.ConfirmInput("Gone through with the patient on admission: procedure, options, risks, recovery and costs; questions answered.", c.SignerName, null, true,
+                c.ClinicianName ?? "Surgeon", [.. BrightPAS.Modules.Consent.AdmissionItems.All.Select(a => a.Key)], true), "nurse", ct), "confirm consent");
         }
     }
 

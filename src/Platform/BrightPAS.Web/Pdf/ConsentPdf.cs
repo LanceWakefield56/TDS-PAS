@@ -23,7 +23,7 @@ public sealed class ConsentPdf : IConsentPdf
         var head = sec.AddParagraph(m.ClinicName);
         head.Format.Font.Size = 14; head.Format.Font.Bold = true;
         sec.AddParagraph(L("Consent to treatment – {0}", m.Number), StyleNames.Heading1);
-        var status = L(m.ConfirmedAt is not null ? "Signed and confirmed on the day" : m.SignedAt is not null ? "Signed – to be confirmed with the patient on the day" : "NOT SIGNED");
+        var status = L(m.ConfirmedAt is not null ? "Pre-admission consent signed, and confirmed on admission" : m.SignedAt is not null ? "Pre-admission consent signed – to be confirmed with the patient on admission" : "NOT SIGNED");
         var sp = sec.AddParagraph(status);
         sp.Format.Font.Bold = true; sp.Format.SpaceAfter = 6;
         if (m.SignedAt is null) sp.Format.Font.Color = Colors.DarkRed;
@@ -113,7 +113,20 @@ public sealed class ConsentPdf : IConsentPdf
             }
             SRow(L("Signed"), When(m.SignedAt));
             SRow(L("Interpreter"), m.Interpreter ?? L("None"));
-            SRow(L("Confirmed on the day by"), m.ConfirmedBy is null ? L("Not yet") : $"{m.ConfirmedBy}, {When(m.ConfirmedAt)}");
+            SRow(L("Confirmed on admission by"), m.ConfirmedBy is null ? L("Not yet") : $"{m.ConfirmedBy}, {When(m.ConfirmedAt)}");
+            if (m.AdmissionSignerName is not null)
+                SRow(L("Signed again on admission by"), m.AdmissionSignedOnPaper ? L("{0} (on a printed copy)", m.AdmissionSignerName) : m.AdmissionSignerName);
+            if (m.AdmissionSignature is { Length: > 0 } img2)
+            {
+                var r = st.AddRow();
+                r.Cells[0].AddParagraph(L("Signature on admission")).Format.Font.Bold = true;
+                var pic = r.Cells[1].AddImage("base64:" + Convert.ToBase64String(img2));
+                pic.Height = Unit.FromCentimeter(2); pic.LockAspectRatio = true;
+            }
+            if (m.AdmissionClinician is not null) SRow(L("Clinician doing the procedure"), m.AdmissionClinician);
+            if (m.ObserversAgreed is { } obs) SRow(L("Students or observers"), obs ? L("Agreed") : L("Declined"));
+            if (m.TissueWish is not null) SRow(L("Tissue removed"), m.TissueWish);
+            if (m.Anaesthetist is not null) SRow(L("Anaesthetic consent"), $"{m.Anaesthetist}, {When(m.AnaestheticConfirmedAt)}");
             if (m.ConfirmNote is not null) SRow(L("Note"), m.ConfirmNote);
         }
         else sec.AddParagraph(L("Not signed yet."));

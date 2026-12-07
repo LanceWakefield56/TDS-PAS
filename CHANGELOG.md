@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.53.0 – (not yet released) – **Pre-admission consent, confirmed on admission**
+- **Two steps (ADR 0070, guide H70):** what the patient signs at home is now called the **pre-admission consent** (preliminary). On the day it must be **confirmed on admission**: the clinician doing the procedure goes through it with the patient and the patient signs again (on the screen or on a printed copy). BrightPAS records who confirmed it and when.
+- **NZ consent rules built in:** confirming needs every right-6 point ticked (condition, options including doing nothing, risks, recovery, costs, who is doing it and any students or observers, tissue, questions answered – the list is set per country in Consent › Settings), a note of the discussion, and a tick that the patient can consent right now (otherwise delay the procedure). Students/observers agreed or declined, the patient's wish about tissue and any interpreter are recorded and printed on the PDF.
+- **Anaesthetist's own consent:** the anaesthetist records their discussion separately; flagged on the day for a general anaesthetic or sedation if missing.
+- **Time to decide:** flagged when the pre-admission consent was signed less than a set number of days before the procedure (default 1).
+- **Theatre:** the theatre list and day board warn "Consent not confirmed on admission". New optional setting (off by default): a patient cannot go into theatre until the consent is confirmed on admission. The theatre checklist item is now "Consent confirmed on admission".
+- Tests: re-signing required, every refusal (not able to consent, missing points, no clinician, no note, no signature), anaesthetic consent, too-late flag, per-country list, theatre gate. Robot confirms on admission with the full checklist.
+
 ## 0.52.0 – (not yet released) – **Scheduled batch jobs (extract, transform, load)**
 - **Messaging › Batch jobs (ADR 0069, guide H69):** copy rows on a schedule from another database (SELECT) or from CSV/Excel files dropped in a folder, through a mapping, to any interface – one message per row or one CSV/Excel file. Every few minutes, daily at a set time (daylight saving handled) or on demand; run history with rows read, sent and rejected and why. Runs on one server in a web farm.
 - Robot: the Arabic right-to-left check waits for the page to turn (it read the direction too early).

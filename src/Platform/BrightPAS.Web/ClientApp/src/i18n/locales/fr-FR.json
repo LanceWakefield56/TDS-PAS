@@ -568,5 +568,16 @@
  "{0} (version {1})": "{0} (version {1})",
  "{0} (version {1}, approved by {2})": "{0} (version {1}, approuvée par {2})",
  "{0} number {1}": "Numéro de {0} {1}",
- "{0} – please use reference {1} or your invoice number.": "{0} – indiquez la référence {1} ou votre numéro de facture."
+ "{0} – please use reference {1} or your invoice number.": "{0} – indiquez la référence {1} ou votre numéro de facture.",
+ "Pre-admission consent signed, and confirmed on admission": "Consentement de pré-admission signé et confirmé à l'admission",
+ "Pre-admission consent signed – to be confirmed with the patient on admission": "Consentement de pré-admission signé – à confirmer avec le patient à l'admission",
+ "Confirmed on admission by": "Confirmé à l'admission par",
+ "Signed again on admission by": "Signé à nouveau à l'admission par",
+ "{0} (on a printed copy)": "{0} (sur une copie imprimée)",
+ "Signature on admission": "Signature à l'admission",
+ "Clinician doing the procedure": "Clinicien qui réalise l'intervention",
+ "Students or observers": "Étudiants ou observateurs",
+ "Agreed": "Accepté",
+ "Tissue removed": "Tissus prélevés",
+ "Anaesthetic consent": "Consentement à l'anesthésie"
 }

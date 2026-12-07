@@ -5,7 +5,7 @@ import { useSession } from '../App';
 import { tx } from '../i18n';
 
 interface Card { bookingId: string; patientId: string; patient: string; nhi: string | null; procedure: string; anaesthetic: string; start: string; column: string; status: string;
-  triage: string | null; precautions: string | null; alert: string | null; episodeId: string | null }
+  triage: string | null; precautions: string | null; alert: string | null; episodeId: string | null; consentNotConfirmed?: boolean }
 
 // Next move for each column, through the theatre booking status (the clinical record keeps its own detail).
 const MOVE: Record<string, { to: string; label: string } | undefined> = {
@@ -58,6 +58,7 @@ export default function DayBoard() {
                       <div className="row-between"><strong><Link to={`/patients/${c.patientId}`}>{c.patient}</Link></strong><span className="muted small">{c.start.slice(0, 5)}</span></div>
                       <div className="small">{c.procedure} · {c.anaesthetic}</div>
                       {c.alert && <div className="small alert-text">⚠ {c.alert}</div>}
+                      {c.consentNotConfirmed && <div className="small alert-text">⚠ {tx('Consent not confirmed on admission')}</div>}
                       {c.triage && <div className="small muted">{tx('Triage:')}{' '}{c.triage}</div>}
                       {c.precautions && <div className="small muted">{c.precautions.split('\n').join('; ')}</div>}
                       <div className="row wrap">

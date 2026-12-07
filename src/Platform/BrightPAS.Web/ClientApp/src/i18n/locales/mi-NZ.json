@@ -568,5 +568,16 @@
  "{0} (version {1})": "{0} (putanga {1})",
  "{0} (version {1}, approved by {2})": "{0} (putanga {1}, i whakaaetia e {2})",
  "{0} number {1}": "Nama {0} {1}",
- "{0} – please use reference {1} or your invoice number.": "{0} – whakamahia te tohutoro {1}, tō nama nama rānei."
+ "{0} – please use reference {1} or your invoice number.": "{0} – whakamahia te tohutoro {1}, tō nama nama rānei.",
+ "Pre-admission consent signed, and confirmed on admission": "Kua hainatia te whakaaetanga i mua i te urunga, ā, kua whakaūngia i te urunga",
+ "Pre-admission consent signed – to be confirmed with the patient on admission": "Kua hainatia te whakaaetanga i mua i te urunga – me whakaū ki te tūroro i te urunga",
+ "Confirmed on admission by": "I whakaūngia i te urunga e",
+ "Signed again on admission by": "I hainatia anō i te urunga e",
+ "{0} (on a printed copy)": "{0} (ki tētahi kape kua tāia)",
+ "Signature on admission": "Waitohu i te urunga",
+ "Clinician doing the procedure": "Te rata ka mahi i te whakahaere",
+ "Students or observers": "Ngā ākonga, kaimātakitaki rānei",
+ "Agreed": "Kua whakaae",
+ "Tissue removed": "Ngā kiko ka tangohia",
+ "Anaesthetic consent": "Whakaaetanga mō te rongoā whakamoe"
 }

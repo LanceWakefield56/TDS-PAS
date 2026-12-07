@@ -673,3 +673,7 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 | (0.39 campus columns) | Campus on settings, unit handover notes, loan items; roster Shifts and Templates | SiteId → core.Sites; blank = every campus. Settings.SiteId unique (row with none = default) |
 
 0.32.0 also adds: Settings – NextRefundNumber, NextPlanNumber, AutoStatementDay, AutoSendStatements, OverdueFirstDays, OverdueSecondDays, IncludeShortfalls, PlanReminderDays, LastAutomationOn; Links – PlanId → Plans; Payments – TransactionId, Refunded; Allocations – Refunded.
+
+## 0.53.0 – Pre-admission consent, confirmed on admission (schema `consent`)
+- **consent.Consents** adds: AdmissionSignerName, AdmissionSignature (encrypted PNG), AdmissionSignedOnPaper, AdmissionClinician (clinician doing the procedure), AdmissionItemsCovered (keys gone through), AdmissionInterpreter, ObserversAgreed (null = not asked), TissueWish, AnaesthetistName, AnaestheticNote, AnaestheticConfirmedAt/By. Status Signed = pre-admission consent; Confirmed = confirmed on admission (ConfirmedAt/By).
+- **consent.Settings** adds: RequireConfirmBeforeTheatre (off), AdmissionItems (default condition,options,risks,recovery,costs,who,tissue,questions – per country), MinDaysBefore (default 1).
