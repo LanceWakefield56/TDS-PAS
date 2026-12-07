@@ -1,0 +1,86 @@
+# BrightPAS build list (agreed with Lance, 6–7 December 2026)
+
+Built in this order, one release at a time, each with full tests and the robot. NZ keeps working exactly as now; new gates default off.
+Release numbers are a guide and move as work is done.
+
+## A. Global plan modules already approved (6 Dec 2026)
+ED; bed management / ADT; outpatients and telehealth; pharmacy; radiology (RIS); laboratory (LIS); revenue cycle per country; DRG
+groupers; EMPI; analytics; public health; supply chain; scanning; downtime; full DICOM services; per-hospital time zone/currency and
+staff/list separation by hospital; retention review. Specialty packs: maternity, ICU, oncology, mental health, renal, blood bank, CSSD,
+cardiology, then smaller; surgical packs: gynae, general surgery, endoscopy, urology, orthopaedics, ENT, eye, plastics, vascular, paediatrics
+("every specialty").
+
+## B. Clinical gaps versus global leaders (approved 7 Dec, "all of them")
+1. Unified order entry and results, order sets and care pathways
+2. Clinical decision alerts: sepsis, VTE, falls, readmission risk
+3. National record exchange: NZ national health record, AU My Health Record, UK GP Connect, IHE XDS, US eligibility and prior authorisation
+4. Staff mobile app: secure messaging, on-call paging, handover lists
+5. Infection control: hospital-acquired infections, isolation, outbreak contact tracing
+6. End of life: advance care plans, resuscitation (DNR) orders, deaths, mortuary
+7. Patient app: kiosk check-in, wayfinding, interpreter booking, outcome surveys (PROMs)
+8. Patient flow command centre: live capacity, predicted discharges
+9. Support services: porters, cleaning, meals and diet orders
+10. Immunisation records linked to national registers
+11. Home and community care, remote monitoring, virtual wards
+12. Research and clinical trials (see E)
+13. Nurse call, real-time location (RTLS), wearables
+
+## C. IT gaps (approved 7 Dec)
+1. Disaster recovery: automatic failover (SQL Always On / replica), recovery targets, restore-drill tool
+2. Upgrades without downtime: one web server at a time, one-click rollback
+3. Monitoring: dashboards and alerts via OpenTelemetry, Azure Monitor, Prometheus
+4. Stronger staff sign-in: passkeys, smart cards (NHS smartcard), tap-and-go badges, SCIM account provisioning from AD/Entra
+5. Access reviews: manager sign-off of staff access, auto-lock unused accounts, privileged admin control
+6. Security proof: SBOM (have), signed installers, automatic vulnerability scanning, yearly pen test
+7. Test and training copies with fake names, one click
+8. Cloud / hosted multi-customer version (Azure or AWS)
+9. Silent install (MSI, Intune, SCCM) and a full command-line admin tool
+10. Keys in a key vault or HSM, rotated on a schedule
+11. Data lifecycle: archive and purge by country retention law; reporting copy of the database
+12. Support tools: one-click support bundle, user status page, ServiceNow-style ticket links, uptime/SLA reports
+13. Citrix and thin clients supported; central printer management
+14. Linux servers, Docker, Kubernetes (PostgreSQL already in preview)
+15. Usage and licence reports per site
+
+## D. Health informatics and reporting gaps (approved 7 Dec)
+1. Terminology service: SNOMED CT, LOINC, ICD-10-AM/CM, ICD-11, mapping, yearly updates
+2. Government returns for other countries: AU AIHW/state, UK SUS/CDS, US CMS quality measures (country packs)
+3. Self-service report builder with scheduled email
+4. Data warehouse refreshed overnight, with data dictionary
+5. Data quality checks and scores per ward/site (missing data, duplicates, coding errors)
+6. Clinical indicators and benchmarking (readmissions, length of stay, returns to theatre, infection rates)
+7. Power BI and Tableau connectors
+8. Patient-level costing (staff time, supplies, theatre time)
+9. Clinical registry submissions (joint, cancer, bowel screening) per country
+10. OMOP research exports
+11. openEHR support
+12. Data governance: data owners, lineage
+
+## E. Research gaps (approved 7 Dec)
+1. Study register linked to ANZCTR, ClinicalTrials.gov, EU register
+2. Ethics and site governance approvals, amendments, expiry reminders
+3. Research e-consent, re-consent, withdrawal, "happy to be contacted" flag (builds on e-consent)
+4. Eligible patient finding (alerts and searches, with consent)
+5. Study participant banner on the patient record
+6. Study visits from the protocol; trial-paid versus hospital-paid tests (no wrong billing)
+7. Adverse event reporting to sponsor and regulator (TGA, Medsafe, MHRA, FDA)
+8. Trial medicines: separate stock, blinded labels, dispensing and returns
+9. Samples and biobank: collection to storage to use, consent rules, freezer locations
+10. Research finance: budgets, per-visit sponsor invoicing, grant costing
+11. Sponsor data exports (REDCap, Medidata) and remote monitor access
+12. Trusted research environment (de-identified analysis inside BrightPAS)
+13. Māori and Indigenous data sovereignty (CARE principles)
+14. Publications and outputs linked to studies
+
+## F. Software items from the last sweep (approved 7 Dec)
+1. Data migration tool from old systems
+2. Online role-based training (LMS) with pass tracking
+3. Helpdesk / support ticketing with response times (SLAs)
+4. Translated user and admin manuals
+5. Dental, physiotherapy and other clinic notes
+6. Patient transport and ambulance handover
+7. Organ donation and transplant tracking
+8. Volunteers, chaplaincy and spiritual care
+9. Compliments and patient feedback surveys
+
+Company paperwork (clinical safety case, medical device registration, certificates, tender pack, contracts, pricing) is handled separately.
