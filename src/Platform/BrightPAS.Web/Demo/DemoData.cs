@@ -24,6 +24,7 @@ using Est = BrightPAS.Modules.Estimates;
 using Let = BrightPAS.Modules.Letters;
 using EdM = BrightPAS.Modules.Ed;
 using BedM = BrightPAS.Modules.Beds;
+using Opd = BrightPAS.Modules.Outpatients;
 using Msg = BrightPAS.Modules.Messaging;
 using Por = BrightPAS.Modules.Portal;
 using Rem = BrightPAS.Modules.Reminders;
@@ -146,6 +147,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await NursingAsync(ct);
         await EdAsync(ct);
         await BedsAsync(ct);
+        await OutpatientsAsync(ct);
         await PrescribingAsync(ct);
         await SafetyFormsResearchAsync(ct);
         await ClaimsAsync(ct);
@@ -1648,6 +1650,75 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     /// handover, food orders and pathways for the next list day, discharge delay reasons and finished pathways on recent past lists, and loan equipment.
     /// Dates come from the lists found, so nothing depends on the weekday.
     /// </summary>
+    /// <summary>Outpatients (0.56.0): two clinics; today's session (arrived, with the clinician, done, did not attend – written directly so it works at any time of day);
+    /// tomorrow's session booked in person, by video and by phone; earlier visits whose follow-ups are now due (one overdue).</summary>
+    private async Task OutpatientsAsync(CancellationToken ct)
+    {
+        var opd = S<Opd.OutpatientService>();
+        Ok(await opd.SaveSettingsAsync(new("https://video.example.org/{room}", 28), "admin", ct), "outpatient settings");
+        var (surg, e1) = await opd.SaveClinicAsync(new(null, "GSURG", "General surgery clinic", "General surgery", "Dr Ben Hall", "Consulting room 1", null, Opd.VisitMode.InPerson, 30, 15, true), "admin", ct);
+        var surgery = Must(surg, e1, "clinic");
+        var (pre, e2) = await opd.SaveClinicAsync(new(null, "PREOP", "Pre-anaesthetic clinic", "Anaesthesia", "Dr Fiona Grant", "Consulting room 2", null, Opd.VisitMode.Video, 30, 15, true), "admin", ct);
+        var preop = Must(pre, e2, "clinic");
+        var (today, e3) = await opd.AddSessionAsync(new(surgery.Id, _today, new(8, 0), new(17, 0), null), "admin", ct);
+        var todaySession = Must(today, e3, "clinic session");
+        var (tomorrow, e4) = await opd.AddSessionAsync(new(preop.Id, _today.AddDays(1), new(9, 0), new(12, 0), null), "admin", ct);
+        var tomorrowSession = Must(tomorrow, e4, "clinic session");
+
+        var db = S<Opd.OpdDbContext>();
+        var set = await opd.SettingsAsync(ct);
+        var now = _clock.GetUtcNow();
+        Opd.Appointment Appt(Guid session, Guid clinic, int p, DateTimeOffset at, Opd.VisitKind kind, Opd.AppointmentStatus status, string reason)
+        {
+            var a = new Opd.Appointment
+            {
+                Number = $"OP{set.NextNumber++:D6}",
+                SessionId = session,
+                ClinicId = clinic,
+                PatientId = _patients[p].Id,
+                StartsAt = at,
+                Minutes = kind == Opd.VisitKind.New ? 30 : 15,
+                Kind = kind,
+                Mode = Opd.VisitMode.InPerson,
+                Reason = reason,
+                Status = status,
+                CreatedAt = at.AddDays(-14),
+                CreatedBy = "reception",
+            };
+            db.Appointments.Add(a);
+            return a;
+        }
+        var day = NzTime.FromLocal(_today, new TimeOnly(8, 0));
+        var arrived = Appt(todaySession.Id, surgery.Id, 50, day.AddMinutes(30), Opd.VisitKind.New, Opd.AppointmentStatus.Arrived, "Gallstones – referral from GP");
+        arrived.ArrivedAt = now.AddMinutes(-10);
+        var withDoc = Appt(todaySession.Id, surgery.Id, 51, day.AddMinutes(60), Opd.VisitKind.FollowUp, Opd.AppointmentStatus.InConsult, "Wound check after hernia repair");
+        (withDoc.ArrivedAt, withDoc.SeenAt, withDoc.SeenBy) = (now.AddMinutes(-25), now.AddMinutes(-5), "bhall");
+        var done = Appt(todaySession.Id, surgery.Id, 52, day, Opd.VisitKind.FollowUp, Opd.AppointmentStatus.Completed, "Review after colonoscopy");
+        (done.ArrivedAt, done.SeenAt, done.CompletedAt, done.CompletedBy, done.Outcome, done.OutcomeNote) = (now.AddMinutes(-60), now.AddMinutes(-50), now.AddMinutes(-40), "bhall", Opd.VisitOutcome.Discharged, "Back to GP.");
+        Appt(todaySession.Id, surgery.Id, 53, day.AddMinutes(90), Opd.VisitKind.New, Opd.AppointmentStatus.DidNotAttend, "Lump on back");
+        Appt(todaySession.Id, surgery.Id, 54, day.AddMinutes(120), Opd.VisitKind.New, Opd.AppointmentStatus.Booked, "Varicose veins");
+        // Earlier visits (sessions in the past are written directly): follow-ups now due.
+        foreach (var (p, weeksAgo, weeks) in new[] { (55, 5, 6), (56, 10, 4) })
+        {
+            var date = _today.AddDays(-7 * weeksAgo);
+            var past = new Opd.ClinicSession { ClinicId = surgery.Id, Date = date, Start = new(9, 0), End = new(12, 0), Clinician = "Dr Ben Hall", CreatedAt = now.AddDays(-7 * weeksAgo - 14), CreatedBy = "admin" };
+            db.Sessions.Add(past);
+            var at = NzTime.FromLocal(date, new TimeOnly(9, 0));
+            var a = Appt(past.Id, surgery.Id, p, at, Opd.VisitKind.New, Opd.AppointmentStatus.Completed, "Hernia");
+            (a.ArrivedAt, a.SeenAt, a.CompletedAt, a.CompletedBy, a.Outcome, a.FollowUpWeeks) = (at, at.AddMinutes(5), at.AddMinutes(30), "bhall", Opd.VisitOutcome.FollowUp, weeks);
+        }
+        await db.SaveChangesAsync(ct);
+
+        async Task Book(int p, TimeOnly t, Opd.VisitKind kind, Opd.VisitMode mode, string reason)
+        {
+            var (a, errors) = await opd.BookAsync(new(tomorrowSession.Id, _patients[p].Id, t, kind, mode, reason), "reception", ct);
+            Must(a, errors, "appointment");
+        }
+        await Book(57, new(9, 0), Opd.VisitKind.New, Opd.VisitMode.Video, "Pre-anaesthetic assessment – knee replacement");
+        await Book(58, new(9, 30), Opd.VisitKind.New, Opd.VisitMode.Phone, "Pre-anaesthetic assessment – cataract");
+        await Book(59, new(10, 0), Opd.VisitKind.New, Opd.VisitMode.InPerson, "Pre-anaesthetic assessment – sleep apnoea");
+    }
+
     /// <summary>Bed management (0.55.0): two wards, patients in beds (one due home today), a bed being cleaned, a closed bed, and two waiting for a bed (one from ED).</summary>
     private async Task BedsAsync(CancellationToken ct)
     {

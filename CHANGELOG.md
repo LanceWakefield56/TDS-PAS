@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.56.0 – (not yet released) – **Outpatients and telehealth**
+- **New module: Outpatients (ADR 0073, guide H73, licence "outpatients"):** clinics and clinic sessions, and a clinic day screen showing every appointment – booked, arrived, in consult, completed, did not attend or cancelled.
+- **Book, arrive, see, outcome:** reception books new, follow-up or procedure visits into free times (in person, video or phone); patients arrive; the clinician starts the visit and records the outcome – discharged, follow-up in a number of weeks, waiting list, admission requested, or referred on.
+- **Telehealth:** video visits get their own private room and a link built from the hospital's own video service (set in Settings). Opening a link is recorded.
+- **Follow-ups due:** patients due back in the next weeks, overdue ones highlighted.
+- **Beds link:** when both modules are licensed, "admission requested" asks for a bed automatically.
+- **Figures:** appointments, attended, did-not-attend rate, video and phone share, new vs follow-up, outcomes.
+- Tests: session rules, booking and clashes, visit steps, follow-ups, figures, settings, patient merge. Robot: clinic visit with outcome, and booking a video visit.
+
 ## 0.55.0 – (not yet released) – **Bed management and admissions**
 - **New module: Beds & admissions (ADR 0072, guide H72, licence "beds"):** the bed board shows every ward and bed – free, occupied, being cleaned or closed – who is in each bed, how long they have been in, and their expected discharge date. Wards over the busy level (default 85 %) are highlighted.
 - **Admit, move, discharge:** ask for a bed (from ED, planned, theatre, clinic, transfer or direct, with specialty, consultant and needs such as a single room), place the patient in a free bed or admit straight away, move them to another bed, set the expected date home, and discharge (home, another hospital, care facility, hospice, self-discharge, died). A bed goes to "being cleaned" when a patient leaves and back to free when marked clean. Every step is recorded.

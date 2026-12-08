@@ -688,3 +688,9 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **beds.Admissions:** Number (AD000001…, unique), PatientId, Source (Emergency/Elective/Theatre/Clinic/Transfer/Direct), EdAttendanceId (ED visit, optional), Specialty, Consultant, Reason, Needs, Status (Requested/Admitted/Discharged/Cancelled), RequestedAt/By, WardId, BedId, AdmittedAt/By, ExpectedDischarge (date), DischargedAt/By, Destination (Home/OtherHospital/CareFacility/Hospice/SelfDischarge/Died/Other), DischargeNote, CancelReason.
 - **beds.Moves:** AdmissionId, FromBedId (null on admission), ToBedId, At, By, Reason – the ADT history.
 - **beds.Settings** (one row): NextNumber, RequestWaitHours (default 4), OccupancyWarnPercent (default 85), UpdatedAt/By.
+
+## 0.56.0 – Outpatients and telehealth (schema `opd`, licence "outpatients")
+- **opd.Clinics:** Code (unique, upper case), Name, Specialty, Clinician, Location, SiteId (optional), DefaultMode (InPerson/Video/Phone), NewMinutes (default 30), FollowUpMinutes (default 15), IsActive.
+- **opd.Sessions:** ClinicId, Date, Start, End, Clinician, Status (Open/Cancelled), CancelReason, CreatedAt/By.
+- **opd.Appointments:** Number (OP000001…, unique), SessionId, ClinicId, PatientId, StartsAt, Minutes, Kind (New/FollowUp/Procedure), Mode, Reason, VideoRoom, Status (Booked/Arrived/InConsult/Completed/DidNotAttend/Cancelled), ArrivedAt, SeenAt/By, CompletedAt/By, Outcome (Discharged/FollowUp/AddedToWaitingList/AdmissionRequested/ReferredOn), FollowUpWeeks, OutcomeNote, CancelReason, CreatedAt/By, UpdatedAt/By.
+- **opd.Settings** (one row): NextNumber, VideoUrlTemplate (https, contains {room}), FollowUpLookAheadDays (default 28), UpdatedAt/By.

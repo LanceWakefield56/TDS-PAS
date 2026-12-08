@@ -225,3 +225,9 @@ public sealed class BedsMerge(BrightPAS.Modules.Beds.BedService svc) : IPatientM
     public string Name => "Bed management and admissions";
     public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
 }
+
+public sealed class OutpatientsMerge(BrightPAS.Modules.Outpatients.OutpatientService svc) : IPatientMergeParticipant
+{
+    public string Name => "Outpatients and telehealth";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}

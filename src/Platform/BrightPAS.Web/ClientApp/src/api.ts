@@ -67,6 +67,7 @@ export const Perm = {
   NursingView: 'nursing.view', NursingWrite: 'nursing.write', NursingManage: 'nursing.manage', NursingStaff: 'nursing.staff', NursingStaffHealth: 'nursing.staffhealth', NursingCareTeam: 'nursing.careteam',
   EdView: 'ed.view', EdArrive: 'ed.arrive', EdWrite: 'ed.write', EdManage: 'ed.manage',
   BedsView: 'beds.view', BedsRequest: 'beds.request', BedsWrite: 'beds.write', BedsManage: 'beds.manage',
+  OpdView: 'outpatients.view', OpdBook: 'outpatients.book', OpdClinical: 'outpatients.clinical', OpdManage: 'outpatients.manage',
   OnlinePayView: 'onlinepay.view', OnlinePayManage: 'onlinepay.manage', OnlinePaySettings: 'onlinepay.settings', OnlinePayRefund: 'onlinepay.refund', OnlinePayPlans: 'onlinepay.plans', TasksWork: 'tasks.work',
   RxView: 'prescribing.view', RxPrescribe: 'prescribing.prescribe', RxManage: 'prescribing.manage',
   TriageView: 'triage.view', TriageAssess: 'triage.assess', TriageReview: 'triage.review', TriageRules: 'triage.rules', TriageApprove: 'triage.approve',
