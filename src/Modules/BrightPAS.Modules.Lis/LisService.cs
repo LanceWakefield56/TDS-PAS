@@ -391,7 +391,7 @@ public sealed class LisService(LisDbContext db, PatientsDbContext patients, Audi
             return new LisOrderRow(o.Id, o.Number, o.PatientId, p is null ? "?" : $"{p.FamilyName.ToUpperInvariant()}, {p.GivenNames}", p?.Nhi, p is null ? null : NzTime.Age(p.DateOfBirth, today),
                 p?.Sex.ToString() ?? "Unknown", o.Priority.ToString(), o.Source.ToString(), o.ClinicalNotes, o.Requester, o.Status.ToString(), o.RequestedAt, o.RequestedBy, o.CollectedAt,
                 o.CollectedBy, o.ReceivedAt, o.RejectReason, o.AuthorisedAt, o.AuthorisedBy, o.Comment, o.Critical, o.CriticalToldTo, o.CriticalToldAt, o.Amendments,
-                string.Join(", ", res.Select(x => x.t.Container is null ? x.t.Specimen : $"{x.t.Specimen} ({x.t.Container})").Distinct(StringComparer.Ordinal)),
+                string.Join(", ", res.Select(x => x.t.Container is null ? x.t.Specimen : $"{x.t.Specimen} – {x.t.Container}").Distinct(StringComparer.Ordinal)),
                 string.Join(", ", res.Select(x => x.t.Code)), res.Count(x => x.r.EnteredAt != null), res.Count, res.Any(x => x.r.Flag is "LL" or "HH"),
                 res.Any(x => x.r.Flag is "L" or "H" or "LL" or "HH"), due, due < 0, o.FiledReportId is not null,
                 [.. res.Select(x => new ResultRow(x.t.Id, x.t.Code, x.t.Name, x.t.Department, x.t.IsText, x.t.Unit, Range(x.t), x.r.Value,

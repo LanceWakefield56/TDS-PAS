@@ -53,10 +53,11 @@ public sealed partial class Scenarios
         await dlg.GetByLabel("Told to (name and role)").FillAsync("Ward 2 charge nurse by phone (robot)");
         await dlg.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         var done = dlg.GetByRole(AriaRole.Button, new() { Name = "Done", Exact = true });
-        try { await Assertions.Expect(done.Or(row.GetByText("Authorised", new() { Exact = true }))).ToBeVisibleAsync(new() { Timeout = 15000 }); }
-        catch (PlaywrightException) { return (Outcome.Fail, "Not authorised: " + string.Join(" ", await refused.AllInnerTextsAsync())); }
+        for (var i = 0; i < 30 && await dlg.IsVisibleAsync() && !await done.IsVisibleAsync(); i++) await page.WaitForTimeoutAsync(500);
+        if (await dlg.IsVisibleAsync() && !await done.IsVisibleAsync()) return (Outcome.Fail, "Not authorised: " + string.Join(" ", await refused.AllInnerTextsAsync()));
         var filed = await done.IsVisibleAsync();
         if (filed) await done.ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Authorised today", Exact = true }).ClickAsync();
         await Assertions.Expect(row).ToContainTextAsync("Authorised", new() { Timeout = 15000 });
         return (Outcome.Pass, $"A critical result needs the name of who was told; once given it is authorised{(filed ? " and filed to the results inbox" : "")}.");
     }

@@ -268,8 +268,8 @@ function QualityControl({ meta }: { meta: Meta }) {
       {meta.requireQc && <p className="small muted">{tx('Results can only be authorised after a passing control run for that test today.')}</p>}
       {can(Perm.LisTest) && numeric.length > 0 && <div className="stack">
         <div className="row">
-          <label>{tx('Test')}<select value={test} onChange={(e) => setTest(e.target.value)}>{numeric.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-          <label>{tx('Control level')}<select value={level} onChange={(e) => setLevel(e.target.value)}>{meta.qcLevels.map((l) => <option key={l} value={l}>{tx(l)}</option>)}</select></label>
+          <label>{tx('Test')}<select aria-label={tx('Test')} value={test} onChange={(e) => setTest(e.target.value)}>{numeric.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+          <label>{tx('Control level')}<select aria-label={tx('Control level')} value={level} onChange={(e) => setLevel(e.target.value)}>{meta.qcLevels.map((l) => <option key={l} value={l}>{tx(l)}</option>)}</select></label>
           <label>{tx('Target')}<input type="number" step="any" value={target} onChange={(e) => setTarget(e.target.value)} /></label>
           <label>{tx('SD')}<input type="number" step="any" value={sd} onChange={(e) => setSd(e.target.value)} /></label>
           <label>{tx('Control result')}<input type="number" step="any" value={value} onChange={(e) => setValue(e.target.value)} /></label>
