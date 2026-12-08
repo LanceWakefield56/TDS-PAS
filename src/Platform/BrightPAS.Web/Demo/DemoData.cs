@@ -23,6 +23,7 @@ using Cod = BrightPAS.Modules.Coding;
 using Est = BrightPAS.Modules.Estimates;
 using Let = BrightPAS.Modules.Letters;
 using EdM = BrightPAS.Modules.Ed;
+using BedM = BrightPAS.Modules.Beds;
 using Msg = BrightPAS.Modules.Messaging;
 using Por = BrightPAS.Modules.Portal;
 using Rem = BrightPAS.Modules.Reminders;
@@ -144,6 +145,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await ImagingAsync(ct);
         await NursingAsync(ct);
         await EdAsync(ct);
+        await BedsAsync(ct);
         await PrescribingAsync(ct);
         await SafetyFormsResearchAsync(ct);
         await ClaimsAsync(ct);
@@ -1646,6 +1648,48 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     /// handover, food orders and pathways for the next list day, discharge delay reasons and finished pathways on recent past lists, and loan equipment.
     /// Dates come from the lists found, so nothing depends on the weekday.
     /// </summary>
+    /// <summary>Bed management (0.55.0): two wards, patients in beds (one due home today), a bed being cleaned, a closed bed, and two waiting for a bed (one from ED).</summary>
+    private async Task BedsAsync(CancellationToken ct)
+    {
+        var beds = S<BedM.BedService>();
+        Ok(await beds.SaveSettingsAsync(new(4, 85), "admin", ct), "bed settings");
+        async Task<List<Guid>> Ward(string code, string name, string specialty, int sort, params string[] bedCodes)
+        {
+            var (w, errors) = await beds.SaveWardAsync(new(null, code, name, specialty, null, true, sort), "admin", ct);
+            var ward = Must(w, errors, "ward " + code);
+            var ids = new List<Guid>();
+            for (var i = 0; i < bedCodes.Length; i++)
+            {
+                var (b, e) = await beds.SaveBedAsync(new(null, ward.Id, bedCodes[i], i == 0 ? "Single room, Isolation" : null, true, i), "admin", ct);
+                ids.Add(Must(b, e, "bed " + bedCodes[i]).Id);
+            }
+            return ids;
+        }
+        var surg = await Ward("SURG", "Surgical ward", "General surgery", 10, "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8");
+        var med = await Ward("MED", "Medical ward", "General medicine", 20, "M1", "M2", "M3", "M4", "M5", "M6");
+        async Task<Guid> In(int p, string specialty, string consultant, Guid bed, string reason)
+        {
+            var (a, errors) = await beds.RequestAsync(new(_patients[p].Id, BedM.AdmissionSource.Elective, specialty, consultant, reason, null), "reception", bed, ct);
+            return Must(a, errors, "admission").Id;
+        }
+        var a1 = await In(40, "General surgery", "Dr Ben Hall", surg[1], "Laparoscopic cholecystectomy");
+        await In(41, "General surgery", "Dr Ben Hall", surg[2], "Hernia repair, overnight stay");
+        await In(42, "Orthopaedics", "Dr Ben Hall", surg[3], "Knee replacement");
+        await In(43, "General medicine", "Dr L. Ngata", med[0], "Cellulitis, IV antibiotics");
+        await In(44, "General medicine", "Dr L. Ngata", med[1], "Pneumonia");
+        Ok(await beds.ExpectedDischargeAsync(a1, _today, "nurse", ct), "expected discharge");
+        var gone = await In(45, "General medicine", "Dr L. Ngata", med[2], "Chest infection");
+        Ok(await beds.DischargeAsync(gone, new(BedM.DischargeDestination.Home, "Oral antibiotics, GP review in a week."), "nurse", ct), "discharge"); // M3 now being cleaned
+        Ok(await beds.SetBedStateAsync(surg[7], BedM.BedState.Closed, "Bed frame repair", "nurse", ct), "close bed");
+        var (w1, e1) = await beds.RequestAsync(new(_patients[46].Id, BedM.AdmissionSource.Direct, "General medicine", "Dr L. Ngata", "Falls at home, needs assessment", "Low bed"), "nurse", ct: ct);
+        Must(w1, e1, "bed request");
+        // The ED chest-pain patient (decision to admit to Cardiology) waits for a bed, linked to the ED visit.
+        var ed = S<EdM.EdService>();
+        var chest = (await ed.BoardAsync(ct: ct)).Single(r => r.PatientId == _patients[30].Id);
+        var (w2, e2) = await beds.RequestAsync(new(_patients[30].Id, BedM.AdmissionSource.Emergency, "Cardiology", "Dr A. Patel", chest.Complaint, "Cardiac monitoring", chest.Id), "nurse", ct: ct);
+        Must(w2, e2, "ED bed request");
+    }
+
     /// <summary>Emergency department (0.54.0): bays and five patients in the department at different stages; one has already gone home.</summary>
     private async Task EdAsync(CancellationToken ct)
     {

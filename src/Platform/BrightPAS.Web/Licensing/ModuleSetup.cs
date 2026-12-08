@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -80,6 +80,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "imaging" => await ImagingChecksAsync(ct),
         "nursing" => await NursingChecksAsync(ct),
         "ed" => await EdChecksAsync(ct),
+        "beds" => await BedsChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -407,6 +408,25 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 watched, s.ImportFolder is null ? "Not set – staff upload files." : watched ? s.ImportFolder : $"{s.ImportFolder} not found or not readable by the BrightPAS service account.", true, "Open settings", "/imaging?tab=settings", Permissions.ImagingManage),
             new("staff", "Staff who view and file images", "Surgeons, anaesthetists and nurses view images; nurses, surgeons and reception file pictures that could not be matched (adjust in roles).",
                 viewers > 0 && filers > 0, $"{viewers} can view, {filers} can file.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> BedsChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Beds.BedService>();
+        var wards = (await svc.WardsAsync(ct)).Count(w => w.IsActive);
+        var beds = (await svc.BedsAsync(ct: ct)).Count(b => b.IsActive);
+        var s = await svc.SettingsAsync(ct);
+        var writers = await UsersWithAsync(Permissions.BedsWrite, ct);
+        var requesters = await UsersWithAsync(Permissions.BedsRequest, ct);
+        return
+        [
+            new("wards", "Wards and beds", "Each ward and its beds (name or number, and features such as single room or isolation), so the bed board shows every bed.",
+                wards > 0 && beds > 0, $"{wards} ward(s), {beds} bed(s).", false, "Open wards and beds", "/beds?tab=wards", Permissions.BedsManage),
+            new("targets", "Warnings", "How long a patient may wait for a bed before it is flagged, and the occupancy shown as busy (85 % is the usual safe level).",
+                s.UpdatedAt is not null, s.UpdatedAt is not null ? $"Wait {s.RequestWaitHours} h, busy at {s.OccupancyWarnPercent} %." : "Defaults in use – check them.", true, "Open settings", "/beds?tab=settings", Permissions.BedsManage),
+            new("staff", "Who uses it", "Doctors and ED staff ask for beds; the bed manager, ward clerks and nurses admit, move and discharge (adjust in roles).",
+                writers > 0 && requesters > 0, $"{requesters} can ask for a bed, {writers} can admit, move and discharge.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
         ];
     }
 

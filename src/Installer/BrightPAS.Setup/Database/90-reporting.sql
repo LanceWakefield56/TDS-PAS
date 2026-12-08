@@ -171,6 +171,10 @@ EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareInterventions_Site', 
 -- Emergency department (0.54.0)
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ed_Attendances_Patient', N'[ed].[Attendances]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ed_Attendances_Site', N'[ed].[Attendances]', N'SiteId', N'[core].[Sites]';
+-- Bed management and admissions (0.55.0)
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_beds_Wards_Site', N'[beds].[Wards]', N'SiteId', N'[core].[Sites]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_beds_Admissions_Patient', N'[beds].[Admissions]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_beds_Admissions_EdAttendance', N'[beds].[Admissions]', N'EdAttendanceId', N'[ed].[Attendances]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareServices_Site', N'[nursing].[CareServices]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Settings_Site', N'[nursing].[Settings]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Handover_Site', N'[nursing].[Handover]', N'SiteId', N'[core].[Sites]';

@@ -4,7 +4,7 @@ Built in this order, one release at a time, each with full tests and the robot. 
 Release numbers are a guide and move as work is done.
 
 ## A. Global plan modules already approved (6 Dec 2026)
-ED (done 0.54.0, ADR 0071); bed management / ADT; outpatients and telehealth; pharmacy; radiology (RIS); laboratory (LIS); revenue cycle per country; DRG
+ED (done 0.54.0, ADR 0071); bed management / ADT (done 0.55.0, ADR 0072); outpatients and telehealth; pharmacy; radiology (RIS); laboratory (LIS); revenue cycle per country; DRG
 groupers; EMPI; analytics; public health; supply chain; scanning; downtime; full DICOM services; per-hospital time zone/currency and
 staff/list separation by hospital; retention review. Specialty packs: maternity, ICU, oncology, mental health, renal, blood bank, CSSD,
 cardiology, then smaller; surgical packs: gynae, general surgery, endoscopy, urology, orthopaedics, ENT, eye, plastics, vascular, paediatrics

@@ -54,7 +54,12 @@ public static class EdEndpoints
         g.MapPost("/{id:guid}/triage", async (Guid id, TriageRequest r, ClaimsPrincipal u, EdService svc) => Err(await svc.TriageAsync(id, r.Category, r.Note, Me(u)))).RequireAuthorization(Permissions.EdWrite);
         g.MapPost("/{id:guid}/assign", async (Guid id, AssignRequest r, ClaimsPrincipal u, EdService svc) => Err(await svc.AssignAsync(id, r.Bay, r.Clinician, Me(u)))).RequireAuthorization(Permissions.EdWrite);
         g.MapPost("/{id:guid}/seen", async (Guid id, SeenRequest r, ClaimsPrincipal u, EdService svc) => Err(await svc.SeenAsync(id, r.Clinician, Me(u)))).RequireAuthorization(Permissions.EdWrite);
-        g.MapPost("/{id:guid}/admit", async (Guid id, AdmitRequest r, ClaimsPrincipal u, EdService svc) => Err(await svc.DecideAdmitAsync(id, r.ReferredTo, Me(u)))).RequireAuthorization(Permissions.EdWrite);
+        g.MapPost("/{id:guid}/admit", async (Guid id, AdmitRequest r, ClaimsPrincipal u, EdService svc, BrightPAS.Web.Integration.EdBedsLink link) =>
+        {
+            if (await svc.DecideAdmitAsync(id, r.ReferredTo, Me(u)) is { } e) return Err(e);
+            await link.AfterEdDecisionAsync(id, Me(u));
+            return Results.Ok();
+        }).RequireAuthorization(Permissions.EdWrite);
         g.MapPost("/{id:guid}/depart", async (Guid id, DepartInput r, ClaimsPrincipal u, EdService svc) => Err(await svc.DepartAsync(id, r, Me(u)))).RequireAuthorization(Permissions.EdWrite);
 
         g.MapGet("/settings", async (EdService svc) => Results.Ok(await svc.SettingsAsync())).RequireAuthorization(Permissions.EdManage);

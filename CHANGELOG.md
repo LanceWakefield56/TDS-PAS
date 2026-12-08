@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.55.0 – (not yet released) – **Bed management and admissions**
+- **New module: Beds & admissions (ADR 0072, guide H72, licence "beds"):** the bed board shows every ward and bed – free, occupied, being cleaned or closed – who is in each bed, how long they have been in, and their expected discharge date. Wards over the busy level (default 85 %) are highlighted.
+- **Admit, move, discharge:** ask for a bed (from ED, planned, theatre, clinic, transfer or direct, with specialty, consultant and needs such as a single room), place the patient in a free bed or admit straight away, move them to another bed, set the expected date home, and discharge (home, another hospital, care facility, hospice, self-discharge, died). A bed goes to "being cleaned" when a patient leaves and back to free when marked clean. Every step is recorded.
+- **Waiting for a bed:** the list of patients waiting, longest first, flagged after a set number of hours (default 4).
+- **ED link:** when both modules are licensed, a decision to admit in ED asks for a bed automatically, and placing that patient in a bed closes the ED visit as admitted.
+- **Figures:** admissions, discharges, average stay, median wait for a bed, discharges before 11 am, occupancy from the midnight count, and where patients went.
+- Tests: the bed rules from request to discharge, board counts and flags, figures (stays, waits, midnights), settings, patient merge. Robot: bed board, and placing the ED patient in a bed closes the ED visit.
+
 ## 0.54.0 – (not yet released) – **Emergency department**
 - **New module: Emergency department (ADR 0071, guide H71, licence "ed"):** the ED board shows everyone in the department – triage category, bay, clinician, status and time in ED – with category 1 at the top, then patients not yet triaged, then the rest. Waits longer than the category target, triage not done within 10 minutes, and stays over the time-in-department target are highlighted.
 - **Book in, triage, bay, seen, admit, depart:** reception books patients in (how they arrived and why); nurses triage (1–5, re-triage recorded) and place them in a bay; the clinician who saw them and when; decision to admit to a team or ward; how they left (home, admitted, transferred, left without being seen, left against advice, died).
