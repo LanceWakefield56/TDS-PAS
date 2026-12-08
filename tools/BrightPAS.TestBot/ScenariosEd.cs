@@ -45,6 +45,7 @@ public sealed partial class Scenarios
         await dlg.Locator("select").SelectOptionAsync("3");
         await dlg.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await Assertions.Expect(dlg).ToBeHiddenAsync(new() { Timeout = 15000 });
+        try { await Assertions.Expect(row.Locator("td").First).ToHaveTextAsync("3", new() { Timeout = 10000 }); } catch (PlaywrightException) { }
         var cat = (await row.Locator("td").First.InnerTextAsync()).Trim();
         // Tidy up: the patient leaves without being seen so later steps start clean.
         var board = await nurse.GetAsync("/api/ed/board");
