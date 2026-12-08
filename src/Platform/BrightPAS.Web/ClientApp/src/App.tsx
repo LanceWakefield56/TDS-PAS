@@ -82,6 +82,7 @@ import Nursing from './pages/Nursing';
 import Ed from './pages/Ed';
 import Beds from './pages/Beds';
 import Outpatients from './pages/Outpatients';
+import Pharmacy from './pages/Pharmacy';
 import Languages from './pages/Languages';
 import Regional from './pages/Regional';
 import FhirAccess from './pages/FhirAccess';
@@ -219,6 +220,7 @@ export default function App() {
           <Route path="/ed" element={allowed(mod('ed') && [Perm.EdView, Perm.EdArrive, Perm.EdWrite, Perm.EdManage].some(can), <Ed />)} />
           <Route path="/beds" element={allowed(mod('beds') && [Perm.BedsView, Perm.BedsRequest, Perm.BedsWrite, Perm.BedsManage].some(can), <Beds />)} />
           <Route path="/outpatients" element={allowed(mod('outpatients') && [Perm.OpdView, Perm.OpdBook, Perm.OpdClinical, Perm.OpdManage].some(can), <Outpatients />)} />
+          <Route path="/pharmacy" element={allowed(mod('pharmacy') && [Perm.PharmView, Perm.PharmRequest, Perm.PharmDispense, Perm.PharmCheck, Perm.PharmManage].some(can), <Pharmacy />)} />
           <Route path="/nursing" element={allowed(mod('nursing') && [Perm.NursingView, Perm.NursingWrite, Perm.NursingManage, Perm.NursingStaff, Perm.NursingStaffHealth, Perm.NursingCareTeam].some(can), <Nursing />)} />
           <Route path="/imaging/studies/:id" element={allowed(mod('imaging') && (can(Perm.ImagingView) || can(Perm.ImagingImport)), <ImagingStudy />)} />
           <Route path="/prescribing" element={allowed(mod('prescribing') && rxAny, <Prescribing />)} />

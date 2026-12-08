@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -82,6 +82,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "ed" => await EdChecksAsync(ct),
         "beds" => await BedsChecksAsync(ct),
         "outpatients" => await OutpatientsChecksAsync(ct),
+        "pharmacy" => await PharmacyChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -409,6 +410,25 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 watched, s.ImportFolder is null ? "Not set – staff upload files." : watched ? s.ImportFolder : $"{s.ImportFolder} not found or not readable by the BrightPAS service account.", true, "Open settings", "/imaging?tab=settings", Permissions.ImagingManage),
             new("staff", "Staff who view and file images", "Surgeons, anaesthetists and nurses view images; nurses, surgeons and reception file pictures that could not be matched (adjust in roles).",
                 viewers > 0 && filers > 0, $"{viewers} can view, {filers} can file.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> PharmacyChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Pharmacy.PharmacyService>();
+        var locs = (await svc.LocationsAsync(ct)).Where(l => l.IsActive).ToList();
+        var stores = locs.Count(l => l.Kind == BrightPAS.Modules.Pharmacy.LocationKind.Pharmacy);
+        var items = (await svc.ItemsAsync(ct)).Count(i => i.IsActive);
+        var checkers = await UsersWithAsync(Permissions.PharmCheck, ct);
+        var dispensers = await UsersWithAsync(Permissions.PharmDispense, ct);
+        return
+        [
+            new("locations", "Stock locations", "At least one pharmacy store, then the ward, theatre and clinic cupboards that hold stock.",
+                stores > 0, $"{stores} pharmacy store(s), {locs.Count - stores} other location(s).", false, "Open locations", "/pharmacy?tab=setup", Permissions.PharmManage),
+            new("items", "Stock items", "Each medicine the pharmacy holds: form, strength, unit, whether it is a controlled drug, and the reorder level.",
+                items > 0, $"{items} item(s).", false, "Open items", "/pharmacy?tab=setup", Permissions.PharmManage),
+            new("staff", "Who uses it", "Pharmacists check requests; pharmacy staff dispense and keep stock; nurses and doctors ask for medicines (adjust in roles).",
+                checkers > 0 && dispensers > 0, $"{checkers} can check, {dispensers} can dispense.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
         ];
     }
 

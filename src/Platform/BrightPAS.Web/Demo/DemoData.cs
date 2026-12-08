@@ -25,6 +25,7 @@ using Let = BrightPAS.Modules.Letters;
 using EdM = BrightPAS.Modules.Ed;
 using BedM = BrightPAS.Modules.Beds;
 using Opd = BrightPAS.Modules.Outpatients;
+using Ph = BrightPAS.Modules.Pharmacy;
 using Msg = BrightPAS.Modules.Messaging;
 using Por = BrightPAS.Modules.Portal;
 using Rem = BrightPAS.Modules.Reminders;
@@ -73,6 +74,7 @@ public static class DemoAccounts
         new("quality", "Morgan Hayes (Quality Manager)", [DefaultRoles.QualityManager], "Incidents, complaints, risks, actions, policies, indicators"),
         new("coder", "Ana Fale (Clinical Coder)", [DefaultRoles.ClinicalCoder], "Clinical coding, NMDS and NBRS files"),
         new("physio", "Sam Tane (Physiotherapist)", [DefaultRoles.AlliedHealth], "Allied health: referrals and contacts"),
+        new("pharmacist", "Priya Shah (Pharmacist)", [DefaultRoles.Pharmacist], "Pharmacy: checks, dispensing, stock and controlled drugs"),
         new("contractor", "Pat Rivers (contract scrub nurse)", [DefaultRoles.TheatreStaff], "Contractor: My day, lists with initials only, own shifts"),
     ];
 }
@@ -148,6 +150,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await EdAsync(ct);
         await BedsAsync(ct);
         await OutpatientsAsync(ct);
+        await PharmacyAsync(ct);
         await PrescribingAsync(ct);
         await SafetyFormsResearchAsync(ct);
         await ClaimsAsync(ct);
@@ -1652,6 +1655,80 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     /// </summary>
     /// <summary>Outpatients (0.56.0): two clinics; today's session (arrived, with the clinician, done, did not attend – written directly so it works at any time of day);
     /// tomorrow's session booked in person, by video and by phone; earlier visits whose follow-ups are now due (one overdue).</summary>
+    /// <summary>0.57.0: pharmacy store, ward and theatre cupboards, stock with batches (one low, one expiring, one expired), controlled drugs with a
+    /// register, and requests in every state. Past events use fixed offsets from today; today's requests are made at the real time.</summary>
+    private async Task PharmacyAsync(CancellationToken ct)
+    {
+        var ph = S<Ph.PharmacyService>();
+        const string Witness = "Demo Witness RN";
+        Ph.PharmLocation Loc(string code, string name, Ph.LocationKind kind) { var (l, e) = ph.SaveLocationAsync(new(null, code, name, kind, null, true), "admin", ct).GetAwaiter().GetResult(); return Must(l, e, "pharmacy location"); }
+        var store = Loc("PHARM", "Pharmacy store", Ph.LocationKind.Pharmacy);
+        var ward = Loc("WARD1", "Surgical ward cupboard", Ph.LocationKind.Ward);
+        var theatre = Loc("THTR", "Theatre drug cupboard", Ph.LocationKind.Theatre);
+        Ph.PharmItem Item(string code, string name, string form, string strength, string unit, int pack, bool cd, int reorder) { var (i, e) = ph.SaveItemAsync(new(null, code, name, form, strength, unit, pack, cd, reorder, null, true), "admin", ct).GetAwaiter().GetResult(); return Must(i, e, "pharmacy item"); }
+        var para = Item("PARA500", "Paracetamol", "tablet", "500 mg", "tablet", 100, false, 200);
+        var ibu = Item("IBU400", "Ibuprofen", "tablet", "400 mg", "tablet", 30, false, 100);
+        var amox = Item("AMOX500", "Amoxicillin", "capsule", "500 mg", "capsule", 20, false, 50);
+        var cefaz = Item("CEFAZ1G", "Cefazolin", "injection", "1 g", "vial", 10, false, 20);
+        var ondan = Item("ONDAN4", "Ondansetron", "tablet", "4 mg", "tablet", 10, false, 30);
+        var enox = Item("ENOX40", "Enoxaparin", "injection", "40 mg", "syringe", 10, false, 20);
+        var oxy = Item("OXY5", "Oxycodone", "capsule", "5 mg", "capsule", 20, true, 20);
+        var fent = Item("FENT100", "Fentanyl", "injection", "100 microgram/2 mL", "ampoule", 10, true, 10);
+
+        using (At(_today.AddDays(-60), 10)) Ok(await ph.ReceiveAsync(new(ondan.Id, store.Id, "ON09", _today.AddDays(-3), 12, "Demo wholesaler PO-1001", null), "pharmacist", ct), "receive");
+        using (At(_today.AddDays(-10), 10))
+        {
+            Ok(await ph.ReceiveAsync(new(para.Id, store.Id, "PA2311", _today.AddDays(400), 1000, "Demo wholesaler PO-1042", null), "pharmacist", ct), "receive");
+            Ok(await ph.ReceiveAsync(new(ibu.Id, store.Id, "IB118", _today.AddDays(300), 60, "Demo wholesaler PO-1042", null), "pharmacist", ct), "receive");
+            Ok(await ph.ReceiveAsync(new(amox.Id, store.Id, "AM551", _today.AddDays(20), 40, "Demo wholesaler PO-1042", null), "pharmacist", ct), "receive");
+            Ok(await ph.ReceiveAsync(new(amox.Id, store.Id, "AM602", _today.AddDays(500), 100, "Demo wholesaler PO-1042", null), "pharmacist", ct), "receive");
+            Ok(await ph.ReceiveAsync(new(cefaz.Id, store.Id, "CZ77", _today.AddDays(200), 50, "Demo wholesaler PO-1042", null), "pharmacist", ct), "receive");
+            Ok(await ph.ReceiveAsync(new(ondan.Id, store.Id, "ON15", _today.AddDays(365), 100, "Demo wholesaler PO-1042", null), "pharmacist", ct), "receive");
+            Ok(await ph.ReceiveAsync(new(enox.Id, store.Id, "EN3", _today.AddDays(250), 30, "Demo wholesaler PO-1042", null), "pharmacist", ct), "receive");
+            Ok(await ph.ReceiveAsync(new(oxy.Id, store.Id, "OX451", _today.AddDays(600), 100, "Demo wholesaler PO-1043 (CD)", Witness), "pharmacist", ct), "receive CD");
+            Ok(await ph.ReceiveAsync(new(fent.Id, store.Id, "FE20", _today.AddDays(400), 20, "Demo wholesaler PO-1043 (CD)", Witness), "pharmacist", ct), "receive CD");
+        }
+        using (At(_today.AddDays(-7), 11))
+        {
+            Ok(await ph.TransferAsync(new(para.Id, store.Id, ward.Id, 200, null, null, "Ward top-up"), "pharmacist", ct), "transfer");
+            Ok(await ph.TransferAsync(new(oxy.Id, store.Id, ward.Id, 20, null, Witness, "Ward CD top-up"), "pharmacist", ct), "transfer CD");
+            Ok(await ph.TransferAsync(new(fent.Id, store.Id, theatre.Id, 10, null, Witness, "Theatre CD top-up"), "pharmacist", ct), "transfer CD");
+        }
+        var fentBatch = (await ph.StockAsync(theatre.Id, ct)).Single(r => r.ItemId == fent.Id).Batches[0].BatchId;
+        using (At(_today.AddDays(-2), 15)) Ok(await ph.WasteAsync(new(theatre.Id, fentBatch, 1, "Part ampoule not used (50 microgram discarded)", Witness), "pharmacist", ct), "waste CD");
+        var paraWard = (await ph.StockAsync(ward.Id, ct)).Single(r => r.ItemId == para.Id).Batches[0].BatchId;
+        using (At(_today.AddDays(-1), 16)) Ok((await ph.CountAsync(new(ward.Id, paraWard, 195, "Weekly count – 5 used from ward stock", null), "pharmacist", ct)).Errors, "count");
+
+        Guid Req(int p, Ph.PharmItem item, int qty, string directions, Ph.RequestSource source, bool urgent, string by)
+        {
+            var (q, e) = ph.RequestAsync(new(_patients[p].Id, item.Id, qty, directions, source, urgent, null), by, ct).GetAwaiter().GetResult();
+            return Must(q, e, "pharmacy request").Id;
+        }
+        using (At(_today.AddDays(-3), 9))
+        {
+            var a = Req(60, amox, 20, "1 capsule three times a day for 7 days", Ph.RequestSource.Discharge, false, "hreid");
+            Ok(await ph.CheckAsync(a, true, null, "pharmacist", ct), "check");
+            Ok(await ph.DispenseAsync(a, null, "pharmacist", ct), "dispense");
+            Ok(await ph.CollectAsync(a, "nurse", ct), "collect");
+            var b = Req(61, oxy, 10, "1 capsule every 4–6 hours if needed for pain, max 4 a day", Ph.RequestSource.Discharge, false, "hreid");
+            Ok(await ph.CheckAsync(b, true, "Short supply only – GP to review", "pharmacist", ct), "check");
+            Ok(await ph.DispenseAsync(b, Witness, "pharmacist", ct), "dispense CD");
+            Ok(await ph.CollectAsync(b, "nurse", ct), "collect");
+        }
+        using (At(_today.AddDays(-1), 10))
+        {
+            var r = Req(66, ibu, 20, "1 tablet three times a day with food", Ph.RequestSource.Discharge, false, "hreid");
+            Ok(await ph.CheckAsync(r, false, "Patient reports NSAID allergy – ask the prescriber for an alternative", "pharmacist", ct), "reject");
+        }
+        var c = Req(62, para, 16, "2 tablets four times a day if needed, max 8 a day", Ph.RequestSource.Discharge, false, "hreid");
+        Ok(await ph.CheckAsync(c, true, null, "pharmacist", ct), "check");
+        Ok(await ph.DispenseAsync(c, null, "pharmacist", ct), "dispense");
+        var d = Req(63, ondan, 4, "1 tablet every 8 hours if needed for nausea", Ph.RequestSource.Ward, false, "nurse");
+        Ok(await ph.CheckAsync(d, true, null, "pharmacist", ct), "check");
+        Req(64, cefaz, 2, "2 g IV at induction", Ph.RequestSource.Theatre, true, "nurse");
+        Req(65, ibu, 20, "1 tablet three times a day with food for 5 days", Ph.RequestSource.Outpatient, false, "hreid");
+    }
+
     private async Task OutpatientsAsync(CancellationToken ct)
     {
         var opd = S<Opd.OutpatientService>();

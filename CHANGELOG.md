@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.57.0 – (not yet released) – **Pharmacy**
+- **New module: Pharmacy (ADR 0074, guide H74, licence "pharmacy"):** pharmacy stock in the store and in ward, theatre and clinic cupboards, by batch and expiry date. Receive, move, waste (with a reason) and count stock; every change is recorded. Stock is used first-expiry-first-out and expired stock is never used.
+- **Controlled drugs:** a named second person for every movement, and a controlled drug register per medicine and location with the running balance.
+- **Requests:** wards, discharge, clinics, ED and theatre ask for a patient's medicine; a pharmacist checks it (or says why not), pharmacy dispenses it and it is marked collected. Urgent requests go to the top; late ones are flagged.
+- **Alerts:** below the reorder level, expiring soon, expired. **Figures:** requests, dispensed, time to dispense, waste, most dispensed.
+- New default role **Pharmacist** (demo account `pharmacist`).
+- Tests: stock rules (batches, first-expiry-first-out, waste, counts, expiry, reorder), controlled drug witness and register, request steps, figures, settings, merge. Robot: check and dispense, a ward request, the controlled drug register.
+
 ## 0.56.0 – (not yet released) – **Outpatients and telehealth**
 - **New module: Outpatients (ADR 0073, guide H73, licence "outpatients"):** clinics and clinic sessions, and a clinic day screen showing every appointment – booked, arrived, in consult, completed, did not attend or cancelled.
 - **Book, arrive, see, outcome:** reception books new, follow-up or procedure visits into free times (in person, video or phone); patients arrive; the clinician starts the visit and records the outcome – discharged, follow-up in a number of weeks, waiting list, admission requested, or referred on.
