@@ -26,6 +26,7 @@ using EdM = BrightPAS.Modules.Ed;
 using BedM = BrightPAS.Modules.Beds;
 using Opd = BrightPAS.Modules.Outpatients;
 using Ph = BrightPAS.Modules.Pharmacy;
+using Ris = BrightPAS.Modules.Radiology;
 using Msg = BrightPAS.Modules.Messaging;
 using Por = BrightPAS.Modules.Portal;
 using Rem = BrightPAS.Modules.Reminders;
@@ -75,6 +76,8 @@ public static class DemoAccounts
         new("coder", "Ana Fale (Clinical Coder)", [DefaultRoles.ClinicalCoder], "Clinical coding, NMDS and NBRS files"),
         new("physio", "Sam Tane (Physiotherapist)", [DefaultRoles.AlliedHealth], "Allied health: referrals and contacts"),
         new("pharmacist", "Priya Shah (Pharmacist)", [DefaultRoles.Pharmacist], "Pharmacy: checks, dispensing, stock and controlled drugs"),
+        new("radiographer", "Kim Lee (Radiographer)", [DefaultRoles.Radiographer], "Radiology: day list, arrivals, examinations"),
+        new("radiologist", "Dr Maya Singh (Radiologist)", [DefaultRoles.Radiologist], "Radiology: vetting and reports"),
         new("contractor", "Pat Rivers (contract scrub nurse)", [DefaultRoles.TheatreStaff], "Contractor: My day, lists with initials only, own shifts"),
     ];
 }
@@ -151,6 +154,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await BedsAsync(ct);
         await OutpatientsAsync(ct);
         await PharmacyAsync(ct);
+        await RadiologyAsync(ct);
         await PrescribingAsync(ct);
         await SafetyFormsResearchAsync(ct);
         await ClaimsAsync(ct);
@@ -1655,6 +1659,72 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     /// </summary>
     /// <summary>Outpatients (0.56.0): two clinics; today's session (arrived, with the clinician, done, did not attend – written directly so it works at any time of day);
     /// tomorrow's session booked in person, by video and by phone; earlier visits whose follow-ups are now due (one overdue).</summary>
+    /// <summary>0.58.0: X-ray, CT and ultrasound rooms, an examination list and orders in every state (one critical result, one report overdue).
+    /// Past steps use fixed offsets from today; bookings ahead are for tomorrow so they never fall in the past.</summary>
+    private async Task RadiologyAsync(CancellationToken ct)
+    {
+        var ris = S<Ris.RadiologyService>();
+        Ris.RisRoom Room(string code, string name, string mod) { var (r, e) = ris.SaveRoomAsync(new(null, code, name, mod, null, true), "admin", ct).GetAwaiter().GetResult(); return Must(r, e, "imaging room"); }
+        var xr = Room("XR1", "X-ray room 1", "DX");
+        var ctRoom = Room("CT1", "CT scanner", "CT");
+        var us = Room("US1", "Ultrasound room", "US");
+        Ris.RisExam Exam(string code, string name, string mod, string part, int min, bool contrast) { var (x, e) = ris.SaveExamAsync(new(null, code, name, mod, part, min, contrast, true), "admin", ct).GetAwaiter().GetResult(); return Must(x, e, "examination"); }
+        var cxr = Exam("CXR", "Chest X-ray PA", "DX", "CHEST", 10, false);
+        var knee = Exam("KNEEXR", "Knee X-ray AP and lateral", "DX", "KNEE", 10, false);
+        var ctAbd = Exam("CTAP", "CT abdomen and pelvis with contrast", "CT", "ABDOMEN", 20, true);
+        var ctHead = Exam("CTHEAD", "CT head", "CT", "HEAD", 15, false);
+        var usAbd = Exam("USABD", "Ultrasound abdomen", "US", "ABDOMEN", 30, false);
+        var usDvt = Exam("USDVT", "Ultrasound leg veins (DVT)", "US", "LEG", 30, false);
+        Guid Order(int p, Ris.RisExam x, Ris.Priority pr, Ris.OrderSource src, string q, string by)
+        {
+            var (o, e) = ris.OrderAsync(new(_patients[p].Id, x.Id, pr, src, q, "Dr Hamish Reid"), by, ct).GetAwaiter().GetResult();
+            return Must(o, e, "radiology order").Id;
+        }
+        Ris.PregnancyCheck Preg(Ris.RisExam x) => x.Modality == "US" ? Ris.PregnancyCheck.NotNeeded : Ris.PregnancyCheck.NotPregnant;
+        async Task DoneAsync(Guid id, Ris.RisExam x, Ris.RisRoom room, DateOnly day, int hour, decimal? dose, string? unit)
+        {
+            using (At(day, hour))
+            {
+                Ok(await ris.VetAsync(id, true, null, "radiologist", ct), "vet");
+                Ok(await ris.BookAsync(id, new(room.Id, day, new(hour, 30)), "radiographer", ct), "book");
+            }
+            using (At(day, hour, 35))
+            {
+                Ok(await ris.ArriveAsync(id, "radiographer", ct), "arrive");
+                Ok(await ris.PerformAsync(id, new(dose, unit, x.UsesContrast, Preg(x), null), "radiographer", ct), "perform");
+            }
+        }
+        using (At(_today.AddDays(-2), 8)) { var a = Order(70, cxr, Ris.Priority.Routine, Ris.OrderSource.Outpatient, "Pre-operative chest X-ray – smoker, 40 pack-years", "hreid"); _risA = a; }
+        await DoneAsync(_risA, cxr, xr, _today.AddDays(-2), 9, 0.12m, "Gy·cm²");
+        using (At(_today.AddDays(-2), 13)) Ok(await ris.ReportAsync(_risA, new("Heart size normal. Lungs clear. No pleural effusion. No focal bony lesion.", "Normal chest X-ray.", false, null), "radiologist", ct), "report");
+        using (At(_today.AddDays(-1), 7)) { _risA = Order(71, ctHead, Ris.Priority.Stat, Ris.OrderSource.Emergency, "Fall on warfarin, GCS 14 – bleed?", "hreid"); }
+        await DoneAsync(_risA, ctHead, ctRoom, _today.AddDays(-1), 8, 950m, "mGy·cm");
+        using (At(_today.AddDays(-1), 8, 50)) Ok(await ris.ReportAsync(_risA, new("Small acute right subdural haematoma, 6 mm, no midline shift.", "Acute right subdural haematoma.", true, "Dr Hamish Reid (on-call surgeon), by phone"), "radiologist", ct), "critical report");
+        using (At(_today.AddDays(-1), 11)) { _risA = Order(72, ctAbd, Ris.Priority.Urgent, Ris.OrderSource.Inpatient, "Day 3 after bowel resection, fever and pain – collection or leak?", "hreid"); }
+        await DoneAsync(_risA, ctAbd, ctRoom, _today.AddDays(-1), 14, 620m, "mGy·cm");
+        using (At(_today.AddDays(-1), 16)) { _risA = Order(73, usAbd, Ris.Priority.Routine, Ris.OrderSource.Outpatient, "Right upper quadrant pain after meals – gallstones?", "hreid"); }
+        await DoneAsync(_risA, usAbd, us, _today.AddDays(-1), 17, null, null);
+        using (At(_today.AddDays(-1), 9))
+        {
+            var k = Order(74, knee, Ris.Priority.Routine, Ris.OrderSource.Outpatient, "Knee pain and locking after a twisting injury", "hreid");
+            Ok(await ris.VetAsync(k, true, null, "radiologist", ct), "vet");
+            var d = Order(75, usDvt, Ris.Priority.Urgent, Ris.OrderSource.Inpatient, "Swollen left calf after hip replacement – DVT?", "hreid");
+            Ok(await ris.VetAsync(d, true, "Left leg, full length", "radiologist", ct), "vet");
+            var c = Order(76, ctAbd, Ris.Priority.Routine, Ris.OrderSource.Outpatient, "Staging of colon cancer", "hreid");
+            Ok(await ris.VetAsync(c, true, "Portal venous phase, oral contrast", "radiologist", ct), "vet");
+            var r = Order(79, ctHead, Ris.Priority.Routine, Ris.OrderSource.Outpatient, "Headaches for 2 weeks", "hreid");
+            Ok(await ris.VetAsync(r, false, "Not indicated without red flags – clinical review first", "radiologist", ct), "reject");
+            _risB = (k, d);
+        }
+        Ok(await ris.BookAsync(_risB.Knee, new(xr.Id, _today.AddDays(1), new(10, 0)), "radiographer", ct), "book");
+        Ok(await ris.BookAsync(_risB.Dvt, new(us.Id, _today.AddDays(1), new(11, 0)), "radiographer", ct), "book");
+        Order(77, cxr, Ris.Priority.Urgent, Ris.OrderSource.Emergency, "Fever and cough – pneumonia?", "hreid");
+        Order(78, usDvt, Ris.Priority.Routine, Ris.OrderSource.Outpatient, "Varicose veins – reflux study", "hreid");
+    }
+
+    private Guid _risA;
+    private (Guid Knee, Guid Dvt) _risB;
+
     /// <summary>0.57.0: pharmacy store, ward and theatre cupboards, stock with batches (one low, one expiring, one expired), controlled drugs with a
     /// register, and requests in every state. Past events use fixed offsets from today; today's requests are made at the real time.</summary>
     private async Task PharmacyAsync(CancellationToken ct)

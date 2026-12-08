@@ -7,7 +7,7 @@ import GoTo from './GoTo';
 import { tx } from '../i18n';
 import { DraftLanguageNote } from './LanguagePicker';
 
-const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy'];
+const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology'];
 
 export default function Shell() {
   const { me, signOut, can, mod } = useSession();
@@ -79,11 +79,12 @@ export default function Shell() {
             {mod('portal') && can(Perm.PortalSpecialist) && <NavLink to="/portal" end>{tx('My TDS patients')}</NavLink>}
             {mod('portal') && can(Perm.PortalManage) && <NavLink to="/portal/requests">{tx('Portal requests')}</NavLink>}
           </Group>
-          <Group title={tx('Day of surgery')} paths={['/ed', '/beds', '/outpatients', '/pharmacy', '/theatre', '/emr', '/medicines', '/prescribing', '/endoscopy', '/imaging', '/nursing', '/scribe', '/devices', '/cssd']}>
+          <Group title={tx('Day of surgery')} paths={['/ed', '/beds', '/outpatients', '/pharmacy', '/radiology', '/theatre', '/emr', '/medicines', '/prescribing', '/endoscopy', '/imaging', '/nursing', '/scribe', '/devices', '/cssd']}>
             {mod('ed') && [Perm.EdView, Perm.EdArrive, Perm.EdWrite, Perm.EdManage].some(can) && <NavLink to="/ed">{tx('Emergency department')}</NavLink>}
             {mod('beds') && [Perm.BedsView, Perm.BedsRequest, Perm.BedsWrite, Perm.BedsManage].some(can) && <NavLink to="/beds">{tx('Beds & admissions')}</NavLink>}
             {mod('outpatients') && [Perm.OpdView, Perm.OpdBook, Perm.OpdClinical, Perm.OpdManage].some(can) && <NavLink to="/outpatients">{tx('Outpatient clinics')}</NavLink>}
             {mod('pharmacy') && [Perm.PharmView, Perm.PharmRequest, Perm.PharmDispense, Perm.PharmCheck, Perm.PharmManage].some(can) && <NavLink to="/pharmacy">{tx('Pharmacy')}</NavLink>}
+            {mod('radiology') && [Perm.RisView, Perm.RisRequest, Perm.RisBook, Perm.RisPerform, Perm.RisReport, Perm.RisManage].some(can) && <NavLink to="/radiology">{tx('Radiology')}</NavLink>}
             {mod('theatre') && can(Perm.TheatreView) && <NavLink to="/theatre" end>{tx('Theatre lists')}</NavLink>}
             {mod('emr') && can(Perm.EmrView) && <NavLink to="/emr">{tx('Clinical record')}</NavLink>}
             {mod('medicines') && (can(Perm.MedicinesView) || can(Perm.MedicinesCatalogue) || can(Perm.MedicinesRules) || can(Perm.MedicinesApprove)) && <NavLink to="/medicines">{tx('Medicines')}</NavLink>}

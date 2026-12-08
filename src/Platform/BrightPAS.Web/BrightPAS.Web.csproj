@@ -34,6 +34,7 @@
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Beds\BrightPAS.Modules.Beds.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Outpatients\BrightPAS.Modules.Outpatients.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Pharmacy\BrightPAS.Modules.Pharmacy.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Radiology\BrightPAS.Modules.Radiology.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Prescribing\BrightPAS.Modules.Prescribing.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.FollowUp\BrightPAS.Modules.FollowUp.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Research\BrightPAS.Modules.Research.csproj" />

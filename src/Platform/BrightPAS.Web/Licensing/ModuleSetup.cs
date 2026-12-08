@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -83,6 +83,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "beds" => await BedsChecksAsync(ct),
         "outpatients" => await OutpatientsChecksAsync(ct),
         "pharmacy" => await PharmacyChecksAsync(ct),
+        "radiology" => await RadiologyChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -410,6 +411,24 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 watched, s.ImportFolder is null ? "Not set – staff upload files." : watched ? s.ImportFolder : $"{s.ImportFolder} not found or not readable by the BrightPAS service account.", true, "Open settings", "/imaging?tab=settings", Permissions.ImagingManage),
             new("staff", "Staff who view and file images", "Surgeons, anaesthetists and nurses view images; nurses, surgeons and reception file pictures that could not be matched (adjust in roles).",
                 viewers > 0 && filers > 0, $"{viewers} can view, {filers} can file.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> RadiologyChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Radiology.RadiologyService>();
+        var rooms = (await svc.RoomsAsync(ct)).Count(r => r.IsActive);
+        var exams = (await svc.ExamsAsync(ct)).Count(e => e.IsActive);
+        var radiographers = await UsersWithAsync(Permissions.RisPerform, ct);
+        var radiologists = await UsersWithAsync(Permissions.RisReport, ct);
+        return
+        [
+            new("rooms", "Imaging rooms", "Each room with the type of imaging done there (X-ray, CT, ultrasound, MRI…).",
+                rooms > 0, $"{rooms} room(s).", false, "Open rooms", "/radiology?tab=setup", Permissions.RisManage),
+            new("exams", "Examination list", "The examinations you do, with the type of imaging, body part, room time and whether contrast is used.",
+                exams > 0, $"{exams} examination(s).", false, "Open examinations", "/radiology?tab=setup", Permissions.RisManage),
+            new("staff", "Who uses it", "Radiographers record examinations; radiologists vet orders and report (adjust in roles).",
+                radiographers > 0 && radiologists > 0, $"{radiographers} radiographer(s), {radiologists} radiologist(s).", false, "Open roles", "/admin/roles", Permissions.UsersManage),
         ];
     }
 

@@ -182,6 +182,9 @@ EXEC [maintenance].[usp_EnsureForeignKey] N'FK_opd_Appointments_Patient', N'[opd
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_pharm_Locations_Site', N'[pharm].[Locations]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_pharm_Requests_Patient', N'[pharm].[Requests]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_pharm_Movements_Patient', N'[pharm].[Movements]', N'PatientId', N'[patients].[Patients]';
+-- Radiology (0.58.0)
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ris_Rooms_Site', N'[ris].[Rooms]', N'SiteId', N'[core].[Sites]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ris_Orders_Patient', N'[ris].[Orders]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareServices_Site', N'[nursing].[CareServices]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Settings_Site', N'[nursing].[Settings]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Handover_Site', N'[nursing].[Handover]', N'SiteId', N'[core].[Sites]';

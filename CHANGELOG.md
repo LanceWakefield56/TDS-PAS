@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.58.0 – (not yet released) – **Radiology (RIS)**
+- **New module: Radiology (ADR 0075, guide H75, licence "radiology"):** imaging orders from wards, clinics, ED and outside referrers with a clinical question and priority; a radiologist vets each order (accept with a protocol, or say why not); radiology books it into a room that does that type of imaging, with no double booking; the patient arrives and the radiographer records the examination (dose, contrast, pregnancy check).
+- **Reports:** findings and conclusion; a critical result must record who was told and when; addenda are added with the time and never change the report.
+- **Pregnancy check:** before X-ray, CT and other ionising examinations for people of birth sex female aged 12–55 (setting, on by default).
+- **Reporting list** with targets per priority (routine 48 h, urgent 4 h, immediate 1 h) and overdue reports at the top. **Figures:** orders, waits, time to report, late reports, critical results, by type of imaging.
+- **Works with Imaging (PACS):** when both are licensed, booking an order puts it on the imaging worklist so the images file to the patient.
+- New default roles **Radiographer** and **Radiologist** (demo accounts `radiographer`, `radiologist`).
+- Tests: order steps, vetting, room and overlap rules, pregnancy check, dose and contrast, critical report, addenda, turnaround, figures, settings, merge. Robot: vet, book–arrive–examine, critical report.
+
 ## 0.57.0 – (not yet released) – **Pharmacy**
 - **New module: Pharmacy (ADR 0074, guide H74, licence "pharmacy"):** pharmacy stock in the store and in ward, theatre and clinic cupboards, by batch and expiry date. Receive, move, waste (with a reason) and count stock; every change is recorded. Stock is used first-expiry-first-out and expired stock is never used.
 - **Controlled drugs:** a named second person for every movement, and a controlled drug register per medicine and location with the running balance.
