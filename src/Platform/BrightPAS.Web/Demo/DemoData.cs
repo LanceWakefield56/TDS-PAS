@@ -27,6 +27,7 @@ using BedM = BrightPAS.Modules.Beds;
 using Opd = BrightPAS.Modules.Outpatients;
 using Ph = BrightPAS.Modules.Pharmacy;
 using Ris = BrightPAS.Modules.Radiology;
+using Lis = BrightPAS.Modules.Lis;
 using Msg = BrightPAS.Modules.Messaging;
 using Por = BrightPAS.Modules.Portal;
 using Rem = BrightPAS.Modules.Reminders;
@@ -78,6 +79,7 @@ public static class DemoAccounts
         new("pharmacist", "Priya Shah (Pharmacist)", [DefaultRoles.Pharmacist], "Pharmacy: checks, dispensing, stock and controlled drugs"),
         new("radiographer", "Kim Lee (Radiographer)", [DefaultRoles.Radiographer], "Radiology: day list, arrivals, examinations"),
         new("radiologist", "Dr Maya Singh (Radiologist)", [DefaultRoles.Radiologist], "Radiology: vetting and reports"),
+        new("scientist", "Alex Morgan (Laboratory scientist)", [DefaultRoles.Scientist], "Laboratory: specimens, results, quality control, authorisation"),
         new("contractor", "Pat Rivers (contract scrub nurse)", [DefaultRoles.TheatreStaff], "Contractor: My day, lists with initials only, own shifts"),
     ];
 }
@@ -155,6 +157,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await OutpatientsAsync(ct);
         await PharmacyAsync(ct);
         await RadiologyAsync(ct);
+        await LaboratoryAsync(ct);
         await PrescribingAsync(ct);
         await SafetyFormsResearchAsync(ct);
         await ClaimsAsync(ct);
@@ -1723,6 +1726,94 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     }
 
     private Guid _risA;
+
+    /// <summary>0.59.0: a test list (biochemistry, haematology, coagulation, urine culture), yesterday's quality control (one failed run fixed and
+    /// passed), and orders in every state: authorised (one critical potassium, one culture), an urgent blood count overdue on the bench, one waiting to
+    /// authorise, one collected, one rejected, one cancelled, and two to collect. All steps use fixed offsets from today.</summary>
+    private async Task LaboratoryAsync(CancellationToken ct)
+    {
+        var lab = S<Lis.LisService>();
+        Lis.LisTest T(string code, string name, string dept, string spec, string? cont, string? unit, int dp, decimal? lo, decimal? hi, decimal? cl, decimal? ch, int tat, bool text = false)
+        {
+            var (t, e) = lab.SaveTestAsync(new(null, code, name, dept, spec, cont, text, unit, dp, lo, hi, cl, ch, tat, true), "admin", ct).GetAwaiter().GetResult();
+            return Must(t, e, "laboratory test");
+        }
+        var na = T("NA", "Sodium", "Biochemistry", "Blood", "SST (gold)", "mmol/L", 0, 135, 145, 120, 160, 4);
+        var k = T("K", "Potassium", "Biochemistry", "Blood", "SST (gold)", "mmol/L", 1, 3.5m, 5.2m, 2.5m, 6.5m, 4);
+        var cr = T("CREAT", "Creatinine", "Biochemistry", "Blood", "SST (gold)", "umol/L", 0, 45, 90, null, null, 4);
+        var crp = T("CRP", "C-reactive protein", "Biochemistry", "Blood", "SST (gold)", "mg/L", 0, null, 5, null, null, 4);
+        var glu = T("GLU", "Glucose", "Biochemistry", "Blood", "Fluoride (grey)", "mmol/L", 1, 3.5m, 7.8m, 2.5m, 25, 4);
+        var hb = T("HB", "Haemoglobin", "Haematology", "Blood", "EDTA (purple)", "g/L", 0, 115, 165, 70, 200, 2);
+        var wcc = T("WCC", "White cell count", "Haematology", "Blood", "EDTA (purple)", "x10^9/L", 1, 4.0m, 11.0m, 1.0m, 30, 2);
+        var plt = T("PLT", "Platelets", "Haematology", "Blood", "EDTA (purple)", "x10^9/L", 0, 150, 400, 50, 1000, 2);
+        var inr = T("INR", "INR", "Coagulation", "Blood", "Citrate (blue)", null, 1, 0.8m, 1.2m, null, 5.0m, 2);
+        var ucul = T("UCUL", "Urine culture", "Microbiology", "Urine", "Sterile container", null, 0, null, null, null, null, 72, text: true);
+        Guid Order(int p, Lis.LisPriority pr, Lis.LisSource src, string? notes, params Lis.LisTest[] tests)
+        {
+            var (o, e) = lab.OrderAsync(new(P(p).Id, [.. tests.Select(t => t.Id)], pr, src, notes, "Dr Hamish Reid"), "hreid", ct).GetAwaiter().GetResult();
+            return Must(o, e, "laboratory order").Id;
+        }
+        async Task InLabAsync(Guid id, DateOnly day, int hour)
+        {
+            using (At(day, hour)) Ok(await lab.CollectAsync(id, "nurse", ct), "collect");
+            using (At(day, hour, 30)) Ok(await lab.ReceiveAsync(id, "scientist", ct), "receive");
+        }
+        async Task QcAsync(Lis.QcInput q)
+        {
+            var (row, e) = await lab.RecordQcAsync(q, "scientist", ct);
+            Must(row, e is null ? [] : [e], "quality control run");
+        }
+        var d2 = _today.AddDays(-2);
+        var d1 = _today.AddDays(-1);
+        using (At(d1, 7, 30))
+        {
+            foreach (var (t, target, sd, v) in new[] { (na, 140m, 2m, 141m), (k, 4.5m, 0.15m, 4.55m), (hb, 130m, 3m, 128m), (wcc, 7.0m, 0.4m, 7.1m) })
+                await QcAsync(new(t.Id, "Normal", target, sd, v, null));
+            await QcAsync(new(cr.Id, "Normal", 80m, 3m, 91m, "Recalibrated after a reagent lot change"));
+        }
+        using (At(d1, 8)) await QcAsync(new(cr.Id, "Normal", 80m, 3m, 81m, null));
+
+        using (At(d2, 8)) _lisA = Order(80, Lis.LisPriority.Routine, Lis.LisSource.Outpatient, "Pre-operative bloods", na, k, cr);
+        await InLabAsync(_lisA, d2, 9);
+        using (At(d2, 10))
+        {
+            Ok(await lab.EnterAsync(_lisA, [new(na.Id, 139, null), new(k.Id, 4.2m, null), new(cr.Id, 76, null)], "scientist", ct: ct), "results");
+            Ok(await lab.AuthoriseAsync(_lisA, new(null, null), "scientist", ct), "authorise");
+        }
+        using (At(d1, 6)) _lisA = Order(81, Lis.LisPriority.Urgent, Lis.LisSource.Inpatient, "On ACE inhibitor and spironolactone – potassium?", na, k, cr);
+        await InLabAsync(_lisA, d1, 6);
+        using (At(d1, 7, 15))
+        {
+            Ok(await lab.EnterAsync(_lisA, [new(na.Id, 136, null), new(k.Id, 6.8m, null), new(cr.Id, 142, null)], "scientist", "analyser", ct), "results");
+            Ok(await lab.AuthoriseAsync(_lisA, new("Not haemolysed. Repeat suggested.", "Dr Hamish Reid (on-call surgeon), by phone"), "scientist", ct), "authorise critical");
+        }
+        using (At(d2, 11)) _lisA = Order(88, Lis.LisPriority.Routine, Lis.LisSource.Outpatient, "Dysuria and frequency", ucul);
+        await InLabAsync(_lisA, d2, 11);
+        using (At(d1, 12))
+        {
+            Ok(await lab.EnterAsync(_lisA, [new(ucul.Id, null, "No significant growth.")], "scientist", ct: ct), "culture");
+            Ok(await lab.AuthoriseAsync(_lisA, new(null, null), "scientist", ct), "authorise culture");
+        }
+        using (At(d1, 14)) _lisA = Order(82, Lis.LisPriority.Urgent, Lis.LisSource.Emergency, "Rectal bleeding – haemoglobin?", hb, wcc, plt);
+        await InLabAsync(_lisA, d1, 14);
+        using (At(d1, 15)) Ok(await lab.EnterAsync(_lisA, [new(hb.Id, 92, null)], "scientist", ct: ct), "partial");
+        using (At(d1, 16)) _lisA = Order(83, Lis.LisPriority.Routine, Lis.LisSource.Inpatient, "Day 2 after laparotomy, fever", crp, wcc, hb);
+        await InLabAsync(_lisA, d1, 16);
+        using (At(d1, 17)) Ok(await lab.EnterAsync(_lisA, [new(crp.Id, 85, null), new(wcc.Id, 14.2m, null), new(hb.Id, 118, null)], "scientist", "analyser", ct), "results");
+        using (At(d1, 18)) { var c = Order(84, Lis.LisPriority.Routine, Lis.LisSource.Outpatient, "Warfarin monitoring", inr); Ok(await lab.CollectAsync(c, "nurse", ct), "collect"); }
+        Guid rej;
+        using (At(d1, 9)) rej = Order(85, Lis.LisPriority.Routine, Lis.LisSource.Outpatient, "Annual diabetes review", glu, k);
+        await InLabAsync(rej, d1, 9);
+        using (At(d1, 9, 40)) Ok(await lab.RejectAsync(rej, "Haemolysed – recollect", "scientist", ct), "reject");
+        using (At(d1, 10)) { var x = Order(89, Lis.LisPriority.Routine, Lis.LisSource.Outpatient, null, glu); Ok(await lab.CancelAsync(x, "Duplicate request", "hreid", ct), "cancel"); }
+        using (At(d1, 19))
+        {
+            Order(86, Lis.LisPriority.Routine, Lis.LisSource.Inpatient, "Pre-op bloods – check before theatre", hb, k);
+            Order(87, Lis.LisPriority.Urgent, Lis.LisSource.Inpatient, "Weak and dizzy, on diuretics – electrolytes?", na, k, cr);
+        }
+    }
+
+    private Guid _lisA;
     private (Guid Knee, Guid Dvt) _risB;
 
     /// <summary>0.57.0: pharmacy store, ward and theatre cupboards, stock with batches (one low, one expiring, one expired), controlled drugs with a

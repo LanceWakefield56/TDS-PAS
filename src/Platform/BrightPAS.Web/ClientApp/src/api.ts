@@ -70,6 +70,7 @@ export const Perm = {
   OpdView: 'outpatients.view', OpdBook: 'outpatients.book', OpdClinical: 'outpatients.clinical', OpdManage: 'outpatients.manage',
   PharmView: 'pharmacy.view', PharmRequest: 'pharmacy.request', PharmDispense: 'pharmacy.dispense', PharmCheck: 'pharmacy.check', PharmManage: 'pharmacy.manage',
   RisView: 'radiology.view', RisRequest: 'radiology.request', RisBook: 'radiology.book', RisPerform: 'radiology.perform', RisReport: 'radiology.report', RisManage: 'radiology.manage',
+  LisView: 'lis.view', LisRequest: 'lis.request', LisCollect: 'lis.collect', LisTest: 'lis.test', LisAuthorise: 'lis.authorise', LisManage: 'lis.manage',
   OnlinePayView: 'onlinepay.view', OnlinePayManage: 'onlinepay.manage', OnlinePaySettings: 'onlinepay.settings', OnlinePayRefund: 'onlinepay.refund', OnlinePayPlans: 'onlinepay.plans', TasksWork: 'tasks.work',
   RxView: 'prescribing.view', RxPrescribe: 'prescribing.prescribe', RxManage: 'prescribing.manage',
   TriageView: 'triage.view', TriageAssess: 'triage.assess', TriageReview: 'triage.review', TriageRules: 'triage.rules', TriageApprove: 'triage.approve',

@@ -50,6 +50,7 @@ public static class ModuleTables
         new("outpatients", ["56-outpatients.sql"], ["opd"], []),
         new("pharmacy", ["57-pharmacy.sql"], ["pharm"], []),
         new("radiology", ["58-radiology.sql"], ["ris"], []),
+        new("lis", ["59-lis.sql"], ["lis"], []),
     ];
 
     public static ModuleTableSet? For(string moduleId) => All.FirstOrDefault(m => m.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));

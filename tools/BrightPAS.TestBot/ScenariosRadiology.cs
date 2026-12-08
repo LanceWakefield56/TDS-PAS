@@ -44,7 +44,7 @@ public sealed partial class Scenarios
         await dlg.GetByLabel("Date").FillAsync(NzNow.AddDays(1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
         await dlg.GetByLabel("Time").FillAsync("08:00");
         await dlg.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
-        var close = dlg.GetByRole(AriaRole.Button, new() { Name = "Close", Exact = true });
+        var close = dlg.GetByRole(AriaRole.Button, new() { Name = "Done", Exact = true });
         try { await Assertions.Expect(row).ToContainTextAsync("Booked", new() { Timeout = 15000 }); }
         catch (PlaywrightException)
         {

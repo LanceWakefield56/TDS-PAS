@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.59.0 – (not yet released) – **Laboratory (LIS)**
+- **New module: Laboratory (ADR 0076, guide H76, licence "lis"):** the hospital's own laboratory. Test orders with one or more tests; the nurse records the specimen as collected; the lab receives it (or rejects it with a reason such as haemolysed); results are entered on the bench or imported from an analyser file; a scientist authorises them.
+- **Flags:** low, high and critical from each test's limits. A critical result can only be authorised once the person told is recorded. Amendments after authorising need a reason and keep the old value.
+- **Quality control:** control runs with Westgard limits (2 SD warning, 3 SD fail; a fail needs a note). Optional setting (off by default): only authorise after a passing control run today.
+- **Worklists** (to collect, to receive, bench, to authorise) with turnaround targets and overdue work first. **Figures:** turnaround, late results, rejected specimens and reasons, QC fails.
+- **Works with Laboratory results:** when both are licensed, authorised results file into the results inbox for the doctor to acknowledge.
+- New default role **Laboratory scientist** (demo account `scientist`).
+- Radiology: the "Close" button after booking is now "Done" (the robot found two buttons named Close).
+- Tests: flags and limits, order steps, rejection, critical authorisation, amendments, analyser file, QC gate, figures, merge. Robot: collect, receive–results–critical authorise, failed QC needs a note.
+
 ## 0.58.0 – (not yet released) – **Radiology (RIS)**
 - **New module: Radiology (ADR 0075, guide H75, licence "radiology"):** imaging orders from wards, clinics, ED and outside referrers with a clinical question and priority; a radiologist vets each order (accept with a protocol, or say why not); radiology books it into a room that does that type of imaging, with no double booking; the patient arrives and the radiographer records the examination (dose, contrast, pregnancy check).
 - **Reports:** findings and conclusion; a critical result must record who was told and when; addenda are added with the time and never change the report.

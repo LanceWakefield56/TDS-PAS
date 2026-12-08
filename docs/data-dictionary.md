@@ -704,6 +704,13 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.59.0 – Laboratory (LIS) (schema `lis`, licence "lis")
+- **lis.Tests:** Code (unique), Name, Department, Specimen, Container, IsText, Unit, Decimals, RefLow, RefHigh, CriticalLow, CriticalHigh, TurnaroundHours, IsActive.
+- **lis.Orders:** Number (lab number LB000001…, unique), PatientId, Priority (Routine/Urgent/Stat), Source, ClinicalNotes, Requester, Status (Requested/Collected/Received/Resulted/Authorised/Rejected/Cancelled), RequestedAt/By, CollectedAt/By, ReceivedAt/By, RejectReason, AuthorisedAt/By, Comment, Critical, CriticalToldTo, CriticalToldAt, Amendments (time-stamped lines), CancelReason, FiledReportId (labs.Reports when filed).
+- **lis.Results:** OrderId, TestId (unique per order), Value, Text, Flag (N/L/H/LL/HH), EnteredAt/By, Source (bench/analyser/amended).
+- **lis.Qc:** TestId, Level, Target, Sd, Value, Outcome (Pass/Warn/Fail), Note, At, By.
+- **lis.Settings** (one row): NextNumber, RequireQc (default off), UrgentHours (2), StatHours (1), UpdatedAt/By.
+
 ## 0.58.0 – Radiology (RIS) (schema `ris`, licence "radiology")
 - **ris.Rooms:** Code (unique), Name, Modality (DICOM code), SiteId (optional), IsActive.
 - **ris.Exams:** Code (unique), Name, Modality, BodyPart, Minutes (room time), UsesContrast, IsActive.

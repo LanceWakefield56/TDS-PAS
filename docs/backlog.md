@@ -82,6 +82,7 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☑ Outpatients and telehealth: clinics, sessions, booking, video/phone visits, did-not-attend, outcomes, follow-ups due, beds link – 0.56.0 (ADR 0073)
 - ☑ Pharmacy: stock by location and batch, expiry, receive/move/waste/count, controlled drug register, requests with pharmacist check, alerts, figures – 0.57.0 (ADR 0074)
 - ☑ Radiology (RIS): orders, vetting, room booking, examination (dose, contrast, pregnancy check), reports, critical results, addenda, turnaround, PACS link – 0.58.0 (ADR 0075)
+- ☑ Laboratory (LIS): orders, collection, receipt/rejection, bench and analyser-file results, flags, critical results, amendments, QC with Westgard limits, turnaround, results inbox link – 0.59.0 (ADR 0076)
 - ☐ Consent: observers/tissue choices on the patient's home link; separate anaesthetic information sheet
 - ☐ Full build list, in order (clinical, IT, informatics, research and software gaps approved by Lance 7 Dec 2026): see docs/build-list.md
 - ☐ Integration next: per-job watermarks, lookups/joins, several destinations, full DICOM services (C-FIND/MOVE/GET, MPPS, DICOMweb, SR)

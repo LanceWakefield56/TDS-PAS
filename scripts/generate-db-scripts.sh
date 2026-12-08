@@ -42,4 +42,5 @@ dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules
 dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Outpatients -o "$out/56-outpatients.sql"
 dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Pharmacy -o "$out/57-pharmacy.sql"
 dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Radiology -o "$out/58-radiology.sql"
+dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Lis -o "$out/59-lis.sql"
 echo "Schema scripts written to $out"

@@ -210,12 +210,12 @@ function Action({ meta, act, onClose, onDone }: { meta: Meta; act: Act; onClose:
         <p><strong>{tx('Findings')}</strong><br />{o.findings}</p>
         <p><strong>{tx('Conclusion')}</strong><br />{o.conclusion}</p>
         {o.critical && <p className="small"><span className="badge warn">{tx('Critical')}</span> {tx('Told to')} {o.criticalToldTo}{o.criticalToldAt ? ` – ${when(o.criticalToldAt)}` : ''}</p>}
-        {o.addenda && <p className="small pre-wrap"><strong>{tx('Addenda')}</strong><br />{o.addenda}</p>}
+        {o.addenda && <p className="small pre"><strong>{tx('Addenda')}</strong><br />{o.addenda}</p>}
         <p className="small muted">{tx('Reported by')} {o.reportedBy}{o.reportedAt ? ` – ${when(o.reportedAt)}` : ''}{o.performedBy ? ` · ${tx('Examination by')} ${o.performedBy}` : ''}{o.dose !== null ? ` · ${tx('Dose')} ${o.dose} ${o.doseUnit ?? ''}` : ''}</p>
       </div>}
       {(act.kind === 'addendum' || act.kind === 'cancel') && <label>{act.kind === 'addendum' ? tx('Addendum') : tx('Reason')}<textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={act.kind === 'addendum' ? 2000 : 300} /></label>}
       {error && <div className="error" role="alert">{error}</div>}
-      {msg ? <><p className="ok">{msg}</p><div className="row"><button className="btn" onClick={onDone}>{tx('Close')}</button></div></> :
+      {msg ? <><p className="ok">{msg}</p><div className="row"><button className="btn" onClick={onDone}>{tx('Done')}</button></div></> :
         act.kind === 'view' ? <div className="row"><button className="btn btn-light" onClick={onClose}>{tx('Close')}</button></div> :
           <div className="row"><button className="btn" onClick={save}>{tx('Save')}</button><button className="btn btn-light" onClick={onClose}>{tx('Close')}</button></div>}
     </Modal>
