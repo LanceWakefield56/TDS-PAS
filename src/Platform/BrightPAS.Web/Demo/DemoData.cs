@@ -1885,7 +1885,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     {
         var dg = S<DrgM.DrgService>();
         var (v, ve) = await dg.SaveVersionAsync(new(null, "DEMO-AR", "Demo AR-DRG style table (illustrative only)", "AU", "AUD", 7000m, true,
-            "Demo weights for practice. Load the official licensed AR-DRG tables (IHACPA) before real funding figures."), "admin", ct);
+            "Demo weights for practice. Load the official licensed AR-DRG tables (IHACPA) before real funding figures.", IsDemo: true), "admin", ct);
         var ver = Must(v, ve, "DRG version");
         var g = await dg.ImportGroupsAsync(ver.Id, """
             code,title,mdc,weight,sameday,alos,lowtrim,hightrim,perdiem

@@ -50,7 +50,9 @@ public sealed partial class Scenarios
         try { await Assertions.Expect(page.GetByText("Casemix index")).ToBeVisibleAsync(new() { Timeout = 15000 }); }
         catch (PlaywrightException) { return (Outcome.Fail, "No casemix figures: " + string.Join(" ", await page.Locator("[role=alert]").AllInnerTextsAsync())); }
         var top = await page.Locator("tbody tr").CountAsync();
-        var demo = await page.GetByText("Demo table – not official").First.IsVisibleAsync();
+        bool demo;
+        try { await Assertions.Expect(page.GetByText("Demo table – not official").First).ToBeVisibleAsync(new() { Timeout = 10000 }); demo = true; }
+        catch (PlaywrightException) { demo = false; }
         if (top < 5) return (Outcome.Fail, $"Only {top} DRG(s) in the figures.");
         return demo ? (Outcome.Pass, $"Casemix index and {top} DRGs shown; the demo table is flagged as not official.")
             : (Outcome.Fail, "The demo grouper table is not flagged as not official.");

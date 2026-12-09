@@ -57,6 +57,8 @@ public sealed class DrgTests
         Assert.Equal(5, (await svc.SaveVersionAsync(new(null, "", "", "XX", "dollars", 0, true, null), "admin")).Errors.Count);
         var (v, _) = await svc.SaveVersionAsync(new(null, "AR-DRG 11.0", "Test", "AU", "aud", 6000m, true, null), "admin");
         Assert.Equal("AUD", v!.Currency);
+        Assert.False(v.IsDemo);
+        Assert.True((await svc.SaveVersionAsync(new(null, "DEMO", "Demo", "AU", "AUD", 1m, true, null, IsDemo: true), "admin")).Version!.IsDemo);
         Assert.Contains("already used", (await svc.SaveVersionAsync(new(null, "AR-DRG 11.0", "Copy", "AU", "AUD", 1m, true, null), "admin")).Errors.Single());
         Assert.Contains("Load the DRG table", (await svc.UseVersionAsync(v.Id, "admin")).Single());
         Assert.Contains("Load the DRG table", (await svc.ImportRulesAsync(v.Id, Rules, "admin")).Problems.Single());

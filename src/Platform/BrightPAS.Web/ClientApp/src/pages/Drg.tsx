@@ -264,7 +264,7 @@ function VersionForm({ meta, v: start, onClose, onDone }: { meta: Meta; v: Parti
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
     setError(null);
-    try { await api('/api/drg/versions', { body: { id: v.id ?? null, code: v.code ?? '', name: v.name ?? '', country: v.country ?? 'AU', currency: v.currency ?? '', basePrice: Number(v.basePrice ?? 0), isActive: v.isActive ?? true, notes: v.notes ?? null } }); onDone(); } catch (e) { setError(errText(e)); }
+    try { await api('/api/drg/versions', { body: { id: v.id ?? null, code: v.code ?? '', name: v.name ?? '', country: v.country ?? 'AU', currency: v.currency ?? '', basePrice: Number(v.basePrice ?? 0), isActive: v.isActive ?? true, notes: v.notes ?? null, isDemo: v.isDemo ?? false } }); onDone(); } catch (e) { setError(errText(e)); }
   };
   return (
     <Modal title={v.id ? tx('Edit version') : tx('Add version')} onClose={onClose}>

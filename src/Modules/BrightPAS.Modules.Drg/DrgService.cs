@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Drg;
 
-public sealed record VersionInput(Guid? Id, string Code, string Name, string Country, string Currency, decimal BasePrice, bool IsActive, string? Notes);
+public sealed record VersionInput(Guid? Id, string Code, string Name, string Country, string Currency, decimal BasePrice, bool IsActive, string? Notes, bool IsDemo = false);
 public sealed record EpisodeInput(Guid PatientId, string? Reference, DateOnly AdmissionDate, DateOnly DischargeDate, string Separation, string PrincipalDiagnosis, string? OtherDiagnoses, string? Procedures);
 /// <summary>An episode handed over by another module (Coding).</summary>
 public sealed record SourceEpisode(Guid SourceId, Guid PatientId, string Reference, DateOnly AdmissionDate, DateOnly DischargeDate, string Separation, string PrincipalDiagnosis,
@@ -62,7 +62,7 @@ public sealed class DrgService(DrgDbContext db, PatientsDbContext patients, Audi
         var v = r.Id is Guid id ? await db.Versions.SingleOrDefaultAsync(x => x.Id == id, ct) : null;
         if (r.Id is not null && v is null) return (null, ["That version no longer exists."]);
         if (v is null) db.Versions.Add(v = new DrgVersion { Code = code, Name = r.Name.Trim(), Country = r.Country, Currency = currency });
-        (v.Code, v.Name, v.Country, v.Currency, v.BasePrice, v.IsActive, v.Notes) = (code, r.Name.Trim(), r.Country, currency, r.BasePrice, r.IsActive, Trim(r.Notes, 1000));
+        (v.Code, v.Name, v.Country, v.Currency, v.BasePrice, v.IsActive, v.Notes, v.IsDemo) = (code, r.Name.Trim(), r.Country, currency, r.BasePrice, r.IsActive, Trim(r.Notes, 1000), r.IsDemo);
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(user, r.Id is null ? "Create" : "Update", "DrgVersion", v.Id.ToString(), reason: $"{v.Code} {v.Currency} {v.BasePrice}", ct: ct);
         return (v, []);
