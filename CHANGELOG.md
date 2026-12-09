@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.60.0 – (not yet released) – **Revenue cycle by country**
+- **New module: Revenue cycle (ADR 0077, guide H77, licence "revenue"):** billing for hospitals outside New Zealand. Payers per country (government, insurers) with their claim file format and filing limit; fee schedules by code set (US CPT/HCPCS, Australian MBS, local codes).
+- **Charges and claims:** charges per patient with diagnoses (ICD-10), provider and member numbers; days left to file shown. Make claims groups open charges; each claim is checked before it is sent (US NPI, ICD-10 and CPT formats, billing NPI and tax id; Australian MBS item and provider number; member numbers by country) and claims with problems are held back.
+- **Claim files:** US X12 837P, Australian Medicare CSV or a generic CSV, downloaded through the secure export.
+- **Remittance:** read an X12 835 or CSV file; claims become paid, part paid or denied with the reason in plain words. Denied claims can be appealed, corrected and resent, written off or passed to the patient.
+- **Figures:** claims by state, paid, denied, denial reasons and ageing.
+- New Zealand billing and claims are unchanged.
+- Tests: checks by country, claim file contents, remittance, appeal and resend, figures, merge. Robot: make claims and a claim file, appeal a denied claim.
+
 ## 0.59.0 – (not yet released) – **Laboratory (LIS)**
 - **New module: Laboratory (ADR 0076, guide H76, licence "lis"):** the hospital's own laboratory. Test orders with one or more tests; the nurse records the specimen as collected; the lab receives it (or rejects it with a reason such as haemolysed); results are entered on the bench or imported from an analyser file; a scientist authorises them.
 - **Flags:** low, high and critical from each test's limits. A critical result can only be authorised once the person told is recorded. Amendments after authorising need a reason and keep the old value.

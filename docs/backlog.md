@@ -83,6 +83,7 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☑ Pharmacy: stock by location and batch, expiry, receive/move/waste/count, controlled drug register, requests with pharmacist check, alerts, figures – 0.57.0 (ADR 0074)
 - ☑ Radiology (RIS): orders, vetting, room booking, examination (dose, contrast, pregnancy check), reports, critical results, addenda, turnaround, PACS link – 0.58.0 (ADR 0075)
 - ☑ Laboratory (LIS): orders, collection, receipt/rejection, bench and analyser-file results, flags, critical results, amendments, QC with Westgard limits, turnaround, results inbox link – 0.59.0 (ADR 0076)
+- ☑ Revenue cycle by country: payers, fee schedules (CPT/HCPCS, MBS), charges, claim checks, US 837P / AU Medicare / CSV claim files, 835 remittance, denials, appeals, write-off, ageing – 0.60.0 (ADR 0077)
 - ☐ Consent: observers/tissue choices on the patient's home link; separate anaesthetic information sheet
 - ☐ Full build list, in order (clinical, IT, informatics, research and software gaps approved by Lance 7 Dec 2026): see docs/build-list.md
 - ☐ Integration next: per-job watermarks, lookups/joins, several destinations, full DICOM services (C-FIND/MOVE/GET, MPPS, DICOMweb, SR)

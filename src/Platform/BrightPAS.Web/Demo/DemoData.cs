@@ -28,6 +28,7 @@ using Opd = BrightPAS.Modules.Outpatients;
 using Ph = BrightPAS.Modules.Pharmacy;
 using Ris = BrightPAS.Modules.Radiology;
 using Lis = BrightPAS.Modules.Lis;
+using Rcm = BrightPAS.Modules.Revenue;
 using Msg = BrightPAS.Modules.Messaging;
 using Por = BrightPAS.Modules.Portal;
 using Rem = BrightPAS.Modules.Reminders;
@@ -158,6 +159,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await PharmacyAsync(ct);
         await RadiologyAsync(ct);
         await LaboratoryAsync(ct);
+        await RevenueAsync(ct);
         await PrescribingAsync(ct);
         await SafetyFormsResearchAsync(ct);
         await ClaimsAsync(ct);
@@ -1814,6 +1816,67 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     }
 
     private Guid _lisA;
+
+    /// <summary>0.60.0: example payers and fee schedules for the United States, Australia, the United Kingdom and New Zealand, billing identifiers,
+    /// and claims in every state: a US claim paid from an 835-style remittance, one denied (not medically necessary), a US draft missing its
+    /// diagnosis, an Australian Medicare claim waiting for payment, and an open US charge ready to claim. All dates are fixed offsets from today.</summary>
+    private async Task RevenueAsync(CancellationToken ct)
+    {
+        var rc = S<Rcm.RevenueService>();
+        Ok(await rc.SaveSettingsAsync(new("Tasman Day Surgery (demo)", "1234567893", "12-3456789", 14), "admin", ct), "revenue settings");
+        Rcm.RcmPayer Payer(string code, string name, string country, Rcm.PayerKind kind, Rcm.ClaimFormat f, string? number, int days, bool national)
+        {
+            var (p, e) = rc.SavePayerAsync(new(null, code, name, country, kind, f, number, days, national, true), "admin", ct).GetAwaiter().GetResult();
+            return Must(p, e, "payer");
+        }
+        Rcm.RcmFee Fee(string country, string sys, string code, string desc, decimal amount, string cur)
+        {
+            var (f, e) = rc.SaveFeeAsync(new(null, country, sys, code, desc, amount, cur, true), "admin", ct).GetAwaiter().GetResult();
+            return Must(f, e, "fee");
+        }
+        var usGov = Payer("USMCR", "Medicare Part B – demo contractor (US)", "US", Rcm.PayerKind.Government, Rcm.ClaimFormat.UsX12837P, "DEMO01", 365, true);
+        Payer("USPLAN", "Demo Health Plan (US)", "US", Rcm.PayerKind.Insurer, Rcm.ClaimFormat.UsX12837P, "DEMO02", 90, false);
+        var auMcr = Payer("AUMCR", "Medicare – demo (Australia)", "AU", Rcm.PayerKind.Government, Rcm.ClaimFormat.AuMedicare, null, 730, true);
+        Payer("AUFUND", "Demo Health Fund (Australia)", "AU", Rcm.PayerKind.Insurer, Rcm.ClaimFormat.Csv, null, 180, false);
+        Payer("GBINS", "Demo Insurer (United Kingdom)", "GB", Rcm.PayerKind.Insurer, Rcm.ClaimFormat.Csv, null, 180, false);
+        var visit = Fee("US", "CPT", "99213", "Office visit, established patient", 120m, "USD");
+        var colon = Fee("US", "CPT", "45378", "Colonoscopy, diagnostic", 850m, "USD");
+        var egd = Fee("US", "CPT", "43239", "Upper GI endoscopy with biopsy", 700m, "USD");
+        var auColon = Fee("AU", "MBS", "32222", "Colonoscopy (item example)", 371.55m, "AUD");
+        Fee("AU", "MBS", "23", "Consultation level B (item example)", 41.40m, "AUD");
+        Fee("GB", "GB", "COLON01", "Colonoscopy package", 1450m, "GBP");
+        Guid Charge(int p, Rcm.RcmPayer payer, Rcm.RcmFee fee, int daysAgo, string? dx, string prov, string member)
+        {
+            var (c, e) = rc.AddChargeAsync(new(P(p).Id, payer.Id, fee.Id, _today.AddDays(-daysAgo), 1, dx, "Dr Priya Natarajan", prov, member), "finance", ct).GetAwaiter().GetResult();
+            return Must(c, e, "charge").Id;
+        }
+        var d30 = _today.AddDays(-30);
+        using (At(d30, 9))
+        {
+            Charge(90, usGov, visit, 31, "K63.5", "1234567893", "1EG4-TE5-MK73");
+            Charge(90, usGov, colon, 31, "K63.5", "1234567893", "1EG4-TE5-MK73");
+            Charge(91, usGov, egd, 31, "R10.13", "1234567893", "1EG4-TE5-MK73");
+            Charge(93, auMcr, auColon, 30, null, "2426741A", "2123 45670 1");
+            await rc.MakeClaimsAsync(null, "finance", ct);
+        }
+        using (At(d30, 10))
+        {
+            var r1 = await rc.SubmitAsync(usGov.Id, "finance", ct);
+            if (r1.Batch is null) throw new InvalidOperationException("Demo US claim file failed: " + string.Join("; ", r1.Problems));
+            var r2 = await rc.SubmitAsync(auMcr.Id, "finance", ct);
+            if (r2.Batch is null) throw new InvalidOperationException("Demo AU claim file failed: " + string.Join("; ", r2.Problems));
+        }
+        var claims = await rc.ClaimsAsync("submitted", null, ct);
+        var paid = claims.Single(c => c.Country == "US" && c.Total == 970m).Number;
+        var denied = claims.Single(c => c.Country == "US" && c.Total == 700m).Number;
+        using (At(_today.AddDays(-12), 11)) await rc.RemittanceAsync($"claim,paid,code\n{paid},970.00,\n{denied},0,CO-50", "finance", ct);
+        using (At(_today.AddDays(-5), 9))
+        {
+            Charge(92, usGov, visit, 6, null, "1234567893", "1EG4-TE5-MK73");
+            await rc.MakeClaimsAsync(usGov.Id, "finance", ct);
+        }
+        using (At(_today.AddDays(-2), 9)) Charge(94, usGov, colon, 3, "Z12.11", "1234567893", "1EG4-TE5-MK73");
+    }
     private (Guid Knee, Guid Dvt) _risB;
 
     /// <summary>0.57.0: pharmacy store, ward and theatre cupboards, stock with batches (one low, one expiring, one expired), controlled drugs with a
