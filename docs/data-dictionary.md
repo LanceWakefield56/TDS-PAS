@@ -704,6 +704,13 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.61.0 – DRG groupers and casemix (schema `drg`, licence "drg")
+- **drg.Versions:** Code (unique, e.g. AR-DRG 11.0), Name, Country, Currency, BasePrice (price for one cost weight), IsDemo, IsActive, Notes.
+- **drg.Groups:** VersionId, Code (unique per version), Title, Mdc, Weight, SameDayWeight, Alos, LowTrim, HighTrim (days), PerDiem (weight per day over the high trim point).
+- **drg.Rules:** VersionId, Sequence (first match wins), DrgCode, Diagnoses (principal diagnosis code starts, ; separated), Procedures (code starts), Complications (code starts), MinComplications, AgeFrom, AgeTo.
+- **drg.Episodes:** Source (coding/manual), SourceId (coded episode, unique), PatientId, Reference, AdmissionDate, DischargeDate, Sex, AgeYears, Separation (Home/Transfer/Died/Other), PrincipalDiagnosis, OtherDiagnoses, Procedures (codes without dots, ; separated), State (ToGroup/Grouped/Ungroupable), VersionId, DrgCode, DrgTitle, Mdc, Los, Band (SameDay/ShortStay/Inlier/LongStay), Weight, Funding, Trace, GroupedBy ("external" for official grouper results), GroupedAt, CreatedAt/By.
+- **drg.Settings** (one row): ActiveVersionId, UpdatedAt/By.
+
 ## 0.60.0 – Revenue cycle (schema `rcm`, licence "revenue")
 - **rcm.Payers:** Code (unique), Name, Country, Kind (Government/Insurer/Accident/Employer/Other), Format (Csv/AuMedicare/UsX12837P), PayerNumber, TimelyFilingDays (90), MemberIsNationalId, IsActive.
 - **rcm.Fees:** Country, CodeSystem (CPT/HCPCS/MBS/local), Code (unique per country and code set), Description, Amount, Currency, IsActive.

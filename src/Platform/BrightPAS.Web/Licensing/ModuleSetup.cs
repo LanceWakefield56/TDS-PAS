@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -86,6 +86,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "radiology" => await RadiologyChecksAsync(ct),
         "lis" => await LisChecksAsync(ct),
         "revenue" => await RevenueChecksAsync(ct),
+        "drg" => await DrgChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -413,6 +414,22 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 watched, s.ImportFolder is null ? "Not set – staff upload files." : watched ? s.ImportFolder : $"{s.ImportFolder} not found or not readable by the BrightPAS service account.", true, "Open settings", "/imaging?tab=settings", Permissions.ImagingManage),
             new("staff", "Staff who view and file images", "Surgeons, anaesthetists and nurses view images; nurses, surgeons and reception file pictures that could not be matched (adjust in roles).",
                 viewers > 0 && filers > 0, $"{viewers} can view, {filers} can file.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> DrgChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Drg.DrgService>();
+        var versions = await svc.VersionsAsync(ct);
+        var current = versions.FirstOrDefault(v => v.IsCurrent);
+        return
+        [
+            new("tables", "Grouper tables", "A grouper version with its DRG table (weights, average stay, trim points) and grouping rules, loaded from the hospital's licensed files.",
+                versions.Any(v => v.Groups > 0 && v.Rules > 0), $"{versions.Count} version(s).", false, "Open tables", "/drg?tab=tables", Permissions.DrgManage),
+            new("current", "Version in use", "The grouper version used to group episodes and its price for one cost weight.",
+                current is not null, current is null ? "Not chosen." : $"{current.Code} at {current.BasePrice} {current.Currency}", false, "Open tables", "/drg?tab=tables", Permissions.DrgManage),
+            new("demo", "Official tables", "Demo tables are for practice only; load the official licensed tables (or use an official grouper program) before real funding figures.",
+                current is null || !current.IsDemo, current?.IsDemo == true ? "Using the demo table." : "OK", true, "Open tables", "/drg?tab=tables", Permissions.DrgManage),
         ];
     }
 

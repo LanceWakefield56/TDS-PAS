@@ -86,6 +86,7 @@ import Pharmacy from './pages/Pharmacy';
 import Radiology from './pages/Radiology';
 import Lis from './pages/Lis';
 import Revenue from './pages/Revenue';
+import Drg from './pages/Drg';
 import Languages from './pages/Languages';
 import Regional from './pages/Regional';
 import FhirAccess from './pages/FhirAccess';
@@ -227,6 +228,7 @@ export default function App() {
           <Route path="/radiology" element={allowed(mod('radiology') && [Perm.RisView, Perm.RisRequest, Perm.RisBook, Perm.RisPerform, Perm.RisReport, Perm.RisManage].some(can), <Radiology />)} />
           <Route path="/lis" element={allowed(mod('lis') && [Perm.LisView, Perm.LisRequest, Perm.LisCollect, Perm.LisTest, Perm.LisAuthorise, Perm.LisManage].some(can), <Lis />)} />
           <Route path="/revenue" element={allowed(mod('revenue') && [Perm.RcmView, Perm.RcmCharge, Perm.RcmClaim, Perm.RcmManage].some(can), <Revenue />)} />
+          <Route path="/drg" element={allowed(mod('drg') && [Perm.DrgView, Perm.DrgGroup, Perm.DrgManage].some(can), <Drg />)} />
           <Route path="/nursing" element={allowed(mod('nursing') && [Perm.NursingView, Perm.NursingWrite, Perm.NursingManage, Perm.NursingStaff, Perm.NursingStaffHealth, Perm.NursingCareTeam].some(can), <Nursing />)} />
           <Route path="/imaging/studies/:id" element={allowed(mod('imaging') && (can(Perm.ImagingView) || can(Perm.ImagingImport)), <ImagingStudy />)} />
           <Route path="/prescribing" element={allowed(mod('prescribing') && rxAny, <Prescribing />)} />

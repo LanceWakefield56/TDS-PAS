@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.61.0 – (not yet released) – **DRG groupers and casemix**
+- **New module: DRG and casemix (ADR 0078, guide H78, licence "drg"):** groups inpatient episodes to DRGs with cost weights for funding and comparison. Grouper versions per country (AR-DRG, MS-DRG, HRG, WIESNZ) with the price for one cost weight; the hospital loads its licensed DRG table and grouping rules from CSV files.
+- **Episodes** come from Coding when both are licensed (Bring in coded episodes), or are added by hand. The first matching rule gives the DRG; the weight is adjusted for same-day, short and long stays, and funding is worked out. Each episode shows how its DRG was reached; episodes that cannot be grouped say why.
+- **Official grouper programs:** export episodes for the official grouper and read its results back.
+- **Figures:** total cost weight, casemix index, funding, outliers, top DRGs with average against expected stay, cost weight by MDC.
+- Demo data uses a small illustrative table, marked "Demo table – not official".
+- Tests: rule order, complications, age, same-day / short / long stay weights, table and rule files, version in use, official grouper files, refresh from coding, figures, merge. Robot: group a waiting episode and see why another cannot be grouped; casemix figures.
+
 ## 0.60.0 – (not yet released) – **Revenue cycle by country**
 - **New module: Revenue cycle (ADR 0077, guide H77, licence "revenue"):** billing for hospitals outside New Zealand. Payers per country (government, insurers) with their claim file format and filing limit; fee schedules by code set (US CPT/HCPCS, Australian MBS, local codes).
 - **Charges and claims:** charges per patient with diagnoses (ICD-10), provider and member numbers; days left to file shown. Make claims groups open charges; each claim is checked before it is sent (US NPI, ICD-10 and CPT formats, billing NPI and tax id; Australian MBS item and provider number; member numbers by country) and claims with problems are held back.

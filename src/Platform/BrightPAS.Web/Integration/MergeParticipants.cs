@@ -226,6 +226,12 @@ public sealed class BedsMerge(BrightPAS.Modules.Beds.BedService svc) : IPatientM
     public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
 }
 
+public sealed class DrgMerge(BrightPAS.Modules.Drg.DrgService svc) : IPatientMergeParticipant
+{
+    public string Name => "DRG groupers and casemix";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
 public sealed class RevenueMerge(BrightPAS.Modules.Revenue.RevenueService svc) : IPatientMergeParticipant
 {
     public string Name => "Revenue cycle";

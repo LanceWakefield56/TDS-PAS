@@ -29,6 +29,7 @@ using Ph = BrightPAS.Modules.Pharmacy;
 using Ris = BrightPAS.Modules.Radiology;
 using Lis = BrightPAS.Modules.Lis;
 using Rcm = BrightPAS.Modules.Revenue;
+using DrgM = BrightPAS.Modules.Drg;
 using Msg = BrightPAS.Modules.Messaging;
 using Por = BrightPAS.Modules.Portal;
 using Rem = BrightPAS.Modules.Reminders;
@@ -160,6 +161,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await RadiologyAsync(ct);
         await LaboratoryAsync(ct);
         await RevenueAsync(ct);
+        await DrgAsync(ct);
         await PrescribingAsync(ct);
         await SafetyFormsResearchAsync(ct);
         await ClaimsAsync(ct);
@@ -1876,6 +1878,50 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
             await rc.MakeClaimsAsync(usGov.Id, "finance", ct);
         }
         using (At(_today.AddDays(-2), 9)) Charge(94, usGov, colon, 3, "Z12.11", "1234567893", "1EG4-TE5-MK73");
+    }
+    /// <summary>0.61.0: an illustrative AR-DRG-style demo table (not official), grouping rules, the version in use and grouped episodes: same day, inlier,
+    /// complications, long stay, short stay, one that cannot be grouped and one waiting to be grouped (added before the version was chosen).</summary>
+    private async Task DrgAsync(CancellationToken ct)
+    {
+        var dg = S<DrgM.DrgService>();
+        var (v, ve) = await dg.SaveVersionAsync(new(null, "DEMO-AR", "Demo AR-DRG style table (illustrative only)", "AU", "AUD", 7000m, true,
+            "Demo weights for practice. Load the official licensed AR-DRG tables (IHACPA) before real funding figures."), "admin", ct);
+        var ver = Must(v, ve, "DRG version");
+        var g = await dg.ImportGroupsAsync(ver.Id, """
+            code,title,mdc,weight,sameday,alos,lowtrim,hightrim,perdiem
+            G46B,Gastroscopy (demo),06,0.45,0.33,1.1,1,4,0.1
+            G48A,Colonoscopy with complications (demo),06,1.2,0.62,3.5,1,10,0.15
+            G48B,Colonoscopy (demo),06,0.55,0.38,1.2,1,5,0.12
+            H08A,Laparoscopic cholecystectomy with complications (demo),07,2.6,,4.2,2,14,0.25
+            H08B,Laparoscopic cholecystectomy (demo),07,1.45,0.95,1.8,1,6,0.2
+            I04B,Knee replacement (demo),08,3.4,,4.0,2,12,0.3
+            F62B,Heart failure (demo),05,1.05,0.2,4.0,2,13,0.18
+            """, "admin", ct);
+        if (g.Problems.Count > 0) throw new InvalidOperationException("Demo DRG table: " + string.Join("; ", g.Problems));
+        var r = await dg.ImportRulesAsync(ver.Id, """
+            sequence,drg,diagnoses,procedures,complications,min,agefrom,ageto
+            10,I04B,M17,49518,,0,,
+            20,H08A,K80;K81,30445,E11;I50;N18;J44,1,,
+            30,H08B,K80;K81,30445,,0,,
+            40,G48A,,32090;32093,E11;I50;N18;J44,1,,
+            50,G48B,,32090;32093,,0,,
+            60,G46B,,30473,,0,,
+            70,F62B,I50,,,0,,
+            """, "admin", ct);
+        if (r.Problems.Count > 0) throw new InvalidOperationException("Demo DRG rules: " + string.Join("; ", r.Problems));
+        void Ep(int p, int daysAgo, int los, string pdx, string? other, string? procs)
+        {
+            var (e, errs) = dg.AddEpisodeAsync(new(P(p).Id, null, _today.AddDays(-daysAgo - los), _today.AddDays(-daysAgo), "Home", pdx, other, procs), "coder", ct).GetAwaiter().GetResult();
+            Must(e, errs, "DRG episode");
+        }
+        Ep(101, 4, 0, "K29.7", null, "30473-01");
+        Ok(await dg.UseVersionAsync(ver.Id, "admin", ct), "DRG version in use");
+        Ep(95, 20, 0, "K63.5", null, "32090-00");
+        Ep(96, 15, 1, "K80.20", null, "30445-00");
+        Ep(97, 12, 3, "K80.20", "E11.9", "30445-00");
+        Ep(98, 9, 16, "M17.1", "I10", "49518-00");
+        Ep(99, 6, 1, "I50.0", null, null);
+        Ep(100, 3, 2, "R69", null, null);
     }
     private (Guid Knee, Guid Dvt) _risB;
 
