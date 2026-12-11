@@ -704,6 +704,12 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.62.0 – Master patient index (schema `empi`, licence "empi")
+- **empi.Sources:** Code (unique), Name, Authority (OID or URI), IsActive.
+- **empi.Identities:** SourceId, LocalId (unique per source), FamilyName, GivenNames, DateOfBirth, Sex (F/M/U), HealthId, Postcode, Phone, PatientId (linked patient), State (Unlinked/Review/AutoLinked/Linked), Score, ReceivedAt, LinkedAt/By.
+- **empi.Candidates:** IdentityId (identity–patient pair) or OtherPatientId (register duplicate), PatientId, Score, Reasons, Status (Open/Linked/NotSame/MergeRequested), FoundAt, DecidedAt/By, Note.
+- **empi.Settings** (one row): AutoLink (default off), AutoLinkScore (18, at least 17), ReviewScore (8), UpdatedAt/By.
+
 ## 0.61.0 – DRG groupers and casemix (schema `drg`, licence "drg")
 - **drg.Versions:** Code (unique, e.g. AR-DRG 11.0), Name, Country, Currency, BasePrice (price for one cost weight), IsDemo, IsActive, Notes.
 - **drg.Groups:** VersionId, Code (unique per version), Title, Mdc, Weight, SameDayWeight, Alos, LowTrim, HighTrim (days), PerDiem (weight per day over the high trim point).

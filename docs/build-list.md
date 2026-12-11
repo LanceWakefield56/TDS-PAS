@@ -5,7 +5,7 @@ Release numbers are a guide and move as work is done.
 
 ## A. Global plan modules already approved (6 Dec 2026)
 ED (done 0.54.0, ADR 0071); bed management / ADT (done 0.55.0, ADR 0072); outpatients and telehealth (done 0.56.0, ADR 0073); pharmacy (done 0.57.0, ADR 0074); radiology (RIS) (done 0.58.0, ADR 0075); laboratory (LIS) (done 0.59.0, ADR 0076); revenue cycle per country (done 0.60.0, ADR 0077); DRG
-groupers (done 0.61.0, ADR 0078); EMPI; analytics; public health; supply chain; scanning; downtime; full DICOM services; per-hospital time zone/currency and
+groupers (done 0.61.0, ADR 0078); EMPI (done 0.62.0, ADR 0079); analytics; public health; supply chain; scanning; downtime; full DICOM services; per-hospital time zone/currency and
 staff/list separation by hospital; retention review. Specialty packs: maternity, ICU, oncology, mental health, renal, blood bank, CSSD,
 cardiology, then smaller; surgical packs: gynae, general surgery, endoscopy, urology, orthopaedics, ENT, eye, plastics, vascular, paediatrics
 ("every specialty").

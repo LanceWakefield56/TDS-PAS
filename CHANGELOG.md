@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.62.0 – (not yet released) – **Master patient index (EMPI)**
+- **New module: Master patient index (ADR 0079, guide H79, licence "empi"):** keeps the numbers other systems use for a patient (other campuses, community labs, GP and regional systems) and links them to one BrightPAS record.
+- **Matching:** each incoming identity is scored against the register on health number, birth date, names (including sound-alike spellings and swapped names), sex, postcode and phone. Possible matches go to a review list with the reasons; "not the same person" is remembered. Automatic linking of high scores is off by default and always needs the health number to match.
+- **Duplicates in the register:** a scan finds records that are probably the same person; "same person" asks for a merge, which a second person approves in Identity checks.
+- **Look up** a patient from another system's number, with all their numbers. Identities arrive through the API (for interfaces) or a CSV file.
+- **Security update:** Microsoft ASP.NET Core and EF Core packages updated to 10.0.16 (a moderate advisory for Identity EF Core 10.0.14).
+- Tests: match scores, automatic linking, review, not-the-same, link and unlink by hand, files, duplicate scan into the merge check, cross-reference, figures, merge. Robot: link a misspelt lab identity; find a duplicate registration and ask to merge.
+
 ## 0.61.0 – (not yet released) – **DRG groupers and casemix**
 - **New module: DRG and casemix (ADR 0078, guide H78, licence "drg"):** groups inpatient episodes to DRGs with cost weights for funding and comparison. Grouper versions per country (AR-DRG, MS-DRG, HRG, WIESNZ) with the price for one cost weight; the hospital loads its licensed DRG table and grouping rules from CSV files.
 - **Episodes** come from Coding when both are licensed (Bring in coded episodes), or are added by hand. The first matching rule gives the DRG; the weight is adjusted for same-day, short and long stays, and funding is worked out. Each episode shows how its DRG was reached; episodes that cannot be grouped say why.

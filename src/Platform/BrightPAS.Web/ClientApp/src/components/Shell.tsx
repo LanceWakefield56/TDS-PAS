@@ -7,7 +7,7 @@ import GoTo from './GoTo';
 import { tx } from '../i18n';
 import { DraftLanguageNote } from './LanguagePicker';
 
-const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg'];
+const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi'];
 
 export default function Shell() {
   const { me, signOut, can, mod } = useSession();
@@ -109,7 +109,7 @@ export default function Shell() {
             {mod('reporting') && (can(Perm.CodingCode) || can(Perm.CodingSubmit) || can(Perm.CodingManage)) && <NavLink to="/coding">{tx('Coding & reporting')}</NavLink>}
             {mod('drg') && [Perm.DrgView, Perm.DrgGroup, Perm.DrgManage].some(can) && <NavLink to="/drg">{tx('DRG and casemix')}</NavLink>}
           </Group>
-          <Group title={tx('Running TDS')} paths={['/roster', '/assets', '/stock', '/credentialing', '/quality', '/admin/identity', '/research']}>
+          <Group title={tx('Running TDS')} paths={['/roster', '/assets', '/stock', '/credentialing', '/quality', '/admin/identity', '/empi', '/research']}>
             {mod('quality') && can(Perm.QualityReport) && <NavLink to="/quality/report">{tx('Report an incident')}</NavLink>}
             {mod('quality') && can(Perm.QualityReport) && <NavLink to="/quality/mine">{tx('Policies & my reports')}</NavLink>}
             {mod('quality') && (can(Perm.QualityView) || can(Perm.QualityManage)) && <NavLink to="/quality" end>{tx('Quality')}</NavLink>}
@@ -118,6 +118,7 @@ export default function Shell() {
             {mod('assets') && can(Perm.AssetsView) && <NavLink to="/stock">{tx('Stock & purchasing')}</NavLink>}
             {mod('credentialing') && can(Perm.CredentialingView) && <NavLink to="/credentialing">{tx('Credentialing')}</NavLink>}
             {can(Perm.PatientMerge) && <NavLink to="/admin/identity">{tx('Identity checks')}</NavLink>}
+            {mod('empi') && [Perm.EmpiView, Perm.EmpiLink, Perm.EmpiManage].some(can) && <NavLink to="/empi">{tx('Master patient index')}</NavLink>}
             {mod('reporting') && (can(Perm.ResearchBuild) || can(Perm.ResearchApprove)) && <NavLink to="/research">{tx('De-identified reports')}</NavLink>}
           </Group>
           <Group title={<>{tx('Administration')}{setupCount > 0 && <span className="count">{setupCount}</span>}</>} paths={['/admin/organisation', '/admin/users', '/admin/roles', '/admin/security', '/admin/health', '/admin/letters', '/admin/licence', '/admin/modules', '/messaging', '/admin/interfaces', '/admin/appearance', '/admin/languages', '/admin/regional', '/admin/fhir', '/admin/residency', '/admin/compliance', '/privacy/requests', '/admin/database', '/audit', '/theatre/templates', '/triage/rules', '/estimates/admin', '/followup/plans', '/forms/designer']}>

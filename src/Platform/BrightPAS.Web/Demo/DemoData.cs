@@ -30,6 +30,7 @@ using Ris = BrightPAS.Modules.Radiology;
 using Lis = BrightPAS.Modules.Lis;
 using Rcm = BrightPAS.Modules.Revenue;
 using DrgM = BrightPAS.Modules.Drg;
+using EmpiM = BrightPAS.Modules.Empi;
 using Msg = BrightPAS.Modules.Messaging;
 using Por = BrightPAS.Modules.Portal;
 using Rem = BrightPAS.Modules.Reminders;
@@ -162,6 +163,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await LaboratoryAsync(ct);
         await RevenueAsync(ct);
         await DrgAsync(ct);
+        await EmpiAsync(ct);
         await PrescribingAsync(ct);
         await SafetyFormsResearchAsync(ct);
         await ClaimsAsync(ct);
@@ -1923,6 +1925,36 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         Ep(99, 6, 1, "I50.0", null, null);
         Ep(100, 3, 2, "R69", null, null);
     }
+    /// <summary>0.62.0: two other systems (a community lab and another campus), automatic linking on for the demo, identities that link
+    /// automatically (same NHI), two that need review (no NHI; one first name misspelt), one with no match, and a second registration of a
+    /// patient (first name spelt differently) for the duplicate scan to find.</summary>
+    private async Task EmpiAsync(CancellationToken ct)
+    {
+        var em = S<EmpiM.EmpiService>();
+        Must((await em.SaveSourceAsync(new(null, "LAB", "Nelson community laboratory (demo)", "urn:demo:lab", true), "admin", ct)).Source, [], "EMPI source");
+        Must((await em.SaveSourceAsync(new(null, "NORTH", "North campus PAS (demo)", "urn:demo:north-pas", true), "admin", ct)).Source, [], "EMPI source");
+        Ok(await em.SaveSettingsAsync(new(true, 18, 8), "admin", ct), "EMPI settings");
+        string Sx(Patient p) => p.Sex == BirthSex.Female ? "F" : "M";
+        async Task Id(string src, string local, Patient p, string? given = null, bool withNhi = true) =>
+            Ok((await em.ReceiveAsync(new(src, local, p.FamilyName, given ?? p.GivenNames, p.DateOfBirth, Sx(p), withNhi ? p.Nhi : null, p.Postcode, null), "integration", ct)).Errors, "EMPI identity");
+        using (At(_today.AddDays(-3), 10))
+        {
+            await Id("LAB", "L-1001", P(15));
+            await Id("LAB", "L-1002", P(16));
+            await Id("NORTH", "N-5501", P(17));
+            await Id("LAB", "L-1003", P(18), given: "Harpret", withNhi: false);
+            await Id("LAB", "L-1004", P(19), withNhi: false);
+            Ok((await em.ReceiveAsync(new("NORTH", "N-5502", "Unmatched", "Demo Person", new DateOnly(1951, 2, 3), "M", null, null, null), "integration", ct)).Errors, "EMPI identity");
+        }
+        using (At(_today.AddDays(-2), 14))
+        {
+            var original = P(20);
+            var r = await S<PatientService>().RegisterAsync(new PatientRegistration(original.FamilyName, "Garry", original.DateOfBirth, original.Sex, MobilePhone: original.MobilePhone,
+                City: original.City, ConfirmedNotDuplicate: true), "reception2", ct);
+            Must(r.Patient, r.Errors, "second registration for the EMPI scan");
+        }
+    }
+
     private (Guid Knee, Guid Dvt) _risB;
 
     /// <summary>0.57.0: pharmacy store, ward and theatre cupboards, stock with batches (one low, one expiring, one expired), controlled drugs with a

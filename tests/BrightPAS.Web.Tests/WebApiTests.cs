@@ -112,6 +112,8 @@ public sealed class PasWebFactory : WebApplicationFactory<Program>, IAsyncLifeti
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Drg.DrgDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Drg.DrgDbContext>().Also(o => Sql(o, "drg")).Options))
             await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Empi.EmpiDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Empi.EmpiDbContext>().Also(o => Sql(o, "empi")).Options))
+            await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Prescribing.RxDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Prescribing.RxDbContext>().Also(o => Sql(o, "rx")).Options))
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.FollowUp.FollowUpDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.FollowUp.FollowUpDbContext>().Also(o => Sql(o, "followup")).Options))

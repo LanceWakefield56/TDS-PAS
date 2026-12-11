@@ -192,6 +192,9 @@ EXEC [maintenance].[usp_EnsureForeignKey] N'FK_rcm_Charges_Patient', N'[rcm].[Ch
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_rcm_Claims_Patient', N'[rcm].[Claims]', N'PatientId', N'[patients].[Patients]';
 -- DRG groupers and casemix (0.61.0)
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_drg_Episodes_Patient', N'[drg].[Episodes]', N'PatientId', N'[patients].[Patients]';
+-- Master patient index (0.62.0)
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_empi_Identities_Patient', N'[empi].[Identities]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_empi_Candidates_Patient', N'[empi].[Candidates]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareServices_Site', N'[nursing].[CareServices]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Settings_Site', N'[nursing].[Settings]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Handover_Site', N'[nursing].[Handover]', N'SiteId', N'[core].[Sites]';

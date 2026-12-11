@@ -73,6 +73,7 @@ export const Perm = {
   LisView: 'lis.view', LisRequest: 'lis.request', LisCollect: 'lis.collect', LisTest: 'lis.test', LisAuthorise: 'lis.authorise', LisManage: 'lis.manage',
   RcmView: 'revenue.view', RcmCharge: 'revenue.charge', RcmClaim: 'revenue.claim', RcmManage: 'revenue.manage',
   DrgView: 'drg.view', DrgGroup: 'drg.group', DrgManage: 'drg.manage',
+  EmpiView: 'empi.view', EmpiLink: 'empi.link', EmpiManage: 'empi.manage',
   OnlinePayView: 'onlinepay.view', OnlinePayManage: 'onlinepay.manage', OnlinePaySettings: 'onlinepay.settings', OnlinePayRefund: 'onlinepay.refund', OnlinePayPlans: 'onlinepay.plans', TasksWork: 'tasks.work',
   RxView: 'prescribing.view', RxPrescribe: 'prescribing.prescribe', RxManage: 'prescribing.manage',
   TriageView: 'triage.view', TriageAssess: 'triage.assess', TriageReview: 'triage.review', TriageRules: 'triage.rules', TriageApprove: 'triage.approve',
