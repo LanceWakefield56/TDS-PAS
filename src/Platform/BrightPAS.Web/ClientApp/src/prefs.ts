@@ -1,9 +1,11 @@
 // Display preferences (0.38.0): theme, text size and tips. Saved per person on the server; the last choice is kept in
 // this browser too, so the sign-in page already looks the way the person left it. Applied as attributes on <html>
 // (never inline styles – the content security policy forbids them).
+// 0.43.0: language too (empty = the organisation's starting language).
+import { isLanguage } from './i18n';
 export type Theme = 'auto' | 'light' | 'dark' | 'bold';
 export type TextSize = 'normal' | 'large' | 'larger';
-export interface UiPrefs { theme: Theme; textSize: TextSize; tips: boolean }
+export interface UiPrefs { theme: Theme; textSize: TextSize; tips: boolean; language?: string | null }
 
 export const THEMES: { id: Theme; name: string; about: string }[] = [
   { id: 'auto', name: 'Automatic', about: 'Light or dark, following this computer\'s setting.' },
@@ -20,7 +22,7 @@ export function isTheme(v: unknown): v is Theme { return v === 'auto' || v === '
 export function isTextSize(v: unknown): v is TextSize { return v === 'normal' || v === 'large' || v === 'larger'; }
 
 export function cleanPrefs(p: Partial<UiPrefs> | null | undefined): UiPrefs {
-  return { theme: isTheme(p?.theme) ? p!.theme : DEFAULT_PREFS.theme, textSize: isTextSize(p?.textSize) ? p!.textSize : DEFAULT_PREFS.textSize, tips: typeof p?.tips === 'boolean' ? p.tips : DEFAULT_PREFS.tips };
+  return { theme: isTheme(p?.theme) ? p!.theme : DEFAULT_PREFS.theme, textSize: isTextSize(p?.textSize) ? p!.textSize : DEFAULT_PREFS.textSize, tips: typeof p?.tips === 'boolean' ? p.tips : DEFAULT_PREFS.tips, language: isLanguage(p?.language) ? p!.language : undefined };
 }
 
 export function storedPrefs(): UiPrefs {

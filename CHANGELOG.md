@@ -1,5 +1,164 @@
 # Changelog
 
+## 0.62.0 – (not yet released) – **Master patient index (EMPI)**
+- **New module: Master patient index (ADR 0079, guide H79, licence "empi"):** keeps the numbers other systems use for a patient (other campuses, community labs, GP and regional systems) and links them to one BrightPAS record.
+- **Matching:** each incoming identity is scored against the register on health number, birth date, names (including sound-alike spellings and swapped names), sex, postcode and phone. Possible matches go to a review list with the reasons; "not the same person" is remembered. Automatic linking of high scores is off by default and always needs the health number to match.
+- **Duplicates in the register:** a scan finds records that are probably the same person; "same person" asks for a merge, which a second person approves in Identity checks.
+- **Look up** a patient from another system's number, with all their numbers. Identities arrive through the API (for interfaces) or a CSV file.
+- **Security update:** Microsoft ASP.NET Core and EF Core packages updated to 10.0.16 (a moderate advisory for Identity EF Core 10.0.14).
+- Tests: match scores, automatic linking, review, not-the-same, link and unlink by hand, files, duplicate scan into the merge check, cross-reference, figures, merge. Robot: link a misspelt lab identity; find a duplicate registration and ask to merge.
+
+## 0.61.0 – (not yet released) – **DRG groupers and casemix**
+- **New module: DRG and casemix (ADR 0078, guide H78, licence "drg"):** groups inpatient episodes to DRGs with cost weights for funding and comparison. Grouper versions per country (AR-DRG, MS-DRG, HRG, WIESNZ) with the price for one cost weight; the hospital loads its licensed DRG table and grouping rules from CSV files.
+- **Episodes** come from Coding when both are licensed (Bring in coded episodes), or are added by hand. The first matching rule gives the DRG; the weight is adjusted for same-day, short and long stays, and funding is worked out. Each episode shows how its DRG was reached; episodes that cannot be grouped say why.
+- **Official grouper programs:** export episodes for the official grouper and read its results back.
+- **Figures:** total cost weight, casemix index, funding, outliers, top DRGs with average against expected stay, cost weight by MDC.
+- Demo data uses a small illustrative table, marked "Demo table – not official".
+- Tests: rule order, complications, age, same-day / short / long stay weights, table and rule files, version in use, official grouper files, refresh from coding, figures, merge. Robot: group a waiting episode and see why another cannot be grouped; casemix figures.
+
+## 0.60.0 – (not yet released) – **Revenue cycle by country**
+- **New module: Revenue cycle (ADR 0077, guide H77, licence "revenue"):** billing for hospitals outside New Zealand. Payers per country (government, insurers) with their claim file format and filing limit; fee schedules by code set (US CPT/HCPCS, Australian MBS, local codes).
+- **Charges and claims:** charges per patient with diagnoses (ICD-10), provider and member numbers; days left to file shown. Make claims groups open charges; each claim is checked before it is sent (US NPI, ICD-10 and CPT formats, billing NPI and tax id; Australian MBS item and provider number; member numbers by country) and claims with problems are held back.
+- **Claim files:** US X12 837P, Australian Medicare CSV or a generic CSV, downloaded through the secure export.
+- **Remittance:** read an X12 835 or CSV file; claims become paid, part paid or denied with the reason in plain words. Denied claims can be appealed, corrected and resent, written off or passed to the patient.
+- **Figures:** claims by state, paid, denied, denial reasons and ageing.
+- New Zealand billing and claims are unchanged.
+- Tests: checks by country, claim file contents, remittance, appeal and resend, figures, merge. Robot: make claims and a claim file, appeal a denied claim.
+
+## 0.59.0 – (not yet released) – **Laboratory (LIS)**
+- **New module: Laboratory (ADR 0076, guide H76, licence "lis"):** the hospital's own laboratory. Test orders with one or more tests; the nurse records the specimen as collected; the lab receives it (or rejects it with a reason such as haemolysed); results are entered on the bench or imported from an analyser file; a scientist authorises them.
+- **Flags:** low, high and critical from each test's limits. A critical result can only be authorised once the person told is recorded. Amendments after authorising need a reason and keep the old value.
+- **Quality control:** control runs with Westgard limits (2 SD warning, 3 SD fail; a fail needs a note). Optional setting (off by default): only authorise after a passing control run today.
+- **Worklists** (to collect, to receive, bench, to authorise) with turnaround targets and overdue work first. **Figures:** turnaround, late results, rejected specimens and reasons, QC fails.
+- **Works with Laboratory results:** when both are licensed, authorised results file into the results inbox for the doctor to acknowledge.
+- New default role **Laboratory scientist** (demo account `scientist`).
+- Radiology: the "Close" button after booking is now "Done" (the robot found two buttons named Close).
+- Tests: flags and limits, order steps, rejection, critical authorisation, amendments, analyser file, QC gate, figures, merge. Robot: collect, receive–results–critical authorise, failed QC needs a note.
+
+## 0.58.0 – (not yet released) – **Radiology (RIS)**
+- **New module: Radiology (ADR 0075, guide H75, licence "radiology"):** imaging orders from wards, clinics, ED and outside referrers with a clinical question and priority; a radiologist vets each order (accept with a protocol, or say why not); radiology books it into a room that does that type of imaging, with no double booking; the patient arrives and the radiographer records the examination (dose, contrast, pregnancy check).
+- **Reports:** findings and conclusion; a critical result must record who was told and when; addenda are added with the time and never change the report.
+- **Pregnancy check:** before X-ray, CT and other ionising examinations for people of birth sex female aged 12–55 (setting, on by default).
+- **Reporting list** with targets per priority (routine 48 h, urgent 4 h, immediate 1 h) and overdue reports at the top. **Figures:** orders, waits, time to report, late reports, critical results, by type of imaging.
+- **Works with Imaging (PACS):** when both are licensed, booking an order puts it on the imaging worklist so the images file to the patient.
+- New default roles **Radiographer** and **Radiologist** (demo accounts `radiographer`, `radiologist`).
+- Tests: order steps, vetting, room and overlap rules, pregnancy check, dose and contrast, critical report, addenda, turnaround, figures, settings, merge. Robot: vet, book–arrive–examine, critical report.
+
+## 0.57.0 – (not yet released) – **Pharmacy**
+- **New module: Pharmacy (ADR 0074, guide H74, licence "pharmacy"):** pharmacy stock in the store and in ward, theatre and clinic cupboards, by batch and expiry date. Receive, move, waste (with a reason) and count stock; every change is recorded. Stock is used first-expiry-first-out and expired stock is never used.
+- **Controlled drugs:** a named second person for every movement, and a controlled drug register per medicine and location with the running balance.
+- **Requests:** wards, discharge, clinics, ED and theatre ask for a patient's medicine; a pharmacist checks it (or says why not), pharmacy dispenses it and it is marked collected. Urgent requests go to the top; late ones are flagged.
+- **Alerts:** below the reorder level, expiring soon, expired. **Figures:** requests, dispensed, time to dispense, waste, most dispensed.
+- New default role **Pharmacist** (demo account `pharmacist`).
+- Tests: stock rules (batches, first-expiry-first-out, waste, counts, expiry, reorder), controlled drug witness and register, request steps, figures, settings, merge. Robot: check and dispense, a ward request, the controlled drug register.
+
+## 0.56.0 – (not yet released) – **Outpatients and telehealth**
+- **New module: Outpatients (ADR 0073, guide H73, licence "outpatients"):** clinics and clinic sessions, and a clinic day screen showing every appointment – booked, arrived, in consult, completed, did not attend or cancelled.
+- **Book, arrive, see, outcome:** reception books new, follow-up or procedure visits into free times (in person, video or phone); patients arrive; the clinician starts the visit and records the outcome – discharged, follow-up in a number of weeks, waiting list, admission requested, or referred on.
+- **Telehealth:** video visits get their own private room and a link built from the hospital's own video service (set in Settings). Opening a link is recorded.
+- **Follow-ups due:** patients due back in the next weeks, overdue ones highlighted.
+- **Beds link:** when both modules are licensed, "admission requested" asks for a bed automatically.
+- **Figures:** appointments, attended, did-not-attend rate, video and phone share, new vs follow-up, outcomes.
+- Tests: session rules, booking and clashes, visit steps, follow-ups, figures, settings, patient merge. Robot: clinic visit with outcome, and booking a video visit.
+
+## 0.55.0 – (not yet released) – **Bed management and admissions**
+- **New module: Beds & admissions (ADR 0072, guide H72, licence "beds"):** the bed board shows every ward and bed – free, occupied, being cleaned or closed – who is in each bed, how long they have been in, and their expected discharge date. Wards over the busy level (default 85 %) are highlighted.
+- **Admit, move, discharge:** ask for a bed (from ED, planned, theatre, clinic, transfer or direct, with specialty, consultant and needs such as a single room), place the patient in a free bed or admit straight away, move them to another bed, set the expected date home, and discharge (home, another hospital, care facility, hospice, self-discharge, died). A bed goes to "being cleaned" when a patient leaves and back to free when marked clean. Every step is recorded.
+- **Waiting for a bed:** the list of patients waiting, longest first, flagged after a set number of hours (default 4).
+- **ED link:** when both modules are licensed, a decision to admit in ED asks for a bed automatically, and placing that patient in a bed closes the ED visit as admitted.
+- **Figures:** admissions, discharges, average stay, median wait for a bed, discharges before 11 am, occupancy from the midnight count, and where patients went.
+- Tests: the bed rules from request to discharge, board counts and flags, figures (stays, waits, midnights), settings, patient merge. Robot: bed board, and placing the ED patient in a bed closes the ED visit.
+
+## 0.54.0 – (not yet released) – **Emergency department**
+- **New module: Emergency department (ADR 0071, guide H71, licence "ed"):** the ED board shows everyone in the department – triage category, bay, clinician, status and time in ED – with category 1 at the top, then patients not yet triaged, then the rest. Waits longer than the category target, triage not done within 10 minutes, and stays over the time-in-department target are highlighted.
+- **Book in, triage, bay, seen, admit, depart:** reception books patients in (how they arrived and why); nurses triage (1–5, re-triage recorded) and place them in a bay; the clinician who saw them and when; decision to admit to a team or ward; how they left (home, admitted, transferred, left without being seen, left against advice, died).
+- **Figures:** attendances, % within the stay target, median stay, left without being seen, admitted, and seen in time for each category, for any period.
+- **Settings:** triage scale and target minutes per category (default Australasian Triage Scale), stay target (default 6 hours), bays. Guided set-up in Modules.
+- Tests: visit rules in order, board order and flags, figures, settings checks, patient merge. Robot: board and booking in + triage on screen.
+
+## 0.53.0 – (not yet released) – **Pre-admission consent, confirmed on admission**
+- **Two steps (ADR 0070, guide H70):** what the patient signs at home is now called the **pre-admission consent** (preliminary). On the day it must be **confirmed on admission**: the clinician doing the procedure goes through it with the patient and the patient signs again (on the screen or on a printed copy). BrightPAS records who confirmed it and when.
+- **NZ consent rules built in:** confirming needs every right-6 point ticked (condition, options including doing nothing, risks, recovery, costs, who is doing it and any students or observers, tissue, questions answered – the list is set per country in Consent › Settings), a note of the discussion, and a tick that the patient can consent right now (otherwise delay the procedure). Students/observers agreed or declined, the patient's wish about tissue and any interpreter are recorded and printed on the PDF.
+- **Anaesthetist's own consent:** the anaesthetist records their discussion separately; flagged on the day for a general anaesthetic or sedation if missing.
+- **Time to decide:** flagged when the pre-admission consent was signed less than a set number of days before the procedure (default 1).
+- **Theatre:** the theatre list and day board warn "Consent not confirmed on admission". New optional setting (off by default): a patient cannot go into theatre until the consent is confirmed on admission. The theatre checklist item is now "Consent confirmed on admission".
+- Tests: re-signing required, every refusal (not able to consent, missing points, no clinician, no note, no signature), anaesthetic consent, too-late flag, per-country list, theatre gate. Robot confirms on admission with the full checklist.
+
+## 0.52.0 – (not yet released) – **Scheduled batch jobs (extract, transform, load)**
+- **Messaging › Batch jobs (ADR 0069, guide H69):** copy rows on a schedule from another database (SELECT) or from CSV/Excel files dropped in a folder, through a mapping, to any interface – one message per row or one CSV/Excel file. Every few minutes, daily at a set time (daylight saving handled) or on demand; run history with rows read, sent and rejected and why. Runs on one server in a web farm.
+- Robot: the Arabic right-to-left check waits for the page to turn (it read the direction too early).
+- Tests: folder rows mapped to HL7 one message each, Excel rows into one CSV, bad files set aside, schedule checks, daily time across daylight saving.
+
+## 0.51.0 – (not yet released) – **Integration engine: CSV, Excel, Word and PDF**
+- **New formats in the messaging engine (ADR 0068, guide H68):** CSV and other delimited text (comma, tab, pipe, semicolon), Excel (.xlsx), Word (.docx) and PDF, beside HL7 v2, FHIR, JSON, CDA/XML, X12 and DICOM. Folder interfaces read and write these files; no Microsoft Office is needed on the server.
+- **Rows map like repeating segments:** `row[*].Result` can become one OBX per row, one FHIR entry per row or one JSON array item per row – and the other way round (e.g. JSON results to a CSV file).
+- Excel dates are read as dates; Word tables become tab-separated lines; PDFs are read from their text layer and written as plain documents. Oversized or malformed files are refused safely.
+- Tests: separators, quotes and line breaks, CSV ↔ HL7 and JSON → CSV mappings, Excel and Word round trips, Excel dates, zip-bomb refusal.
+
+## 0.50.0 – (not yet released) – **Compliance map and privacy requests**
+- **Administration › Compliance (ADR 0067, guide H67):** 17 security and privacy controls mapped to ISO/IEC 27001:2022, the NZ Information Security Manual, the Australian ISM, the NHS Data Security and Protection Toolkit and HIPAA, each with how BrightPAS meets it, who is responsible and its live state on this system (backups, encryption, audit copy, break-glass reviews, overdue privacy requests…). Download for the assessor as an encrypted CSV.
+- **Administration › Privacy requests:** record requests for a copy, correction, deletion or restriction and privacy complaints; the due date follows the country's law (NZ 20 working days – weekends, the Christmas break and national holidays skipped; AU and US 30 days; UK one month); extensions need a reason; closing needs an outcome; overdue ones are flagged.
+- **Patient's copy:** for an access request, an encrypted file with the patient's record and who has viewed or changed it.
+- Tests: NZ working days (Easter, Mondayised ANZAC, King's Birthday, Labour Day, Christmas break), other countries' periods, controls map access and contents, privacy request rules and audit.
+
+## 0.49.0 – (not yet released) – **Several web servers, hospital number prefix, load test**
+- **Web farm (ADR 0066, guide H66):** two or more BrightPAS web servers can share one database behind a load balancer. Background jobs (messages, reminders, folder watchers, interfaces) run on one server at a time and move to another within about 90 seconds if it stops – never twice. Sign-ins with Microsoft 365 or single sign-on finish on whichever server answers. Encryption keys can be shared with a certificate. One server works exactly as before.
+- **System health › Servers:** every server, its role and version, and warnings when no server runs background jobs, when several servers use one database without farm mode, or versions differ.
+- **Hospital number prefix** (Regional settings): new hospital numbers can start with the organisation's own letters instead of TDS. Existing numbers stay; search finds both.
+- **Load test tool** (BrightPAS-LoadTest): many simulated staff using everyday screens at once, with speed per screen and a pass/fail target.
+- Tests: background lease taken, renewed and handed over; shared sign-in state used once; single-server jobs unchanged; servers on System health; prefix rules.
+
+## 0.48.0 – (not yet released) – **Government-ready security: single sign-on, audit copy, data residency, accessibility**
+- **Single sign-on with any identity provider (ADR 0065, guide H65):** Okta, Google Workspace, Keycloak, AD FS, NHS CIS2 and other OpenID Connect services, next to the Microsoft 365 button. Same safety rules: never creates accounts, links only by a verified email, roles stay in BrightPAS, BrightPAS's own code still asked unless the provider's MFA is trusted. Off by default.
+- **Audit copy to the security team's monitoring (SIEM):** every audit event, once and in order, as syslog (TLS) or as files in a folder. Ids only – no names or clinical text – and each event's hash so the copy can be checked. Administration › Security › Audit copy.
+- **Administration › Data residency:** every outside connection, what it sends and where it goes. "Keep patient information in <country>" switches cloud AI and cloud speech services off and stops them being switched on.
+- **Accessibility statement** (header link): what BrightPAS does to meet WCAG 2.2 AA, known gaps and how to report a problem.
+- Tests: single sign-on settings, good/forged/replayed/unverified sign-ins, audit copy to a folder and to a syslog server, syslog format, data residency access and switch.
+
+## 0.47.0 – (not yet released) – **FHIR R4 and SMART on FHIR**
+- **FHIR R4 read API (ADR 0064, guide H64)** at `/fhir/r4`: Patient, Practitioner, Organization, Location, AllergyIntolerance and (with Theatre) Appointment – read and search, JSON (application/fhir+json), CapabilityStatement at `/fhir/r4/metadata`. Patients carry MRN, NHI or the country's national number (Medicare/IHI, NHS number, MBI) with the standard identifier systems, preferred language, and merged records point to the surviving one.
+- **SMART on FHIR Backend Services:** other systems get one-hour tokens from `/fhir/r4/auth/token` by signing a JWT with their own key (RS384/ES384, replay-protected) or, if they cannot, with a client secret. Discovery at `/fhir/r4/.well-known/smart-configuration`. Each system only gets the resources ticked for it.
+- **Administration › FHIR access:** switch the API on (off by default), add systems (paste their public key, or get a secret shown once), see when each was last used, switch one off (its tokens stop at once).
+- Every patient a system reads is in the audit log under the system's name. No searching the whole register: a patient search needs a name, identifier or date of birth.
+- Fix (found by the robot): screen formats and words (`/api/regional`, `/api/i18n`) now have their own generous request limit and are cached, so busy wards behind one internet address no longer get "too many requests".
+- Tests: signed-key and secret sign-in, scopes narrowed, replayed and wrongly signed assertions refused, patient read and search, audit entries, switching a system off, API off by default.
+
+## 0.46.0 – (not yet released) – **Patient documents in the patient's language, right-to-left screens**
+- **Preferred language per patient (ADR 0063, guide H63):** recorded at registration and in Edit contact; shown on the patient page.
+- **Consent forms and statements print in the patient's language** when Administration › Regional settings › "Patient documents in the patient's language" is on (off by default). Spanish (Spain, Mexico), French, German, Portuguese (Brazil) and Te Reo Māori are ready; dates use the language's month names; money stays in the organisation's currency. Clinical text written by staff (information sheets, answers) prints as written. Chinese, Japanese, Korean, Hindi and Arabic print in English until fonts for those scripts are added.
+- Document texts are in the same catalogues as the screens, so Administration › Languages (download/upload for a translator) covers them too, and the organisation's own translations win.
+- **Right-to-left:** the screen layout now mirrors properly in Arabic (margins, borders, alignment, pop-up panels use logical sides).
+- Statement and estimate PDFs show money in the organisation's currency (were always "$"). PDF footers name the country's privacy law (HIPC, Privacy Act 1988, UK GDPR, HIPAA).
+- Fix: outside New Zealand, Edit contact no longer insists on a 4-digit postcode or an NZ GP practice number.
+- Tests: document texts per language (with placeholders), when documents switch language, a Spanish statement renders, patients' language saved, changed and checked.
+
+## 0.45.0 – (not yet released) – **Country packs: New Zealand, Australia, United Kingdom, United States**
+- **Country packs (ADR 0062, guide H62):** choosing the country on Administration › Regional settings now also brings its rules. New Zealand works exactly as before.
+- **Health numbers checked by country:** Australia – Medicare number (check digit, issue number) or IHI (16 digits, Luhn); UK – NHS number (modulus 11); US – Medicare Beneficiary Identifier (MBI format). Patient registration asks for the country's number (the NHI field shows only in New Zealand), refuses wrong ones in plain words, warns about the same number twice, and patient search finds it.
+- **Postcodes by country:** 4 digits (NZ, AU), UK postcodes (e.g. SW1A 1AA), US ZIP codes (10001 or 10001-1234).
+- **Phone numbers:** local numbers are turned into international form with the country's code (+64, +61, +44, +1); text messages go to the country's mobiles.
+- **Words on English screens:** "NHI" becomes the country's number (Medicare, NHS no., MBI), "Postcode" becomes "ZIP code" in the US, and "call 111" becomes the country's emergency number (000, 999, 911).
+- Regional settings show the country pack (health number, postcode, phone code, emergency number).
+- Tests: every country's health number, postcode and phone rules (published test numbers), emergency numbers.
+
+## 0.44.0 – (not yet released) – **Money, tax and time zone by country**
+- **Administration › Regional settings (ADR 0061, guide H61):** country (New Zealand, Australia, United Kingdom, United States), currency (19 offered), the name of the sales tax (GST, VAT, Sales tax…) and the time zone. Picking a country fills in its usual values. New Zealand is the default – nothing changes until someone saves.
+- Money on screens, patient pages, statements, estimates, letters and messages uses the organisation's currency (e.g. £1,234.50, or NZ$ when the currency is not the country's own).
+- Dates and times everywhere follow the organisation's time zone, with daylight saving (still called "NZ time" in the code; same rules).
+- English screens say the tax by its own name (VAT instead of GST in the UK); statement and estimate PDFs too.
+- Formats are read by the sign-in and patient pages before sign-in (`GET /api/regional`, formats only, rate-limited, through the patient gateway too). Every web server re-reads the settings each minute.
+- One time zone for the whole organisation for now; a time zone per hospital comes with multi-hospital (0.49).
+- Tests: currency symbols and decimals per country, date order per country, daylight saving in Sydney and London, wrong values refused in plain words, only administrators change the settings, formats readable before sign-in.
+
+## 0.43.0 – (not yet released) – **Languages**
+- **Screens in 16 languages (ADR 0060, guide H60):** English (New Zealand, Australia, UK, US), Te Reo Māori, Spanish (Spain and Mexico), French, German, Portuguese (Brazil), Chinese (Simplified and Traditional), Japanese, Korean, Hindi and Arabic (right to left). Pick yours under **Display & help**; it follows you to any computer. The sign-in page and every patient page (questionnaire, check-in, e-consent, payment, portal) have their own language choice and start in the browser's language.
+- **Starting language** for everyone who has not chosen (Administration › Look & tips).
+- **Machine drafts, clearly marked:** menus, sign-in, common buttons and all patient pages come translated; a note says it is a machine translation until a translator has checked it. US English uses American spelling and "OR" for theatre.
+- **Administration › Languages:** how much of each language is translated; download every screen text for a translator (CSV, opens in Excel) and upload the finished file; find and fix a single text. Your translations win over the drafts.
+- Dates and numbers follow the chosen language (still New Zealand time; money stays NZ dollars until 0.44).
+- Error messages from the server are shown translated where the same sentence is in the language.
+- Tests: translations saved, changed and removed per language; wrong language and lost placeholders refused; starting language and personal choice; only administrators change translations; the translations address is public, rate-limited and allowed through the patient gateway. Test robot: **Languages** steps (nurse switches to French and back, sign-in in Spanish and right-to-left Arabic, Languages page).
+
 ## 0.42.0 – (not yet released) – **Patient gateway, guided Setup by site size, licensed-only tables**
 - **Name back to BrightPAS – Patient & Hospital Management System:** the BrightHMS rename from 0.39 is reversed everywhere – screens (sign-in shows "Patient & Hospital Management System"), installer (`BrightPAS-Setup-<version>.exe`), IIS site and app pool, Windows services, default database `BrightPAS`, licence label, test robot (demo authenticator key `BRIGHTPASDEMOKEY` again), code projects and documents. Licence files with the BrightHMS label still load. Servers with a BrightHMS test install: uninstall it with its own Setup first, then install BrightPAS fresh.
 - **Patient gateway (ADR 0059, guide H59):** patients' questionnaires, follow-up check-ins, e-consent, payments and the patient portal can be used from home without the main BrightPAS server ever being on the internet. A small second server in a DMZ (Windows Server 2025, workgroup, Cloudflare Tunnel – no open ports) forwards patient pages and nothing else. The main server answers it only on port 8443, only from its address and only with its certificate (both directions checked); sign-in, staff screens and administration answer "not found" through it. Its log never records patient link codes.

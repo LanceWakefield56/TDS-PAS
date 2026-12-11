@@ -345,7 +345,7 @@ public static class DeviceHl7
         var ctrl = $"BP{now:yyyyMMddHHmmssfff}{d.EpisodeId.ToString("N")[..4]}";
         sb.Append($"MSH|^~\\&|BrightPAS|TDS|{Esc(toApp)}|{Esc(toFacility)}|{Ts(now)}||ADT^{evt}^ADT_A01|{ctrl}|P|2.4\r");
         sb.Append($"EVN|{evt}|{Ts(now)}\r");
-        sb.Append($"PID|1||{Esc(d.Nhi)}^^^NZLMOH^NHI~{Esc(d.Mrn)}^^^TDS^MR||{Esc(d.FamilyName)}^{Esc(d.GivenNames)}||{d.DateOfBirth:yyyyMMdd}|{d.Sex}|||{Esc(d.Address)}^^{Esc(d.City)}^^{Esc(d.Postcode)}^NZ\r");
+        sb.Append($"PID|1||{Esc(d.Nhi)}^^^NZLMOH^NHI~{Esc(d.Mrn)}^^^{BrightPAS.Core.Patients.PatientNumbers.Prefix}^MR||{Esc(d.FamilyName)}^{Esc(d.GivenNames)}||{d.DateOfBirth:yyyyMMdd}|{d.Sex}|||{Esc(d.Address)}^^{Esc(d.City)}^^{Esc(d.Postcode)}^NZ\r");
         var surgeon = d.Surgeon is null ? "" : $"^{Esc(d.Surgeon)}";
         var anaes = d.Anaesthetist is null ? "" : $"^{Esc(d.Anaesthetist)}";
         sb.Append($"PV1|1|I|{Esc(d.Location)}^^^TDS||||{surgeon}||||||||||{anaes}|DAY|{d.EpisodeId:N}|||||||||||||||||||||||||{(d.AdmittedAt is { } a ? Ts(a) : "")}|{(d.DischargedAt is { } x ? Ts(x) : "")}\r");

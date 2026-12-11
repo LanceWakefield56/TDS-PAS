@@ -4,8 +4,10 @@ import { useSession } from '../App';
 import { Perm } from '../api';
 import DisplayMenu from './DisplayMenu';
 import GoTo from './GoTo';
+import { tx } from '../i18n';
+import { DraftLanguageNote } from './LanguagePicker';
 
-const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing'];
+const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi'];
 
 export default function Shell() {
   const { me, signOut, can, mod } = useSession();
@@ -19,113 +21,130 @@ export default function Shell() {
 
   return (
     <div className="shell">
-      <a className="skip-link" href="#main">Skip to the page</a>
+      <a className="skip-link" href="#main">{tx('Skip to the page')}</a>
       <header className="topbar">
         <div className="brand">
           <button className="menu-btn" aria-expanded={open} aria-controls="mainnav" onClick={() => setOpen(!open)}>
-            <span aria-hidden="true">☰</span><span className="sr-only">Menu</span>
+            <span aria-hidden="true">☰</span><span className="sr-only">{tx('Menu')}</span>
           </button>
-          <span className="brand-mark">BP</span><span className="brand-name" title="BrightPAS – Patient & Hospital Management System">BrightPAS</span><span className="brand-org">Tasman Day Surgery</span>
+          <span className="brand-mark">{tx('BP')}</span><span className="brand-name" title={tx('BrightPAS – Patient & Hospital Management System')}>{tx('BrightPAS')}</span><span className="brand-org">{tx('Tasman Day Surgery')}</span>
         </div>
         <div className="user">
           <div className="top-tools"><GoTo /><DisplayMenu /></div>
           <span className="user-name">{me?.displayName}</span>
           <span className="user-role">{me?.roles.join(', ')}</span>
-          <button className="btn btn-light btn-small" onClick={signOut}>Sign out</button>
+          <NavLink to="/accessibility" className="btn btn-light btn-small">{tx('Accessibility')}</NavLink>
+          <button className="btn btn-light btn-small" onClick={signOut}>{tx('Sign out')}</button>
         </div>
       </header>
       {me?.external && (
-        <div className="external-bar" role="status">You are connected from outside the hospital network – administration screens are only available on site or over the VPN.</div>
+        <div className="external-bar" role="status">{tx('You are connected from outside the hospital network – administration screens are only available on site or over the VPN.')}</div>
       )}
       {me?.demo && (
-        <div className="demo-bar" role="status"><strong>DEMONSTRATION SYSTEM</strong> – every patient, staff member and number here is invented. Never enter real patient information.</div>
+        <div className="demo-bar" role="status"><strong>{tx('DEMONSTRATION SYSTEM')}</strong>{' '}{tx('– every patient, staff member and number here is invented. Never enter real patient information.')}</div>
       )}
+      <DraftLanguageNote />
       {showLicence && (
         <div className={`licence-bar ${lic.health === 'Valid' || lic.health === 'ExpiringSoon' ? '' : 'warn'}`} role="status">
-          {lic.testBuild && <strong>Test build – licence keys switched off, all modules available. Not for real patient data. </strong>}
-          {lic.developmentKey && <strong>Sandbox licence – not for real patient data. </strong>}
+          {lic.testBuild && <strong>{tx('Test build – licence keys switched off, all modules available. Not for real patient data.')}{' '}</strong>}
+          {lic.developmentKey && <strong>{tx('Sandbox licence – not for real patient data.')}{' '}</strong>}
           {lic.message}
-          {can(Perm.ModulesManage) && <> <Link to="/admin/licence">Licence details</Link></>}
+          {can(Perm.ModulesManage) && <> <Link to="/admin/licence">{tx('Licence details')}</Link></>}
         </div>
       )}
       <div className="body">
-        <nav id="mainnav" className={`sidenav ${open ? 'open' : ''}`} aria-label="Main menu">
-          <NavLink to="/" end className="primary-nav">My list</NavLink>
-          {can(Perm.PatientView) && <NavLink to="/patients" end className="primary-nav">Patients</NavLink>}
-          {mod('theatre') && can(Perm.TheatreView) && <NavLink to="/myday" className="primary-nav">My day</NavLink>}
-          {mod('theatre') && can(Perm.TheatreView) && <NavLink to="/day" className="primary-nav">Theatre day</NavLink>}
-          {mod('followup') && (can(Perm.FollowUpView) || can(Perm.FollowUpRecord) || can(Perm.FollowUpSsi)) && <NavLink to="/followup" end className="primary-nav">Follow-up</NavLink>}
-          {mod('messaging') && can(Perm.TasksWork) && <NavLink to="/tasks" className="primary-nav">Tasks</NavLink>}
-          {can(Perm.PatientRegister) && <NavLink to="/patients/new">Register a patient</NavLink>}
+        <nav id="mainnav" className={`sidenav ${open ? 'open' : ''}`} aria-label={tx('Main menu')}>
+          <NavLink to="/" end className="primary-nav">{tx('My list')}</NavLink>
+          {can(Perm.PatientView) && <NavLink to="/patients" end className="primary-nav">{tx('Patients')}</NavLink>}
+          {mod('theatre') && can(Perm.TheatreView) && <NavLink to="/myday" className="primary-nav">{tx('My day')}</NavLink>}
+          {mod('theatre') && can(Perm.TheatreView) && <NavLink to="/day" className="primary-nav">{tx('Theatre day')}</NavLink>}
+          {mod('followup') && (can(Perm.FollowUpView) || can(Perm.FollowUpRecord) || can(Perm.FollowUpSsi)) && <NavLink to="/followup" end className="primary-nav">{tx('Follow-up')}</NavLink>}
+          {mod('messaging') && can(Perm.TasksWork) && <NavLink to="/tasks" className="primary-nav">{tx('Tasks')}</NavLink>}
+          {can(Perm.PatientRegister) && <NavLink to="/patients/new">{tx('Register a patient')}</NavLink>}
 
-          <Group title="Before surgery" paths={['/rooms-bookings', '/consent', '/referrals', '/waitlist', '/estimates', '/forms', '/triage', '/reminders', '/letters', '/portal', '/calendar', '/outbox']}>
-            {mod('ebookings') && can(Perm.EBookingsManage) && <NavLink to="/rooms-bookings">Bookings from rooms</NavLink>}
-            {mod('consent') && [Perm.ConsentView, Perm.ConsentManage, Perm.ConsentConfirm, Perm.ConsentSheets, Perm.ConsentApprove].some(can) && <NavLink to="/consent">Consent</NavLink>}
-            {mod('referrals') && can(Perm.ReferralsView) && <NavLink to="/referrals">Referrals</NavLink>}
-            {mod('referrals') && can(Perm.ReferralsView) && <NavLink to="/waitlist">Waitlist</NavLink>}
-            {mod('estimates') && (can(Perm.EstimatesBuild) || can(Perm.EstimatesManage)) && <NavLink to="/estimates" end>Procedure estimates</NavLink>}
-            {mod('estimates') && (can(Perm.EstimatesBuild) || can(Perm.EstimatesManage)) && <NavLink to="/estimates/followup">Estimate follow-up</NavLink>}
-            {mod('estimates') && can(Perm.EstimatesBuild) && <NavLink to="/estimates/outbox">Estimate outbox</NavLink>}
-            {mod('forms') && (can(Perm.FormsTriage) || can(Perm.FormsSend)) && <NavLink to="/forms" end>Pre-admission forms</NavLink>}
-            {mod('triage') && (can(Perm.TriageView) || can(Perm.TriageAssess) || can(Perm.TriageReview) || can(Perm.TriageRules)) && <NavLink to="/triage" end>Triage</NavLink>}
-            {mod('theatre') && can(Perm.TheatreView) && <NavLink to="/calendar">Calendar</NavLink>}
-            {mod('reminders') && can(Perm.RemindersView) && <NavLink to="/reminders">SMS &amp; email</NavLink>}
-            {((mod('reminders') && can(Perm.RemindersView)) || (mod('letters') && can(Perm.LettersView))) && <NavLink to="/outbox">Outbox</NavLink>}
-            {mod('letters') && can(Perm.LettersView) && <NavLink to="/letters" end>Letters</NavLink>}
-            {mod('portal') && can(Perm.PortalSpecialist) && <NavLink to="/portal" end>My TDS patients</NavLink>}
-            {mod('portal') && can(Perm.PortalManage) && <NavLink to="/portal/requests">Portal requests</NavLink>}
+          <Group title={tx('Before surgery')} paths={['/rooms-bookings', '/consent', '/referrals', '/waitlist', '/estimates', '/forms', '/triage', '/reminders', '/letters', '/portal', '/calendar', '/outbox']}>
+            {mod('ebookings') && can(Perm.EBookingsManage) && <NavLink to="/rooms-bookings">{tx('Bookings from rooms')}</NavLink>}
+            {mod('consent') && [Perm.ConsentView, Perm.ConsentManage, Perm.ConsentConfirm, Perm.ConsentSheets, Perm.ConsentApprove].some(can) && <NavLink to="/consent">{tx('Consent')}</NavLink>}
+            {mod('referrals') && can(Perm.ReferralsView) && <NavLink to="/referrals">{tx('Referrals')}</NavLink>}
+            {mod('referrals') && can(Perm.ReferralsView) && <NavLink to="/waitlist">{tx('Waitlist')}</NavLink>}
+            {mod('estimates') && (can(Perm.EstimatesBuild) || can(Perm.EstimatesManage)) && <NavLink to="/estimates" end>{tx('Procedure estimates')}</NavLink>}
+            {mod('estimates') && (can(Perm.EstimatesBuild) || can(Perm.EstimatesManage)) && <NavLink to="/estimates/followup">{tx('Estimate follow-up')}</NavLink>}
+            {mod('estimates') && can(Perm.EstimatesBuild) && <NavLink to="/estimates/outbox">{tx('Estimate outbox')}</NavLink>}
+            {mod('forms') && (can(Perm.FormsTriage) || can(Perm.FormsSend)) && <NavLink to="/forms" end>{tx('Pre-admission forms')}</NavLink>}
+            {mod('triage') && (can(Perm.TriageView) || can(Perm.TriageAssess) || can(Perm.TriageReview) || can(Perm.TriageRules)) && <NavLink to="/triage" end>{tx('Triage')}</NavLink>}
+            {mod('theatre') && can(Perm.TheatreView) && <NavLink to="/calendar">{tx('Calendar')}</NavLink>}
+            {mod('reminders') && can(Perm.RemindersView) && <NavLink to="/reminders">{tx('SMS & email')}</NavLink>}
+            {((mod('reminders') && can(Perm.RemindersView)) || (mod('letters') && can(Perm.LettersView))) && <NavLink to="/outbox">{tx('Outbox')}</NavLink>}
+            {mod('letters') && can(Perm.LettersView) && <NavLink to="/letters" end>{tx('Letters')}</NavLink>}
+            {mod('portal') && can(Perm.PortalSpecialist) && <NavLink to="/portal" end>{tx('My TDS patients')}</NavLink>}
+            {mod('portal') && can(Perm.PortalManage) && <NavLink to="/portal/requests">{tx('Portal requests')}</NavLink>}
           </Group>
-          <Group title="Day of surgery" paths={['/theatre', '/emr', '/medicines', '/prescribing', '/endoscopy', '/imaging', '/nursing', '/scribe', '/devices', '/cssd']}>
-            {mod('theatre') && can(Perm.TheatreView) && <NavLink to="/theatre" end>Theatre lists</NavLink>}
-            {mod('emr') && can(Perm.EmrView) && <NavLink to="/emr">Clinical record</NavLink>}
-            {mod('medicines') && (can(Perm.MedicinesView) || can(Perm.MedicinesCatalogue) || can(Perm.MedicinesRules) || can(Perm.MedicinesApprove)) && <NavLink to="/medicines">Medicines</NavLink>}
-            {mod('prescribing') && [Perm.RxView, Perm.RxPrescribe, Perm.RxManage].some(can) && <NavLink to="/prescribing">Prescribing</NavLink>}
-            {mod('endoscopy') && can(Perm.EndoView) && <NavLink to="/endoscopy">Endoscopy</NavLink>}
-            {mod('imaging') && [Perm.ImagingView, Perm.ImagingImport, Perm.ImagingManage].some(can) && <NavLink to="/imaging">Imaging (X-ray, scans)</NavLink>}
-            {mod('nursing') && [Perm.NursingView, Perm.NursingWrite, Perm.NursingManage, Perm.NursingStaff, Perm.NursingStaffHealth, Perm.NursingCareTeam].some(can) && <NavLink to="/nursing">Ward &amp; nursing</NavLink>}
-            {mod('scribe') && (can(Perm.ScribeUse) || can(Perm.ScribeManage) || can(Perm.ScribeApprove)) && <NavLink to="/scribe">Scribe</NavLink>}
-            {mod('devices') && (can(Perm.DevicesUse) || can(Perm.DevicesManage)) && <NavLink to="/devices">Monitors &amp; SaferSleep</NavLink>}
-            {mod('assets') && can(Perm.AssetsView) && <NavLink to="/cssd">Sterile services (CSSD)</NavLink>}
+          <Group title={tx('Day of surgery')} paths={['/ed', '/beds', '/outpatients', '/pharmacy', '/radiology', '/lis', '/theatre', '/emr', '/medicines', '/prescribing', '/endoscopy', '/imaging', '/nursing', '/scribe', '/devices', '/cssd']}>
+            {mod('ed') && [Perm.EdView, Perm.EdArrive, Perm.EdWrite, Perm.EdManage].some(can) && <NavLink to="/ed">{tx('Emergency department')}</NavLink>}
+            {mod('beds') && [Perm.BedsView, Perm.BedsRequest, Perm.BedsWrite, Perm.BedsManage].some(can) && <NavLink to="/beds">{tx('Beds & admissions')}</NavLink>}
+            {mod('outpatients') && [Perm.OpdView, Perm.OpdBook, Perm.OpdClinical, Perm.OpdManage].some(can) && <NavLink to="/outpatients">{tx('Outpatient clinics')}</NavLink>}
+            {mod('pharmacy') && [Perm.PharmView, Perm.PharmRequest, Perm.PharmDispense, Perm.PharmCheck, Perm.PharmManage].some(can) && <NavLink to="/pharmacy">{tx('Pharmacy')}</NavLink>}
+            {mod('radiology') && [Perm.RisView, Perm.RisRequest, Perm.RisBook, Perm.RisPerform, Perm.RisReport, Perm.RisManage].some(can) && <NavLink to="/radiology">{tx('Radiology')}</NavLink>}
+            {mod('lis') && [Perm.LisView, Perm.LisRequest, Perm.LisCollect, Perm.LisTest, Perm.LisAuthorise, Perm.LisManage].some(can) && <NavLink to="/lis">{tx('Laboratory')}</NavLink>}
+            {mod('theatre') && can(Perm.TheatreView) && <NavLink to="/theatre" end>{tx('Theatre lists')}</NavLink>}
+            {mod('emr') && can(Perm.EmrView) && <NavLink to="/emr">{tx('Clinical record')}</NavLink>}
+            {mod('medicines') && (can(Perm.MedicinesView) || can(Perm.MedicinesCatalogue) || can(Perm.MedicinesRules) || can(Perm.MedicinesApprove)) && <NavLink to="/medicines">{tx('Medicines')}</NavLink>}
+            {mod('prescribing') && [Perm.RxView, Perm.RxPrescribe, Perm.RxManage].some(can) && <NavLink to="/prescribing">{tx('Prescribing')}</NavLink>}
+            {mod('endoscopy') && can(Perm.EndoView) && <NavLink to="/endoscopy">{tx('Endoscopy')}</NavLink>}
+            {mod('imaging') && [Perm.ImagingView, Perm.ImagingImport, Perm.ImagingManage].some(can) && <NavLink to="/imaging">{tx('Imaging (X-ray, scans)')}</NavLink>}
+            {mod('nursing') && [Perm.NursingView, Perm.NursingWrite, Perm.NursingManage, Perm.NursingStaff, Perm.NursingStaffHealth, Perm.NursingCareTeam].some(can) && <NavLink to="/nursing">{tx('Ward & nursing')}</NavLink>}
+            {mod('scribe') && (can(Perm.ScribeUse) || can(Perm.ScribeManage) || can(Perm.ScribeApprove)) && <NavLink to="/scribe">{tx('Scribe')}</NavLink>}
+            {mod('devices') && (can(Perm.DevicesUse) || can(Perm.DevicesManage)) && <NavLink to="/devices">{tx('Monitors & SaferSleep')}</NavLink>}
+            {mod('assets') && can(Perm.AssetsView) && <NavLink to="/cssd">{tx('Sterile services (CSSD)')}</NavLink>}
           </Group>
-          <Group title="After surgery" paths={['/labs', '/billing', '/payments', '/claims', '/coding', '/followup/ssi', '/followup/report']}>
-            {mod('labs') && can(Perm.LabsView) && <NavLink to="/labs">Lab results</NavLink>}
-            {mod('followup') && (can(Perm.FollowUpView) || can(Perm.FollowUpSsi)) && <NavLink to="/followup/ssi">SSI surveillance</NavLink>}
-            {mod('followup') && can(Perm.FollowUpReport) && <NavLink to="/followup/report">Follow-up report</NavLink>}
-            {mod('billing') && can(Perm.BillingView) && <NavLink to="/billing">Invoices &amp; payments</NavLink>}
-            {mod('payments') && [Perm.OnlinePayView, Perm.OnlinePayManage, Perm.OnlinePaySettings].some(can) && <NavLink to="/payments">Online payments</NavLink>}
-            {mod('claims') && (can(Perm.ClaimsView) || can(Perm.ClaimsManage) || can(Perm.ClaimsAdmin)) && <NavLink to="/claims" end>ACC &amp; insurer claims</NavLink>}
-            {mod('claims') && can(Perm.PaymentsTake) && !can(Perm.ClaimsView) && <NavLink to="/claims/eftpos">EFTPOS today</NavLink>}
-            {mod('reporting') && (can(Perm.CodingCode) || can(Perm.CodingSubmit) || can(Perm.CodingManage)) && <NavLink to="/coding">Coding &amp; reporting</NavLink>}
+          <Group title={tx('After surgery')} paths={['/labs', '/billing', '/payments', '/claims', '/revenue', '/coding', '/drg', '/followup/ssi', '/followup/report']}>
+            {mod('labs') && can(Perm.LabsView) && <NavLink to="/labs">{tx('Lab results')}</NavLink>}
+            {mod('followup') && (can(Perm.FollowUpView) || can(Perm.FollowUpSsi)) && <NavLink to="/followup/ssi">{tx('SSI surveillance')}</NavLink>}
+            {mod('followup') && can(Perm.FollowUpReport) && <NavLink to="/followup/report">{tx('Follow-up report')}</NavLink>}
+            {mod('billing') && can(Perm.BillingView) && <NavLink to="/billing">{tx('Invoices & payments')}</NavLink>}
+            {mod('payments') && [Perm.OnlinePayView, Perm.OnlinePayManage, Perm.OnlinePaySettings].some(can) && <NavLink to="/payments">{tx('Online payments')}</NavLink>}
+            {mod('claims') && (can(Perm.ClaimsView) || can(Perm.ClaimsManage) || can(Perm.ClaimsAdmin)) && <NavLink to="/claims" end>{tx('ACC & insurer claims')}</NavLink>}
+            {mod('revenue') && [Perm.RcmView, Perm.RcmCharge, Perm.RcmClaim, Perm.RcmManage].some(can) && <NavLink to="/revenue">{tx('Revenue cycle')}</NavLink>}
+            {mod('claims') && can(Perm.PaymentsTake) && !can(Perm.ClaimsView) && <NavLink to="/claims/eftpos">{tx('EFTPOS today')}</NavLink>}
+            {mod('reporting') && (can(Perm.CodingCode) || can(Perm.CodingSubmit) || can(Perm.CodingManage)) && <NavLink to="/coding">{tx('Coding & reporting')}</NavLink>}
+            {mod('drg') && [Perm.DrgView, Perm.DrgGroup, Perm.DrgManage].some(can) && <NavLink to="/drg">{tx('DRG and casemix')}</NavLink>}
           </Group>
-          <Group title="Running TDS" paths={['/roster', '/assets', '/stock', '/credentialing', '/quality', '/admin/identity', '/research']}>
-            {mod('quality') && can(Perm.QualityReport) && <NavLink to="/quality/report">Report an incident</NavLink>}
-            {mod('quality') && can(Perm.QualityReport) && <NavLink to="/quality/mine">Policies &amp; my reports</NavLink>}
-            {mod('quality') && (can(Perm.QualityView) || can(Perm.QualityManage)) && <NavLink to="/quality" end>Quality</NavLink>}
-            {mod('rostering') && can(Perm.RosterView) && <NavLink to="/roster">Roster</NavLink>}
-            {mod('assets') && can(Perm.AssetsView) && <NavLink to="/assets">Assets &amp; equipment</NavLink>}
-            {mod('assets') && can(Perm.AssetsView) && <NavLink to="/stock">Stock &amp; purchasing</NavLink>}
-            {mod('credentialing') && can(Perm.CredentialingView) && <NavLink to="/credentialing">Credentialing</NavLink>}
-            {can(Perm.PatientMerge) && <NavLink to="/admin/identity">Identity checks</NavLink>}
-            {mod('reporting') && (can(Perm.ResearchBuild) || can(Perm.ResearchApprove)) && <NavLink to="/research">De-identified reports</NavLink>}
+          <Group title={tx('Running TDS')} paths={['/roster', '/assets', '/stock', '/credentialing', '/quality', '/admin/identity', '/empi', '/research']}>
+            {mod('quality') && can(Perm.QualityReport) && <NavLink to="/quality/report">{tx('Report an incident')}</NavLink>}
+            {mod('quality') && can(Perm.QualityReport) && <NavLink to="/quality/mine">{tx('Policies & my reports')}</NavLink>}
+            {mod('quality') && (can(Perm.QualityView) || can(Perm.QualityManage)) && <NavLink to="/quality" end>{tx('Quality')}</NavLink>}
+            {mod('rostering') && can(Perm.RosterView) && <NavLink to="/roster">{tx('Roster')}</NavLink>}
+            {mod('assets') && can(Perm.AssetsView) && <NavLink to="/assets">{tx('Assets & equipment')}</NavLink>}
+            {mod('assets') && can(Perm.AssetsView) && <NavLink to="/stock">{tx('Stock & purchasing')}</NavLink>}
+            {mod('credentialing') && can(Perm.CredentialingView) && <NavLink to="/credentialing">{tx('Credentialing')}</NavLink>}
+            {can(Perm.PatientMerge) && <NavLink to="/admin/identity">{tx('Identity checks')}</NavLink>}
+            {mod('empi') && [Perm.EmpiView, Perm.EmpiLink, Perm.EmpiManage].some(can) && <NavLink to="/empi">{tx('Master patient index')}</NavLink>}
+            {mod('reporting') && (can(Perm.ResearchBuild) || can(Perm.ResearchApprove)) && <NavLink to="/research">{tx('De-identified reports')}</NavLink>}
           </Group>
-          <Group title={<>Administration{setupCount > 0 && <span className="count">{setupCount}</span>}</>} paths={['/admin/organisation', '/admin/users', '/admin/roles', '/admin/security', '/admin/health', '/admin/letters', '/admin/licence', '/admin/modules', '/messaging', '/admin/interfaces', '/admin/appearance', '/admin/database', '/audit', '/theatre/templates', '/triage/rules', '/estimates/admin', '/followup/plans', '/forms/designer']}>
-            {can(Perm.OrganisationManage) && <NavLink to="/admin/organisation">Organisation set-up</NavLink>}
-            {mod('theatre') && can(Perm.TheatreManage) && <NavLink to="/theatre/templates">Regular theatre lists</NavLink>}
-            {mod('triage') && (can(Perm.TriageRules) || can(Perm.TriageApprove)) && <NavLink to="/triage/rules">Triage rules</NavLink>}
-            {mod('estimates') && can(Perm.EstimatesManage) && <NavLink to="/estimates/admin">Estimates admin</NavLink>}
-            {mod('followup') && can(Perm.FollowUpPlans) && <NavLink to="/followup/plans">Follow-up plans</NavLink>}
-            {mod('forms') && (can(Perm.FormsDesign) || can(Perm.FormsApprove)) && <NavLink to="/forms/designer">Form designer</NavLink>}
-            {can(Perm.UsersManage) && <NavLink to="/admin/users">User accounts</NavLink>}
-            {can(Perm.UsersManage) && <NavLink to="/admin/roles">Roles &amp; permissions</NavLink>}
-            {(can(Perm.UsersManage) || can(Perm.OrganisationManage)) && <NavLink to="/admin/security">Security &amp; printers</NavLink>}
-            {can(Perm.UsersManage) && <NavLink to="/admin/health">System health</NavLink>}
-            {mod('letters') && can(Perm.LettersTemplates) && <NavLink to="/admin/letters">Letter templates</NavLink>}
-            {can(Perm.ModulesManage) && <NavLink to="/admin/licence">Licence &amp; modules{setupCount > 0 && <span className="count">{setupCount}</span>}</NavLink>}
-            {mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)) && <NavLink to="/messaging">Messaging &amp; integration</NavLink>}
-            {can(Perm.Integration) && <NavLink to="/admin/interfaces">Lab test import</NavLink>}
-            {can(Perm.OrganisationManage) && <NavLink to="/admin/appearance">Look &amp; tips</NavLink>}
-            {can(Perm.DatabaseMove) && <NavLink to="/admin/database">Move the database</NavLink>}
-            {can(Perm.AuditView) && <NavLink to="/audit">Audit log</NavLink>}
+          <Group title={<>{tx('Administration')}{setupCount > 0 && <span className="count">{setupCount}</span>}</>} paths={['/admin/organisation', '/admin/users', '/admin/roles', '/admin/security', '/admin/health', '/admin/letters', '/admin/licence', '/admin/modules', '/messaging', '/admin/interfaces', '/admin/appearance', '/admin/languages', '/admin/regional', '/admin/fhir', '/admin/residency', '/admin/compliance', '/privacy/requests', '/admin/database', '/audit', '/theatre/templates', '/triage/rules', '/estimates/admin', '/followup/plans', '/forms/designer']}>
+            {can(Perm.OrganisationManage) && <NavLink to="/admin/organisation">{tx('Organisation set-up')}</NavLink>}
+            {mod('theatre') && can(Perm.TheatreManage) && <NavLink to="/theatre/templates">{tx('Regular theatre lists')}</NavLink>}
+            {mod('triage') && (can(Perm.TriageRules) || can(Perm.TriageApprove)) && <NavLink to="/triage/rules">{tx('Triage rules')}</NavLink>}
+            {mod('estimates') && can(Perm.EstimatesManage) && <NavLink to="/estimates/admin">{tx('Estimates admin')}</NavLink>}
+            {mod('followup') && can(Perm.FollowUpPlans) && <NavLink to="/followup/plans">{tx('Follow-up plans')}</NavLink>}
+            {mod('forms') && (can(Perm.FormsDesign) || can(Perm.FormsApprove)) && <NavLink to="/forms/designer">{tx('Form designer')}</NavLink>}
+            {can(Perm.UsersManage) && <NavLink to="/admin/users">{tx('User accounts')}</NavLink>}
+            {can(Perm.UsersManage) && <NavLink to="/admin/roles">{tx('Roles & permissions')}</NavLink>}
+            {(can(Perm.UsersManage) || can(Perm.OrganisationManage)) && <NavLink to="/admin/security">{tx('Security & printers')}</NavLink>}
+            {can(Perm.UsersManage) && <NavLink to="/admin/health">{tx('System health')}</NavLink>}
+            {mod('letters') && can(Perm.LettersTemplates) && <NavLink to="/admin/letters">{tx('Letter templates')}</NavLink>}
+            {can(Perm.ModulesManage) && <NavLink to="/admin/licence">{tx('Licence & modules')}{setupCount > 0 && <span className="count">{setupCount}</span>}</NavLink>}
+            {mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)) && <NavLink to="/messaging">{tx('Messaging & integration')}</NavLink>}
+            {can(Perm.Integration) && <NavLink to="/admin/interfaces">{tx('Lab test import')}</NavLink>}
+            {can(Perm.OrganisationManage) && <NavLink to="/admin/appearance">{tx('Look & tips')}</NavLink>}
+            {can(Perm.OrganisationManage) && <NavLink to="/admin/languages">{tx('Languages')}</NavLink>}
+            {can(Perm.OrganisationManage) && <NavLink to="/admin/regional">{tx('Regional settings')}</NavLink>}
+            {can(Perm.OrganisationManage) && <NavLink to="/admin/fhir">{tx('FHIR access')}</NavLink>}
+            {can(Perm.OrganisationManage) && <NavLink to="/admin/residency">{tx('Data residency')}</NavLink>}
+            {can(Perm.DatabaseMove) && <NavLink to="/admin/database">{tx('Move the database')}</NavLink>}
+            {can(Perm.AuditView) && <NavLink to="/audit">{tx('Audit log')}</NavLink>}
+            {can(Perm.AuditView) && <NavLink to="/privacy/requests">{tx('Privacy requests')}</NavLink>}
+            {can(Perm.AuditView) && <NavLink to="/admin/compliance">{tx('Compliance')}</NavLink>}
           </Group>
         </nav>
         <main className="content" id="main" tabIndex={-1}><Outlet /></main>

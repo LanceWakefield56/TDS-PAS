@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api, errText, nzDateTime } from '../api';
+import { tx } from '../i18n';
 
 const KIND: Record<string, string> = { ChangeAppointment: 'Change appointment', Cancel: 'Cancel', UpdateDetails: 'Update my details', Question: 'Question' };
 
@@ -18,17 +19,17 @@ export default function PortalRequests() {
   };
   return (
     <div className="stack-lg">
-      <div className="page-head"><h1>Patient portal requests</h1><p className="muted">Make the change in BrightPAS (booking, contact details…), then mark the request done with a short reply for the patient.</p></div>
-      <label className="check"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Show answered requests</label>
+      <div className="page-head"><h1>{tx('Patient portal requests')}</h1><p className="muted">{tx('Make the change in BrightPAS (booking, contact details…), then mark the request done with a short reply for the patient.')}</p></div>
+      <label className="check"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />{' '}{tx('Show answered requests')}</label>
       {error && <p className="error">{error}</p>}
       <section className="card stack">
-        {!rows ? <p>Loading…</p> : rows.length === 0 ? <p className="muted">No requests waiting.</p> : rows.map((r) => (
+        {!rows ? <p>{tx('Loading…')}</p> : rows.length === 0 ? <p className="muted">{tx('No requests waiting.')}</p> : rows.map((r) => (
           <div key={r.id} className="card subtle stack">
             <div><strong>{KIND[r.kind] ?? r.kind}</strong> – <Link to={`/patients/${r.patientId}`}>{r.patientName}</Link> ({r.mrn}) · {nzDateTime(r.createdAt)}</div>
             <div className="mono-box">{r.message}</div>
-            {r.status === 'Open' ? <div className="row"><input aria-label="Reply to the patient (shown in the portal)" placeholder="Reply to the patient (shown in the portal)" value={reply[r.id] ?? ''} onChange={(e) => setReply({ ...reply, [r.id]: e.target.value })} />
-              <button className="btn btn-primary" onClick={() => handle(r.id, 'Done')}>Done</button><button className="btn btn-light" onClick={() => handle(r.id, 'Declined')}>Decline</button></div>
-              : <div className="small muted">{r.status} by {r.handledBy} {nzDateTime(r.handledAt)}{r.response && ` – "${r.response}"`}</div>}
+            {r.status === 'Open' ? <div className="row"><input aria-label={tx('Reply to the patient (shown in the portal)')} placeholder={tx('Reply to the patient (shown in the portal)')} value={reply[r.id] ?? ''} onChange={(e) => setReply({ ...reply, [r.id]: e.target.value })} />
+              <button className="btn btn-primary" onClick={() => handle(r.id, 'Done')}>{tx('Done')}</button><button className="btn btn-light" onClick={() => handle(r.id, 'Declined')}>{tx('Decline')}</button></div>
+              : <div className="small muted">{r.status}{' '}{tx('by')}{' '}{r.handledBy} {nzDateTime(r.handledAt)}{r.response && ` – "${r.response}"`}</div>}
           </div>))}
       </section>
     </div>

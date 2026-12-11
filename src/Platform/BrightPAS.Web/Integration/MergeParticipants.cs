@@ -213,3 +213,57 @@ public sealed class NursingMerge(BrightPAS.Modules.Nursing.WardService svc, Brig
     public string Name => "Nursing and ward care";
     public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct) + await care.MergeAsync(to, from, ct);
 }
+
+public sealed class EdMerge(BrightPAS.Modules.Ed.EdService svc) : IPatientMergeParticipant
+{
+    public string Name => "Emergency department";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
+public sealed class BedsMerge(BrightPAS.Modules.Beds.BedService svc) : IPatientMergeParticipant
+{
+    public string Name => "Bed management and admissions";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
+public sealed class EmpiMerge(BrightPAS.Modules.Empi.EmpiDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Master patient index";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await BrightPAS.Modules.Empi.EmpiService.MergeAsync(db, to, from, ct);
+}
+
+public sealed class DrgMerge(BrightPAS.Modules.Drg.DrgService svc) : IPatientMergeParticipant
+{
+    public string Name => "DRG groupers and casemix";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
+public sealed class RevenueMerge(BrightPAS.Modules.Revenue.RevenueService svc) : IPatientMergeParticipant
+{
+    public string Name => "Revenue cycle";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
+public sealed class LisMerge(BrightPAS.Modules.Lis.LisService svc) : IPatientMergeParticipant
+{
+    public string Name => "Laboratory (LIS)";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
+public sealed class RadiologyMerge(BrightPAS.Modules.Radiology.RadiologyService svc) : IPatientMergeParticipant
+{
+    public string Name => "Radiology (RIS)";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
+public sealed class PharmacyMerge(BrightPAS.Modules.Pharmacy.PharmacyService svc) : IPatientMergeParticipant
+{
+    public string Name => "Pharmacy";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
+public sealed class OutpatientsMerge(BrightPAS.Modules.Outpatients.OutpatientService svc) : IPatientMergeParticipant
+{
+    public string Name => "Outpatients and telehealth";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}

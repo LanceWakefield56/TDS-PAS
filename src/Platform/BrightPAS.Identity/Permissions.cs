@@ -163,12 +163,97 @@ public static class Permissions
     public const string RxView = "prescribing.view";
     public const string RxPrescribe = "prescribing.prescribe";
     public const string RxManage = "prescribing.manage";
+    // Emergency department (0.54.0)
+    public const string EdView = "ed.view";
+    /// <summary>Book a patient in on arrival (reception / ED clerk).</summary>
+    public const string EdArrive = "ed.arrive";
+    /// <summary>Triage, bays, seen by, decisions and departure (ED nurses and doctors).</summary>
+    public const string EdWrite = "ed.write";
+    public const string EdManage = "ed.manage";
+
+    // Bed management and admissions (0.55.0)
+    public const string BedsView = "beds.view";
+    /// <summary>Ask for a bed for a patient (ED, theatre, clinics).</summary>
+    public const string BedsRequest = "beds.request";
+    /// <summary>Admit into a bed, move, set the expected discharge, discharge, mark beds clean or closed (bed manager, ward clerks, nurses).</summary>
+    public const string BedsWrite = "beds.write";
+    /// <summary>Wards, beds and settings.</summary>
+    public const string BedsManage = "beds.manage";
+
+    // Outpatients and telehealth (0.56.0)
+    public const string OpdView = "outpatients.view";
+    /// <summary>Book, cancel, mark arrived or did not attend (reception, clinic clerks).</summary>
+    public const string OpdBook = "outpatients.book";
+    /// <summary>Start a visit and record its outcome (clinicians, clinic nurses).</summary>
+    public const string OpdClinical = "outpatients.clinical";
+    /// <summary>Clinics, sessions and settings.</summary>
+    public const string OpdManage = "outpatients.manage";
+
+    // Pharmacy (0.57.0)
+    public const string PharmView = "pharmacy.view";
+    /// <summary>Ask the pharmacy for a patient's medicine (ward nurses, doctors, clinics).</summary>
+    public const string PharmRequest = "pharmacy.request";
+    /// <summary>Dispense, receive, move, waste and count stock (pharmacy staff).</summary>
+    public const string PharmDispense = "pharmacy.dispense";
+    /// <summary>Pharmacist's clinical check of a request before it is dispensed.</summary>
+    public const string PharmCheck = "pharmacy.check";
+    /// <summary>Stock items, locations and settings.</summary>
+    public const string PharmManage = "pharmacy.manage";
+
+    // Radiology (RIS) (0.58.0)
+    public const string RisView = "radiology.view";
+    /// <summary>Order imaging for a patient (doctors, nurse practitioners, ED).</summary>
+    public const string RisRequest = "radiology.request";
+    /// <summary>Book, mark arrived and cancel (radiology reception).</summary>
+    public const string RisBook = "radiology.book";
+    /// <summary>Record the examination: dose, contrast, pregnancy check (radiographers).</summary>
+    public const string RisPerform = "radiology.perform";
+    /// <summary>Vet orders and write reports (radiologists).</summary>
+    public const string RisReport = "radiology.report";
+    /// <summary>Rooms, examination list and settings.</summary>
+    public const string RisManage = "radiology.manage";
+
+    // Laboratory (LIS) (0.59.0)
+    public const string LisView = "lis.view";
+    /// <summary>Order laboratory tests for a patient.</summary>
+    public const string LisRequest = "lis.request";
+    /// <summary>Record specimen collection (nurses, phlebotomists).</summary>
+    public const string LisCollect = "lis.collect";
+    /// <summary>Receive or reject specimens, enter and import results, run quality control (lab staff).</summary>
+    public const string LisTest = "lis.test";
+    /// <summary>Authorise and amend results (scientists).</summary>
+    public const string LisAuthorise = "lis.authorise";
+    /// <summary>Test list and settings.</summary>
+    public const string LisManage = "lis.manage";
+
+    // Revenue cycle (0.60.0)
+    public const string RcmView = "revenue.view";
+    /// <summary>Record charges for a patient (charge capture).</summary>
+    public const string RcmCharge = "revenue.charge";
+    /// <summary>Make and send claims, read remittances, work denials (billing staff).</summary>
+    public const string RcmClaim = "revenue.claim";
+    /// <summary>Payers, fee schedules and settings.</summary>
+    public const string RcmManage = "revenue.manage";
+
+    // DRG groupers and casemix (0.61.0)
+    public const string DrgView = "drg.view";
+    /// <summary>Add episodes, run the grouper, read official grouper results (clinical coders).</summary>
+    public const string DrgGroup = "drg.group";
+    /// <summary>Grouper versions, DRG tables and grouping rules.</summary>
+    public const string DrgManage = "drg.manage";
+
+    // Master patient index (0.62.0)
+    public const string EmpiView = "empi.view";
+    /// <summary>Review possible matches, link and unlink identities, scan for duplicates.</summary>
+    public const string EmpiLink = "empi.link";
+    /// <summary>Systems, settings and identity files.</summary>
+    public const string EmpiManage = "empi.manage";
 
     /// <summary>Policy name allowing ANY of the given permissions (0.12.4), e.g. forms listed for staff who send OR triage them. Registered in <see cref="AnyOfPolicies"/>.</summary>
     public static string AnyOf(params string[] permissions) => string.Join('|', permissions);
 
     /// <summary>Every "any of" policy used by an endpoint; each part must be a real permission (checked by the endpoint security test).</summary>
-    public static readonly IReadOnlyList<string> AnyOfPolicies = [AnyOf(FormsSend, FormsTriage), AnyOf(ScribeUse, ScribeApprove, ScribeManage), AnyOf(DevicesUse, DevicesManage), AnyOf(QualityView, QualityManage), AnyOf(CodingCode, CodingSubmit, CodingManage), AnyOf(EstimatesBuild, EstimatesManage), AnyOf(TriageView, TriageAssess, TriageReview, TriageRules), AnyOf(FollowUpView, FollowUpRecord, FollowUpPlans, FollowUpSsi, FollowUpReport), AnyOf(RemindersView, LettersView), AnyOf(ResearchBuild, ResearchApprove), AnyOf(FormsDesign, FormsFill, FormsApprove), AnyOf(FormsDesign, FormsApprove), AnyOf(ClaimsView, ClaimsManage, ClaimsAdmin), AnyOf(ClaimsManage, PaymentsTake), AnyOf(ClaimsManage, ClaimsAdmin), AnyOf(ClaimsManage, PaymentsTake, ClaimsAdmin), AnyOf(IdentityLookup, LettersTemplates), AnyOf(MedicinesView, MedicinesCatalogue, MedicinesRules, MedicinesApprove), AnyOf(MedicinesRules, MedicinesApprove), AnyOf(ConsentView, ConsentManage, ConsentConfirm, ConsentSheets, ConsentApprove), AnyOf(ConsentSheets, ConsentApprove), AnyOf(OnlinePayView, OnlinePayManage, OnlinePaySettings), AnyOf(RxView, RxPrescribe, RxManage), AnyOf(ImagingView, ImagingImport, ImagingManage), AnyOf(ImagingView, ImagingImport), AnyOf(NursingView, NursingWrite, NursingManage), AnyOf(NursingStaff, NursingManage), AnyOf(NursingView, NursingStaff, NursingManage), AnyOf(NursingCareTeam, NursingView, NursingManage), AnyOf(NursingView, NursingStaff, NursingManage, NursingCareTeam)];
+    public static readonly IReadOnlyList<string> AnyOfPolicies = [AnyOf(EmpiView, EmpiLink, EmpiManage), AnyOf(EmpiLink, EmpiManage), AnyOf(DrgView, DrgGroup, DrgManage), AnyOf(DrgGroup, DrgManage), AnyOf(FormsSend, FormsTriage), AnyOf(ScribeUse, ScribeApprove, ScribeManage), AnyOf(DevicesUse, DevicesManage), AnyOf(QualityView, QualityManage), AnyOf(CodingCode, CodingSubmit, CodingManage), AnyOf(EstimatesBuild, EstimatesManage), AnyOf(TriageView, TriageAssess, TriageReview, TriageRules), AnyOf(FollowUpView, FollowUpRecord, FollowUpPlans, FollowUpSsi, FollowUpReport), AnyOf(RemindersView, LettersView), AnyOf(ResearchBuild, ResearchApprove), AnyOf(FormsDesign, FormsFill, FormsApprove), AnyOf(FormsDesign, FormsApprove), AnyOf(ClaimsView, ClaimsManage, ClaimsAdmin), AnyOf(ClaimsManage, PaymentsTake), AnyOf(ClaimsManage, ClaimsAdmin), AnyOf(ClaimsManage, PaymentsTake, ClaimsAdmin), AnyOf(IdentityLookup, LettersTemplates), AnyOf(MedicinesView, MedicinesCatalogue, MedicinesRules, MedicinesApprove), AnyOf(MedicinesRules, MedicinesApprove), AnyOf(ConsentView, ConsentManage, ConsentConfirm, ConsentSheets, ConsentApprove), AnyOf(ConsentSheets, ConsentApprove), AnyOf(OnlinePayView, OnlinePayManage, OnlinePaySettings), AnyOf(RxView, RxPrescribe, RxManage), AnyOf(ImagingView, ImagingImport, ImagingManage), AnyOf(ImagingView, ImagingImport), AnyOf(NursingView, NursingWrite, NursingManage), AnyOf(NursingStaff, NursingManage), AnyOf(NursingView, NursingStaff, NursingManage), AnyOf(NursingCareTeam, NursingView, NursingManage), AnyOf(NursingView, NursingStaff, NursingManage, NursingCareTeam), AnyOf(EdView, EdArrive, EdWrite, EdManage), AnyOf(EdArrive, EdWrite), AnyOf(BedsView, BedsRequest, BedsWrite, BedsManage), AnyOf(BedsRequest, BedsWrite), AnyOf(OpdView, OpdBook, OpdClinical, OpdManage), AnyOf(OpdBook, OpdManage), AnyOf(OpdBook, OpdClinical, OpdManage), AnyOf(PharmView, PharmRequest, PharmDispense, PharmCheck, PharmManage), AnyOf(PharmDispense, PharmManage), AnyOf(PharmDispense, PharmCheck, PharmManage), AnyOf(PharmRequest, PharmDispense, PharmCheck, PharmManage), AnyOf(RisView, RisRequest, RisBook, RisPerform, RisReport, RisManage), AnyOf(RisRequest, RisBook, RisReport, RisManage), AnyOf(RisBook, RisManage), AnyOf(RisBook, RisPerform, RisManage), AnyOf(RisRequest, RisBook, RisManage), AnyOf(LisView, LisRequest, LisCollect, LisTest, LisAuthorise, LisManage), AnyOf(LisTest, LisAuthorise), AnyOf(LisRequest, LisCollect, LisTest), AnyOf(LisTest, LisAuthorise, LisManage), AnyOf(RcmView, RcmCharge, RcmClaim, RcmManage), AnyOf(RcmCharge, RcmClaim)];
     /// <summary>Claims, approvals and remittances can be read by anyone with a claims permission.</summary>
     public static string ClaimsAny => AnyOf(ClaimsView, ClaimsManage, ClaimsAdmin);
     /// <summary>Scribe templates and dictionary can be read by clinicians, approvers and scribe administrators.</summary>
@@ -207,6 +292,18 @@ public static class Permissions
     public static string MedicinesAny => AnyOf(MedicinesView, MedicinesCatalogue, MedicinesRules, MedicinesApprove);
     /// <summary>The check report is for rule editors and approvers.</summary>
     public static string MedicinesGovern => AnyOf(MedicinesRules, MedicinesApprove);
+    /// <summary>Anyone who uses the ED board.</summary>
+    public static string EdAny => AnyOf(EdView, EdArrive, EdWrite, EdManage);
+    /// <summary>Anyone who uses the bed board.</summary>
+    public static string BedsAny => AnyOf(BedsView, BedsRequest, BedsWrite, BedsManage);
+    /// <summary>Anyone who uses outpatient clinics.</summary>
+    public static string OpdAny => AnyOf(OpdView, OpdBook, OpdClinical, OpdManage);
+    public static string PharmAny => AnyOf(PharmView, PharmRequest, PharmDispense, PharmCheck, PharmManage);
+    public static string RisAny => AnyOf(RisView, RisRequest, RisBook, RisPerform, RisReport, RisManage);
+    public static string RcmAny => AnyOf(RcmView, RcmCharge, RcmClaim, RcmManage);
+    public static string DrgAny => AnyOf(DrgView, DrgGroup, DrgManage);
+    public static string EmpiAny => AnyOf(EmpiView, EmpiLink, EmpiManage);
+    public static string LisAny => AnyOf(LisView, LisRequest, LisCollect, LisTest, LisAuthorise, LisManage);
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -216,7 +313,7 @@ public static class Permissions
         BillingView, BillingManage, BillingFees, RemindersView, RemindersManage, ReferralsView, ReferralsManage, ReferralsTriage, LettersView, LettersWrite, LettersTemplates, RosterView, RosterManage,
         CredentialingView, CredentialingManage, PortalSpecialist, PortalManage, MessagingView,
         AssetsView, AssetsManage, CssdProcess, CssdRelease, StockManage, PurchasingApprove, EmrView, EmrWrite, EmrControlledDrugs,
-        EndoView, EndoWrite, EndoSign, EndoManage, ScribeUse, ScribeApprove, ScribeManage, DevicesUse, DevicesManage, QualityReport, QualityView, QualityManage, CodingCode, CodingSubmit, CodingManage, EstimatesBuild, EstimatesManage, EBookingsSend, EBookingsManage, ConsentView, ConsentManage, ConsentConfirm, ConsentSheets, ConsentApprove, OnlinePayView, OnlinePayManage, OnlinePaySettings, OnlinePayRefund, OnlinePayPlans, TasksWork, RxView, RxPrescribe, RxManage, ImagingView, ImagingImport, ImagingManage, NursingView, NursingWrite, NursingManage, NursingStaff, NursingStaffHealth, NursingCareTeam, TriageView, TriageAssess, TriageReview, TriageRules, TriageApprove, FollowUpView, FollowUpRecord, FollowUpPlans, FollowUpSsi, FollowUpReport, ResearchBuild, ResearchApprove, FormsDesign, FormsApprove, FormsFill, ClaimsView, ClaimsManage, ClaimsAdmin, PaymentsTake, IdentityLookup, MedicinesView, MedicinesCatalogue, MedicinesRules, MedicinesApprove
+        EndoView, EndoWrite, EndoSign, EndoManage, ScribeUse, ScribeApprove, ScribeManage, DevicesUse, DevicesManage, QualityReport, QualityView, QualityManage, CodingCode, CodingSubmit, CodingManage, EstimatesBuild, EstimatesManage, EBookingsSend, EBookingsManage, ConsentView, ConsentManage, ConsentConfirm, ConsentSheets, ConsentApprove, OnlinePayView, OnlinePayManage, OnlinePaySettings, OnlinePayRefund, OnlinePayPlans, TasksWork, RxView, RxPrescribe, RxManage, ImagingView, ImagingImport, ImagingManage, NursingView, NursingWrite, NursingManage, NursingStaff, NursingStaffHealth, NursingCareTeam, TriageView, TriageAssess, TriageReview, TriageRules, TriageApprove, FollowUpView, FollowUpRecord, FollowUpPlans, FollowUpSsi, FollowUpReport, ResearchBuild, ResearchApprove, FormsDesign, FormsApprove, FormsFill, ClaimsView, ClaimsManage, ClaimsAdmin, PaymentsTake, IdentityLookup, MedicinesView, MedicinesCatalogue, MedicinesRules, MedicinesApprove, EdView, EdArrive, EdWrite, EdManage, BedsView, BedsRequest, BedsWrite, BedsManage, OpdView, OpdBook, OpdClinical, OpdManage, PharmView, PharmRequest, PharmDispense, PharmCheck, PharmManage, RisView, RisRequest, RisBook, RisPerform, RisReport, RisManage, LisView, LisRequest, LisCollect, LisTest, LisAuthorise, LisManage, RcmView, RcmCharge, RcmClaim, RcmManage, DrgView, DrgGroup, DrgManage, EmpiView, EmpiLink, EmpiManage
     ];
 }
 
@@ -238,6 +335,14 @@ public static class DefaultRoles
     public const string QualityManager = "Quality Manager";
     public const string ClinicalCoder = "Clinical Coder";
     public const string AlliedHealth = "Allied Health Professional";
+    /// <summary>0.57.0: pharmacists and pharmacy technicians.</summary>
+    public const string Pharmacist = "Pharmacist";
+    /// <summary>0.58.0: radiographers (medical imaging technologists).</summary>
+    public const string Radiographer = "Radiographer";
+    /// <summary>0.58.0: radiologists.</summary>
+    public const string Radiologist = "Radiologist";
+    /// <summary>0.59.0: medical laboratory scientists and technicians.</summary>
+    public const string Scientist = "Laboratory scientist";
     /// <summary>0.40.0: rostered staff and contractors who need the day's lists and their shifts but not patient details.</summary>
     public const string TheatreStaff = "Theatre staff (lists only)";
 
@@ -250,22 +355,22 @@ public static class DefaultRoles
         {
             [SystemAdministrator] = ("Manages users, organisation set-up and modules. No routine clinical access.",
                 [Permissions.UsersManage, Permissions.OrganisationManage, Permissions.ModulesManage, Permissions.DatabaseMove, Permissions.RxManage, Permissions.TheatreManage, Permissions.RemindersView, Permissions.RemindersManage,
-                 Permissions.LettersTemplates, Permissions.CredentialingView, Permissions.CredentialingManage, Permissions.AssetsView, Permissions.AssetsManage, Permissions.EndoManage, Permissions.ScribeManage, Permissions.DevicesManage, Permissions.QualityReport, Permissions.CodingManage, Permissions.ClaimsAdmin, Permissions.MedicinesCatalogue, Permissions.ImagingManage, Permissions.NursingManage]),
+                 Permissions.LettersTemplates, Permissions.CredentialingView, Permissions.CredentialingManage, Permissions.AssetsView, Permissions.AssetsManage, Permissions.EndoManage, Permissions.ScribeManage, Permissions.DevicesManage, Permissions.QualityReport, Permissions.CodingManage, Permissions.ClaimsAdmin, Permissions.MedicinesCatalogue, Permissions.ImagingManage, Permissions.NursingManage, Permissions.EdManage, Permissions.EdView, Permissions.BedsManage, Permissions.BedsView, Permissions.OpdManage, Permissions.OpdView, Permissions.PharmManage, Permissions.PharmView, Permissions.RisManage, Permissions.RisView, Permissions.LisManage, Permissions.LisView, Permissions.RcmManage, Permissions.RcmView, Permissions.DrgManage, Permissions.DrgView, Permissions.EmpiManage, Permissions.EmpiView]),
             [PrivacyOfficer] = ("Reviews break-glass use and audit reports; handles privacy requests; second-person check for identity corrections and merges.",
-                [Permissions.AuditView, Permissions.BreakGlassReview, Permissions.PatientView, Permissions.PatientMerge, Permissions.QualityReport, Permissions.QualityView, Permissions.ResearchBuild, Permissions.ResearchApprove]),
+                [Permissions.AuditView, Permissions.BreakGlassReview, Permissions.PatientView, Permissions.PatientMerge, Permissions.QualityReport, Permissions.QualityView, Permissions.ResearchBuild, Permissions.ResearchApprove, Permissions.EmpiView, Permissions.EmpiLink]),
             [Reception] = ("Registers patients and manages bookings.",
                 [Permissions.PatientView, Permissions.PatientRegister, Permissions.PatientEdit, Permissions.TheatreView, Permissions.TheatreDetails, Permissions.TheatreBook,
                  Permissions.TheatreManage, Permissions.FormsSend, Permissions.BillingView, Permissions.BillingManage, Permissions.LabsMatch, Permissions.RemindersView,
-                 Permissions.ReferralsView, Permissions.ReferralsManage, Permissions.LettersView, Permissions.LettersWrite, Permissions.RosterView, Permissions.PortalManage, Permissions.QualityReport, Permissions.EstimatesBuild, Permissions.ClaimsView, Permissions.ClaimsManage, Permissions.PaymentsTake, Permissions.IdentityLookup, Permissions.EBookingsManage, Permissions.ConsentView, Permissions.ConsentManage, Permissions.OnlinePayView, Permissions.OnlinePayManage, Permissions.ImagingImport]),
+                 Permissions.ReferralsView, Permissions.ReferralsManage, Permissions.LettersView, Permissions.LettersWrite, Permissions.RosterView, Permissions.PortalManage, Permissions.QualityReport, Permissions.EstimatesBuild, Permissions.ClaimsView, Permissions.ClaimsManage, Permissions.PaymentsTake, Permissions.IdentityLookup, Permissions.EBookingsManage, Permissions.ConsentView, Permissions.ConsentManage, Permissions.OnlinePayView, Permissions.OnlinePayManage, Permissions.ImagingImport, Permissions.EdView, Permissions.EdArrive, Permissions.BedsView, Permissions.BedsRequest, Permissions.BedsWrite, Permissions.OpdView, Permissions.OpdBook, Permissions.RisView, Permissions.RisBook, Permissions.RcmView, Permissions.RcmCharge]),
             [Nurse] = ("Clinical nursing access.", [.. Clinical, Permissions.IdentityLookup, Permissions.FormsFill, Permissions.TriageView, Permissions.TriageAssess, Permissions.FollowUpView, Permissions.FollowUpRecord, Permissions.PatientRegister, Permissions.TheatreBook, Permissions.FormsSend,
                  Permissions.FormsTriage, Permissions.LabsMatch, Permissions.RemindersView, Permissions.ReferralsView, Permissions.ReferralsManage,
-                 Permissions.LettersView, Permissions.LettersWrite, Permissions.RosterView, Permissions.AssetsView, Permissions.CssdProcess, Permissions.StockManage, Permissions.EmrView, Permissions.EmrWrite, Permissions.EmrControlledDrugs, Permissions.EndoView, Permissions.EndoWrite, Permissions.ScribeUse, Permissions.DevicesUse, Permissions.MedicinesView, Permissions.ConsentView, Permissions.ConsentManage, Permissions.ConsentConfirm, Permissions.RxView, Permissions.ImagingView, Permissions.ImagingImport, Permissions.NursingView, Permissions.NursingWrite, Permissions.NursingCareTeam]),
-            [Anaesthetist] = ("Clinical access for anaesthetists.", [.. Clinical, Permissions.FormsFill, Permissions.FormsApprove, Permissions.FollowUpView, Permissions.TriageView, Permissions.TriageAssess, Permissions.TriageReview, Permissions.TriageRules, Permissions.TriageApprove, Permissions.EmrView, Permissions.EmrWrite, Permissions.EmrControlledDrugs, Permissions.EndoView, Permissions.ScribeUse, Permissions.DevicesUse, Permissions.FormsTriage, Permissions.ReferralsView, Permissions.LettersView, Permissions.RosterView, Permissions.PortalSpecialist, Permissions.MedicinesView, Permissions.MedicinesCatalogue, Permissions.MedicinesRules, Permissions.MedicinesApprove, Permissions.ConsentView, Permissions.ConsentConfirm, Permissions.RxView, Permissions.RxPrescribe, Permissions.RxManage, Permissions.ImagingView]),
+                 Permissions.LettersView, Permissions.LettersWrite, Permissions.RosterView, Permissions.AssetsView, Permissions.CssdProcess, Permissions.StockManage, Permissions.EmrView, Permissions.EmrWrite, Permissions.EmrControlledDrugs, Permissions.EndoView, Permissions.EndoWrite, Permissions.ScribeUse, Permissions.DevicesUse, Permissions.MedicinesView, Permissions.ConsentView, Permissions.ConsentManage, Permissions.ConsentConfirm, Permissions.RxView, Permissions.ImagingView, Permissions.ImagingImport, Permissions.NursingView, Permissions.NursingWrite, Permissions.NursingCareTeam, Permissions.EdView, Permissions.EdArrive, Permissions.EdWrite, Permissions.BedsView, Permissions.BedsRequest, Permissions.BedsWrite, Permissions.OpdView, Permissions.OpdBook, Permissions.OpdClinical, Permissions.PharmView, Permissions.PharmRequest, Permissions.RisView, Permissions.RisRequest, Permissions.LisView, Permissions.LisRequest, Permissions.LisCollect]),
+            [Anaesthetist] = ("Clinical access for anaesthetists.", [.. Clinical, Permissions.FormsFill, Permissions.FormsApprove, Permissions.FollowUpView, Permissions.TriageView, Permissions.TriageAssess, Permissions.TriageReview, Permissions.TriageRules, Permissions.TriageApprove, Permissions.EmrView, Permissions.EmrWrite, Permissions.EmrControlledDrugs, Permissions.EndoView, Permissions.ScribeUse, Permissions.DevicesUse, Permissions.FormsTriage, Permissions.ReferralsView, Permissions.LettersView, Permissions.RosterView, Permissions.PortalSpecialist, Permissions.MedicinesView, Permissions.MedicinesCatalogue, Permissions.MedicinesRules, Permissions.MedicinesApprove, Permissions.ConsentView, Permissions.ConsentConfirm, Permissions.RxView, Permissions.RxPrescribe, Permissions.RxManage, Permissions.ImagingView, Permissions.EdView, Permissions.EdWrite, Permissions.BedsView, Permissions.BedsRequest, Permissions.OpdView, Permissions.OpdClinical, Permissions.PharmView, Permissions.PharmRequest, Permissions.RisView, Permissions.RisRequest, Permissions.LisView, Permissions.LisRequest]),
             [Surgeon] = ("Clinical access for surgeons and endoscopists.", [.. Clinical, Permissions.FormsFill, Permissions.FollowUpView, Permissions.FollowUpRecord, Permissions.TriageView, Permissions.EmrView, Permissions.EmrWrite, Permissions.EndoView, Permissions.EndoWrite, Permissions.EndoSign, Permissions.ScribeUse, Permissions.ScribeApprove, Permissions.TheatreBook, Permissions.ReferralsView, Permissions.ReferralsManage, Permissions.ReferralsTriage,
-                 Permissions.LettersView, Permissions.LettersWrite, Permissions.PortalSpecialist, Permissions.MedicinesView, Permissions.EBookingsSend, Permissions.ConsentView, Permissions.ConsentManage, Permissions.ConsentConfirm, Permissions.ConsentSheets, Permissions.ConsentApprove, Permissions.RxView, Permissions.RxPrescribe, Permissions.ImagingView, Permissions.ImagingImport]),
+                 Permissions.LettersView, Permissions.LettersWrite, Permissions.PortalSpecialist, Permissions.MedicinesView, Permissions.EBookingsSend, Permissions.ConsentView, Permissions.ConsentManage, Permissions.ConsentConfirm, Permissions.ConsentSheets, Permissions.ConsentApprove, Permissions.RxView, Permissions.RxPrescribe, Permissions.ImagingView, Permissions.ImagingImport, Permissions.EdView, Permissions.EdWrite, Permissions.BedsView, Permissions.BedsRequest, Permissions.OpdView, Permissions.OpdClinical, Permissions.PharmView, Permissions.PharmRequest, Permissions.RisView, Permissions.RisRequest, Permissions.LisView, Permissions.LisRequest]),
             [CssdTechnician] = ("Sterile services: trays, loads and traceability (patient view limited to traceability).",
                 [Permissions.PatientView, Permissions.FormsFill, Permissions.RosterView, Permissions.TheatreView, Permissions.AssetsView, Permissions.AssetsManage, Permissions.CssdProcess, Permissions.CssdRelease, Permissions.StockManage, Permissions.QualityReport]),
-            [Finance] = ("Billing, invoices and payments; procedure estimates and the estimates price list.", [Permissions.PatientView, Permissions.BillingView, Permissions.BillingManage, Permissions.BillingFees, Permissions.AssetsView, Permissions.PurchasingApprove, Permissions.QualityReport, Permissions.EstimatesBuild, Permissions.EstimatesManage, Permissions.ClaimsView, Permissions.ClaimsManage, Permissions.ClaimsAdmin, Permissions.PaymentsTake, Permissions.IdentityLookup, Permissions.OnlinePayView, Permissions.OnlinePayManage, Permissions.OnlinePaySettings, Permissions.OnlinePayRefund, Permissions.OnlinePayPlans]),
+            [Finance] = ("Billing, invoices and payments; procedure estimates and the estimates price list.", [Permissions.PatientView, Permissions.BillingView, Permissions.BillingManage, Permissions.BillingFees, Permissions.AssetsView, Permissions.PurchasingApprove, Permissions.QualityReport, Permissions.EstimatesBuild, Permissions.EstimatesManage, Permissions.ClaimsView, Permissions.ClaimsManage, Permissions.ClaimsAdmin, Permissions.PaymentsTake, Permissions.IdentityLookup, Permissions.OnlinePayView, Permissions.OnlinePayManage, Permissions.OnlinePaySettings, Permissions.OnlinePayRefund, Permissions.OnlinePayPlans, Permissions.RcmView, Permissions.RcmCharge, Permissions.RcmClaim, Permissions.DrgView]),
             [PracticeAssistant] = ("Specialist's practice assistant: bookings for their specialist's patients.",
                 [Permissions.PatientView, Permissions.PatientRegister, Permissions.TheatreView, Permissions.TheatreDetails, Permissions.TheatreBook, Permissions.FormsSend, Permissions.LabsView,
                  Permissions.ReferralsView, Permissions.ReferralsManage, Permissions.LettersView, Permissions.LettersWrite, Permissions.PortalSpecialist, Permissions.EBookingsSend, Permissions.ConsentView, Permissions.ConsentManage]),
@@ -276,13 +381,22 @@ public static class DefaultRoles
             [SpecialistPortal] = ("Visiting specialist or PA: sees only their own TDS patients' lists, appointments, waitlist and documents, and sends booking requests.",
                 [Permissions.PortalSpecialist, Permissions.EBookingsSend]),
             [QualityManager] = ("Runs the quality system: triages and investigates incidents, handles complaints, keeps the risk, hazard, action and policy registers and the quality indicators.",
-                [Permissions.QualityReport, Permissions.QualityView, Permissions.QualityManage, Permissions.PatientView, Permissions.AssetsView, Permissions.FollowUpView, Permissions.FollowUpPlans, Permissions.FollowUpSsi, Permissions.FollowUpReport, Permissions.ResearchBuild, Permissions.FormsDesign, Permissions.FormsApprove, Permissions.FormsFill, Permissions.NursingView]),
+                [Permissions.QualityReport, Permissions.QualityView, Permissions.QualityManage, Permissions.PatientView, Permissions.AssetsView, Permissions.FollowUpView, Permissions.FollowUpPlans, Permissions.FollowUpSsi, Permissions.FollowUpReport, Permissions.ResearchBuild, Permissions.FormsDesign, Permissions.FormsApprove, Permissions.FormsFill, Permissions.NursingView, Permissions.EdView, Permissions.BedsView, Permissions.OpdView, Permissions.PharmView, Permissions.RisView, Permissions.LisView]),
             [ClinicalCoder] = ("Codes discharged events in ICD-10-AM/ACHI/ACS, prepares and sends the NMDS and NBRS files to Health NZ and corrects returned errors (reads the clinical record).",
-                [Permissions.CodingCode, Permissions.CodingSubmit, Permissions.PatientView, Permissions.EmrView, Permissions.EndoView, Permissions.LabsView, Permissions.TheatreView, Permissions.TheatreDetails, Permissions.ReferralsView, Permissions.QualityReport]),
+                [Permissions.CodingCode, Permissions.CodingSubmit, Permissions.PatientView, Permissions.EmrView, Permissions.EndoView, Permissions.LabsView, Permissions.TheatreView, Permissions.TheatreDetails, Permissions.ReferralsView, Permissions.QualityReport, Permissions.RcmView, Permissions.RcmCharge, Permissions.DrgView, Permissions.DrgGroup]),
             [TheatreStaff] = ("Rostered staff and contractors: the day's lists (initials only), the calendar and their own shifts. No patient record access.",
                 [Permissions.TheatreView, Permissions.RosterView]),
             [AlliedHealth] = ("Physiotherapists, occupational therapists, dietitians, social workers and other allied health staff: their referrals and contacts, and the patient record.",
                 [Permissions.PatientView, Permissions.PatientAlertsManage, Permissions.TheatreView, Permissions.TheatreDetails, Permissions.EmrView, Permissions.QualityReport, Permissions.NursingCareTeam]),
+            [Pharmacist] = ("Pharmacists and pharmacy technicians: checks and dispenses medicines, keeps pharmacy stock and the controlled drug register.",
+                [Permissions.PatientView, Permissions.EmrView, Permissions.MedicinesView, Permissions.RxView, Permissions.QualityReport,
+                 Permissions.PharmView, Permissions.PharmRequest, Permissions.PharmDispense, Permissions.PharmCheck, Permissions.PharmManage]),
+            [Radiographer] = ("Radiographers: the imaging day list, arrivals and examinations (dose, contrast, pregnancy check).",
+                [Permissions.PatientView, Permissions.QualityReport, Permissions.ImagingView, Permissions.ImagingImport, Permissions.RisView, Permissions.RisBook, Permissions.RisPerform]),
+            [Radiologist] = ("Radiologists: vet imaging orders, write and add to reports, record critical results.",
+                [Permissions.PatientView, Permissions.EmrView, Permissions.LabsView, Permissions.QualityReport, Permissions.ImagingView, Permissions.RisView, Permissions.RisRequest, Permissions.RisReport]),
+            [Scientist] = ("Laboratory scientists and technicians: receive specimens, enter and import results, run quality control, authorise and amend results, phone critical results.",
+                [Permissions.PatientView, Permissions.LabsView, Permissions.QualityReport, Permissions.LisView, Permissions.LisCollect, Permissions.LisTest, Permissions.LisAuthorise]),
         });
 
     // 0.35.0: every role can see and do the tasks for its role.

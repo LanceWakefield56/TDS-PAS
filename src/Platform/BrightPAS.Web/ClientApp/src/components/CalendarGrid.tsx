@@ -1,4 +1,5 @@
 import { addDays } from '../api';
+import { tx, uiLocale } from '../i18n';
 
 /** One block on the calendar. Times are "HH:MM" (or "HH:MM:SS"). Colour is a palette index 0–11. */
 export interface CalItem { id: string; date: string; start: string; end: string; colour: number; tentative?: boolean; title: string; sub?: string; badge?: string; muted?: boolean; onClick?: () => void }
@@ -14,7 +15,7 @@ const toSlot = (t: string) => {
   return Math.max(0, Math.min(SLOTS, Math.round(((h - FIRST_HOUR) * 60 + m) / 15)));
 };
 export const weekStart = (iso: string) => { const d = new Date(iso + 'T00:00'); const off = (d.getDay() + 6) % 7; return addDays(iso, -off); };
-const dayLabel = (iso: string) => new Date(iso + 'T00:00').toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short' });
+const dayLabel = (iso: string) => new Date(iso + 'T00:00').toLocaleDateString(uiLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
 
 /** Gives overlapping items side-by-side lanes (up to MAX_LANES) within one day, so no item hides another. */
 function lanes(items: CalItem[]) {
@@ -46,7 +47,7 @@ export default function CalendarGrid({ days, items, allDay, onSlot, today }: {
     <div className={`cal cal-days-${days.length} cal-${width}`}>
       <div className="cal-corner" />
       {days.map((d) => <div key={d} className={`cal-dayhead ${d === today ? 'today' : ''}`}>{dayLabel(d)}</div>)}
-      <div className="cal-allday-label small muted">All day</div>
+      <div className="cal-allday-label small muted">{tx('All day')}</div>
       {days.map((d) => (
         <div key={d} className="cal-allday">
           {allDay.filter((a) => a.date === d).sort((x, y) => x.title.localeCompare(y.title)).map((a) => (
@@ -54,7 +55,7 @@ export default function CalendarGrid({ days, items, allDay, onSlot, today }: {
           ))}
         </div>
       ))}
-      <div className="cal-times">{hours.map((h) => <div key={h} className="cal-hour small muted">{h < 12 ? `${h}am` : h === 12 ? '12pm' : `${h - 12}pm`}</div>)}</div>
+      <div className="cal-times">{hours.map((h) => <div key={h} className="cal-hour small muted">{h < 12 ? tx('{0}am', h) : h === 12 ? '12pm' : `${h - 12}pm`}</div>)}</div>
       {days.map((d, di) => {
         const { placed, count } = byDay[di];
         return (
@@ -63,7 +64,7 @@ export default function CalendarGrid({ days, items, allDay, onSlot, today }: {
               const mins = FIRST_HOUR * 60 + i * 30;
               const t = `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
               // Mouse shortcut only: keyboard and screen-reader users use the page's New button, so the empty-time cells are kept out of the tab order.
-              return <button key={i} type="button" tabIndex={-1} aria-hidden="true" title={`New at ${t}`} className={`cal-slot rs-${i * 2 + 1} re-${i * 2 + 3}`} onClick={() => onSlot(d, t)} />;
+              return <button key={i} type="button" tabIndex={-1} aria-hidden="true" title={tx('New at {0}', t)} className={`cal-slot rs-${i * 2 + 1} re-${i * 2 + 3}`} onClick={() => onSlot(d, t)} />;
             })}
             {placed.map(({ item: it, lane }) => {
               const s = toSlot(it.start); const e = Math.max(s + 1, toSlot(it.end));
@@ -87,10 +88,10 @@ export function CalendarNav({ date, view, onDate, onView }: { date: string; view
   return (
     <div className="row no-print">
       <button className="btn btn-light btn-small" onClick={() => onDate(addDays(date, -step))}>←</button>
-      <button className="btn btn-light btn-small" onClick={() => onDate(new Date().toLocaleDateString('en-CA'))}>Today</button>
+      <button className="btn btn-light btn-small" onClick={() => onDate(new Date().toLocaleDateString('en-CA'))}>{tx('Today')}</button>
       <button className="btn btn-light btn-small" onClick={() => onDate(addDays(date, step))}>→</button>
-      <input type="date" value={date} onChange={(e) => e.target.value && onDate(e.target.value)} aria-label="Go to date" />
-      <div className="tabs compact-tabs">{(['day', 'week'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} onClick={() => onView(v)}>{v === 'day' ? 'Day' : 'Week'}</button>)}</div>
+      <input type="date" value={date} onChange={(e) => e.target.value && onDate(e.target.value)} aria-label={tx('Go to date')} />
+      <div className="tabs compact-tabs">{(['day', 'week'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} onClick={() => onView(v)}>{v === 'day' ? tx('Day') : tx('Week')}</button>)}</div>
     </div>
   );
 }

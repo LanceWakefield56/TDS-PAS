@@ -9,9 +9,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Web.Api;
 
-/// <summary>Look and help (0.38.0): theme, text size and tips. A starting look set by an administrator, and each person's own choice.</summary>
-public sealed record UiPreferences(string Theme, string TextSize, bool Tips)
+/// <summary>Look and help (0.38.0): theme, text size and tips. A starting look set by an administrator, and each person's own choice.
+/// 0.43.0: language too (null = the organisation's starting language).</summary>
+public sealed record UiPreferences(string Theme, string TextSize, bool Tips, string? Language = null)
 {
+    /// <summary>Languages offered (same list as ClientApp/src/i18n). English (NZ) is the source text.</summary>
+    public static readonly string[] Languages = ["en-NZ", "en-AU", "en-GB", "en-US", "mi-NZ", "es-ES", "es-MX", "fr-FR", "de-DE", "pt-BR", "zh-CN", "zh-TW", "ja-JP", "ko-KR", "hi-IN", "ar"];
+
     public static readonly string[] Themes = ["auto", "light", "dark", "bold"];
     public static readonly string[] TextSizes = ["normal", "large", "larger"];
     public static readonly UiPreferences Default = new("auto", "normal", true);
@@ -21,6 +25,7 @@ public sealed record UiPreferences(string Theme, string TextSize, bool Tips)
         var errors = new List<string>();
         if (!Themes.Contains(Theme, StringComparer.Ordinal)) errors.Add("Choose Automatic, Light, Dark or Bold.");
         if (!TextSizes.Contains(TextSize, StringComparer.Ordinal)) errors.Add("Choose Normal, Large or Larger text.");
+        if (Language is not null && !Languages.Contains(Language, StringComparer.Ordinal)) errors.Add("Choose a language from the list.");
         return errors;
     }
 }
@@ -47,8 +52,13 @@ public sealed class UiPreferencesService(SettingsService settings, PasDbContext 
 
     public async Task<UiPreferences> DefaultsAsync(CancellationToken ct = default) => Parse(await settings.GetAsync(DefaultsKey, ct)) ?? UiPreferences.Default;
 
-    public async Task<UiPreferences> ForAsync(string userName, CancellationToken ct = default) =>
-        Parse(await settings.GetAsync(PersonalKey(userName), ct)) ?? await DefaultsAsync(ct);
+    /// <summary>A person's own look, falling back to the starting look; a person who never chose a language gets the starting language.</summary>
+    public async Task<UiPreferences> ForAsync(string userName, CancellationToken ct = default)
+    {
+        var defaults = await DefaultsAsync(ct);
+        var own = Parse(await settings.GetAsync(PersonalKey(userName), ct));
+        return own is null ? defaults : own.Language is null ? own with { Language = defaults.Language } : own;
+    }
 
     public async Task<IReadOnlyList<string>> SaveOwnAsync(string userName, UiPreferences p, CancellationToken ct = default)
     {

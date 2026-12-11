@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, Perm } from '../api';
 import { useSession } from '../App';
+import { tx } from '../i18n';
 
 let statusCache: Promise<{ dictation: boolean }> | null = null;
 const loadStatus = () => (statusCache ??= api<{ dictation: boolean }>('/api/scribe/status').catch(() => ({ dictation: false })).then((s) => { if (!s.dictation) statusCache = null; return s; }));
@@ -33,7 +34,7 @@ export default function DictateButton({ onText, label = 'Dictate' }: { onText: (
       r.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
       r.start(1000);
       media.current = { r, parts, stream }; setRec(true);
-    } catch { setError('The microphone could not be opened – check it is plugged in and allowed for this site.'); }
+    } catch { setError(tx('The microphone could not be opened – check it is plugged in and allowed for this site.')); }
   };
   const stop = async () => {
     const m = media.current; if (!m) return;
@@ -57,10 +58,10 @@ export default function DictateButton({ onText, label = 'Dictate' }: { onText: (
   };
   return (
     <span className="dictate">
-      <button ref={btn} type="button" className={rec ? 'btn btn-warn btn-small' : 'btn btn-light btn-small'} aria-pressed={rec} disabled={busy} aria-label={busy ? 'Typing dictation' : rec ? 'Stop dictating' : label}
-        onClick={() => (rec ? stop() : start())}>{busy ? 'Typing…' : rec ? '● Stop dictating' : label}</button>
+      <button ref={btn} type="button" className={rec ? 'btn btn-warn btn-small' : 'btn btn-light btn-small'} aria-pressed={rec} disabled={busy} aria-label={busy ? tx('Typing dictation') : rec ? 'Stop dictating' : label}
+        onClick={() => (rec ? stop() : start())}>{busy ? tx('Typing…') : rec ? '● Stop dictating' : label}</button>
       {error && <span className="error-text small" role="alert"> {error}</span>}
-      {warnings.length > 0 && <span className="small dictate-warn" role="status"> Check: {warnings.join(' ')}</span>}
+      {warnings.length > 0 && <span className="small dictate-warn" role="status">{' '}{tx('Check:')}{' '}{warnings.join(' ')}</span>}
     </span>
   );
 }

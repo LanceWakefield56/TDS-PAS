@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, downloadPost, errText } from '../api';
+import { tx } from '../i18n';
 
 let policyCache: { required: boolean; minLength: number } | null = null;
 
@@ -22,11 +23,11 @@ export default function ExportButton({ label, path, body, className = 'btn btn-l
   const go = async (e: React.FormEvent) => {
     e.preventDefault(); setError(null); setMsg(null);
     const mustProtect = policy?.required || protect;
-    if (mustProtect && pw !== pw2) { setError('The passwords do not match.'); return; }
+    if (mustProtect && pw !== pw2) { setError(tx('The passwords do not match.')); return; }
     setBusy(true);
     try {
       const name = await downloadPost(path, { ...body, export: { protect: mustProtect, password: mustProtect ? pw : null, format } });
-      setMsg(`Saved ${name}.${mustProtect ? ' Give the password to the recipient separately (phone, not the same email).' : ''}`);
+      setMsg(tx('Saved {0}.{1}', name, mustProtect ? ' Give the password to the recipient separately (phone, not the same email).' : ''));
       setPw(''); setPw2('');
     } catch (x) { setError(errText(x)); } finally { setBusy(false); }
   };
@@ -34,20 +35,20 @@ export default function ExportButton({ label, path, body, className = 'btn btn-l
   return (
     <form className="card subtle stack export-box" onSubmit={go}>
       <strong>{label}</strong>
-      {formats.length > 1 && <div className="row" role="radiogroup" aria-label="Format">
-        {formats.map((f) => <label key={f} className="check"><input type="radio" name="export-format" checked={format === f} onChange={() => setFormat(f)} /> {f === 'pdf' ? 'PDF' : 'Encrypted ZIP'}</label>)}
+      {formats.length > 1 && <div className="row" role="radiogroup" aria-label={tx('Format')}>
+        {formats.map((f) => <label key={f} className="check"><input type="radio" name="export-format" checked={format === f} onChange={() => setFormat(f)} /> {f === 'pdf' ? tx('PDF') : tx('Encrypted ZIP')}</label>)}
       </div>}
-      {!policy ? <p>Loading…</p> : <>
-        {!policy.required && <label className="check"><input type="checkbox" checked={protect} onChange={(e) => setProtect(e.target.checked)} /> Password-protect (recommended – contains patient or staff information)</label>}
+      {!policy ? <p>{tx('Loading…')}</p> : <>
+        {!policy.required && <label className="check"><input type="checkbox" checked={protect} onChange={(e) => setProtect(e.target.checked)} />{' '}{tx('Password-protect (recommended – contains patient or staff information)')}</label>}
         {(policy.required || protect) && <div className="row">
-          <label>Password (at least {policy.minLength} characters)<input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} required minLength={policy.minLength} /></label>
-          <label>Type it again<input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} required /></label>
+          <label>{tx('Password (at least')}{' '}{policy.minLength}{' '}{tx('characters)')}<input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} required minLength={policy.minLength} /></label>
+          <label>{tx('Type it again')}<input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} required /></label>
         </div>}
-        <p className="hint">{(policy.required || protect) && format === 'pdf' ? 'You will get an AES-256 password-protected PDF. It opens in any PDF reader (Adobe, Edge, Chrome) with the password.' : policy.required || protect ? <>You will get an AES-256 encrypted ZIP. Open it with <a href="https://www.7-zip.org/download.html" target="_blank" rel="noopener noreferrer">7-Zip</a> (free), WinZip or WinRAR and the password.</> : 'The file will not be protected. This is recorded in the audit log.'}</p>
+        <p className="hint">{(policy.required || protect) && format === 'pdf' ? tx('You will get an AES-256 password-protected PDF. It opens in any PDF reader (Adobe, Edge, Chrome) with the password.') : policy.required || protect ? <>{tx('You will get an AES-256 encrypted ZIP. Open it with')}{' '}<a href="https://www.7-zip.org/download.html" target="_blank" rel="noopener noreferrer">{tx('7-Zip')}</a>{' '}{tx('(free), WinZip or WinRAR and the password.')}</> : 'The file will not be protected. This is recorded in the audit log.'}</p>
       </>}
       {error && <p className="error" role="alert">{error}</p>}
       {msg && <p className="ok-text">{msg}</p>}
-      <div className="row"><button className="btn btn-primary" disabled={busy || !policy}>{busy ? 'Preparing…' : 'Download'}</button><button type="button" className="btn btn-light" onClick={() => setOpen(false)}>Close</button></div>
+      <div className="row"><button className="btn btn-primary" disabled={busy || !policy}>{busy ? tx('Preparing…') : tx('Download')}</button><button type="button" className="btn btn-light" onClick={() => setOpen(false)}>{tx('Close')}</button></div>
     </form>
   );
 }

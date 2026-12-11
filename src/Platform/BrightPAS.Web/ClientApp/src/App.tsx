@@ -79,7 +79,26 @@ import Prescribing from './pages/Prescribing';
 import { MessagingDashboard, MessagingInterfaces, MessagingMessage, MessagingMessages, MessagingSettings, MessagingTables } from './pages/Messaging';
 import { FlowEditor, MessagingFlows } from './pages/FlowDesigner';
 import Nursing from './pages/Nursing';
+import Ed from './pages/Ed';
+import Beds from './pages/Beds';
+import Outpatients from './pages/Outpatients';
+import Pharmacy from './pages/Pharmacy';
+import Radiology from './pages/Radiology';
+import Lis from './pages/Lis';
+import Revenue from './pages/Revenue';
+import Drg from './pages/Drg';
+import Empi from './pages/Empi';
+import Languages from './pages/Languages';
+import Regional from './pages/Regional';
+import FhirAccess from './pages/FhirAccess';
+import DataResidency from './pages/DataResidency';
+import Accessibility from './pages/Accessibility';
+import Compliance from './pages/Compliance';
+import MessagingBatch from './pages/MessagingBatch';
+import PrivacyRequests from './pages/PrivacyRequests';
 import { MappingEditor, MessagingMappings } from './pages/MappingDesigner';
+import { setLanguage, setRegional, tx, uiLocale, useLanguageVersion } from './i18n';
+import LanguagePicker, { DraftLanguageNote } from './components/LanguagePicker';
 
 interface Session { me: Me | null; refresh: () => Promise<void>; signOut: () => Promise<void>; can: (perm: string) => boolean; mod: (id: string) => boolean; writable: (id: string) => boolean }
 const SessionContext = createContext<Session>(null!);
@@ -91,6 +110,7 @@ export default function App() {
   const [needsSetup, setNeedsSetup] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  useLanguageVersion(); // redraw every screen when the language changes
 
   const refresh = useCallback(async () => {
     try { setMe(await api<Me>('/api/me')); } catch { setMe(null); }
@@ -106,7 +126,12 @@ export default function App() {
     })();
   }, [refresh]);
 
-  useEffect(() => { if (me?.ui) applyPrefs(cleanPrefs(me.ui)); }, [me]);
+  useEffect(() => {
+    if (me?.ui) applyPrefs(cleanPrefs(me.ui));
+    setRegional(me?.regional);
+    const lang = me?.ui?.language || me?.language;
+    if (lang && lang !== uiLocale()) setLanguage(lang).catch(() => { /* keep the current language */ });
+  }, [me]);
 
   useEffect(() => {
     const onSignedOut = () => { setMe(null); navigate('/signin?expired=1', { replace: true }); };
@@ -124,17 +149,19 @@ export default function App() {
     && (!!me.moduleSetup?.[id] || me.permissions.includes('admin.modules.manage')), [me]);
   const writable = useCallback((id: string) => me?.modules[id] === 'Full', [me]);
 
-  if (location.pathname.startsWith('/q/')) return <Routes><Route path="/q/:token" element={<PatientQuestionnaire />} /></Routes>;
-  if (location.pathname.startsWith('/c/')) return <Routes><Route path="/c/:token" element={<PatientCheckIn />} /></Routes>;
-  if (location.pathname.startsWith('/e/')) return <Routes><Route path="/e/:token" element={<PatientConsent />} /></Routes>;
-  if (location.pathname.startsWith('/pay/')) return <Routes><Route path="/pay/:token" element={<PatientPay />} /><Route path="/pay/:token/:step" element={<PatientPay />} /></Routes>;
-  if (location.pathname.startsWith('/my/')) return <Routes><Route path="/my/:token" element={<MyPortal />} /></Routes>;
-  if (loading) return <div className="splash"><div className="brand-mark">BrightPAS</div><p>Loading…</p></div>;
+  // Patient pages: a language choice at the top (the browser's own language is used to start with).
+  const patient = (r: React.ReactElement) => <><div className="patient-lang"><LanguagePicker compact /><DraftLanguageNote /></div>{r}</>;
+  if (location.pathname.startsWith('/q/')) return patient(<Routes><Route path="/q/:token" element={<PatientQuestionnaire />} /></Routes>);
+  if (location.pathname.startsWith('/c/')) return patient(<Routes><Route path="/c/:token" element={<PatientCheckIn />} /></Routes>);
+  if (location.pathname.startsWith('/e/')) return patient(<Routes><Route path="/e/:token" element={<PatientConsent />} /></Routes>);
+  if (location.pathname.startsWith('/pay/')) return patient(<Routes><Route path="/pay/:token" element={<PatientPay />} /><Route path="/pay/:token/:step" element={<PatientPay />} /></Routes>);
+  if (location.pathname.startsWith('/my/')) return patient(<Routes><Route path="/my/:token" element={<MyPortal />} /></Routes>);
+  if (loading) return <div className="splash"><div className="brand-mark">{tx('BrightPAS')}</div><p>{tx('Loading…')}</p></div>;
 
   const session: Session = { me, refresh, signOut, can, mod, writable };
   // 0.12.4: a page typed into the address bar that this person may not use says so, instead of failing on refused server calls.
   const allowed = (ok: boolean, page: React.ReactElement) => ok ? page
-    : <div className="card"><h1>Not available to you</h1><p>Your account does not include this page. If you need it for your work, ask your BrightPAS administrator.</p></div>;
+    : <div className="card"><h1>{tx('Not available to you')}</h1><p>{tx('Your account does not include this page. If you need it for your work, ask your BrightPAS administrator.')}</p></div>;
   const triageAny = ['triage.view', 'triage.assess', 'triage.review', 'triage.rules', 'triage.approve'].some(can);
   const medsAny = ['medicines.view', 'medicines.catalogue', 'medicines.rules', 'medicines.approve'].some(can);
   const onlinePayAny = [Perm.OnlinePayView, Perm.OnlinePayManage, Perm.OnlinePaySettings].some(can);
@@ -158,6 +185,13 @@ export default function App() {
           <Route path="/patients/:id" element={allowed(can(Perm.PatientView), <PatientView />)} />
           <Route path="/admin/users" element={allowed(can(Perm.UsersManage), <AdminUsers />)} />
           <Route path="/admin/appearance" element={allowed(can(Perm.OrganisationManage), <Appearance />)} />
+          <Route path="/admin/languages" element={allowed(can(Perm.OrganisationManage), <Languages />)} />
+          <Route path="/admin/regional" element={allowed(can(Perm.OrganisationManage), <Regional />)} />
+          <Route path="/admin/fhir" element={allowed(can(Perm.OrganisationManage), <FhirAccess />)} />
+          <Route path="/admin/residency" element={allowed(can(Perm.OrganisationManage), <DataResidency />)} />
+          <Route path="/accessibility" element={<Accessibility />} />
+          <Route path="/admin/compliance" element={allowed(can(Perm.AuditView), <Compliance />)} />
+          <Route path="/privacy/requests" element={allowed(can(Perm.AuditView), <PrivacyRequests />)} />
           <Route path="/admin/database" element={allowed(can(Perm.DatabaseMove), <DatabaseMove />)} />
           <Route path="/audit" element={allowed(can(Perm.AuditView), <AuditLog />)} />
           <Route path="/admin/licence" element={allowed(can(Perm.ModulesManage), <Licence />)} />
@@ -188,6 +222,15 @@ export default function App() {
           <Route path="/triage" element={allowed(mod('triage') && triageAny, <Triage />)} />
           <Route path="/payments" element={allowed(mod('payments') && onlinePayAny, <Payments />)} />
           <Route path="/imaging" element={allowed(mod('imaging') && [Perm.ImagingView, Perm.ImagingImport, Perm.ImagingManage].some(can), <Imaging />)} />
+          <Route path="/ed" element={allowed(mod('ed') && [Perm.EdView, Perm.EdArrive, Perm.EdWrite, Perm.EdManage].some(can), <Ed />)} />
+          <Route path="/beds" element={allowed(mod('beds') && [Perm.BedsView, Perm.BedsRequest, Perm.BedsWrite, Perm.BedsManage].some(can), <Beds />)} />
+          <Route path="/outpatients" element={allowed(mod('outpatients') && [Perm.OpdView, Perm.OpdBook, Perm.OpdClinical, Perm.OpdManage].some(can), <Outpatients />)} />
+          <Route path="/pharmacy" element={allowed(mod('pharmacy') && [Perm.PharmView, Perm.PharmRequest, Perm.PharmDispense, Perm.PharmCheck, Perm.PharmManage].some(can), <Pharmacy />)} />
+          <Route path="/radiology" element={allowed(mod('radiology') && [Perm.RisView, Perm.RisRequest, Perm.RisBook, Perm.RisPerform, Perm.RisReport, Perm.RisManage].some(can), <Radiology />)} />
+          <Route path="/lis" element={allowed(mod('lis') && [Perm.LisView, Perm.LisRequest, Perm.LisCollect, Perm.LisTest, Perm.LisAuthorise, Perm.LisManage].some(can), <Lis />)} />
+          <Route path="/revenue" element={allowed(mod('revenue') && [Perm.RcmView, Perm.RcmCharge, Perm.RcmClaim, Perm.RcmManage].some(can), <Revenue />)} />
+          <Route path="/drg" element={allowed(mod('drg') && [Perm.DrgView, Perm.DrgGroup, Perm.DrgManage].some(can), <Drg />)} />
+          <Route path="/empi" element={allowed(mod('empi') && [Perm.EmpiView, Perm.EmpiLink, Perm.EmpiManage].some(can), <Empi />)} />
           <Route path="/nursing" element={allowed(mod('nursing') && [Perm.NursingView, Perm.NursingWrite, Perm.NursingManage, Perm.NursingStaff, Perm.NursingStaffHealth, Perm.NursingCareTeam].some(can), <Nursing />)} />
           <Route path="/imaging/studies/:id" element={allowed(mod('imaging') && (can(Perm.ImagingView) || can(Perm.ImagingImport)), <ImagingStudy />)} />
           <Route path="/prescribing" element={allowed(mod('prescribing') && rxAny, <Prescribing />)} />
@@ -221,6 +264,7 @@ export default function App() {
           <Route path="/messaging/messages/:id" element={allowed(mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)), <MessagingMessage />)} />
           <Route path="/messaging/flows" element={allowed(mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)), <MessagingFlows />)} />
           <Route path="/messaging/flows/:id" element={allowed(mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)), <FlowEditor />)} />
+          <Route path="/messaging/batch" element={allowed(mod('messaging') && can(Perm.Integration), <MessagingBatch />)} />
           <Route path="/messaging/mappings" element={allowed(mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)), <MessagingMappings />)} />
           <Route path="/messaging/mappings/:id" element={allowed(mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)), <MappingEditor />)} />
           <Route path="/messaging/tables" element={allowed(mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)), <MessagingTables />)} />
@@ -259,7 +303,7 @@ export default function App() {
           <Route path="/assets" element={allowed(mod('assets') && can(Perm.AssetsView), <Assets />)} />
           <Route path="/stock" element={allowed(mod('assets') && can(Perm.AssetsView), <Stock />)} />
           <Route path="/waitlist/nbrs" element={allowed(mod('referrals') && can(Perm.ReferralsView), <Nbrs />)} />
-          <Route path="*" element={<div className="card"><h1>Page not found</h1><p>Use the menu to find what you need.</p></div>} />
+          <Route path="*" element={<div className="card"><h1>{tx('Page not found')}</h1><p>{tx('Use the menu to find what you need.')}</p></div>} />
         </Route>
       </Routes>
     </SessionContext.Provider>

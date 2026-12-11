@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api, ApiError } from '../api';
 import TotpSetup, { RecoveryCodes } from '../components/TotpSetup';
+import { tx } from '../i18n';
 
 const errorText: Record<string, string> = {
   InvalidCode: 'That set-up code is not correct. Check the code shown at the end of Setup.',
@@ -31,7 +32,7 @@ export default function FirstAdmin({ onDone }: { onDone: () => void }) {
 
   const createAccount = async (e: React.FormEvent) => {
     e.preventDefault(); setError(null); setMessages([]);
-    if (password !== confirm) { setError('The two passwords do not match.'); return; }
+    if (password !== confirm) { setError(tx('The two passwords do not match.')); return; }
     setBusy(true);
     try { setEnrol(await api('/api/setup/first-admin/start', { body: { code, userName, displayName, password } })); setStep(3); }
     catch (err) { fail(err); } finally { setBusy(false); }
@@ -46,33 +47,33 @@ export default function FirstAdmin({ onDone }: { onDone: () => void }) {
   return (
     <div className="auth-page">
       <div className="auth-card wide">
-        <div className="auth-brand"><span className="brand-mark">G</span><div><h1>Welcome to BrightPAS</h1><p className="muted small">First-time set-up</p></div></div>
-        <ol className="progress" aria-label="Set-up progress">
+        <div className="auth-brand"><span className="brand-mark">G</span><div><h1>{tx('Welcome to BrightPAS')}</h1><p className="muted small">{tx('First-time set-up')}</p></div></div>
+        <ol className="progress" aria-label={tx('Set-up progress')}>
           {['Set-up code', 'Your account', 'Phone app', 'Recovery codes'].map((s, i) => (
             <li key={s} className={step === i + 1 ? 'current' : step > i + 1 ? 'done' : ''}>{s}</li>
           ))}
         </ol>
         {step === 1 && (
           <form className="stack" onSubmit={(e) => { e.preventDefault(); setStep(2); }}>
-            <p>Enter the one-time code that was shown at the end of the BrightPAS Setup program on the server.</p>
-            <input className="code-input" aria-label="Set-up code" placeholder="XXXX-XXXX-XXXX-XXXX" autoFocus value={code}
+            <p>{tx('Enter the one-time code that was shown at the end of the BrightPAS Setup program on the server.')}</p>
+            <input className="code-input" aria-label={tx('Set-up code')} placeholder={tx('XXXX-XXXX-XXXX-XXXX')} autoFocus value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())} required />
-            <button className="btn btn-primary btn-big" disabled={code.replace(/[^A-Z0-9]/g, '').length !== 16}>Next</button>
+            <button className="btn btn-primary btn-big" disabled={code.replace(/[^A-Z0-9]/g, '').length !== 16}>{tx('Next')}</button>
           </form>
         )}
         {step === 2 && (
           <form className="stack" onSubmit={createAccount}>
-            <p>Create the first <strong>System Administrator</strong> account. This account manages users and settings; it does not give access to patient records.</p>
-            <label>Your full name<input value={displayName} onChange={(e) => setDisplayName(e.target.value)} required autoFocus /></label>
-            <label>Username<input value={userName} onChange={(e) => setUserName(e.target.value.trim())} autoComplete="username" required /></label>
-            <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required minLength={12} /></label>
-            <p className="hint">At least 12 characters. A short sentence works well, e.g. “four kiwi walk to Nelson”. Avoid common words and the organisation name.</p>
-            <label>Type the password again<input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required /></label>
+            <p>{tx('Create the first')}{' '}<strong>{tx('System Administrator')}</strong>{' '}{tx('account. This account manages users and settings; it does not give access to patient records.')}</p>
+            <label>{tx('Your full name')}<input value={displayName} onChange={(e) => setDisplayName(e.target.value)} required autoFocus /></label>
+            <label>{tx('Username')}<input value={userName} onChange={(e) => setUserName(e.target.value.trim())} autoComplete="username" required /></label>
+            <label>{tx('Password')}<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required minLength={12} /></label>
+            <p className="hint">{tx('At least 12 characters. A short sentence works well, e.g. “four kiwi walk to Nelson”. Avoid common words and the organisation name.')}</p>
+            <label>{tx('Type the password again')}<input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required /></label>
             {error && <p className="error" role="alert">{error}</p>}
             {messages.length > 0 && <ul className="error">{messages.map((m) => <li key={m}>{m}</li>)}</ul>}
             <div className="row">
-              <button type="button" className="btn btn-light" onClick={() => setStep(1)}>Back</button>
-              <button className="btn btn-primary btn-big" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
+              <button type="button" className="btn btn-light" onClick={() => setStep(1)}>{tx('Back')}</button>
+              <button className="btn btn-primary btn-big" disabled={busy}>{busy ? tx('Creating…') : tx('Create account')}</button>
             </div>
           </form>
         )}

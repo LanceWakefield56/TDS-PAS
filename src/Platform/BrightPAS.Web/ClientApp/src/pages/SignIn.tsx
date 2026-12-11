@@ -3,6 +3,8 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../api';
 import { useSession } from '../App';
 import TotpSetup, { RecoveryCodes } from '../components/TotpSetup';
+import { tx } from '../i18n';
+import LanguagePicker, { DraftLanguageNote } from '../components/LanguagePicker';
 
 type Stage = 'password' | 'mfa' | 'enrol' | 'codes';
 
@@ -25,13 +27,21 @@ export default function SignIn() {
     cancelled: 'Microsoft 365 sign-in was cancelled.',
     off: 'Microsoft 365 sign-in is not switched on.',
   };
-  const [error, setError] = useState<string | null>(params.get('expired') ? 'You were signed out. Please sign in again.' : msMessages[params.get('ms') ?? ''] ?? null);
+  const ssoMessages: Record<string, string> = {
+    failed: 'Single sign-on did not work. Try again, or sign in with your BrightPAS username.',
+    noaccount: 'There is no BrightPAS account for that sign-on account. Ask your administrator to add your email address to your BrightPAS account.',
+    cancelled: 'Single sign-on was cancelled.',
+    off: 'Single sign-on is not switched on.',
+  };
+  const [error, setError] = useState<string | null>(params.get('expired') ? 'You were signed out. Please sign in again.' : msMessages[params.get('ms') ?? ''] ?? ssoMessages[params.get('sso') ?? ''] ?? null);
   const [microsoft, setMicrosoft] = useState(false);
   useEffect(() => { api<{ enabled: boolean }>('/api/auth/microsoft/info').then((r) => setMicrosoft(r.enabled)).catch(() => { /* not available */ }); }, []);
+  const [sso, setSso] = useState<string | null>(null); // 0.48.0: button words for single sign-on
+  useEffect(() => { api<{ enabled: boolean; button: string | null }>('/api/auth/oidc/info').then((r) => setSso(r.enabled ? r.button : null)).catch(() => { /* not available */ }); }, []);
   useEffect(() => {
     if (msStep !== 'enrol') return;
     api<{ sharedKey: string; otpAuthUri: string }>('/api/auth/enrol/begin', { body: {} }).then((e) => { setEnrol(e); setStage('enrol'); })
-      .catch(() => setError('Your sign-in timed out. Please start again.'));
+      .catch(() => setError(tx('Your sign-in timed out. Please start again.')));
   }, [msStep]);
   const [busy, setBusy] = useState(false);
 
@@ -48,9 +58,9 @@ export default function SignIn() {
       setPassword('');
       if (r.next === 'mfa') setStage('mfa');
       else if (r.next === 'enrol') { setEnrol(await api('/api/auth/enrol/begin', { body: {} })); setStage('enrol'); }
-      else if (r.next === 'locked') setError('This account is locked for 15 minutes after too many attempts. Ask your manager if you need help.');
-      else setError('Username or password is not correct.');
-    } catch { setError('Could not sign in. Please try again.'); } finally { setBusy(false); }
+      else if (r.next === 'locked') setError(tx('This account is locked for 15 minutes after too many attempts. Ask your manager if you need help.'));
+      else setError(tx('Username or password is not correct.'));
+    } catch { setError(tx('Could not sign in. Please try again.')); } finally { setBusy(false); }
   };
 
   const submitCode = async (e: React.FormEvent) => {
@@ -58,9 +68,9 @@ export default function SignIn() {
     try {
       const r = await api<{ next: string }>('/api/auth/mfa', { body: { code } });
       if (r.next === 'done') await finish();
-      else if (r.next === 'locked') { setStage('password'); setError('Too many wrong codes – the account is locked for 15 minutes.'); }
-      else { setCode(''); setError('That code is not correct. Wait for a new code and try again.'); }
-    } catch { setStage('password'); setError('Your sign-in timed out. Please start again.'); } finally { setBusy(false); }
+      else if (r.next === 'locked') { setStage('password'); setError(tx('Too many wrong codes – the account is locked for 15 minutes.')); }
+      else { setCode(''); setError(tx('That code is not correct. Wait for a new code and try again.')); }
+    } catch { setStage('password'); setError(tx('Your sign-in timed out. Please start again.')); } finally { setBusy(false); }
   };
 
   const submitEnrol = async (c: string) => {
@@ -68,48 +78,53 @@ export default function SignIn() {
     try {
       const r = await api<{ next: string; recoveryCodes?: string[] }>('/api/auth/enrol/complete', { body: { code: c } });
       if (r.next === 'done') { setRecovery(r.recoveryCodes ?? []); setStage('codes'); }
-      else setError('That code is not correct. Check the time on your phone and try the newest code.');
-    } catch { setStage('password'); setError('Your set-up timed out. Please sign in again.'); } finally { setBusy(false); }
+      else setError(tx('That code is not correct. Check the time on your phone and try the newest code.'));
+    } catch { setStage('password'); setError(tx('Your set-up timed out. Please sign in again.')); } finally { setBusy(false); }
   };
 
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <div className="auth-brand"><span className="brand-mark">BP</span><div><h1>BrightPAS</h1><p className="muted small">Patient &amp; Hospital Management System · Tasman Day Surgery</p></div></div>
+        <div className="auth-brand"><span className="brand-mark">{tx('BP')}</span><div><h1>{tx('BrightPAS')}</h1><p className="muted small">{tx('Patient & Hospital Management System · Tasman Day Surgery')}</p></div></div>
+        <div className="auth-lang"><LanguagePicker compact /><DraftLanguageNote /></div>
         {stage === 'password' && (
           <form className="stack" onSubmit={submitPassword}>
-            <label>Username<input autoComplete="username" autoFocus value={userName} onChange={(e) => setUserName(e.target.value)} required /></label>
-            <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+            <label>{tx('Username')}<input autoComplete="username" autoFocus value={userName} onChange={(e) => setUserName(e.target.value)} required /></label>
+            <label>{tx('Password')}<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
             {error && <p className="error" role="alert">{error}</p>}
-            <button className="btn btn-primary btn-big" disabled={busy}>{busy ? 'Signing in…' : 'Next'}</button>
+            <button className="btn btn-primary btn-big" disabled={busy}>{busy ? tx('Signing in…') : tx('Next')}</button>
             {microsoft && <>
-              <div className="or-line" aria-hidden="true">or</div>
-              <a className="btn btn-light btn-big" href="/api/auth/microsoft/start">Sign in with Microsoft 365</a>
+              <div className="or-line" aria-hidden="true">{tx('or')}</div>
+              <a className="btn btn-light btn-big" href="/api/auth/microsoft/start">{tx('Sign in with Microsoft 365')}</a>
+            </>}
+            {sso && <>
+              {!microsoft && <div className="or-line" aria-hidden="true">{tx('or')}</div>}
+              <a className="btn btn-light btn-big" href="/api/auth/oidc/start">{sso}</a>
             </>}
             {demo && <DemoPanel demo={demo} pick={setUserName} />}
           </form>
         )}
         {stage === 'mfa' && (
           <form className="stack" onSubmit={submitCode}>
-            <p>Enter the 6-digit code from your authenticator app.</p>
-            <input className="code-input" inputMode="numeric" autoComplete="one-time-code" autoFocus aria-label="Authenticator code"
+            <p>{tx('Enter the 6-digit code from your authenticator app.')}</p>
+            <input className="code-input" inputMode="numeric" autoComplete="one-time-code" autoFocus aria-label={tx('Authenticator code')}
               value={code} onChange={(e) => setCode(e.target.value)} required />
-            <p className="hint">Lost your phone? Type one of your recovery codes instead.</p>
+            <p className="hint">{tx('Lost your phone? Type one of your recovery codes instead.')}</p>
             {error && <p className="error" role="alert">{error}</p>}
-            <button className="btn btn-primary btn-big" disabled={busy}>{busy ? 'Checking…' : 'Sign in'}</button>
-            <button type="button" className="btn btn-link" onClick={() => { setStage('password'); setCode(''); setError(null); }}>Back</button>
+            <button className="btn btn-primary btn-big" disabled={busy}>{busy ? tx('Checking…') : tx('Sign in')}</button>
+            <button type="button" className="btn btn-link" onClick={() => { setStage('password'); setCode(''); setError(null); }}>{tx('Back')}</button>
           </form>
         )}
         {stage === 'enrol' && enrol && (
           <>
-            <h2>Set up two-step sign-in</h2>
-            <p>For patient privacy, every account needs a code from your phone as well as a password.</p>
+            <h2>{tx('Set up two-step sign-in')}</h2>
+            <p>{tx('For patient privacy, every account needs a code from your phone as well as a password.')}</p>
             <TotpSetup {...enrol} busy={busy} error={error} onSubmit={submitEnrol} />
           </>
         )}
-        {stage === 'codes' && (<><h2>You're set up</h2><RecoveryCodes codes={recovery} onContinue={finish} /></>)}
+        {stage === 'codes' && (<><h2>{tx('You\'re set up')}</h2><RecoveryCodes codes={recovery} onContinue={finish} /></>)}
       </div>
-      <p className="auth-footer">Authorised staff only. All access is recorded.</p>
+      <p className="auth-footer">{tx('Authorised staff only. All access is recorded.')}</p>
     </div>
   );
 }
@@ -117,11 +132,11 @@ export default function SignIn() {
 interface DemoInfo { state: string; password: string | null; authenticatorSecret: string | null; accounts: { userName: string; displayName: string; purpose: string }[] | null }
 
 function DemoPanel({ demo, pick }: { demo: DemoInfo; pick: (u: string) => void }) {
-  if (demo.state !== 'done') return <div className="demo-panel"><strong>Demonstration system</strong><p className="small">Demonstration data is {demo.state === 'failed' ? 'NOT loaded – see the website log' : 'being loaded – try again in a minute'}.</p></div>;
+  if (demo.state !== 'done') return <div className="demo-panel"><strong>{tx('Demonstration system')}</strong><p className="small">{tx('Demonstration data is')}{' '}{demo.state === 'failed' ? tx('NOT loaded – see the website log') : tx('being loaded – try again in a minute')}.</p></div>;
   return (
     <details className="demo-panel">
-      <summary><strong>Demonstration system</strong> – sign-in details</summary>
-      <p className="small">Every account uses the password <code>{demo.password}</code>. Add this key once to your authenticator app (it is the same for every demo account): <code>{demo.authenticatorSecret}</code></p>
+      <summary><strong>{tx('Demonstration system')}</strong>{' '}{tx('– sign-in details')}</summary>
+      <p className="small">{tx('Every account uses the password')}{' '}<code>{demo.password}</code>{tx('. Add this key once to your authenticator app (it is the same for every demo account):')}{' '}<code>{demo.authenticatorSecret}</code></p>
       <table className="small"><tbody>
         {demo.accounts?.map((a) => (
           <tr key={a.userName}><td><button type="button" className="btn btn-link" onClick={() => pick(a.userName)}>{a.userName}</button></td><td>{a.displayName}<div className="muted">{a.purpose}</div></td></tr>

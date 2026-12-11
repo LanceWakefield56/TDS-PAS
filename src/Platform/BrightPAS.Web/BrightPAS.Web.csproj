@@ -30,6 +30,15 @@
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Payments\BrightPAS.Modules.Payments.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Pacs\BrightPAS.Modules.Pacs.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Nursing\BrightPAS.Modules.Nursing.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Ed\BrightPAS.Modules.Ed.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Beds\BrightPAS.Modules.Beds.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Outpatients\BrightPAS.Modules.Outpatients.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Pharmacy\BrightPAS.Modules.Pharmacy.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Radiology\BrightPAS.Modules.Radiology.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Lis\BrightPAS.Modules.Lis.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Revenue\BrightPAS.Modules.Revenue.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Drg\BrightPAS.Modules.Drg.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Empi\BrightPAS.Modules.Empi.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Prescribing\BrightPAS.Modules.Prescribing.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.FollowUp\BrightPAS.Modules.FollowUp.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Research\BrightPAS.Modules.Research.csproj" />
@@ -55,6 +64,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Pdf\Fonts\*.ttf" />
+    <EmbeddedResource Include="ClientApp\src\i18n\locales\*.json" LogicalName="i18n.%(Filename).json" />
     <EmbeddedResource Include="Pdf\Estimates\*.png" />
     <EmbeddedResource Include="Demo\Estimates\*.xlsx" />
     <!-- 0.38.0: Setup's own database scripts, so "Move the database" builds a new SQL Server database exactly as Setup does. -->

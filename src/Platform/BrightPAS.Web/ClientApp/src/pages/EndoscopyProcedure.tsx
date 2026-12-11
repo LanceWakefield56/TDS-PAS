@@ -7,6 +7,7 @@ import Annotator from '../components/Annotator';
 import DictateButton from '../components/DictateButton';
 import { KIND, STATUS } from './Endoscopy';
 import { EditInPopup } from '../components/Modal';
+import { tx } from '../i18n';
 
 type Item = { code: string; label: string };
 type Ctx = { r: any; t: any; reload: () => Promise<void>; act: (fn: () => Promise<any>, ok?: string | ((x: any) => string)) => Promise<any>; write: boolean };
@@ -39,7 +40,7 @@ export default function EndoscopyProcedure() {
     try { const x = await fn(); const w: string[] = x?.warnings ?? []; const okText = ok ? (typeof ok === 'function' ? ok(x) : ok) : null; if (okText || w.length) setMsg([okText, ...w].filter(Boolean).join(' ')); await reload(); return x ?? true; }
     catch (x: any) { setError(x?.body?.errors?.join(' ') ?? errText(x)); return null; }
   };
-  if (!r || !t) return error ? <div className="card"><p className="error">{error}</p></div> : <p>Loading…</p>;
+  if (!r || !t) return error ? <div className="card"><p className="error">{error}</p></div> : <p>{tx('Loading…')}</p>;
   const h = r.header;
   const p = r.procedure;
   const signed = p?.status === 'Signed';
@@ -49,14 +50,14 @@ export default function EndoscopyProcedure() {
     ['therapy', 'Tattoos & biopsies'], ['images', `Pictures & video (${r.media.length})`], ['report', 'Report'], ['histology', 'Histology']] : [];
   return (
     <div className="stack-lg">
-      <div className="patient-banner"><div><h1>{h.name}</h1><p>NHI {h.nhi ?? '—'} · {h.mrn} · born {formatDate(h.dateOfBirth)} · {h.sex}</p>
-        <p>{p ? KIND[p.kind] : h.procedure} · {formatDate(h.date)} · {h.location} · {p?.endoscopistName ?? h.surgeon}{p ? ` · accession ${p.accessionNumber}` : ''}</p></div>
-        <div className="row"><Link className="btn btn-light btn-small" to="/endoscopy">Today's list</Link>
-          {mod('emr') && can(Perm.EmrView) && <Link className="btn btn-light btn-small" to={`/emr/${h.bookingId}`}>Clinical record</Link>}
-          <Link className="btn btn-light btn-small" to={`/patients/${h.patientId}`}>Patient record</Link></div></div>
-      {h.alerts.map((a: any, i: number) => <p key={i} className={a.severity === 'Critical' ? 'alert-critical' : 'alert-warning'}><strong>{a.severity === 'Critical' ? 'Critical alert' : 'Alert'}:</strong> {a.type} – {a.description}</p>)}
+      <div className="patient-banner"><div><h1>{h.name}</h1><p>{tx('NHI')}{' '}{h.nhi ?? '—'} · {h.mrn}{' '}{tx('· born')}{' '}{formatDate(h.dateOfBirth)} · {h.sex}</p>
+        <p>{p ? KIND[p.kind] : h.procedure} · {formatDate(h.date)} · {h.location} · {p?.endoscopistName ?? h.surgeon}{p ? tx(' · accession {0}', p.accessionNumber) : ''}</p></div>
+        <div className="row"><Link className="btn btn-light btn-small" to="/endoscopy">{tx('Today\'s list')}</Link>
+          {mod('emr') && can(Perm.EmrView) && <Link className="btn btn-light btn-small" to={`/emr/${h.bookingId}`}>{tx('Clinical record')}</Link>}
+          <Link className="btn btn-light btn-small" to={`/patients/${h.patientId}`}>{tx('Patient record')}</Link></div></div>
+      {h.alerts.map((a: any, i: number) => <p key={i} className={a.severity === 'Critical' ? 'alert-critical' : 'alert-warning'}><strong>{a.severity === 'Critical' ? tx('Critical alert') : tx('Alert')}:</strong> {a.type} – {a.description}</p>)}
       {error && <p className="error" role="alert">{error}</p>}{msg && <p className="ok-text" role="status">{msg}</p>}
-      {!p ? <section className="card"><p className="muted">No endoscopy record has been started for this booking.</p></section> : <section className="card stack">
+      {!p ? <section className="card"><p className="muted">{tx('No endoscopy record has been started for this booking.')}</p></section> : <section className="card stack">
         <p><span className={signed ? 'pill green' : p.status === 'Completed' ? 'pill amber' : 'pill'}>{STATUS[p.status]}</span>{signed && ` by ${p.signedBy}, ${nzDateTime(p.signedAt)}`}</p>
         <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setParams({ tab: k })}>{l}</button>)}</div>
         {tab === 'details' && <Details {...ctx} />}
@@ -90,28 +91,28 @@ function Details({ r, t, act, write }: Ctx) {
   return (
     <div className="stack">
       <div className="form-grid">
-        <label>Procedure<select value={f.kind} disabled={!write} onChange={(e) => setF({ ...f, kind: e.target.value })}>{Object.entries(KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-        <label>Endoscopist<select value={f.endoscopistId} disabled={!write} onChange={(e) => setF({ ...f, endoscopistId: e.target.value })}><option value="">{f.endoscopistName ?? '—'}</option>{clin.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-        <label>Nurses / assistants<input value={f.assistants ?? ''} disabled={!write} onChange={(e) => setF({ ...f, assistants: e.target.value })} /></label>
-        {r.scopes && upper(f.kind) && <label>Gastroscope<select value={f.upperScopeId} disabled={!write} onChange={(e) => setF({ ...f, upperScopeId: e.target.value })}><option value="">—</option>
-          {scope('upper').map((s: any) => <option key={s.id} value={s.id}>{s.assetNumber} {s.model} – {s.state === 'Ready' ? 'ready' : s.stateText}</option>)}</select></label>}
-        {r.scopes && lower(f.kind) && <label>Colonoscope<select value={f.lowerScopeId} disabled={!write} onChange={(e) => setF({ ...f, lowerScopeId: e.target.value })}><option value="">—</option>
-          {scope('lower').map((s: any) => <option key={s.id} value={s.id}>{s.assetNumber} {s.model} – {s.state === 'Ready' ? 'ready' : s.stateText}</option>)}</select></label>}
-        {r.towers && <label>Tower<select value={f.towerId} disabled={!write} onChange={(e) => setF({ ...f, towerId: e.target.value })}><option value="">—</option>{r.towers.map((x: any) => <option key={x.id} value={x.id}>{x.assetNumber} {x.model}</option>)}</select></label>}
-        <label>Sedation<select value={f.sedation} disabled={!write} onChange={(e) => setF({ ...f, sedation: e.target.value })}>{[['None', 'None'], ['ThroatSpray', 'Throat spray only'], ['Conscious', 'Conscious sedation'], ['Propofol', 'Propofol (anaesthetist)'], ['GeneralAnaesthetic', 'General anaesthetic']].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-        <label>Sedation notes<input value={f.sedationNotes ?? ''} disabled={!write} onChange={(e) => setF({ ...f, sedationNotes: e.target.value })} /></label>
+        <label>{tx('Procedure')}<select value={f.kind} disabled={!write} onChange={(e) => setF({ ...f, kind: e.target.value })}>{Object.entries(KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label>{tx('Endoscopist')}<select value={f.endoscopistId} disabled={!write} onChange={(e) => setF({ ...f, endoscopistId: e.target.value })}><option value="">{f.endoscopistName ?? '—'}</option>{clin.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label>{tx('Nurses / assistants')}<input value={f.assistants ?? ''} disabled={!write} onChange={(e) => setF({ ...f, assistants: e.target.value })} /></label>
+        {r.scopes && upper(f.kind) && <label>{tx('Gastroscope')}<select value={f.upperScopeId} disabled={!write} onChange={(e) => setF({ ...f, upperScopeId: e.target.value })}><option value="">—</option>
+          {scope('upper').map((s: any) => <option key={s.id} value={s.id}>{s.assetNumber} {s.model} – {s.state === 'Ready' ? tx('ready') : s.stateText}</option>)}</select></label>}
+        {r.scopes && lower(f.kind) && <label>{tx('Colonoscope')}<select value={f.lowerScopeId} disabled={!write} onChange={(e) => setF({ ...f, lowerScopeId: e.target.value })}><option value="">—</option>
+          {scope('lower').map((s: any) => <option key={s.id} value={s.id}>{s.assetNumber} {s.model} – {s.state === 'Ready' ? tx('ready') : s.stateText}</option>)}</select></label>}
+        {r.towers && <label>{tx('Tower')}<select value={f.towerId} disabled={!write} onChange={(e) => setF({ ...f, towerId: e.target.value })}><option value="">—</option>{r.towers.map((x: any) => <option key={x.id} value={x.id}>{x.assetNumber} {x.model}</option>)}</select></label>}
+        <label>{tx('Sedation')}<select value={f.sedation} disabled={!write} onChange={(e) => setF({ ...f, sedation: e.target.value })}>{[['None', 'None'], ['ThroatSpray', 'Throat spray only'], ['Conscious', 'Conscious sedation'], ['Propofol', 'Propofol (anaesthetist)'], ['GeneralAnaesthetic', 'General anaesthetic']].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label>{tx('Sedation notes')}<input value={f.sedationNotes ?? ''} disabled={!write} onChange={(e) => setF({ ...f, sedationNotes: e.target.value })} /></label>
       </div>
-      {r.sedation && <p className="small">Medicines from the clinical record: {r.sedation.length === 0 ? 'none recorded yet' : r.sedation.map((m: any) => `${m.medicine} ${m.dose} ${m.route}`).join(', ')}.</p>}
-      <fieldset><legend>Indication</legend><div className="check-grid">{ind.map((i) => <label key={i.code} className="check"><input type="checkbox" disabled={!write} checked={f.indications.includes(i.code)}
+      {r.sedation && <p className="small">{tx('Medicines from the clinical record:')}{' '}{r.sedation.length === 0 ? tx('none recorded yet') : r.sedation.map((m: any) => `${m.medicine} ${m.dose} ${m.route}`).join(', ')}.</p>}
+      <fieldset><legend>{tx('Indication')}</legend><div className="check-grid">{ind.map((i) => <label key={i.code} className="check"><input type="checkbox" disabled={!write} checked={f.indications.includes(i.code)}
         onChange={(e) => setF({ ...f, indications: e.target.checked ? [...f.indications, i.code] : f.indications.filter((x: string) => x !== i.code) })} /> {i.label}</label>)}</div>
-        <label>Other indication<input value={f.otherIndication ?? ''} disabled={!write} onChange={(e) => setF({ ...f, otherIndication: e.target.value })} /></label></fieldset>
+        <label>{tx('Other indication')}<input value={f.otherIndication ?? ''} disabled={!write} onChange={(e) => setF({ ...f, otherIndication: e.target.value })} /></label></fieldset>
       <div className="form-grid">
         {lower(f.kind) && chk('nbspScreening', 'National Bowel Screening Programme (NBSP)')}
-        {lower(f.kind) && f.nbspScreening && <label>NBSP participant number<input value={f.nbspNumber ?? ''} disabled={!write} onChange={(e) => setF({ ...f, nbspNumber: e.target.value })} /></label>}
+        {lower(f.kind) && f.nbspScreening && <label>{tx('NBSP participant number')}<input value={f.nbspNumber ?? ''} disabled={!write} onChange={(e) => setF({ ...f, nbspNumber: e.target.value })} /></label>}
         {chk('consentConfirmed', 'Consent confirmed')}
         {lower(f.kind) && <>{chk('co2', 'CO₂ insufflation')}{chk('waterAssisted', 'Water-assisted')}{chk('scopeGuide', 'ScopeGuide used')}{chk('positionChange', 'Position change')}{chk('abdominalPressure', 'Abdominal pressure')}</>}
       </div>
-      {write && <div><button className="btn btn-primary" onClick={save}>Save details</button></div>}
+      {write && <div><button className="btn btn-primary" onClick={save}>{tx('Save details')}</button></div>}
     </div>
   );
 }
@@ -146,7 +147,7 @@ function Capture({ r, act, reload, write }: Ctx) {
       if (video.current) { video.current.srcObject = s; await video.current.play().catch(() => undefined); }
       setLive(true);
       setDevices((await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'));
-    } catch (e: any) { setLive(false); setProblem(`The video source could not be opened (${e?.name ?? 'error'}). Check the capture card is plugged in and the browser may use the camera.`); }
+    } catch (e: any) { setLive(false); setProblem(tx('The video source could not be opened ({0}). Check the capture card is plugged in and the browser may use the camera.', e?.name ?? 'error')); }
   }, [device, quality]);
   useEffect(() => { if (canCapture) start(); return () => { stream.current?.getTracks().forEach((x) => x.stop()); }; }, [start, canCapture]);
 
@@ -186,7 +187,7 @@ function Capture({ r, act, reload, write }: Ctx) {
       if (!e.data || e.data.size === 0) return;
       const seq = state.seq++;
       state.queue = state.queue.then(() => fetch(`/api/endoscopy/videos/${id}/chunks/${seq}`, { method: 'POST', credentials: 'same-origin', headers: { 'X-BrightPAS-Request': '1', 'Content-Type': 'application/octet-stream' }, body: e.data })
-        .then((res) => { if (!res.ok) setProblem('Part of the video could not be saved – recording continues.'); }).catch(() => setProblem('Connection lost while saving video.')));
+        .then((res) => { if (!res.ok) setProblem(tx('Part of the video could not be saved – recording continues.')); }).catch(() => setProblem(tx('Connection lost while saving video.'))));
     };
     recorder.start(3000);
     rec.current = state; setRecording(true); setElapsed(0);
@@ -212,29 +213,29 @@ function Capture({ r, act, reload, write }: Ctx) {
     act(async () => null, `${n} file(s) added.`);
   };
 
-  if (!canCapture) return <p className="muted">{p.status === 'Signed' ? 'The report is signed. Pictures can still be added from the tower; amend the report to capture more here.' : 'You can view pictures and video in the Pictures & video tab.'}</p>;
+  if (!canCapture) return <p className="muted">{p.status === 'Signed' ? tx('The report is signed. Pictures can still be added from the tower; amend the report to capture more here.') : tx('You can view pictures and video in the Pictures & video tab.')}</p>;
   const mmss = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
   return (
     <div className="stack">
       <div className="row">
-        <label>Video source<select value={device} onChange={(e) => { setDevice(e.target.value); try { localStorage.setItem('endo.camera', e.target.value); } catch { /* storage off */ } }}>
-          <option value="">Default</option>{devices.map((d, i) => <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Camera ${i + 1}`}</option>)}</select></label>
-        <label>Quality<select value={quality} onChange={(e) => { setQuality(e.target.value); try { localStorage.setItem('endo.quality', e.target.value); } catch { /* storage off */ } }}>
-          <option value="720">720p</option><option value="1080">1080p (Full HD)</option><option value="2160">4K (UHD)</option></select></label>
-        <button className="btn btn-light btn-small" onClick={start}>Reconnect</button>{format && <span className="small muted">Receiving {format}</span>}
+        <label>{tx('Video source')}<select value={device} onChange={(e) => { setDevice(e.target.value); try { localStorage.setItem('endo.camera', e.target.value); } catch { /* storage off */ } }}>
+          <option value="">{tx('Default')}</option>{devices.map((d, i) => <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Camera ${i + 1}`}</option>)}</select></label>
+        <label>{tx('Quality')}<select value={quality} onChange={(e) => { setQuality(e.target.value); try { localStorage.setItem('endo.quality', e.target.value); } catch { /* storage off */ } }}>
+          <option value="720">720p</option><option value="1080">{tx('1080p (Full HD)')}</option><option value="2160">{tx('4K (UHD)')}</option></select></label>
+        <button className="btn btn-light btn-small" onClick={start}>{tx('Reconnect')}</button>{format && <span className="small muted">{tx('Receiving')}{' '}{format}</span>}
       </div>
       {problem && <p className="error-text" role="alert">{problem}</p>}
       <div className={`endo-live${flash ? ' flash' : ''}${recording ? ' recording' : ''}`}>
-        <video ref={video} muted playsInline aria-label="Live endoscope video" />
-        {recording && <span className="endo-rec" aria-live="polite">● REC {mmss}</span>}
+        <video ref={video} muted playsInline aria-label={tx('Live endoscope video')} />
+        {recording && <span className="endo-rec" aria-live="polite">{tx('● REC')}{' '}{mmss}</span>}
       </div>
       <div className="row">
-        <button className="btn btn-primary btn-big" disabled={!live} onClick={photo}>Take picture (Space)</button>
-        <button className={recording ? 'btn btn-warn btn-big' : 'btn btn-light btn-big'} disabled={!live} onClick={toggleRecord}>{recording ? `Stop recording (R) ${mmss}` : 'Start recording (R)'}</button>
-        <span className="small">{taken} picture(s) this session</span>
+        <button className="btn btn-primary btn-big" disabled={!live} onClick={photo}>{tx('Take picture (Space)')}</button>
+        <button className={recording ? 'btn btn-warn btn-big' : 'btn btn-light btn-big'} disabled={!live} onClick={toggleRecord}>{recording ? tx('Stop recording (R) {0}', mmss) : tx('Start recording (R)')}</button>
+        <span className="small">{taken}{' '}{tx('picture(s) this session')}</span>
       </div>
-      <p className="hint">A USB foot pedal can be set to send Space (picture) and R (record) – or F9/F10. Pictures taken with the scope's release button on the tower arrive by DICOM when the tower is connected (Endoscopy › Settings).</p>
-      <label>Add pictures or video from a file (JPEG, PNG, TIFF, MP4, WebM or DICOM from the tower)<input type="file" accept="image/jpeg,image/png,image/tiff,.tif,.tiff,video/mp4,video/webm,.dcm,application/dicom" multiple onChange={(e) => uploadFiles(e.target.files)} /></label>
+      <p className="hint">{tx('A USB foot pedal can be set to send Space (picture) and R (record) – or F9/F10. Pictures taken with the scope\'s release button on the tower arrive by DICOM when the tower is connected (Endoscopy › Settings).')}</p>
+      <label>{tx('Add pictures or video from a file (JPEG, PNG, TIFF, MP4, WebM or DICOM from the tower)')}<input type="file" accept="image/jpeg,image/png,image/tiff,.tif,.tiff,video/mp4,video/webm,.dcm,application/dicom" multiple onChange={(e) => uploadFiles(e.target.files)} /></label>
       <Strip media={r.media.slice(-8)} />
     </div>
   );
@@ -243,7 +244,7 @@ const can_ = (write: boolean, p: any) => write && !!p;
 
 function Strip({ media }: { media: any[] }) {
   if (media.length === 0) return null;
-  return <div className="endo-strip">{media.map((m) => m.kind === 'Image' ? <img key={m.id} src={m.url} alt={m.caption ?? 'Picture'} /> : <span key={m.id} className="endo-video-chip">▶ {m.durationSeconds ? `${Math.round(m.durationSeconds)} s` : 'video'}</span>)}</div>;
+  return <div className="endo-strip">{media.map((m) => m.kind === 'Image' ? <img key={m.id} src={m.url} alt={m.caption ?? 'Picture'} /> : <span key={m.id} className="endo-video-chip">▶ {m.durationSeconds ? `${Math.round(m.durationSeconds)} s` : tx('video')}</span>)}</div>;
 }
 
 // ------------------------------------------------------------------ procedure record
@@ -252,7 +253,7 @@ function Timer({ from, to }: { from: string | null; to: string | null }) {
   useEffect(() => { if (!from || to) return; const i = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(i); }, [from, to]);
   if (!from) return null;
   const s = Math.max(0, Math.round(((to ? new Date(to).getTime() : Date.now()) - new Date(from).getTime()) / 1000));
-  return <span className={s >= 360 ? 'pill green' : 'pill amber'}>{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}{to ? '' : ' running'}</span>;
+  return <span className={s >= 360 ? 'pill green' : 'pill amber'}>{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}{to ? '' : tx(' running')}</span>;
 }
 
 function ProcedureTab({ r, act, write }: Ctx) {
@@ -271,29 +272,29 @@ function ProcedureTab({ r, act, write }: Ctx) {
     appendicealOrifice: fromYn(next.appendicealOrifice), ileocaecalValve: fromYn(next.ileocaecalValve), terminalIleum: fromYn(next.terminalIleum), caecumPhotographed: fromYn(next.caecumPhotographed),
     bbpsRight: num(next.bbpsRight), bbpsTransverse: num(next.bbpsTransverse), bbpsLeft: num(next.bbpsLeft), rectalRetroflexion: fromYn(next.rectalRetroflexion), incompleteReason: next.incompleteReason || null, comfort: num(next.comfort) } }), 'Saved.');
   const now = (k: string) => { const next = { ...f, [k]: localNow() }; if (k === 'caecumAt' && !f.lowerExtent) next.lowerExtent = 'Caecum'; setF(next); save(next); };
-  const time = (k: string, l: string) => <label>{l}<span className="row"><input type="datetime-local" value={f[k]} disabled={!write} onChange={(e) => setF({ ...f, [k]: e.target.value })} />{write && <button type="button" className="btn btn-light btn-small" onClick={() => now(k)}>Now</button>}</span></label>;
-  const ynSel = (k: string, l: string) => <label>{l}<select value={f[k]} disabled={!write} onChange={(e) => setF({ ...f, [k]: e.target.value })}><option value="">—</option><option value="yes">Yes</option><option value="no">No</option></select></label>;
+  const time = (k: string, l: string) => <label>{l}<span className="row"><input type="datetime-local" value={f[k]} disabled={!write} onChange={(e) => setF({ ...f, [k]: e.target.value })} />{write && <button type="button" className="btn btn-light btn-small" onClick={() => now(k)}>{tx('Now')}</button>}</span></label>;
+  const ynSel = (k: string, l: string) => <label>{l}<select value={f[k]} disabled={!write} onChange={(e) => setF({ ...f, [k]: e.target.value })}><option value="">—</option><option value="yes">{tx('Yes')}</option><option value="no">{tx('No')}</option></select></label>;
   const bbps = (k: string, l: string) => <label>{l}<select value={f[k]} disabled={!write} onChange={(e) => setF({ ...f, [k]: e.target.value })}><option value="">—</option>{[0, 1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>;
   const total = [f.bbpsRight, f.bbpsTransverse, f.bbpsLeft].every((v) => v !== '') ? Number(f.bbpsRight) + Number(f.bbpsTransverse) + Number(f.bbpsLeft) : null;
   return (
     <div className="stack">
-      {upper(p.kind) && <fieldset><legend>Gastroscopy {p.upperStartAt && <Timer from={p.upperStartAt} to={p.upperEndAt} />}</legend><div className="form-grid">
+      {upper(p.kind) && <fieldset><legend>{tx('Gastroscopy')}{' '}{p.upperStartAt && <Timer from={p.upperStartAt} to={p.upperEndAt} />}</legend><div className="form-grid">
         {time('upperStartAt', 'Scope in')}{time('upperEndAt', 'Scope out')}
-        <label>Extent reached<select value={f.upperExtent} disabled={!write} onChange={(e) => setF({ ...f, upperExtent: e.target.value })}><option value="">—</option>{[['Oesophagus', 'Oesophagus'], ['Stomach', 'Stomach'], ['D1', 'D1'], ['D2', 'D2'], ['Failed', 'Failed intubation']].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label>{tx('Extent reached')}<select value={f.upperExtent} disabled={!write} onChange={(e) => setF({ ...f, upperExtent: e.target.value })}><option value="">—</option>{[['Oesophagus', 'Oesophagus'], ['Stomach', 'Stomach'], ['D1', 'D1'], ['D2', 'D2'], ['Failed', 'Failed intubation']].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         {ynSel('retroflexion', 'Retroflexion (J-manoeuvre)')}{ynSel('upperPhotoDocumentation', 'Photo-documentation of landmarks')}</div></fieldset>}
-      {lower(p.kind) && <fieldset><legend>{colon(p.kind) ? 'Colonoscopy' : 'Flexible sigmoidoscopy'} – withdrawal <Timer from={p.withdrawalStartAt ?? p.caecumAt} to={p.endedAt} /></legend><div className="form-grid">
+      {lower(p.kind) && <fieldset><legend>{colon(p.kind) ? tx('Colonoscopy') : tx('Flexible sigmoidoscopy')}{' '}{tx('– withdrawal')}{' '}<Timer from={p.withdrawalStartAt ?? p.caecumAt} to={p.endedAt} /></legend><div className="form-grid">
         {time('insertedAt', 'Scope in')}{colon(p.kind) && time('caecumAt', 'Caecum reached')}{time('withdrawalStartAt', 'Withdrawal start (if later)')}{time('endedAt', 'Scope out')}
-        <label>Extent reached<select value={f.lowerExtent} disabled={!write} onChange={(e) => setF({ ...f, lowerExtent: e.target.value })}><option value="">—</option>{[['Rectum', 'Rectum'], ['Sigmoid', 'Sigmoid'], ['Descending', 'Descending colon'], ['SplenicFlexure', 'Splenic flexure'], ['Transverse', 'Transverse colon'], ['HepaticFlexure', 'Hepatic flexure'], ['Ascending', 'Ascending colon'], ['Caecum', 'Caecum'], ['TerminalIleum', 'Terminal ileum'], ['Anastomosis', 'Anastomosis']].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-        {colon(p.kind) && !['Caecum', 'TerminalIleum', ''].includes(f.lowerExtent) && <label>Why the caecum was not reached<input value={f.incompleteReason} disabled={!write} onChange={(e) => setF({ ...f, incompleteReason: e.target.value })} placeholder="e.g. poor prep, obstruction, discomfort, looping" /></label>}
+        <label>{tx('Extent reached')}<select value={f.lowerExtent} disabled={!write} onChange={(e) => setF({ ...f, lowerExtent: e.target.value })}><option value="">—</option>{[['Rectum', 'Rectum'], ['Sigmoid', 'Sigmoid'], ['Descending', 'Descending colon'], ['SplenicFlexure', 'Splenic flexure'], ['Transverse', 'Transverse colon'], ['HepaticFlexure', 'Hepatic flexure'], ['Ascending', 'Ascending colon'], ['Caecum', 'Caecum'], ['TerminalIleum', 'Terminal ileum'], ['Anastomosis', 'Anastomosis']].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        {colon(p.kind) && !['Caecum', 'TerminalIleum', ''].includes(f.lowerExtent) && <label>{tx('Why the caecum was not reached')}<input value={f.incompleteReason} disabled={!write} onChange={(e) => setF({ ...f, incompleteReason: e.target.value })} placeholder={tx('e.g. poor prep, obstruction, discomfort, looping')} /></label>}
         {colon(p.kind) && <>{ynSel('appendicealOrifice', 'Appendiceal orifice seen')}{ynSel('ileocaecalValve', 'Ileocaecal valve seen')}{ynSel('terminalIleum', 'Terminal ileum intubated')}{ynSel('caecumPhotographed', 'Caecum photographed')}</>}
         {ynSel('rectalRetroflexion', 'Rectal retroflexion')}
       </div>
         {colon(p.kind) && <div className="form-grid">{bbps('bbpsRight', 'BBPS right colon')}{bbps('bbpsTransverse', 'BBPS transverse')}{bbps('bbpsLeft', 'BBPS left colon')}
-          <p>{total == null ? '' : <>BBPS total <strong>{total}</strong> – {total >= 6 && [f.bbpsRight, f.bbpsTransverse, f.bbpsLeft].every((v) => Number(v) >= 2) ? <span className="ok-text">adequate</span> : <span className="error-text">inadequate</span>}</>}</p></div>}
+          <p>{total == null ? '' : <>{tx('BBPS total')}{' '}<strong>{total}</strong> – {total >= 6 && [f.bbpsRight, f.bbpsTransverse, f.bbpsLeft].every((v) => Number(v) >= 2) ? <span className="ok-text">{tx('adequate')}</span> : <span className="error-text">{tx('inadequate')}</span>}</>}</p></div>}
       </fieldset>}
-      <label>Comfort (modified Gloucester)<select value={f.comfort} disabled={!write} onChange={(e) => setF({ ...f, comfort: e.target.value })}><option value="">—</option>
+      <label>{tx('Comfort (modified Gloucester)')}<select value={f.comfort} disabled={!write} onChange={(e) => setF({ ...f, comfort: e.target.value })}><option value="">—</option>
         {[[1, 'Comfortable'], [2, 'Minimal – 1–2 episodes of mild discomfort'], [3, 'Mild – more than 2 episodes'], [4, 'Moderate – significant discomfort'], [5, 'Severe – frequent, prolonged']].map(([k, l]) => <option key={k} value={k}>{k} – {l}</option>)}</select></label>
-      {write && <div><button className="btn btn-primary" onClick={() => save()}>Save procedure record</button></div>}
+      {write && <div><button className="btn btn-primary" onClick={() => save()}>{tx('Save procedure record')}</button></div>}
     </div>
   );
 }
@@ -310,19 +311,19 @@ function Findings({ r, t, act, write }: Ctx) {
   const save = async () => { if (await act(() => api(f.id ? `/api/endoscopy/procedures/${p.id}/findings/${f.id}` : `/api/endoscopy/procedures/${p.id}/findings`, { method: f.id ? 'PUT' : 'POST', body: { ...f, grade: f.grade || null, sizeMm: num(f.sizeMm), description: f.description || null } }), 'Finding saved.')) setF(blank); };
   return (
     <div className="stack">
-      {r.findings.length === 0 ? <p className="muted">No findings recorded. Record "Normal" for a normal examination.</p> : (
-        <table className="results compact"><thead><tr><th>#</th><th>Site</th><th>Finding</th><th>Detail</th><th></th></tr></thead>
+      {r.findings.length === 0 ? <p className="muted">{tx('No findings recorded. Record "Normal" for a normal examination.')}</p> : (
+        <table className="results compact"><thead><tr><th>#</th><th>{tx('Site')}</th><th>{tx('Finding')}</th><th>{tx('Detail')}</th><th></th></tr></thead>
           <tbody>{r.findings.map((x: any) => <tr key={x.id}><td>{x.number}</td><td>{lbl(all, x.site)}</td><td>{t.findings.find((k: any) => k.code === x.kind)?.label ?? x.kind}{x.grade && ` (${x.grade})`}</td>
-            <td className="small">{x.sizeMm ? `${x.sizeMm} mm ` : ''}{x.description}</td>
-            <td>{write && <span className="row"><button className="btn btn-link" onClick={() => setF({ ...x, grade: x.grade ?? '', sizeMm: x.sizeMm ?? '', description: x.description ?? '' })}>Edit</button>
-              <button className="btn btn-link danger" onClick={() => act(() => api(`/api/endoscopy/items/findings/${x.id}`, { method: 'DELETE' }), 'Removed.')}>Remove</button></span>}</td></tr>)}</tbody></table>)}
-      {write && <EditInPopup editing={!!f.id} title={`Change finding ${f.number}`} onClose={() => setF(blank)} className="card subtle stack">{!f.id && <h2>Add a finding</h2>}<div className="form-grid">
-        <label>Site<select value={f.site} onChange={(e) => setF({ ...f, site: e.target.value })}>{all.map((s) => <option key={s.code} value={s.code}>{s.label}</option>)}</select></label>
-        <label>Finding<select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value, grade: '' })}>{kinds.map((k: any) => <option key={k.code} value={k.code}>{k.label}</option>)}</select></label>
+            <td className="small">{x.sizeMm ? tx('{0} mm ', x.sizeMm) : ''}{x.description}</td>
+            <td>{write && <span className="row"><button className="btn btn-link" onClick={() => setF({ ...x, grade: x.grade ?? '', sizeMm: x.sizeMm ?? '', description: x.description ?? '' })}>{tx('Edit')}</button>
+              <button className="btn btn-link danger" onClick={() => act(() => api(`/api/endoscopy/items/findings/${x.id}`, { method: 'DELETE' }), 'Removed.')}>{tx('Remove')}</button></span>}</td></tr>)}</tbody></table>)}
+      {write && <EditInPopup editing={!!f.id} title={tx('Change finding {0}', f.number)} onClose={() => setF(blank)} className="card subtle stack">{!f.id && <h2>{tx('Add a finding')}</h2>}<div className="form-grid">
+        <label>{tx('Site')}<select value={f.site} onChange={(e) => setF({ ...f, site: e.target.value })}>{all.map((s) => <option key={s.code} value={s.code}>{s.label}</option>)}</select></label>
+        <label>{tx('Finding')}<select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value, grade: '' })}>{kinds.map((k: any) => <option key={k.code} value={k.code}>{k.label}</option>)}</select></label>
         {kind?.grades.length > 0 && <label>{kind.gradeLabel}<select value={f.grade} onChange={(e) => setF({ ...f, grade: e.target.value })}><option value="">—</option>{kind.grades.map((g: string) => <option key={g}>{g}</option>)}</select></label>}
-        <label>Size (mm)<input type="number" value={f.sizeMm} onChange={(e) => setF({ ...f, sizeMm: e.target.value })} /></label>
-        <label>Description<input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label></div>
-        <div className="row"><button className="btn btn-primary" onClick={save}>{f.id ? 'Save change' : 'Add finding'}</button>{f.id && <button className="btn btn-light" onClick={() => setF(blank)}>Cancel</button>}</div></EditInPopup>}
+        <label>{tx('Size (mm)')}<input type="number" value={f.sizeMm} onChange={(e) => setF({ ...f, sizeMm: e.target.value })} /></label>
+        <label>{tx('Description')}<input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label></div>
+        <div className="row"><button className="btn btn-primary" onClick={save}>{f.id ? tx('Save change') : tx('Add finding')}</button>{f.id && <button className="btn btn-light" onClick={() => setF(blank)}>{tx('Cancel')}</button>}</div></EditInPopup>}
     </div>
   );
 }
@@ -341,27 +342,27 @@ function Polyps({ r, t, act, write }: Ctx) {
     {opts.map((o) => typeof o === 'string' ? <option key={o} value={o}>{o.replace(/([a-z])([A-Z])/g, '$1 $2')}</option> : <option key={o.code} value={o.code}>{o.label}</option>)}</select></label>;
   return (
     <div className="stack">
-      {r.polyps.length === 0 ? <p className="muted">No polyps recorded.</p> : (
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="Polyps (scrolls sideways)"><table className="results compact"><thead><tr><th>#</th><th>Site</th><th>cm</th><th>mm</th><th>Paris</th><th>NICE</th><th>Removal</th><th>Retrieved</th><th>Pot</th><th>Complete</th><th>Histology</th><th></th></tr></thead>
+      {r.polyps.length === 0 ? <p className="muted">{tx('No polyps recorded.')}</p> : (
+        <div className="table-scroll" tabIndex={0} role="region" aria-label={tx('Polyps (scrolls sideways)')}><table className="results compact"><thead><tr><th>#</th><th>{tx('Site')}</th><th>{tx('cm')}</th><th>{tx('mm')}</th><th>{tx('Paris')}</th><th>{tx('NICE')}</th><th>{tx('Removal')}</th><th>{tx('Retrieved')}</th><th>{tx('Pot')}</th><th>{tx('Complete')}</th><th>{tx('Histology')}</th><th></th></tr></thead>
           <tbody>{r.polyps.map((x: any) => <tr key={x.id}><td>{x.number}</td><td>{lbl(all, x.site)}</td><td>{x.distanceCm ?? ''}</td><td>{x.sizeMm}</td><td>{x.paris}</td><td>{x.nice ?? ''}</td>
-            <td className="small">{lbl(t.techniques, x.technique)}{x.resection === 'Piecemeal' ? ', piecemeal' : ''}{x.clips ? `, ${x.clips} clip(s)` : ''}{x.tattooed ? ', tattooed' : ''}</td><td>{x.retrieved}</td><td>{x.pot}</td><td>{x.complete}</td>
-            <td className="small">{x.histology ? lbl(t.histologies, x.histology) : <span className="muted">awaited</span>}</td>
-            <td>{write && <span className="row"><button className="btn btn-link" onClick={() => setF({ ...x, distanceCm: x.distanceCm ?? '', nice: x.nice ?? '', jnet: x.jnet ?? '', pot: x.pot ?? '', notes: x.notes ?? '' })}>Edit</button>
-              <button className="btn btn-link danger" onClick={() => act(() => api(`/api/endoscopy/items/polyps/${x.id}`, { method: 'DELETE' }), 'Removed.')}>Remove</button></span>}</td></tr>)}</tbody></table></div>)}
-      {write && <EditInPopup editing={!!f.id} title={`Change polyp ${f.number}`} onClose={() => setF(blank)} className="card subtle stack">{!f.id && <h2>Add a polyp</h2>}<div className="form-grid">
+            <td className="small">{lbl(t.techniques, x.technique)}{x.resection === 'Piecemeal' ? tx(', piecemeal') : ''}{x.clips ? tx(', {0} clip(s)', x.clips) : ''}{x.tattooed ? tx(', tattooed') : ''}</td><td>{x.retrieved}</td><td>{x.pot}</td><td>{x.complete}</td>
+            <td className="small">{x.histology ? lbl(t.histologies, x.histology) : <span className="muted">{tx('awaited')}</span>}</td>
+            <td>{write && <span className="row"><button className="btn btn-link" onClick={() => setF({ ...x, distanceCm: x.distanceCm ?? '', nice: x.nice ?? '', jnet: x.jnet ?? '', pot: x.pot ?? '', notes: x.notes ?? '' })}>{tx('Edit')}</button>
+              <button className="btn btn-link danger" onClick={() => act(() => api(`/api/endoscopy/items/polyps/${x.id}`, { method: 'DELETE' }), 'Removed.')}>{tx('Remove')}</button></span>}</td></tr>)}</tbody></table></div>)}
+      {write && <EditInPopup editing={!!f.id} title={tx('Change polyp {0}', f.number)} onClose={() => setF(blank)} className="card subtle stack">{!f.id && <h2>{tx('Add a polyp')}</h2>}<div className="form-grid">
         {sel('site', 'Site', all)}
-        <label>Distance from anus (cm)<input type="number" value={f.distanceCm} onChange={(e) => set('distanceCm', e.target.value)} /></label>
-        <label>Size (mm)<input type="number" value={f.sizeMm} onChange={(e) => set('sizeMm', e.target.value)} /></label>
+        <label>{tx('Distance from anus (cm)')}<input type="number" value={f.distanceCm} onChange={(e) => set('distanceCm', e.target.value)} /></label>
+        <label>{tx('Size (mm)')}<input type="number" value={f.sizeMm} onChange={(e) => set('sizeMm', e.target.value)} /></label>
         {sel('paris', 'Paris classification', t.paris)}{sel('nice', 'NICE type', t.nice, true)}{sel('jnet', 'JNET type', t.jnet, true)}
         {sel('technique', 'Removal technique', t.techniques)}
-        {f.technique === 'Emr' && <label>Lifted with injection<select value={yn(f.lifted)} onChange={(e) => set('lifted', fromYn(e.target.value))}><option value="">—</option><option value="yes">Yes</option><option value="no">No (non-lifting sign)</option></select></label>}
+        {f.technique === 'Emr' && <label>{tx('Lifted with injection')}<select value={yn(f.lifted)} onChange={(e) => set('lifted', fromYn(e.target.value))}><option value="">—</option><option value="yes">{tx('Yes')}</option><option value="no">{tx('No (non-lifting sign)')}</option></select></label>}
         {sel('resection', 'Resection', t.resections)}{sel('retrieved', 'Retrieved', t.retrievals)}
-        <label>Specimen pot<input value={f.pot} onChange={(e) => set('pot', e.target.value)} /></label>
+        <label>{tx('Specimen pot')}<input value={f.pot} onChange={(e) => set('pot', e.target.value)} /></label>
         {sel('complete', 'Complete resection', t.completeness)}
-        <label>Clips<input type="number" value={f.clips} onChange={(e) => set('clips', e.target.value)} /></label>
-        <label className="check"><input type="checkbox" checked={f.tattooed} onChange={(e) => set('tattooed', e.target.checked)} /> Tattooed (add the tattoo on the next tab)</label>
-        <label>Notes<input value={f.notes} onChange={(e) => set('notes', e.target.value)} /></label></div>
-        <div className="row"><button className="btn btn-primary" onClick={save}>{f.id ? 'Save change' : 'Add polyp'}</button>{f.id && <button className="btn btn-light" onClick={() => setF(blank)}>Cancel</button>}</div></EditInPopup>}
+        <label>{tx('Clips')}<input type="number" value={f.clips} onChange={(e) => set('clips', e.target.value)} /></label>
+        <label className="check"><input type="checkbox" checked={f.tattooed} onChange={(e) => set('tattooed', e.target.checked)} />{' '}{tx('Tattooed (add the tattoo on the next tab)')}</label>
+        <label>{tx('Notes')}<input value={f.notes} onChange={(e) => set('notes', e.target.value)} /></label></div>
+        <div className="row"><button className="btn btn-primary" onClick={save}>{f.id ? tx('Save change') : tx('Add polyp')}</button>{f.id && <button className="btn btn-light" onClick={() => setF(blank)}>{tx('Cancel')}</button>}</div></EditInPopup>}
     </div>
   );
 }
@@ -381,38 +382,38 @@ function Therapy({ r, t, act, write }: Ctx) {
   return (
     <div className="stack">
       {lower(p.kind) && <>
-        <h2>Tattoos</h2>
-        {r.tattoos.length === 0 ? <p className="muted">None.</p> : <table className="results compact"><thead><tr><th>Site</th><th>cm</th><th>Position</th><th>Ink</th><th>mL / injections</th><th>Polyp</th><th></th></tr></thead>
+        <h2>{tx('Tattoos')}</h2>
+        {r.tattoos.length === 0 ? <p className="muted">{tx('None.')}</p> : <table className="results compact"><thead><tr><th>{tx('Site')}</th><th>{tx('cm')}</th><th>{tx('Position')}</th><th>{tx('Ink')}</th><th>{tx('mL / injections')}</th><th>{tx('Polyp')}</th><th></th></tr></thead>
           <tbody>{r.tattoos.map((x: any) => <tr key={x.id}><td>{lbl(all, x.site)}</td><td>{x.distanceCm ?? ''}</td><td>{x.position}</td><td>{x.ink}</td><td>{x.volumeMl ?? ''} / {x.injections ?? ''}</td>
             <td>{r.polyps.find((q: any) => q.id === x.polypId)?.number ?? ''}</td>
-            <td>{write && <span className="row"><button className="btn btn-link" onClick={() => setTt({ ...x, distanceCm: x.distanceCm ?? '', volumeMl: x.volumeMl ?? '', injections: x.injections ?? '', polypId: x.polypId ?? '', reason: x.reason ?? '' })}>Edit</button>
-              <button className="btn btn-link danger" onClick={() => act(() => api(`/api/endoscopy/items/tattoos/${x.id}`, { method: 'DELETE' }), 'Removed.')}>Remove</button></span>}</td></tr>)}</tbody></table>}
-        {write && <EditInPopup editing={!!tt.id} title="Change tattoo" onClose={() => setTt(tBlank)} className="card subtle stack"><div className="form-grid">
-          <label>Site<select value={tt.site} onChange={(e) => setTt({ ...tt, site: e.target.value })}>{t.lowerSites.filter((s: Item) => all.some((a) => a.code === s.code)).map((s: Item) => <option key={s.code} value={s.code}>{s.label}</option>)}</select></label>
-          <label>Distance from anus (cm)<input type="number" value={tt.distanceCm} onChange={(e) => setTt({ ...tt, distanceCm: e.target.value })} /></label>
-          <label>In relation to the lesion<select value={tt.position} onChange={(e) => setTt({ ...tt, position: e.target.value })}>{t.tattooPositions.map((x: string) => <option key={x}>{x}</option>)}</select></label>
-          <label>Ink<input value={tt.ink} onChange={(e) => setTt({ ...tt, ink: e.target.value })} /></label>
-          <label>Volume (mL)<input type="number" step="0.5" value={tt.volumeMl} onChange={(e) => setTt({ ...tt, volumeMl: e.target.value })} /></label>
-          <label>Injections<input type="number" value={tt.injections} onChange={(e) => setTt({ ...tt, injections: e.target.value })} /></label>
-          <label>For polyp<select value={tt.polypId} onChange={(e) => setTt({ ...tt, polypId: e.target.value })}><option value="">—</option>{r.polyps.map((q: any) => <option key={q.id} value={q.id}>Polyp {q.number} – {q.sizeMm} mm {lbl(all, q.site)}</option>)}</select></label>
-          <label>Reason<input value={tt.reason} onChange={(e) => setTt({ ...tt, reason: e.target.value })} placeholder="e.g. site of EMR for surveillance; suspicious lesion for surgery" /></label></div>
-          <div className="row"><button className="btn btn-primary" onClick={saveT}>{tt.id ? 'Save tattoo' : 'Add tattoo'}</button>{tt.id && <button className="btn btn-light" onClick={() => setTt(tBlank)}>Cancel</button>}</div></EditInPopup>}
+            <td>{write && <span className="row"><button className="btn btn-link" onClick={() => setTt({ ...x, distanceCm: x.distanceCm ?? '', volumeMl: x.volumeMl ?? '', injections: x.injections ?? '', polypId: x.polypId ?? '', reason: x.reason ?? '' })}>{tx('Edit')}</button>
+              <button className="btn btn-link danger" onClick={() => act(() => api(`/api/endoscopy/items/tattoos/${x.id}`, { method: 'DELETE' }), 'Removed.')}>{tx('Remove')}</button></span>}</td></tr>)}</tbody></table>}
+        {write && <EditInPopup editing={!!tt.id} title={tx('Change tattoo')} onClose={() => setTt(tBlank)} className="card subtle stack"><div className="form-grid">
+          <label>{tx('Site')}<select value={tt.site} onChange={(e) => setTt({ ...tt, site: e.target.value })}>{t.lowerSites.filter((s: Item) => all.some((a) => a.code === s.code)).map((s: Item) => <option key={s.code} value={s.code}>{s.label}</option>)}</select></label>
+          <label>{tx('Distance from anus (cm)')}<input type="number" value={tt.distanceCm} onChange={(e) => setTt({ ...tt, distanceCm: e.target.value })} /></label>
+          <label>{tx('In relation to the lesion')}<select value={tt.position} onChange={(e) => setTt({ ...tt, position: e.target.value })}>{t.tattooPositions.map((x: string) => <option key={x}>{x}</option>)}</select></label>
+          <label>{tx('Ink')}<input value={tt.ink} onChange={(e) => setTt({ ...tt, ink: e.target.value })} /></label>
+          <label>{tx('Volume (mL)')}<input type="number" step="0.5" value={tt.volumeMl} onChange={(e) => setTt({ ...tt, volumeMl: e.target.value })} /></label>
+          <label>{tx('Injections')}<input type="number" value={tt.injections} onChange={(e) => setTt({ ...tt, injections: e.target.value })} /></label>
+          <label>{tx('For polyp')}<select value={tt.polypId} onChange={(e) => setTt({ ...tt, polypId: e.target.value })}><option value="">—</option>{r.polyps.map((q: any) => <option key={q.id} value={q.id}>{tx('Polyp')}{' '}{q.number} – {q.sizeMm}{' '}{tx('mm')}{' '}{lbl(all, q.site)}</option>)}</select></label>
+          <label>{tx('Reason')}<input value={tt.reason} onChange={(e) => setTt({ ...tt, reason: e.target.value })} placeholder={tx('e.g. site of EMR for surveillance; suspicious lesion for surgery')} /></label></div>
+          <div className="row"><button className="btn btn-primary" onClick={saveT}>{tt.id ? tx('Save tattoo') : tx('Add tattoo')}</button>{tt.id && <button className="btn btn-light" onClick={() => setTt(tBlank)}>{tx('Cancel')}</button>}</div></EditInPopup>}
       </>}
-      <h2>Biopsies and therapy</h2>
-      {r.therapy.length === 0 ? <p className="muted">None.</p> : <table className="results compact"><thead><tr><th>What</th><th>Site</th><th>No.</th><th>Pot</th><th>Purpose / details</th><th>Result</th><th></th></tr></thead>
+      <h2>{tx('Biopsies and therapy')}</h2>
+      {r.therapy.length === 0 ? <p className="muted">{tx('None.')}</p> : <table className="results compact"><thead><tr><th>{tx('What')}</th><th>{tx('Site')}</th><th>{tx('No.')}</th><th>{tx('Pot')}</th><th>{tx('Purpose / details')}</th><th>{tx('Result')}</th><th></th></tr></thead>
         <tbody>{r.therapy.map((x: any) => <tr key={x.id}><td>{lbl(t.interventions, x.kind)}</td><td>{lbl(all, x.site)}</td><td>{x.count ?? ''}</td><td>{x.pot ?? ''}</td><td className="small">{[x.purpose, x.details].filter(Boolean).join(' – ')}</td><td>{x.result ?? ''}</td>
-          <td>{write && <span className="row"><button className="btn btn-link" onClick={() => setIv({ ...x, count: x.count ?? '', pot: x.pot ?? '', purpose: x.purpose ?? '', details: x.details ?? '', result: x.result ?? '' })}>Edit</button>
-            <button className="btn btn-link danger" onClick={() => act(() => api(`/api/endoscopy/items/therapy/${x.id}`, { method: 'DELETE' }), 'Removed.')}>Remove</button></span>}</td></tr>)}</tbody></table>}
-      {write && <EditInPopup editing={!!iv.id} title="Change biopsy or therapy" onClose={() => setIv(iBlank)} className="card subtle stack"><div className="form-grid">
-        <label>What<select value={iv.kind} onChange={(e) => setIv({ ...iv, kind: e.target.value })}>{t.interventions.map((k: Item) => <option key={k.code} value={k.code}>{k.label}</option>)}</select></label>
-        <label>Site<select value={iv.site} onChange={(e) => setIv({ ...iv, site: e.target.value })}>{all.map((s) => <option key={s.code} value={s.code}>{s.label}</option>)}</select></label>
-        <label>Number<input type="number" value={iv.count} onChange={(e) => setIv({ ...iv, count: e.target.value })} /></label>
-        <label>Specimen pot<input value={iv.pot} onChange={(e) => setIv({ ...iv, pot: e.target.value })} placeholder={`B${r.therapy.filter((x: any) => x.kind === 'Biopsy').length + 1}`} /></label>
-        <label>Purpose{iv.kind === 'Biopsy' ? <select value={iv.purpose} onChange={(e) => setIv({ ...iv, purpose: e.target.value })}><option value="">—</option>{t.biopsyPurposes.map((x: string) => <option key={x}>{x}</option>)}</select>
+          <td>{write && <span className="row"><button className="btn btn-link" onClick={() => setIv({ ...x, count: x.count ?? '', pot: x.pot ?? '', purpose: x.purpose ?? '', details: x.details ?? '', result: x.result ?? '' })}>{tx('Edit')}</button>
+            <button className="btn btn-link danger" onClick={() => act(() => api(`/api/endoscopy/items/therapy/${x.id}`, { method: 'DELETE' }), 'Removed.')}>{tx('Remove')}</button></span>}</td></tr>)}</tbody></table>}
+      {write && <EditInPopup editing={!!iv.id} title={tx('Change biopsy or therapy')} onClose={() => setIv(iBlank)} className="card subtle stack"><div className="form-grid">
+        <label>{tx('What')}<select value={iv.kind} onChange={(e) => setIv({ ...iv, kind: e.target.value })}>{t.interventions.map((k: Item) => <option key={k.code} value={k.code}>{k.label}</option>)}</select></label>
+        <label>{tx('Site')}<select value={iv.site} onChange={(e) => setIv({ ...iv, site: e.target.value })}>{all.map((s) => <option key={s.code} value={s.code}>{s.label}</option>)}</select></label>
+        <label>{tx('Number')}<input type="number" value={iv.count} onChange={(e) => setIv({ ...iv, count: e.target.value })} /></label>
+        <label>{tx('Specimen pot')}<input value={iv.pot} onChange={(e) => setIv({ ...iv, pot: e.target.value })} placeholder={`B${r.therapy.filter((x: any) => x.kind === 'Biopsy').length + 1}`} /></label>
+        <label>{tx('Purpose')}{iv.kind === 'Biopsy' ? <select value={iv.purpose} onChange={(e) => setIv({ ...iv, purpose: e.target.value })}><option value="">—</option>{t.biopsyPurposes.map((x: string) => <option key={x}>{x}</option>)}</select>
           : <input value={iv.purpose} onChange={(e) => setIv({ ...iv, purpose: e.target.value })} />}</label>
-        <label>Details<input value={iv.details} onChange={(e) => setIv({ ...iv, details: e.target.value })} /></label>
-        <label>Result (e.g. CLO)<input value={iv.result} onChange={(e) => setIv({ ...iv, result: e.target.value })} /></label></div>
-        <div className="row"><button className="btn btn-primary" onClick={saveI}>{iv.id ? 'Save change' : 'Add'}</button>{iv.id && <button className="btn btn-light" onClick={() => setIv(iBlank)}>Cancel</button>}</div></EditInPopup>}
+        <label>{tx('Details')}<input value={iv.details} onChange={(e) => setIv({ ...iv, details: e.target.value })} /></label>
+        <label>{tx('Result (e.g. CLO)')}<input value={iv.result} onChange={(e) => setIv({ ...iv, result: e.target.value })} /></label></div>
+        <div className="row"><button className="btn btn-primary" onClick={saveI}>{iv.id ? tx('Save change') : tx('Add')}</button>{iv.id && <button className="btn btn-light" onClick={() => setIv(iBlank)}>{tx('Cancel')}</button>}</div></EditInPopup>}
     </div>
   );
 }
@@ -423,10 +424,10 @@ function Images({ r, t, act, write }: Ctx) {
   const p = r.procedure;
   const all = sites(t, p.kind);
   const canEdit = can(Perm.EndoWrite);
-  if (r.media.length === 0) return <p className="muted">No pictures or video yet. Use the Capture tab, or connect the tower (Endoscopy › Settings).</p>;
+  if (r.media.length === 0) return <p className="muted">{tx('No pictures or video yet. Use the Capture tab, or connect the tower (Endoscopy › Settings).')}</p>;
   return (
     <div className="stack">
-      <p className="hint">Tick pictures for the clinical report and the patient report, add the site and a caption, and link a picture to its polyp or finding. Videos stay in BrightPAS (they are not printed).</p>
+      <p className="hint">{tx('Tick pictures for the clinical report and the patient report, add the site and a caption, and link a picture to its polyp or finding. Videos stay in BrightPAS (they are not printed).')}</p>
       <div className="endo-gallery">{r.media.map((m: any) => <MediaCard key={m.id} m={m} all={all} r={r} t={t} act={act} canEdit={canEdit} canDelete={write || can(Perm.EndoManage)} />)}</div>
     </div>
   );
@@ -445,20 +446,20 @@ function MediaCard({ m, all, r, act, canEdit, canDelete }: { m: any; all: Item[]
     <figure className="endo-thumb">
       {m.kind === 'Image' ? <a href={m.url} target="_blank" rel="noreferrer"><img src={m.url} alt={m.caption ?? `Picture ${m.sort}`} /></a> : <video src={m.url} controls preload="metadata" aria-label={m.caption ?? 'Video'} />}
       <figcaption className="small stack">
-        {m.annotatedFromId && <span className="pill blue">Annotated copy</span>}
-        {m.kind === 'Video' && (m.archivedAt ? <span className="pill green">Archived {nzDateTime(m.archivedAt)}</span>
-          : canEdit && <button type="button" className="btn btn-link" onClick={() => act(() => api(`/api/endoscopy/media/${m.id}/archive`, { body: { folder: null } }), 'Encrypted copy written to the archive folder.')}>Archive (encrypted copy)</button>)}{m.original && <a href={m.original}>Original {m.originalType === 'image/tiff' ? 'TIFF' : 'file'}</a>}
-        <span className="muted">{nzDateTime(m.capturedAt)} · {m.source === 'Dicom' ? 'tower' : m.source === 'CaptureStation' ? 'capture' : 'upload'}{m.durationSeconds ? ` · ${Math.round(m.durationSeconds)} s` : ''}{m.bytes > 1048576 ? ` · ${Math.round(m.bytes / 1048576)} MB` : ''}</span>
+        {m.annotatedFromId && <span className="pill blue">{tx('Annotated copy')}</span>}
+        {m.kind === 'Video' && (m.archivedAt ? <span className="pill green">{tx('Archived')}{' '}{nzDateTime(m.archivedAt)}</span>
+          : canEdit && <button type="button" className="btn btn-link" onClick={() => act(() => api(`/api/endoscopy/media/${m.id}/archive`, { body: { folder: null } }), 'Encrypted copy written to the archive folder.')}>{tx('Archive (encrypted copy)')}</button>)}{m.original && <a href={m.original}>{tx('Original')}{' '}{m.originalType === 'image/tiff' ? tx('TIFF') : tx('file')}</a>}
+        <span className="muted">{nzDateTime(m.capturedAt)} · {m.source === 'Dicom' ? tx('tower') : m.source === 'CaptureStation' ? 'capture' : 'upload'}{m.durationSeconds ? ` · ${Math.round(m.durationSeconds)} s` : ''}{m.bytes > 1048576 ? tx(' · {0} MB', Math.round(m.bytes / 1048576)) : ''}</span>
         {canEdit ? <>
-          <select aria-label="Site" value={f.site} onChange={(e) => setF({ ...f, site: e.target.value })}><option value="">Site…</option>{all.map((s) => <option key={s.code} value={s.code}>{s.label}</option>)}</select>
-          <input aria-label="Caption" value={f.caption} placeholder="Caption" onChange={(e) => setF({ ...f, caption: e.target.value })} />
-          {r.polyps.length > 0 && <select aria-label="Polyp" value={f.polypId} onChange={(e) => setF({ ...f, polypId: e.target.value })}><option value="">Polyp…</option>{r.polyps.map((q: any) => <option key={q.id} value={q.id}>Polyp {q.number}</option>)}</select>}
-          {r.findings.length > 0 && <select aria-label="Finding" value={f.findingId} onChange={(e) => setF({ ...f, findingId: e.target.value })}><option value="">Finding…</option>{r.findings.map((q: any) => <option key={q.id} value={q.id}>Finding {q.number}</option>)}</select>}
-          {m.kind === 'Image' && <><label className="check"><input type="checkbox" checked={f.inReport} onChange={(e) => { const n = { ...f, inReport: e.target.checked }; setF(n); save(n); }} /> Clinical report</label>
-            <label className="check"><input type="checkbox" checked={f.inPatientReport} onChange={(e) => { const n = { ...f, inPatientReport: e.target.checked }; setF(n); save(n); }} /> Patient report</label></>}
-          <span className="row"><button className="btn btn-light btn-small" onClick={() => save()}>Save</button>
-            {m.kind === 'Image' && <button className="btn btn-light btn-small" onClick={() => setDrawing(true)}>Draw on picture</button>}
-            {canDelete && <button className="btn btn-link danger" onClick={() => { const reason = window.prompt('Reason for deleting (e.g. wrong patient, blurred)'); if (reason) act(() => api(`/api/endoscopy/media/${m.id}?reason=${encodeURIComponent(reason)}`, { method: 'DELETE' }), 'Deleted.'); }}>Delete</button>}</span>
+          <select aria-label={tx('Site')} value={f.site} onChange={(e) => setF({ ...f, site: e.target.value })}><option value="">{tx('Site…')}</option>{all.map((s) => <option key={s.code} value={s.code}>{s.label}</option>)}</select>
+          <input aria-label={tx('Caption')} value={f.caption} placeholder={tx('Caption')} onChange={(e) => setF({ ...f, caption: e.target.value })} />
+          {r.polyps.length > 0 && <select aria-label={tx('Polyp')} value={f.polypId} onChange={(e) => setF({ ...f, polypId: e.target.value })}><option value="">{tx('Polyp…')}</option>{r.polyps.map((q: any) => <option key={q.id} value={q.id}>{tx('Polyp')}{' '}{q.number}</option>)}</select>}
+          {r.findings.length > 0 && <select aria-label={tx('Finding')} value={f.findingId} onChange={(e) => setF({ ...f, findingId: e.target.value })}><option value="">{tx('Finding…')}</option>{r.findings.map((q: any) => <option key={q.id} value={q.id}>{tx('Finding')}{' '}{q.number}</option>)}</select>}
+          {m.kind === 'Image' && <><label className="check"><input type="checkbox" checked={f.inReport} onChange={(e) => { const n = { ...f, inReport: e.target.checked }; setF(n); save(n); }} />{' '}{tx('Clinical report')}</label>
+            <label className="check"><input type="checkbox" checked={f.inPatientReport} onChange={(e) => { const n = { ...f, inPatientReport: e.target.checked }; setF(n); save(n); }} />{' '}{tx('Patient report')}</label></>}
+          <span className="row"><button className="btn btn-light btn-small" onClick={() => save()}>{tx('Save')}</button>
+            {m.kind === 'Image' && <button className="btn btn-light btn-small" onClick={() => setDrawing(true)}>{tx('Draw on picture')}</button>}
+            {canDelete && <button className="btn btn-link danger" onClick={() => { const reason = window.prompt('Reason for deleting (e.g. wrong patient, blurred)'); if (reason) act(() => api(`/api/endoscopy/media/${m.id}?reason=${encodeURIComponent(reason)}`, { method: 'DELETE' }), 'Deleted.'); }}>{tx('Delete')}</button>}</span>
         </> : <span>{[m.site && all.find((s) => s.code === m.site)?.label, m.caption].filter(Boolean).join(' – ')}</span>}
       </figcaption>
       {drawing && <Annotator src={m.url} onSave={saveDrawing} onCancel={() => setDrawing(false)} />}
@@ -480,37 +481,37 @@ function Report({ r, t, act, write }: Ctx) {
   };
   return (
     <div className="stack">
-      {r.missing.length > 0 && <div className="card subtle"><strong>Still to record before signing:</strong><ul className="plain">{r.missing.map((m: string) => <li key={m}>{m}</li>)}</ul></div>}
+      {r.missing.length > 0 && <div className="card subtle"><strong>{tx('Still to record before signing:')}</strong><ul className="plain">{r.missing.map((m: string) => <li key={m}>{m}</li>)}</ul></div>}
       <div className="form-grid">
-        <label>Complication<select value={f.complication} disabled={!write} onChange={(e) => setF({ ...f, complication: e.target.value })}>{t.complications.map((c: string) => <option key={c}>{c}</option>)}</select></label>
-        {f.complication !== 'None' && <label>What happened and what was done<input value={f.complicationDetails} disabled={!write} onChange={(e) => setF({ ...f, complicationDetails: e.target.value })} /></label>}
+        <label>{tx('Complication')}<select value={f.complication} disabled={!write} onChange={(e) => setF({ ...f, complication: e.target.value })}>{t.complications.map((c: string) => <option key={c}>{c}</option>)}</select></label>
+        {f.complication !== 'None' && <label>{tx('What happened and what was done')}<input value={f.complicationDetails} disabled={!write} onChange={(e) => setF({ ...f, complicationDetails: e.target.value })} /></label>}
       </div>
-      <label>Conclusion / diagnosis{write && <DictateButton onText={(t) => setF((x) => ({ ...x, diagnosis: x.diagnosis ? x.diagnosis + (t.startsWith('\n') ? '' : ' ') + t : t }))} />}{write && <button type="button" className="btn btn-link" onClick={draft}>Draft from findings</button>}<textarea rows={3} value={f.diagnosis} disabled={!write} onChange={(e) => setF({ ...f, diagnosis: e.target.value })} /></label>
-      <label>Recommendations (for the GP and referrer){write && <DictateButton onText={(t) => setF((x) => ({ ...x, recommendations: x.recommendations ? x.recommendations + (t.startsWith('\n') ? '' : ' ') + t : t }))} />}<textarea rows={3} value={f.recommendations} disabled={!write} onChange={(e) => setF({ ...f, recommendations: e.target.value })} /></label>
+      <label>{tx('Conclusion / diagnosis')}{write && <DictateButton onText={(t) => setF((x) => ({ ...x, diagnosis: x.diagnosis ? x.diagnosis + (t.startsWith('\n') ? '' : ' ') + t : t }))} />}{write && <button type="button" className="btn btn-link" onClick={draft}>{tx('Draft from findings')}</button>}<textarea rows={3} value={f.diagnosis} disabled={!write} onChange={(e) => setF({ ...f, diagnosis: e.target.value })} /></label>
+      <label>{tx('Recommendations (for the GP and referrer)')}{write && <DictateButton onText={(t) => setF((x) => ({ ...x, recommendations: x.recommendations ? x.recommendations + (t.startsWith('\n') ? '' : ' ') + t : t }))} />}<textarea rows={3} value={f.recommendations} disabled={!write} onChange={(e) => setF({ ...f, recommendations: e.target.value })} /></label>
       <div className="form-grid">
-        <label>Follow-up<input value={f.followUp} disabled={!write} onChange={(e) => setF({ ...f, followUp: e.target.value })} placeholder="e.g. Clinic review with histology in 4 weeks" /></label>
-        <label>Next colonoscopy in (months)<input type="number" value={f.surveillanceMonths} disabled={!write} onChange={(e) => setF({ ...f, surveillanceMonths: e.target.value })} /></label>
+        <label>{tx('Follow-up')}<input value={f.followUp} disabled={!write} onChange={(e) => setF({ ...f, followUp: e.target.value })} placeholder={tx('e.g. Clinic review with histology in 4 weeks')} /></label>
+        <label>{tx('Next colonoscopy in (months)')}<input type="number" value={f.surveillanceMonths} disabled={!write} onChange={(e) => setF({ ...f, surveillanceMonths: e.target.value })} /></label>
       </div>
-      {r.suggestion && <p className="hint">Suggested (confirm clinically): {r.suggestion}{write && /(\d+) years?/.test(r.suggestion) && <button type="button" className="btn btn-link" onClick={() => setF({ ...f, surveillanceMonths: String(Number(/(\d+) years?/.exec(r.suggestion)![1]) * 12) })}>Use</button>}</p>}
-      <label>Advice for the patient (in plain words – printed on the patient report){write && <DictateButton onText={(t) => setF((x) => ({ ...x, patientAdvice: x.patientAdvice ? x.patientAdvice + (t.startsWith('\n') ? '' : ' ') + t : t }))} />}<textarea rows={3} value={f.patientAdvice} disabled={!write} onChange={(e) => setF({ ...f, patientAdvice: e.target.value })} /></label>
+      {r.suggestion && <p className="hint">{tx('Suggested (confirm clinically):')}{' '}{r.suggestion}{write && /(\d+) years?/.test(r.suggestion) && <button type="button" className="btn btn-link" onClick={() => setF({ ...f, surveillanceMonths: String(Number(/(\d+) years?/.exec(r.suggestion)![1]) * 12) })}>{tx('Use')}</button>}</p>}
+      <label>{tx('Advice for the patient (in plain words – printed on the patient report)')}{write && <DictateButton onText={(t) => setF((x) => ({ ...x, patientAdvice: x.patientAdvice ? x.patientAdvice + (t.startsWith('\n') ? '' : ' ') + t : t }))} />}<textarea rows={3} value={f.patientAdvice} disabled={!write} onChange={(e) => setF({ ...f, patientAdvice: e.target.value })} /></label>
       <div className="row">
-        {write && <button className="btn btn-primary" onClick={save}>Save report</button>}
-        {write && can(Perm.EndoSign) && <button className="btn btn-primary" onClick={async () => { await save(); act(() => api(`/api/endoscopy/procedures/${p.id}/sign`, { body: {} }), 'Report signed.'); }}>Save and sign</button>}
-        {p.status === 'Signed' && can(Perm.EndoSign) && <button className="btn btn-light" onClick={() => { const reason = window.prompt('Reason for amending the signed report'); if (reason) act(() => api(`/api/endoscopy/procedures/${p.id}/amend`, { body: { reason } }), 'The report is open for amendment – sign it again when done.'); }}>Amend</button>}
+        {write && <button className="btn btn-primary" onClick={save}>{tx('Save report')}</button>}
+        {write && can(Perm.EndoSign) && <button className="btn btn-primary" onClick={async () => { await save(); act(() => api(`/api/endoscopy/procedures/${p.id}/sign`, { body: {} }), 'Report signed.'); }}>{tx('Save and sign')}</button>}
+        {p.status === 'Signed' && can(Perm.EndoSign) && <button className="btn btn-light" onClick={() => { const reason = window.prompt('Reason for amending the signed report'); if (reason) act(() => api(`/api/endoscopy/procedures/${p.id}/amend`, { body: { reason } }), 'The report is open for amendment – sign it again when done.'); }}>{tx('Amend')}</button>}
       </div>
-      <h2>Reports</h2>
+      <h2>{tx('Reports')}</h2>
       <div className="row">
-        <ExportButton label="Clinical report (PDF)" formats={['pdf']} path={`/api/endoscopy/procedures/${p.id}/report-pdf`} body={{ kind: 'clinical' }} />
-        <ExportButton label="Patient report (PDF)" formats={['pdf']} path={`/api/endoscopy/procedures/${p.id}/report-pdf`} body={{ kind: 'patient' }} />
+        <ExportButton label={tx('Clinical report (PDF)')} formats={['pdf']} path={`/api/endoscopy/procedures/${p.id}/report-pdf`} body={{ kind: 'clinical' }} />
+        <ExportButton label={tx('Patient report (PDF)')} formats={['pdf']} path={`/api/endoscopy/procedures/${p.id}/report-pdf`} body={{ kind: 'patient' }} />
         {p.status === 'Signed' && can(Perm.EndoSign) && <>
-          <button className="btn btn-light" onClick={() => act(() => api(`/api/endoscopy/procedures/${p.id}/save-to-record`, { body: { kind: 'clinical' } }), 'Clinical report saved to the patient record (Documents).')}>Save clinical report to patient record</button>
-          <button className="btn btn-light" onClick={() => act(() => api(`/api/endoscopy/procedures/${p.id}/save-to-record`, { body: { kind: 'patient' } }), 'Patient report saved to the patient record (Documents).')}>Save patient report to patient record</button></>}
+          <button className="btn btn-light" onClick={() => act(() => api(`/api/endoscopy/procedures/${p.id}/save-to-record`, { body: { kind: 'clinical' } }), 'Clinical report saved to the patient record (Documents).')}>{tx('Save clinical report to patient record')}</button>
+          <button className="btn btn-light" onClick={() => act(() => api(`/api/endoscopy/procedures/${p.id}/save-to-record`, { body: { kind: 'patient' } }), 'Patient report saved to the patient record (Documents).')}>{tx('Save patient report to patient record')}</button></>}
       </div>
-      {mod('letters') && <div className="stack"><h2>Send to the GP</h2>
-        {r.gpLetter ? <p>Sent as letter <strong>{r.gpLetter.number}</strong> to {r.gpLetter.recipientName} – {r.gpLetter.status}{r.gpLetter.sentAt ? `, ${nzDateTime(r.gpLetter.sentAt)}` : ''}{r.gpLetter.ackText ? ` – HealthLink says: ${r.gpLetter.ackText}` : ''}.</p>
-          : p.status === 'Signed' && can(Perm.EndoSign) ? <div><button className="btn btn-primary" onClick={() => act(() => api(`/api/endoscopy/procedures/${p.id}/send-to-gp`, { body: {} }), (x) => x.message)}>Send report to GP by HealthLink</button></div>
-          : <p className="muted">Sign the report to send it to the patient's GP by HealthLink (the PDF with pictures goes with a covering letter).</p>}</div>}
-      <p className="hint">Pictures ticked "Clinical report" or "Patient report" in the Pictures & video tab are printed in that report. Patient report wording is set in Endoscopy › Settings.</p>
+      {mod('letters') && <div className="stack"><h2>{tx('Send to the GP')}</h2>
+        {r.gpLetter ? <p>{tx('Sent as letter')}{' '}<strong>{r.gpLetter.number}</strong>{' '}{tx('to')}{' '}{r.gpLetter.recipientName} – {r.gpLetter.status}{r.gpLetter.sentAt ? `, ${nzDateTime(r.gpLetter.sentAt)}` : ''}{r.gpLetter.ackText ? tx(' – HealthLink says: {0}', r.gpLetter.ackText) : ''}.</p>
+          : p.status === 'Signed' && can(Perm.EndoSign) ? <div><button className="btn btn-primary" onClick={() => act(() => api(`/api/endoscopy/procedures/${p.id}/send-to-gp`, { body: {} }), (x) => x.message)}>{tx('Send report to GP by HealthLink')}</button></div>
+          : <p className="muted">{tx('Sign the report to send it to the patient\'s GP by HealthLink (the PDF with pictures goes with a covering letter).')}</p>}</div>}
+      <p className="hint">{tx('Pictures ticked "Clinical report" or "Patient report" in the Pictures & video tab are printed in that report. Patient report wording is set in Endoscopy › Settings.')}</p>
     </div>
   );
 }
@@ -520,13 +521,13 @@ function Histology({ r, t, act }: Ctx) {
   const { can } = useSession();
   const write = can(Perm.EndoWrite);
   const all = sites(t, r.procedure.kind);
-  if (r.polyps.length === 0) return <p className="muted">No polyps on this procedure. Biopsy results go to the patient's lab results.</p>;
+  if (r.polyps.length === 0) return <p className="muted">{tx('No polyps on this procedure. Biopsy results go to the patient\'s lab results.')}</p>;
   return (
     <div className="stack">
-      <p className="hint">Enter histology when the results arrive (it can be added after signing). It feeds the adenoma detection rate and the surveillance suggestion.</p>
-      <table className="results compact"><thead><tr><th>#</th><th>Polyp</th><th>Histology</th><th>Dysplasia</th><th>Notes</th><th></th></tr></thead>
+      <p className="hint">{tx('Enter histology when the results arrive (it can be added after signing). It feeds the adenoma detection rate and the surveillance suggestion.')}</p>
+      <table className="results compact"><thead><tr><th>#</th><th>{tx('Polyp')}</th><th>{tx('Histology')}</th><th>{tx('Dysplasia')}</th><th>{tx('Notes')}</th><th></th></tr></thead>
         <tbody>{r.polyps.map((x: any) => <HistoRow key={x.id} x={x} all={all} t={t} act={act} write={write} />)}</tbody></table>
-      {r.suggestion && <p>Surveillance suggestion: <strong>{r.suggestion}</strong></p>}
+      {r.suggestion && <p>{tx('Surveillance suggestion:')}{' '}<strong>{r.suggestion}</strong></p>}
     </div>
   );
 }
@@ -534,11 +535,11 @@ function Histology({ r, t, act }: Ctx) {
 function HistoRow({ x, all, t, act, write }: { x: any; all: Item[]; t: any; act: Ctx['act']; write: boolean }) {
   const [f, setF] = useState({ histology: x.histology ?? '', dysplasia: x.dysplasia ?? '', notes: x.histologyNotes ?? '' });
   return (
-    <tr><td>{x.number}</td><td className="small">{x.sizeMm} mm {lbl(all, x.site)}, pot {x.pot ?? '—'}</td>
-      <td><select aria-label={`Histology polyp ${x.number}`} value={f.histology} disabled={!write} onChange={(e) => setF({ ...f, histology: e.target.value })}><option value="">Awaited</option>{t.histologies.map((h: Item) => <option key={h.code} value={h.code}>{h.label}</option>)}</select></td>
-      <td><select aria-label={`Dysplasia polyp ${x.number}`} value={f.dysplasia} disabled={!write} onChange={(e) => setF({ ...f, dysplasia: e.target.value })}><option value="">—</option>{t.dysplasias.map((d: string) => <option key={d}>{d}</option>)}</select></td>
-      <td><input aria-label={`Notes polyp ${x.number}`} value={f.notes} disabled={!write} onChange={(e) => setF({ ...f, notes: e.target.value })} /></td>
-      <td>{write && <button className="btn btn-light btn-small" onClick={() => act(() => api(`/api/endoscopy/polyps/${x.id}/histology`, { method: 'PUT', body: { histology: f.histology || null, dysplasia: f.dysplasia || null, notes: f.notes || null } }), 'Histology saved.')}>Save</button>}
+    <tr><td>{x.number}</td><td className="small">{x.sizeMm}{' '}{tx('mm')}{' '}{lbl(all, x.site)}{tx(', pot')}{' '}{x.pot ?? '—'}</td>
+      <td><select aria-label={tx('Histology polyp {0}', x.number)} value={f.histology} disabled={!write} onChange={(e) => setF({ ...f, histology: e.target.value })}><option value="">{tx('Awaited')}</option>{t.histologies.map((h: Item) => <option key={h.code} value={h.code}>{h.label}</option>)}</select></td>
+      <td><select aria-label={tx('Dysplasia polyp {0}', x.number)} value={f.dysplasia} disabled={!write} onChange={(e) => setF({ ...f, dysplasia: e.target.value })}><option value="">—</option>{t.dysplasias.map((d: string) => <option key={d}>{d}</option>)}</select></td>
+      <td><input aria-label={tx('Notes polyp {0}', x.number)} value={f.notes} disabled={!write} onChange={(e) => setF({ ...f, notes: e.target.value })} /></td>
+      <td>{write && <button className="btn btn-light btn-small" onClick={() => act(() => api(`/api/endoscopy/polyps/${x.id}/histology`, { method: 'PUT', body: { histology: f.histology || null, dysplasia: f.dysplasia || null, notes: f.notes || null } }), 'Histology saved.')}>{tx('Save')}</button>}
         {x.histologyBy && <div className="small muted">{x.histologyBy}</div>}</td></tr>
   );
 }

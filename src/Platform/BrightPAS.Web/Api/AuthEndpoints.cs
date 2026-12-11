@@ -77,6 +77,7 @@ public static class AuthEndpoints
         app.MapGet("/api/me", async (ClaimsPrincipal user, HttpContext http, BrightPAS.Web.Licensing.LicenceCache licence, BrightPAS.Web.Licensing.ModuleSetupService setup, BrightPAS.Core.Setup.SettingsService settings, UiPreferencesService ui) => Results.Ok(new
         {
             ui = await ui.ForAsync(user.Identity!.Name!),
+            regional = RegionalService.Current(), // 0.44.0
             demo = await settings.GetAsync("demo.banner") == "true",
             external = BrightPAS.Web.Security.RemoteAccessService.IsExternal(http),
             moduleSetup = await setup.SetUpModulesAsync(),

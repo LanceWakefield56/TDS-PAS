@@ -1,12 +1,13 @@
 {
   "name": "brightpas-ui",
   "private": true,
-  "version": "0.42.0",
+  "version": "0.62.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "typecheck": "tsc -b"
+    "build": "node scripts/i18n.mjs keys && tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "i18n:check": "node scripts/i18n.mjs check"
   },
   "dependencies": {
     "qrcode": "^1.5.4",

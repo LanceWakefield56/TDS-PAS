@@ -96,6 +96,24 @@ public sealed class PasWebFactory : WebApplicationFactory<Program>, IAsyncLifeti
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Nursing.NursingDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Nursing.NursingDbContext>().Also(o => Sql(o, "nursing")).Options))
             await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Ed.EdDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Ed.EdDbContext>().Also(o => Sql(o, "ed")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Beds.BedsDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Beds.BedsDbContext>().Also(o => Sql(o, "beds")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Outpatients.OpdDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Outpatients.OpdDbContext>().Also(o => Sql(o, "opd")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Pharmacy.PharmDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Pharmacy.PharmDbContext>().Also(o => Sql(o, "pharm")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Radiology.RisDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Radiology.RisDbContext>().Also(o => Sql(o, "ris")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Lis.LisDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Lis.LisDbContext>().Also(o => Sql(o, "lis")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Revenue.RcmDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Revenue.RcmDbContext>().Also(o => Sql(o, "rcm")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Drg.DrgDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Drg.DrgDbContext>().Also(o => Sql(o, "drg")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Empi.EmpiDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Empi.EmpiDbContext>().Also(o => Sql(o, "empi")).Options))
+            await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Prescribing.RxDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Prescribing.RxDbContext>().Also(o => Sql(o, "rx")).Options))
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.FollowUp.FollowUpDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.FollowUp.FollowUpDbContext>().Also(o => Sql(o, "followup")).Options))

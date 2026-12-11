@@ -66,6 +66,38 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☑ Test robot with virtual devices and outside systems (ADR 0024); fixes it found (send test 500, anaesthetist forms, typed-address guards, accessibility)
 
 ## Next
+- ☑ Languages – 0.43.0 (ADR 0060): 16 languages, picker for staff and patients, translator download/upload, organisation translations
+- ☑ Money, tax and time zone by country – 0.44.0 (ADR 0061): Administration › Regional settings (country, currency, tax name, time zone); per-hospital time zone with multi-hospital (0.49)
+- ☑ Country packs NZ, AU, UK, US – 0.45.0 (ADR 0062): health number checks (NHI, Medicare/IHI, NHS number, MBI), postcodes, phone codes, emergency numbers
+- ☑ Patient documents in the patient's language – 0.46.0 (ADR 0063): preferred language, consent + statement PDFs (Latin-alphabet languages), right-to-left screens
+- ☑ FHIR R4 read API + SMART Backend Services – 0.47.0 (ADR 0064): Patient, Practitioner, Organization, Location, AllergyIntolerance, Appointment
+- ☑ Single sign-on (any OIDC), audit copy to SIEM (syslog/file), data residency register + strict switch, accessibility statement – 0.48.0 (ADR 0065)
+- ☑ Web farm (background-jobs lease, shared sign-in state, shared keys), servers on System health, hospital number prefix, load test tool – 0.49.0 (ADR 0066)
+- ☑ Compliance controls map (ISO 27001, NZISM, ISM, DSPT, HIPAA) with live state, privacy requests register with legal due dates, patient's copy – 0.50.0 (ADR 0067)
+- ☑ Integration engine formats: CSV/delimited, Excel, Word, PDF in folders and mappings – 0.51.0 (ADR 0068)
+- ☑ Scheduled batch jobs (SSIS-style ETL) – 0.52.0 (ADR 0069)
+- ☑ Pre-admission consent confirmed on admission (patient signs again, NZ right 6 checklist, anaesthetist's consent, theatre warning/gate) – 0.53.0 (ADR 0070)
+- ☑ Emergency department module: board, book in, triage 1–5, bays, seen, decision to admit, outcomes, figures, targets – 0.54.0 (ADR 0071)
+- ☑ Bed management and admissions: wards/beds, bed states, bed requests, admit/move/discharge, bed board, waits, occupancy, ED link – 0.55.0 (ADR 0072)
+- ☑ Outpatients and telehealth: clinics, sessions, booking, video/phone visits, did-not-attend, outcomes, follow-ups due, beds link – 0.56.0 (ADR 0073)
+- ☑ Pharmacy: stock by location and batch, expiry, receive/move/waste/count, controlled drug register, requests with pharmacist check, alerts, figures – 0.57.0 (ADR 0074)
+- ☑ Radiology (RIS): orders, vetting, room booking, examination (dose, contrast, pregnancy check), reports, critical results, addenda, turnaround, PACS link – 0.58.0 (ADR 0075)
+- ☑ Laboratory (LIS): orders, collection, receipt/rejection, bench and analyser-file results, flags, critical results, amendments, QC with Westgard limits, turnaround, results inbox link – 0.59.0 (ADR 0076)
+- ☑ Revenue cycle by country: payers, fee schedules (CPT/HCPCS, MBS), charges, claim checks, US 837P / AU Medicare / CSV claim files, 835 remittance, denials, appeals, write-off, ageing – 0.60.0 (ADR 0077)
+- ☑ DRG groupers and casemix: grouper versions per country, licensed DRG tables and rules (CSV), grouping coded episodes, same-day/short/long-stay weights, funding, official grouper export/results, casemix figures – 0.61.0 (ADR 0078)
+- ☑ Master patient index (EMPI): other systems' numbers, weighted matching, review list, automatic linking (off by default), duplicate scan into the merge check, cross-reference – 0.62.0 (ADR 0079)
+- ☐ Consent: observers/tissue choices on the patient's home link; separate anaesthetic information sheet
+- ☐ Full build list, in order (clinical, IT, informatics, research and software gaps approved by Lance 7 Dec 2026): see docs/build-list.md
+- ☐ Integration next: per-job watermarks, lookups/joins, several destinations, full DICOM services (C-FIND/MOVE/GET, MPPS, DICOMweb, SR)
+- ☐ Privacy next: retention review list, Matariki dates, HISO 10029 column, PIA templates
+- ☐ Multi-hospital next: per-hospital time zone and currency, staff and lists separated by hospital in one database, shared rate limits, read replicas for reports
+- ☐ Next for government buyers: SAML 2.0, SCIM provisioning, external WCAG 2.2 audit, per-hospital residency
+- ☐ FHIR, next: write (create/update) with clinical approval, Encounter/Observation/Condition/DocumentReference, SMART App Launch for staff apps, Bulk Data export ($export), country profiles (NZ Base, AU Core, UK Core, US Core) validation
+- ☐ Documents, next: fonts for Chinese/Japanese/Korean/Hindi and Arabic shaping in PDFs, letters and estimates in the patient's language, Setup.exe messages translated, reminder messages per language
+- ☐ Country packs, next: ethnicity code sets per country (NZ HISO 10001 only today), record number prefix (TDS…) configurable, claims/coding per country (with revenue cycle), address lookup per country
+- ☐ Global plan (agreed with Lance 6 Dec 2026, plan doc https://claude.ai/artifact/FU3CequNRhKSFdjuMbLf6M): 0.44 currency, tax, locale and time zone per site; 0.45 country packs (NZ, Australia, then UK, US); 0.46 letters, PDFs, emails, SMS, installer and guide in any language + full right-to-left layout; 0.47 FHIR R4 + SMART on FHIR; 0.48 SSO, audit export, data residency, WCAG 2.2 AA; 0.49 scale-out and multi-hospital separation, load tests; 0.50 compliance evidence (ISO 27001, NZISM, ISM, DSPT, HIPAA) + privacy tools; 0.51–0.52 integration engine (any format incl. full DICOM)
+- ☐ New modules after the plan: emergency department, bed management (ADT), outpatients/telehealth, pharmacy, radiology (RIS), laboratory (LIS), revenue cycle per country, DRG groupers, enterprise patient index, analytics/national returns, public health, supply chain, scanning, downtime copy; specialties (maternity, ICU, oncology, mental health, renal, blood bank, CSSD, cardiology, then the rest) and surgical packs for every specialty
+- ☐ Languages follow-ups: professional translation + clinical review per language; whole-sentence keys where bold/links split a sentence; server messages, letters and PDFs (0.46)
 - ☐ Test robot: calendar day columns with many overlapping bookings are unreadable (text cut to "0 T…") – needs a denser layout or a list view for busy days
 - ☐ Test robot: DICOM C-ECHO/C-STORE virtual modality; REST interface (key) and folder interfaces; questionnaire completed end to end by the virtual patient; reset-demo option
 - ☑ Assets & CSSD (spec 7.9) – 0.13.0 (ADR 0025)

@@ -68,6 +68,16 @@ public class EndpointSecurityTests(PasWebFactory factory) : IClassFixture<PasWeb
         ("/api/auth/microsoft/info", "0.40.0: whether to show the Microsoft 365 sign-in button (no data).", true),
         ("/api/auth/microsoft/start", "0.40.0: redirect to Microsoft sign-in; state, nonce and PKCE verifier kept on the server for 10 minutes.", true),
         ("/api/auth/microsoft/callback", "0.40.0: Microsoft returns here; one-use state, ID token checked (signature, tenant, audience, nonce); never creates accounts.", true),
+        ("/api/auth/oidc/info", "0.48.0: whether to show the single sign-on button and its label (no data).", true),
+        ("/api/auth/oidc/start", "0.48.0: redirect to the organisation's OpenID Connect provider; state, nonce and PKCE verifier kept on the server for 10 minutes.", true),
+        ("/api/auth/oidc/callback", "0.48.0: identity provider returns here; one-use state, ID token checked (signature from discovery keys, issuer, audience, nonce); links by verified email only, never creates accounts.", true),
+        ("/api/i18n/{language}", "0.43.0: the organisation's translated screen words for the sign-in and patient pages; no patient or staff information.", true),
+        ("/fhir/r4/metadata", "0.47.0 FHIR CapabilityStatement (no data); 404 while the FHIR API is switched off.", true),
+        ("/fhir/r4/.well-known/smart-configuration", "0.47.0 SMART discovery document (no data); 404 while switched off.", true),
+        ("/fhir/r4/auth/token", "0.47.0 SMART Backend Services token: signed JWT (private_key_jwt, jti replay check) or client secret (SHA-256 stored, constant-time); one-hour tokens; audited.", true),
+        ("/fhir/r4/{type}", "0.47.0 FHIR search: bearer token from /auth/token (hashed), scopes checked per resource, patient reads audited under the client's name; read-only.", true),
+        ("/fhir/r4/{type}/{id}", "0.47.0 FHIR read: bearer token, scopes checked, audited; read-only.", true),
+        ("/api/regional", "0.44.0: country, currency, time zone and tax name for formatting the sign-in and patient pages; no patient or staff information.", true),
         ("/api/{**rest}", "Unknown API routes answer 404.", false),
         ("/{*path:nonfile}", "The browser app shell (index.html); holds no data.", false),
     ];
@@ -79,9 +89,9 @@ public class EndpointSecurityTests(PasWebFactory factory) : IClassFixture<PasWeb
     private static readonly (string Prefix, string? Module)[] Areas =
     [
         ("/api/labs", "labs"), ("/api/theatre", "theatre"), ("/api/forms", "forms"), ("/api/q/", "forms"), ("/api/billing", "billing"),
-        ("/api/reminders", "reminders"), ("/api/hooks/sms", "reminders"), ("/api/referrals", "referrals"), ("/api/ebookings", "ebookings"), ("/api/consent", "consent"), ("/api/e/", "consent"), ("/api/payments", "payments"), ("/api/pay/", "payments"), ("/api/pay-notify", "payments"), ("/api/prescribing", "prescribing"), ("/api/imaging", "imaging"), ("/api/nursing", "nursing"), ("/api/waitlist", "referrals"), ("/api/letters", "letters"), ("/api/roster", "rostering"), ("/api/credentialing", "credentialing"), ("/api/portal", "portal"), ("/api/my/", "portal"), ("/api/messaging", "messaging"), ("/api/integration/in", "messaging"), ("/api/mcp", "messaging"), ("/api/assets", "assets"), ("/api/emr", "emr"), ("/api/endoscopy", "endoscopy"), ("/api/scribe", "scribe"), ("/api/devices", "devices"), ("/api/imports/labs", "labs"), ("/api/imports/monitors", "devices"), ("/api/imports/safersleep", "devices"), ("/api/quality", "quality"), ("/api/coding", "reporting"), ("/api/estimates", "estimates"), ("/api/triage", "triage"), ("/api/medicines", "medicines"), ("/api/followup", "followup"), ("/api/c/", "followup"), ("/api/journey", null), ("/api/outbox", null), ("/api/research", "reporting"), ("/api/claims", "claims"), ("/api/identity", "claims"), ("/api/export-policy", null),
-        ("/api/patients", null), ("/api/admin", null), ("/api/audit", null), ("/api/auth", null), ("/api/setup", null), ("/api/me", null),
-        ("/api/organisation", null), ("/api/{**rest}", null), ("/health", null), ("/{*path", null),
+        ("/api/reminders", "reminders"), ("/api/hooks/sms", "reminders"), ("/api/referrals", "referrals"), ("/api/ebookings", "ebookings"), ("/api/consent", "consent"), ("/api/e/", "consent"), ("/api/payments", "payments"), ("/api/pay/", "payments"), ("/api/pay-notify", "payments"), ("/api/prescribing", "prescribing"), ("/api/imaging", "imaging"), ("/api/nursing", "nursing"), ("/api/ed", "ed"), ("/api/beds", "beds"), ("/api/outpatients", "outpatients"), ("/api/pharmacy", "pharmacy"), ("/api/radiology", "radiology"), ("/api/lis", "lis"), ("/api/revenue", "revenue"), ("/api/drg", "drg"), ("/api/empi", "empi"), ("/api/waitlist", "referrals"), ("/api/letters", "letters"), ("/api/roster", "rostering"), ("/api/credentialing", "credentialing"), ("/api/portal", "portal"), ("/api/my/", "portal"), ("/api/messaging", "messaging"), ("/api/integration/in", "messaging"), ("/api/mcp", "messaging"), ("/api/assets", "assets"), ("/api/emr", "emr"), ("/api/endoscopy", "endoscopy"), ("/api/scribe", "scribe"), ("/api/devices", "devices"), ("/api/imports/labs", "labs"), ("/api/imports/monitors", "devices"), ("/api/imports/safersleep", "devices"), ("/api/quality", "quality"), ("/api/coding", "reporting"), ("/api/estimates", "estimates"), ("/api/triage", "triage"), ("/api/medicines", "medicines"), ("/api/followup", "followup"), ("/api/c/", "followup"), ("/api/journey", null), ("/api/outbox", null), ("/api/research", "reporting"), ("/api/claims", "claims"), ("/api/identity", "claims"), ("/api/export-policy", null),
+        ("/api/patients", null), ("/api/admin", null), ("/api/audit", null), ("/api/privacy", null), ("/api/auth", null), ("/api/setup", null), ("/api/me", null),
+        ("/api/organisation", null), ("/api/i18n", null), ("/api/regional", null), ("/fhir", null), ("/api/{**rest}", null), ("/health", null), ("/{*path", null),
     ];
 
     private IReadOnlyList<RouteEndpoint> Endpoints()
@@ -158,6 +168,7 @@ public class EndpointSecurityTests(PasWebFactory factory) : IClassFixture<PasWeb
             var res = await c.SendAsync(req);
             var ok = IsPublic(e) ? res.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest or HttpStatusCode.TooManyRequests or HttpStatusCode.UnsupportedMediaType or HttpStatusCode.Unauthorized
                                  : res.StatusCode == HttpStatusCode.Unauthorized;
+            if (!ok && IsPublic(e) && url == "/api/regional" && res.StatusCode == HttpStatusCode.OK) ok = true; // 0.44.0: formats only, the same for everyone
             if (!ok) problems.Add($"{method} {url} -> {(int)res.StatusCode}");
         }
         Assert.True(problems.Count == 0, "Anonymous requests that were not refused:\n" + string.Join("\n", problems));

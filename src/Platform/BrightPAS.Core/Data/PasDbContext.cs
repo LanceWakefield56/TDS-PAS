@@ -22,6 +22,14 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
     public DbSet<ProcedureItem> Procedures => Set<ProcedureItem>();
     public DbSet<SystemSetting> Settings => Set<SystemSetting>();
     public DbSet<KeyEscrowRecord> KeyEscrow => Set<KeyEscrowRecord>();
+    public DbSet<Localisation.Translation> Translations => Set<Localisation.Translation>();
+    public DbSet<Fhir.FhirClient> FhirClients => Set<Fhir.FhirClient>(); // 0.47.0
+    public DbSet<Fhir.FhirToken> FhirTokens => Set<Fhir.FhirToken>();
+    public DbSet<Fhir.FhirJti> FhirJtis => Set<Fhir.FhirJti>();
+    public DbSet<Cluster.ServerNode> ServerNodes => Set<Cluster.ServerNode>(); // 0.49.0
+    public DbSet<Cluster.ClusterLease> ClusterLeases => Set<Cluster.ClusterLease>();
+    public DbSet<Cluster.SharedCacheEntry> SharedCache => Set<Cluster.SharedCacheEntry>();
+    public DbSet<Privacy.PrivacyRequest> PrivacyRequests => Set<Privacy.PrivacyRequest>(); // 0.50.0
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -51,6 +59,56 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
             e.HasKey(x => x.Key);
             e.Property(x => x.Key).HasMaxLength(60);
             e.Property(x => x.Value).HasMaxLength(500);
+            e.Property(x => x.UpdatedBy).HasMaxLength(100);
+        });
+        b.Entity<Fhir.FhirClient>(e =>
+        {
+            e.ToTable("FhirClients");
+            e.Property(x => x.Name).HasMaxLength(100); e.Property(x => x.ClientId).HasMaxLength(64); e.HasIndex(x => x.ClientId).IsUnique();
+            e.Property(x => x.SecretHash).HasMaxLength(64); e.Property(x => x.PublicKeyPem).HasMaxLength(4000); e.Property(x => x.Scopes).HasMaxLength(1000);
+            e.Property(x => x.CreatedBy).HasMaxLength(100);
+        });
+        b.Entity<Fhir.FhirToken>(e =>
+        {
+            e.ToTable("FhirTokens"); e.HasKey(x => x.TokenHash);
+            e.Property(x => x.TokenHash).HasMaxLength(64); e.Property(x => x.Scopes).HasMaxLength(1000); e.HasIndex(x => x.ExpiresAt);
+        });
+        b.Entity<Fhir.FhirJti>(e =>
+        {
+            e.ToTable("FhirJtis"); e.HasKey(x => x.Id); e.Property(x => x.Id).HasMaxLength(200); e.HasIndex(x => x.ExpiresAt);
+        });
+        b.Entity<Cluster.ServerNode>(e =>
+        {
+            e.ToTable("ServerNodes"); e.HasKey(x => x.Name);
+            e.Property(x => x.Name).HasMaxLength(100); e.Property(x => x.Role).HasMaxLength(20); e.Property(x => x.Version).HasMaxLength(40);
+        });
+        b.Entity<Cluster.ClusterLease>(e =>
+        {
+            e.ToTable("ClusterLeases"); e.HasKey(x => x.Name);
+            e.Property(x => x.Name).HasMaxLength(40); e.Property(x => x.Holder).HasMaxLength(100);
+        });
+        b.Entity<Cluster.SharedCacheEntry>(e =>
+        {
+            e.ToTable("SharedCache"); e.HasKey(x => x.Key);
+            e.Property(x => x.Key).HasMaxLength(200); e.Property(x => x.Value).HasMaxLength(8000); e.HasIndex(x => x.ExpiresAt);
+        });
+        b.Entity<Privacy.PrivacyRequest>(e =>
+        {
+            e.ToTable("PrivacyRequests");
+            e.Property(x => x.Kind).HasMaxLength(20); e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.RequestedBy).HasMaxLength(200); e.Property(x => x.Details).HasMaxLength(2000);
+            e.Property(x => x.ExtensionReason).HasMaxLength(500); e.Property(x => x.Outcome).HasMaxLength(2000);
+            e.Property(x => x.CreatedBy).HasMaxLength(100); e.Property(x => x.ClosedBy).HasMaxLength(100);
+            e.HasIndex(x => x.PatientId); e.HasIndex(x => new { x.Status, x.DueOn });
+        });
+        b.Entity<Localisation.Translation>(e =>
+        {
+            e.ToTable("Translations");
+            e.HasKey(x => new { x.Language, x.TextHash });
+            e.Property(x => x.Language).HasMaxLength(16);
+            e.Property(x => x.TextHash).HasMaxLength(64);
+            e.Property(x => x.Text).HasMaxLength(4000);
+            e.Property(x => x.Value).HasMaxLength(4000);
             e.Property(x => x.UpdatedBy).HasMaxLength(100);
         });
         b.Entity<KeyEscrowRecord>(e =>

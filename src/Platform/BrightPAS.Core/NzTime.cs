@@ -17,19 +17,32 @@ namespace BrightPAS.Core;
 /// Calendar arithmetic uses <see cref="DateOnly"/>: leap years are built in (29 February exists in leap years only; adding a year to
 /// 29 February gives 28 February), and ages turn over on the birthday, or on 1 March for a 29 February birthday in a common year.
 /// </summary>
+/// <remarks>0.44.0: "NZ" here means the organisation's own time zone – New Zealand unless Administration › Regional settings (or
+/// <see cref="Regional"/>) chooses another, e.g. Australia/Sydney or Europe/London. The rules above hold in every zone.</remarks>
 public static class NzTime
 {
-    public static readonly TimeZoneInfo Zone = Find();
+    public const string DefaultZoneId = "Pacific/Auckland";
 
-    private static TimeZoneInfo Find()
+    /// <summary>The organisation's time zone (New Zealand unless changed).</summary>
+    public static TimeZoneInfo Zone { get; private set; } = Find(DefaultZoneId)!;
+
+    /// <summary>Finds a zone by its IANA name (e.g. Australia/Sydney) or Windows name; null if this server does not know it.</summary>
+    public static TimeZoneInfo? Find(string id)
     {
-        foreach (var id in new[] { "Pacific/Auckland", "New Zealand Standard Time" })
-        {
-            try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
-            catch (TimeZoneNotFoundException) { }
-            catch (InvalidTimeZoneException) { }
-        }
-        return TimeZoneInfo.Local;
+        try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
+        catch (TimeZoneNotFoundException) { }
+        catch (InvalidTimeZoneException) { }
+        if (TimeZoneInfo.TryConvertIanaIdToWindowsId(id, out var win)) { try { return TimeZoneInfo.FindSystemTimeZoneById(win); } catch (TimeZoneNotFoundException) { } }
+        return id == DefaultZoneId ? TimeZoneInfo.Local : null;
+    }
+
+    /// <summary>Switches the organisation's time zone (Regional settings). Unknown names leave it unchanged.</summary>
+    public static bool UseZone(string id)
+    {
+        var z = Find(id);
+        if (z is null) return false;
+        Zone = z;
+        return true;
     }
 
     /// <summary>The instant shown as NZ wall-clock time (offset +12:00 or +13:00).</summary>

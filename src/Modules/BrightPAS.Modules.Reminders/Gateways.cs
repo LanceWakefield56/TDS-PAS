@@ -170,24 +170,14 @@ public sealed class TestEmailGateway : IEmailGateway
         Task.FromResult(SendResult.Success("TEST-" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()));
 }
 
-/// <summary>NZ phone and email helpers.</summary>
+/// <summary>Phone and email helpers (country rules in BrightPAS.Core.CountryPacks since 0.45.0).</summary>
 public static class Addresses
 {
-    /// <summary>Normalises an NZ number to E.164 (+64…). Returns null if it is not a valid number.</summary>
-    public static string? ToE164(string? raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw)) return null;
-        var digits = new string(raw.Where(c => char.IsDigit(c) || c == '+').ToArray());
-        if (digits.StartsWith("+", StringComparison.Ordinal)) digits = "+" + digits[1..].Replace("+", "");
-        else if (digits.StartsWith("00", StringComparison.Ordinal)) digits = "+" + digits[2..];
-        else if (digits.StartsWith("64", StringComparison.Ordinal) && digits.Length >= 10) digits = "+" + digits;
-        else if (digits.StartsWith("0", StringComparison.Ordinal)) digits = "+64" + digits[1..];
-        else return null;
-        return digits.Length is >= 9 and <= 16 && digits[1..].All(char.IsDigit) ? digits : null;
-    }
+    /// <summary>Normalises a phone number to E.164 using the organisation's country pack (0.45.0; +64 in New Zealand). Null if not a valid number.</summary>
+    public static string? ToE164(string? raw) => BrightPAS.Core.CountryPacks.ToE164(raw);
 
-    /// <summary>NZ mobile numbers (+642x…) – only these can receive SMS.</summary>
-    public static bool IsNzMobile(string? e164) => e164 is not null && e164.StartsWith("+642", StringComparison.Ordinal) && e164.Length is >= 11 and <= 13;
+    /// <summary>Mobile numbers in the organisation's country (+642x… in New Zealand) – only these can receive SMS.</summary>
+    public static bool IsNzMobile(string? e164) => BrightPAS.Core.CountryPacks.IsMobile(e164);
 
     public static string? NormaliseEmail(string? raw)
     {
@@ -200,6 +190,6 @@ public static class Addresses
         address.Contains('@') ? address[..Math.Min(2, address.IndexOf('@'))] + "…" + address[address.IndexOf('@')..]
         : address.Length > 6 ? address[..4] + new string('•', address.Length - 7) + address[^3..] : address;
 
-    public static string FormatDate(DateOnly d) => d.ToString("ddd d MMM", CultureInfo.GetCultureInfo("en-NZ"));
-    public static string FormatTime(TimeOnly t) => t.ToString("h:mm tt", CultureInfo.GetCultureInfo("en-NZ")).ToLowerInvariant().Replace(" ", "");
+    public static string FormatDate(DateOnly d) => d.ToString("ddd d MMM", BrightPAS.Core.Regional.Culture);
+    public static string FormatTime(TimeOnly t) => t.ToString("h:mm tt", BrightPAS.Core.Regional.Culture).ToLowerInvariant().Replace(" ", "");
 }

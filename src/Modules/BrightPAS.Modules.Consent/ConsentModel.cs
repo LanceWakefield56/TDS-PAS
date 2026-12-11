@@ -13,7 +13,8 @@ namespace BrightPAS.Modules.Consent;
 /// clinician. For each booking the surgeon's team prepares a consent from the sheet (adding risks that apply to this patient) and sends the patient
 /// a secret link (date of birth as a second factor). The patient reads each section, can ask the surgeon a question, and signs (themselves, or a
 /// parent / guardian / welfare guardian / EPOA attorney), with an interpreter recorded if one helped. A signed PDF is filed in the patient record.
-/// On the day a clinician confirms the consent with the patient, which ticks the theatre "consent" check. Paper consent can be scanned in instead.
+/// What the patient signs at home is the pre-admission consent (preliminary). On admission the surgeon or clinician goes through it with the patient,
+/// the patient signs again, and the consent is confirmed, which ticks the theatre "consent" check (0.53.0). Paper consent can be scanned in instead.
 /// The patient can withdraw at any time before surgery. BrightPAS records consent; the surgeon remains responsible for the consent discussion.
 /// </summary>
 public sealed class ConsentModule : IPasModule
@@ -88,8 +89,9 @@ public sealed class SheetLink
 }
 
 /// <summary>
-/// Draft: prepared, not sent. Sent: the patient has the link. Signed: the patient (or their representative) signed – online or on paper.
-/// Confirmed: a clinician went through it with the patient on the day. Withdrawn: the patient withdrew consent, or staff cancelled it.
+/// Draft: prepared, not sent. Sent: the patient has the link. Signed: the pre-admission consent – the patient (or their representative) signed
+/// before coming in, online or on paper; it is preliminary. Confirmed: confirmed on admission – the surgeon or clinician went through it with the
+/// patient on the day and the patient signed again (0.53.0). Withdrawn: the patient withdrew consent, or staff cancelled it.
 /// </summary>
 public enum ConsentStatus { Draft = 1, Sent = 2, Signed = 3, Confirmed = 4, Withdrawn = 5 }
 
@@ -146,6 +148,27 @@ public sealed class ConsentRecord
     public DateTimeOffset? ConfirmedAt { get; set; }
     public string? ConfirmedBy { get; set; }
     public string? ConfirmNote { get; set; }
+    /// <summary>0.53.0: on admission the patient (or their representative) signs again. Who signed on the day.</summary>
+    public string? AdmissionSignerName { get; set; }
+    /// <summary>0.53.0: the signature drawn on admission (PNG), encrypted like patient documents.</summary>
+    public byte[]? AdmissionSignature { get; set; }
+    /// <summary>0.53.0: the patient signed a printed copy on admission instead of drawing on the screen (scan it into the record).</summary>
+    public bool AdmissionSignedOnPaper { get; set; }
+    /// <summary>0.53.0: the clinician doing the procedure who went through the consent with the patient (NZ: the performing clinician is responsible).</summary>
+    public string? AdmissionClinician { get; set; }
+    /// <summary>0.53.0: what was gone through on admission (comma separated keys from <see cref="AdmissionItems"/>).</summary>
+    public string? AdmissionItemsCovered { get; set; }
+    public string? AdmissionInterpreter { get; set; }
+    /// <summary>0.53.0: students or observers – true agreed, false declined, null not asked / none present.</summary>
+    public bool? ObserversAgreed { get; set; }
+    /// <summary>0.53.0: what the patient wants done with any tissue removed (dispose, return, keep for tests…).</summary>
+    public string? TissueWish { get; set; }
+
+    // 0.53.0: the anaesthetist's own consent discussion (separate from the surgeon's).
+    public string? AnaestheticConfirmedBy { get; set; }
+    public string? AnaesthetistName { get; set; }
+    public DateTimeOffset? AnaestheticConfirmedAt { get; set; }
+    public string? AnaestheticNote { get; set; }
 
     public DateTimeOffset? WithdrawnAt { get; set; }
     public string? WithdrawnBy { get; set; }
@@ -177,10 +200,34 @@ public sealed class ConsentSettings
     public int LinkDays { get; set; } = 14;
     /// <summary>Off by default: a theatre booking cannot be confirmed until the consent is signed.</summary>
     public bool RequireBeforeConfirm { get; set; }
+    /// <summary>0.53.0, off by default: a patient cannot go into theatre until the consent is confirmed on admission (otherwise the theatre list warns).</summary>
+    public bool RequireConfirmBeforeTheatre { get; set; }
+    /// <summary>0.53.0: what must be gone through on admission (comma separated keys). Default: NZ Code of Rights, right 6. Change per country.</summary>
+    public string AdmissionItems { get; set; } = BrightPAS.Modules.Consent.AdmissionItems.Default;
+    /// <summary>0.53.0: flag a pre-admission consent signed fewer than this many days before the procedure (time to think, talk to whānau).</summary>
+    public int MinDaysBefore { get; set; } = 1;
     /// <summary>Bookings this many days ahead appear on the "To prepare" list.</summary>
     public int PrepareDaysAhead { get; set; } = 28;
     public DateTimeOffset? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
+}
+
+/// <summary>0.53.0: what the clinician goes through with the patient on admission (NZ Code of Rights, right 6; MCNZ informed consent statement).</summary>
+public static class AdmissionItems
+{
+    public static readonly IReadOnlyList<(string Key, string Label)> All =
+    [
+        ("condition", "The condition, and what the procedure aims to do"),
+        ("options", "Other options, including doing nothing"),
+        ("risks", "Benefits, common side effects and serious risks – including risks for this patient"),
+        ("recovery", "Recovery and how long things take"),
+        ("costs", "Costs the patient will pay"),
+        ("who", "Who will do the procedure, and whether students or observers will be there (the patient may decline them)"),
+        ("tissue", "What happens to any tissue removed (the patient may ask for it back)"),
+        ("questions", "The patient's questions were answered"),
+    ];
+    public const string Default = "condition,options,risks,recovery,costs,who,tissue,questions";
+    public static IReadOnlyList<string> Parse(string? v) => [.. (v ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(k => All.Any(a => a.Key == k)).Distinct()];
 }
 
 public sealed class ConsentDbContext(DbContextOptions<ConsentDbContext> options) : DbContext(options)
@@ -264,6 +311,14 @@ public sealed class ConsentDbContext(DbContextOptions<ConsentDbContext> options)
             e.Property(x => x.SignedBy).HasMaxLength(100);
             e.Property(x => x.ConfirmedBy).HasMaxLength(100);
             e.Property(x => x.ConfirmNote).HasMaxLength(1000);
+            e.Property(x => x.AdmissionSignerName).HasMaxLength(150);
+            e.Property(x => x.AdmissionClinician).HasMaxLength(150);
+            e.Property(x => x.AdmissionItemsCovered).HasMaxLength(300);
+            e.Property(x => x.AdmissionInterpreter).HasMaxLength(150);
+            e.Property(x => x.TissueWish).HasMaxLength(200);
+            e.Property(x => x.AnaestheticConfirmedBy).HasMaxLength(100);
+            e.Property(x => x.AnaesthetistName).HasMaxLength(150);
+            e.Property(x => x.AnaestheticNote).HasMaxLength(1000);
             e.Property(x => x.WithdrawnBy).HasMaxLength(100);
             e.Property(x => x.WithdrawnReason).HasMaxLength(500);
             e.Property(x => x.CreatedBy).HasMaxLength(100);
@@ -281,6 +336,7 @@ public sealed class ConsentDbContext(DbContextOptions<ConsentDbContext> options)
         {
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.PublicUrl).HasMaxLength(300);
+            e.Property(x => x.AdmissionItems).HasMaxLength(300); // existing rows get the default list in the migration
             e.Property(x => x.UpdatedBy).HasMaxLength(100);
             e.HasData(new ConsentSettings { Id = 1 });
         });

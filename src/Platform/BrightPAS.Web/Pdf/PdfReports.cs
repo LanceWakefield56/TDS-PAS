@@ -77,9 +77,27 @@ public static class PdfReports
         sec.PageSetup.LeftMargin = Unit.FromCentimeter(2); sec.PageSetup.RightMargin = Unit.FromCentimeter(2);
         var footer = sec.Footers.Primary.AddParagraph();
         footer.Format.Font.Size = 7; footer.Format.Font.Color = Colors.Gray;
-        footer.AddText($"{title} · BrightPAS {DateTimeOffset.UtcNow.ToNz():d MMM yyyy HH:mm} · Contains health information – handle under the Health Information Privacy Code · Page ");
+        footer.AddText($"{title} · BrightPAS {DateTimeOffset.UtcNow.ToNz():d MMM yyyy HH:mm} · {PrivacyLine()} · Page ");
         footer.AddPageField(); footer.AddText(" of "); footer.AddNumPagesField();
         return d;
+    }
+
+    /// <summary>0.46.0: the privacy law named in PDF footers follows the organisation's country.</summary>
+    internal static string PrivacyLine() => BrightPAS.Core.Regional.CountryCode switch
+    {
+        "AU" => "Contains health information – handle under the Privacy Act 1988 (Australian Privacy Principles)",
+        "GB" => "Contains health information – handle under UK GDPR and the Data Protection Act 2018",
+        "US" => "Contains protected health information (PHI) – handle under HIPAA",
+        _ => "Contains health information – handle under the Health Information Privacy Code",
+    };
+
+    /// <summary>0.51.0: a plain PDF from text – the messaging engine's PDF output (one paragraph per line).</summary>
+    public static byte[] PlainText(string text)
+    {
+        var d = NewDocument("Document");
+        var sec = d.LastSection;
+        foreach (var line in text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n')) sec.AddParagraph(line);
+        return Render(d, null);
     }
 
     /// <summary>Renders and (when a password is given) encrypts with AES-256; the owner password is random and never stored.</summary>

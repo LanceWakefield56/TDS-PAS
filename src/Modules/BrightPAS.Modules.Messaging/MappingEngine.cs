@@ -29,6 +29,7 @@ public static class MessageDocs
         MessageFormat.Dicom => DicomDoc.Parse(text),
         MessageFormat.Xml => XmlDoc.Parse(text),
         MessageFormat.X12 => X12Doc.Parse(text),
+        MessageFormat.Csv or MessageFormat.Xlsx => TableDoc.Parse(text, format), // 0.51.0
         _ => new TextDoc(text),
     };
 
@@ -39,6 +40,7 @@ public static class MessageDocs
         DicomDoc d => d.Tree(),
         XmlDoc x => x.Tree(),
         X12Doc e => e.Tree(),
+        TableDoc t => t.Tree(),
         var t => [new DocNode("text", "Text", t.Render(), [])],
     };
 
@@ -49,6 +51,7 @@ public static class MessageDocs
         MessageFormat.Dicom => DicomDoc.Parse("{}"),
         MessageFormat.Xml => XmlDoc.Parse("<root/>"),
         MessageFormat.X12 => X12Doc.Parse(""),
+        MessageFormat.Csv or MessageFormat.Xlsx => TableDoc.Parse("", format),
         _ => new TextDoc(""),
     };
 
@@ -92,6 +95,10 @@ public static class MessageDocs
                 break;
             case MessageFormat.X12:
                 errors.AddRange(X12Doc.Validate(text));
+                break;
+            case MessageFormat.Csv:
+            case MessageFormat.Xlsx:
+                errors.AddRange(TableDoc.Parse(text, format).Problems());
                 break;
         }
         return errors;
@@ -535,6 +542,7 @@ public static class MappingEngine
         MessageFormat.Hl7v2 when !Hl7Doc.IsValidPath(path) => $"\"{path}\" is not an HL7 path (e.g. PID-5.1, OBX[*]-5).",
         MessageFormat.Json or MessageFormat.Fhir when !JsonDoc.IsValidPath(path) => $"\"{path}\" is not a JSON path (e.g. name[0].family).",
         MessageFormat.Xml when !XmlDoc.IsValidPath(path) => $"\"{path}\" is not an XML path (e.g. ClinicalDocument/recordTarget/patientRole/id/@extension).",
+        MessageFormat.Csv or MessageFormat.Xlsx when !System.Text.RegularExpressions.Regex.IsMatch(path, @"^row\[(\*|\d+)\]\..+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)) => $"\"{path}\" is not a table path (e.g. row[*].Surname or row[1].#3).",
         MessageFormat.X12 when !X12Doc.IsValidPath(path) => $"\"{path}\" is not an X12 path (e.g. NM1[2]-3 or CLM-1).",
         MessageFormat.Dicom when !DicomDoc.IsValidPath(path) => $"\"{path}\" is not a DICOM keyword or tag (e.g. PatientName or (0008,0050)).",
         _ => null,

@@ -5,6 +5,7 @@ import { useSession } from '../App';
 import CalendarGrid, { AllDayItem, CalendarNav, CalItem, daysFor } from '../components/CalendarGrid';
 import PatientPicker from '../components/PatientPicker';
 import { RefLists, useRefData, ClinicianSelect } from '../components/RefData';
+import { tx, uiLocale } from '../i18n';
 
 interface Booking { id: string; patientId: string; patientName: string; nhi: string | null; procedure: string; laterality: string; status: string; plannedStart: string; plannedEnd: string; isTentative: boolean; payment: string; checklist: string[]; phone: string | null; notes: string | null }
 interface Session { id: string; locationName: string; date: string; startTime: string; endTime: string; type: string; surgeon: string; anaesthetist: string | null; bookings: Booking[] }
@@ -51,22 +52,22 @@ export default function Calendar() {
     <div className="stack-lg">
       <RefLists {...ref} />
       <div className="row-between">
-        <div className="page-head"><h1>Calendar</h1><p className="muted">{view === 'week' ? `Week of ${formatDate(days[0])}` : new Date(date + 'T00:00').toLocaleDateString('en-NZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
+        <div className="page-head"><h1>{tx('Calendar')}</h1><p className="muted">{view === 'week' ? tx('Week of {0}', formatDate(days[0])) : new Date(date + 'T00:00').toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
         <div className="row">
           <CalendarNav date={date} view={view} onDate={(d) => go(d)} onView={(v) => go(date, v)} />
-          {canBook && <button className="btn btn-primary btn-small" onClick={() => setNewAppt({ date, time: '09:00' })}>New appointment</button>}
+          {canBook && <button className="btn btn-primary btn-small" onClick={() => setNewAppt({ date, time: '09:00' })}>{tx('New appointment')}</button>}
         </div>
       </div>
       <div className="row-between no-print">
-        <div className="cal-legend">{clinicians.map((c) => <span key={c} className={`cal-c${colour(c) % 12}`}>{c}</span>)}<span className="cal-c0 tentative">Striped = tentative</span></div>
-        <label className="inline">Show<select value={who} onChange={(e) => setWho(e.target.value)}><option value="">Everyone</option>{clinicians.map((c) => <option key={c}>{c}</option>)}</select></label>
+        <div className="cal-legend">{clinicians.map((c) => <span key={c} className={`cal-c${colour(c) % 12}`}>{c}</span>)}<span className="cal-c0 tentative">{tx('Striped = tentative')}</span></div>
+        <label className="inline">{tx('Show')}<select value={who} onChange={(e) => setWho(e.target.value)}><option value="">{tx('Everyone')}</option>{clinicians.map((c) => <option key={c}>{c}</option>)}</select></label>
       </div>
       {error && <p className="error">{error}</p>}
-      {data?.detail === 'minimal' && <p className="notice" role="status">Patient names are shown as initials for your role (your own lists show in full).</p>}
+      {data?.detail === 'minimal' && <p className="notice" role="status">{tx('Patient names are shown as initials for your role (your own lists show in full).')}</p>}
       {newAppt && <NewAppointment start={newAppt} onDone={() => { setNewAppt(null); load(); }} onCancel={() => setNewAppt(null)} />}
       {selected && <Details sel={selected} canBook={canBook} onClose={() => setSelected(null)} onChange={() => { setSelected(null); load(); }} />}
-      {!data ? <p>Loading…</p> : <CalendarGrid days={days} items={items} allDay={allDay} today={todayIso()} onSlot={canBook ? (d, t) => setNewAppt({ date: d, time: t }) : undefined} />}
-      <p className="hint no-print">Theatre lists appear in the all-day row; click one to open the list and add cases. Click an empty time to book a consultation, follow-up or phone call.</p>
+      {!data ? <p>{tx('Loading…')}</p> : <CalendarGrid days={days} items={items} allDay={allDay} today={todayIso()} onSlot={canBook ? (d, t) => setNewAppt({ date: d, time: t }) : undefined} />}
+      <p className="hint no-print">{tx('Theatre lists appear in the all-day row; click one to open the list and add cases. Click an empty time to book a consultation, follow-up or phone call.')}</p>
     </div>
   );
 }
@@ -89,28 +90,28 @@ function Details({ sel, canBook, onClose, onChange }: { sel: any; canBook: boole
   };
   return (
     <section className="card side-panel stack no-print">
-      <div className="row-between"><h2>{sel.kind === 'list' ? `${sel.s.locationName} list` : sel.kind === 'booking' ? (b?.patientName ?? sel.b.patientName) : sel.a.patientName}</h2><button className="btn btn-link" onClick={onClose}>Close</button></div>
+      <div className="row-between"><h2>{sel.kind === 'list' ? tx('{0} list', sel.s.locationName) : sel.kind === 'booking' ? (b?.patientName ?? sel.b.patientName) : sel.a.patientName}</h2><button className="btn btn-link" onClick={onClose}>{tx('Close')}</button></div>
       {sel.kind === 'list' && <>
-        <p>{formatDate(sel.s.date)} {sel.s.startTime.slice(0, 5)}–{sel.s.endTime.slice(0, 5)} · {sel.s.type} · {sel.s.surgeon}{sel.s.anaesthetist ? ` · Anaesthetist ${sel.s.anaesthetist}` : ''} · {sel.s.bookings.filter((b: Booking) => !inactive(b.status)).length} case(s)</p>
-        <div><Link className="btn btn-primary btn-small" to={`/theatre?date=${sel.s.date}`}>Open list (add cases)</Link></div>
+        <p>{formatDate(sel.s.date)} {sel.s.startTime.slice(0, 5)}–{sel.s.endTime.slice(0, 5)} · {sel.s.type} · {sel.s.surgeon}{sel.s.anaesthetist ? tx(' · Anaesthetist {0}', sel.s.anaesthetist) : ''} · {sel.s.bookings.filter((b: Booking) => !inactive(b.status)).length}{' '}{tx('case(s)')}</p>
+        <div><Link className="btn btn-primary btn-small" to={`/theatre?date=${sel.s.date}`}>{tx('Open list (add cases)')}</Link></div>
       </>}
       {sel.kind === 'booking' && b && <>
-        <p>{formatDate(sel.s.date)} {b.plannedStart.slice(0, 5)} · {b.procedure} · {sel.s.locationName}, {sel.s.surgeon} <span className="pill">{b.status}</span>{b.isTentative && <span className="pill amber">Tentative</span>}</p>
-        <p className="small muted">{b.nhi ?? 'No NHI'}{b.phone ? ` · ${b.phone}` : ''}{b.payment ? ` · payment ${b.payment === 'NotSet' ? 'not recorded' : b.payment}` : ''} · checklist {b.checklist.length} done{b.notes ? ` · ${b.notes}` : ''}</p>
-        <div className="row">{can(Perm.PatientView) && <Link className="btn btn-light btn-small" to={`/patients/${b.patientId}`}>Patient record</Link>}<Link className="btn btn-primary btn-small" to={`/theatre?date=${sel.s.date}`}>Open list (details, status)</Link></div>
+        <p>{formatDate(sel.s.date)} {b.plannedStart.slice(0, 5)} · {b.procedure} · {sel.s.locationName}, {sel.s.surgeon} <span className="pill">{b.status}</span>{b.isTentative && <span className="pill amber">{tx('Tentative')}</span>}</p>
+        <p className="small muted">{b.nhi ?? tx('No NHI')}{b.phone ? ` · ${b.phone}` : ''}{b.payment ? tx(' · payment {0}', b.payment === 'NotSet' ? 'not recorded' : b.payment) : ''}{' '}{tx('· checklist')}{' '}{b.checklist.length}{' '}{tx('done')}{b.notes ? ` · ${b.notes}` : ''}</p>
+        <div className="row">{can(Perm.PatientView) && <Link className="btn btn-light btn-small" to={`/patients/${b.patientId}`}>{tx('Patient record')}</Link>}<Link className="btn btn-primary btn-small" to={`/theatre?date=${sel.s.date}`}>{tx('Open list (details, status)')}</Link></div>
       </>}
       {sel.kind === 'appt' && <>
-        <p>{formatDate(sel.a.date)} {sel.a.startTime.slice(0, 5)}–{sel.a.endTime.slice(0, 5)} · {kindLabel(sel.a.kind)} with {sel.a.clinician} <span className="pill">{sel.a.status}</span>{sel.a.noCharge && <span className="pill amber">No charge</span>}{sel.a.isTentative && <span className="pill amber">Tentative</span>}</p>
+        <p>{formatDate(sel.a.date)} {sel.a.startTime.slice(0, 5)}–{sel.a.endTime.slice(0, 5)} · {kindLabel(sel.a.kind)}{' '}{tx('with')}{' '}{sel.a.clinician} <span className="pill">{sel.a.status}</span>{sel.a.noCharge && <span className="pill amber">{tx('No charge')}</span>}{sel.a.isTentative && <span className="pill amber">{tx('Tentative')}</span>}</p>
         {sel.a.notes && <p className="small">{sel.a.notes}</p>}
-        <div className="row">{can(Perm.PatientView) && <Link className="btn btn-light btn-small" to={`/patients/${sel.a.patientId}`}>Patient record</Link>}
+        <div className="row">{can(Perm.PatientView) && <Link className="btn btn-light btn-small" to={`/patients/${sel.a.patientId}`}>{tx('Patient record')}</Link>}
           {canBook && !inactive(sel.a.status) && <>
-            {sel.a.isTentative && <button className="btn btn-light btn-small" onClick={() => setStatus(sel.a, sel.a.status, false)}>Confirm (not tentative)</button>}
-            {['Booked', 'Confirmed'].includes(sel.a.status) && <button className="btn btn-light btn-small" onClick={() => setStatus(sel.a, 'Arrived')}>Arrived</button>}
-            {sel.a.status === 'Arrived' && <button className="btn btn-light btn-small" onClick={() => setStatus(sel.a, 'Completed')}>Completed</button>}
-            <button className="btn btn-link" onClick={() => setStatus(sel.a, 'DidNotAttend')}>DNA</button>
+            {sel.a.isTentative && <button className="btn btn-light btn-small" onClick={() => setStatus(sel.a, sel.a.status, false)}>{tx('Confirm (not tentative)')}</button>}
+            {['Booked', 'Confirmed'].includes(sel.a.status) && <button className="btn btn-light btn-small" onClick={() => setStatus(sel.a, 'Arrived')}>{tx('Arrived')}</button>}
+            {sel.a.status === 'Arrived' && <button className="btn btn-light btn-small" onClick={() => setStatus(sel.a, 'Completed')}>{tx('Completed')}</button>}
+            <button className="btn btn-link" onClick={() => setStatus(sel.a, 'DidNotAttend')}>{tx('DNA')}</button>
           </>}
         </div>
-        {canBook && !inactive(sel.a.status) && <div className="row"><label className="grow">Cancel – reason<input value={reason} onChange={(e) => setReason(e.target.value)} /></label><button className="btn btn-warn btn-small" onClick={() => setStatus(sel.a, 'Cancelled')}>Cancel appointment</button></div>}
+        {canBook && !inactive(sel.a.status) && <div className="row"><label className="grow">{tx('Cancel – reason')}<input value={reason} onChange={(e) => setReason(e.target.value)} /></label><button className="btn btn-warn btn-small" onClick={() => setStatus(sel.a, 'Cancelled')}>{tx('Cancel appointment')}</button></div>}
       </>}
       {error && <p className="error">{error}</p>}
     </section>
@@ -131,23 +132,23 @@ function NewAppointment({ start, onDone, onCancel }: { start: { date: string; ti
   };
   return (
     <section className="card stack no-print">
-      <h2>New appointment</h2>
+      <h2>{tx('New appointment')}</h2>
       <PatientPicker value={patient} onChange={setPatient} />
       <div className="form-grid">
-        <label>Type<select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value, durationMinutes: e.target.value === 'PhoneCall' ? 10 : f.durationMinutes })}>{KINDS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-        <ClinicianSelect label="Clinician" required value={f.clinicianId} onChange={(id) => setF({ ...f, clinicianId: id })} />
-        <label>Date<input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
-        <label>Time<input type="time" step={300} value={f.startTime} onChange={(e) => setF({ ...f, startTime: e.target.value })} /></label>
-        <label>Minutes<input type="number" min={5} max={240} step={5} value={f.durationMinutes} onChange={(e) => setF({ ...f, durationMinutes: Number(e.target.value) })} /></label>
-        <label className="check"><input type="checkbox" checked={f.noCharge} onChange={(e) => setF({ ...f, noCharge: e.target.checked })} /> No charge</label>
-        <label className="check"><input type="checkbox" checked={f.isTentative} onChange={(e) => setF({ ...f, isTentative: e.target.checked })} /> Tentative (not confirmed)</label>
+        <label>{tx('Type')}<select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value, durationMinutes: e.target.value === 'PhoneCall' ? 10 : f.durationMinutes })}>{KINDS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+        <ClinicianSelect label={tx('Clinician')} required value={f.clinicianId} onChange={(id) => setF({ ...f, clinicianId: id })} />
+        <label>{tx('Date')}<input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+        <label>{tx('Time')}<input type="time" step={300} value={f.startTime} onChange={(e) => setF({ ...f, startTime: e.target.value })} /></label>
+        <label>{tx('Minutes')}<input type="number" min={5} max={240} step={5} value={f.durationMinutes} onChange={(e) => setF({ ...f, durationMinutes: Number(e.target.value) })} /></label>
+        <label className="check"><input type="checkbox" checked={f.noCharge} onChange={(e) => setF({ ...f, noCharge: e.target.checked })} />{' '}{tx('No charge')}</label>
+        <label className="check"><input type="checkbox" checked={f.isTentative} onChange={(e) => setF({ ...f, isTentative: e.target.checked })} />{' '}{tx('Tentative (not confirmed)')}</label>
       </div>
-      <label>Notes<input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="e.g. Phone call please – see note re daughter's phone" /></label>
+      <label>{tx('Notes')}<input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder={tx('e.g. Phone call please – see note re daughter\'s phone')} /></label>
       {errors.length > 0 && <div className="error" role="alert">{errors.map((e) => <div key={e}>{e}</div>)}</div>}
-      {warnings.length > 0 && <div className="warn-box"><strong>Please check:</strong><ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>}
+      {warnings.length > 0 && <div className="warn-box"><strong>{tx('Please check:')}</strong><ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>}
       <div className="row">
-        {warnings.length ? <button className="btn btn-warn" onClick={() => save(true)}>Book anyway</button> : <button className="btn btn-primary" onClick={() => save(false)}>Book</button>}
-        <button className="btn btn-light" onClick={onCancel}>Cancel</button>
+        {warnings.length ? <button className="btn btn-warn" onClick={() => save(true)}>{tx('Book anyway')}</button> : <button className="btn btn-primary" onClick={() => save(false)}>{tx('Book')}</button>}
+        <button className="btn btn-light" onClick={onCancel}>{tx('Cancel')}</button>
       </div>
     </section>
   );

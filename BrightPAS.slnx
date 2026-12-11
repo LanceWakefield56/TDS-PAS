@@ -15,6 +15,15 @@
     <Project Path="src/Modules/BrightPAS.Modules.Payments/BrightPAS.Modules.Payments.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Pacs/BrightPAS.Modules.Pacs.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Nursing/BrightPAS.Modules.Nursing.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Ed/BrightPAS.Modules.Ed.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Beds/BrightPAS.Modules.Beds.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Outpatients/BrightPAS.Modules.Outpatients.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Pharmacy/BrightPAS.Modules.Pharmacy.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Radiology/BrightPAS.Modules.Radiology.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Lis/BrightPAS.Modules.Lis.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Revenue/BrightPAS.Modules.Revenue.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Drg/BrightPAS.Modules.Drg.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Empi/BrightPAS.Modules.Empi.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Prescribing/BrightPAS.Modules.Prescribing.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Emr/BrightPAS.Modules.Emr.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Endoscopy/BrightPAS.Modules.Endoscopy.csproj" />
@@ -59,6 +68,7 @@
   <Folder Name="/tools/">
     <Project Path="tools/BrightPAS.LicenceManager/BrightPAS.LicenceManager.csproj" />
     <Project Path="tools/BrightPAS.LicenceServer/BrightPAS.LicenceServer.csproj" />
+    <Project Path="tools/BrightPAS.LoadTest/BrightPAS.LoadTest.csproj" />
     <Project Path="tools/BrightPAS.TestBot/BrightPAS.TestBot.csproj" />
   </Folder>
 </Solution>

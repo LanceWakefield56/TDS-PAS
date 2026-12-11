@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -79,6 +79,15 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "payments" => await PaymentsChecksAsync(ct),
         "imaging" => await ImagingChecksAsync(ct),
         "nursing" => await NursingChecksAsync(ct),
+        "ed" => await EdChecksAsync(ct),
+        "beds" => await BedsChecksAsync(ct),
+        "outpatients" => await OutpatientsChecksAsync(ct),
+        "pharmacy" => await PharmacyChecksAsync(ct),
+        "radiology" => await RadiologyChecksAsync(ct),
+        "lis" => await LisChecksAsync(ct),
+        "revenue" => await RevenueChecksAsync(ct),
+        "drg" => await DrgChecksAsync(ct),
+        "empi" => await EmpiChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -406,6 +415,165 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 watched, s.ImportFolder is null ? "Not set – staff upload files." : watched ? s.ImportFolder : $"{s.ImportFolder} not found or not readable by the BrightPAS service account.", true, "Open settings", "/imaging?tab=settings", Permissions.ImagingManage),
             new("staff", "Staff who view and file images", "Surgeons, anaesthetists and nurses view images; nurses, surgeons and reception file pictures that could not be matched (adjust in roles).",
                 viewers > 0 && filers > 0, $"{viewers} can view, {filers} can file.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> EmpiChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Empi.EmpiService>();
+        var sources = (await svc.SourcesAsync(ct)).Count(x => x.IsActive);
+        var s = await svc.SettingsAsync(ct);
+        var linkers = await UsersWithAsync(Permissions.EmpiLink, ct);
+        return
+        [
+            new("sources", "Other systems", "Each system that sends patient identities (another hospital, a lab, a GP or regional system) with its assigning authority.",
+                sources > 0, $"{sources} system(s).", false, "Open systems", "/empi?tab=setup", Permissions.EmpiManage),
+            new("reviewers", "Reviewers", "Staff who review possible matches (health information or privacy staff).",
+                linkers > 0, $"{linkers} user(s).", false, "Open users", "/admin/users", Permissions.UsersManage),
+            new("scores", "Match scores", "The score that sends a possible match to the review list, and whether high scores link automatically (off by default).",
+                true, $"Review at {s.ReviewScore}; automatic linking {(s.AutoLink ? $"on at {s.AutoLinkScore}" : "off")}.", true, "Open settings", "/empi?tab=setup", Permissions.EmpiManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> DrgChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Drg.DrgService>();
+        var versions = await svc.VersionsAsync(ct);
+        var current = versions.FirstOrDefault(v => v.IsCurrent);
+        return
+        [
+            new("tables", "Grouper tables", "A grouper version with its DRG table (weights, average stay, trim points) and grouping rules, loaded from the hospital's licensed files.",
+                versions.Any(v => v.Groups > 0 && v.Rules > 0), $"{versions.Count} version(s).", false, "Open tables", "/drg?tab=tables", Permissions.DrgManage),
+            new("current", "Version in use", "The grouper version used to group episodes and its price for one cost weight.",
+                current is not null, current is null ? "Not chosen." : $"{current.Code} at {current.BasePrice} {current.Currency}", false, "Open tables", "/drg?tab=tables", Permissions.DrgManage),
+            new("demo", "Official tables", "Demo tables are for practice only; load the official licensed tables (or use an official grouper program) before real funding figures.",
+                current is null || !current.IsDemo, current?.IsDemo == true ? "Using the demo table." : "OK", true, "Open tables", "/drg?tab=tables", Permissions.DrgManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> RevenueChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Revenue.RevenueService>();
+        var payers = (await svc.PayersAsync(ct)).Count(p => p.IsActive);
+        var fees = (await svc.FeesAsync(ct)).Count(f => f.IsActive);
+        var s = await svc.SettingsAsync(ct);
+        return
+        [
+            new("payers", "Payers", "Each insurer or government payer with its country, claim file format and filing limit.",
+                payers > 0, $"{payers} payer(s).", false, "Open payers", "/revenue?tab=setup", Permissions.RcmManage),
+            new("fees", "Fee schedules", "Item codes and amounts for each country (MBS, CPT/HCPCS, insurer codes).",
+                fees > 0, $"{fees} fee item(s).", false, "Open fees", "/revenue?tab=setup", Permissions.RcmManage),
+            new("billing", "Billing identifiers", "The organisation's billing name and number (and US tax ID) used in claim files.",
+                s.BillingName is not null && s.BillingNumber is not null, s.BillingNumber is null ? "Not set." : $"{s.BillingName} {s.BillingNumber}", true, "Open settings", "/revenue?tab=settings", Permissions.RcmManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> LisChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Lis.LisService>();
+        var tests = await svc.TestsAsync(ct);
+        var active = tests.Count(t => t.IsActive);
+        var ranges = tests.Count(t => t.IsActive && !t.IsText && t.RefLow is null && t.RefHigh is null);
+        var scientists = await UsersWithAsync(Permissions.LisAuthorise, ct);
+        return
+        [
+            new("tests", "Test list", "Each test with its department, specimen and container, units, turnaround and reference and critical limits.",
+                active > 0, $"{active} test(s).", false, "Open tests", "/lis?tab=setup", Permissions.LisManage),
+            new("ranges", "Reference ranges", "Number tests need a reference range so high and low results are flagged.",
+                active > 0 && ranges == 0, ranges == 0 ? "All number tests have a range." : $"{ranges} number test(s) without a range.", true, "Open tests", "/lis?tab=setup", Permissions.LisManage),
+            new("staff", "Who authorises", "Scientists check and authorise results (adjust in roles).",
+                scientists > 0, $"{scientists} scientist(s).", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> RadiologyChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Radiology.RadiologyService>();
+        var rooms = (await svc.RoomsAsync(ct)).Count(r => r.IsActive);
+        var exams = (await svc.ExamsAsync(ct)).Count(e => e.IsActive);
+        var radiographers = await UsersWithAsync(Permissions.RisPerform, ct);
+        var radiologists = await UsersWithAsync(Permissions.RisReport, ct);
+        return
+        [
+            new("rooms", "Imaging rooms", "Each room with the type of imaging done there (X-ray, CT, ultrasound, MRI…).",
+                rooms > 0, $"{rooms} room(s).", false, "Open rooms", "/radiology?tab=setup", Permissions.RisManage),
+            new("exams", "Examination list", "The examinations you do, with the type of imaging, body part, room time and whether contrast is used.",
+                exams > 0, $"{exams} examination(s).", false, "Open examinations", "/radiology?tab=setup", Permissions.RisManage),
+            new("staff", "Who uses it", "Radiographers record examinations; radiologists vet orders and report (adjust in roles).",
+                radiographers > 0 && radiologists > 0, $"{radiographers} radiographer(s), {radiologists} radiologist(s).", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> PharmacyChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Pharmacy.PharmacyService>();
+        var locs = (await svc.LocationsAsync(ct)).Where(l => l.IsActive).ToList();
+        var stores = locs.Count(l => l.Kind == BrightPAS.Modules.Pharmacy.LocationKind.Pharmacy);
+        var items = (await svc.ItemsAsync(ct)).Count(i => i.IsActive);
+        var checkers = await UsersWithAsync(Permissions.PharmCheck, ct);
+        var dispensers = await UsersWithAsync(Permissions.PharmDispense, ct);
+        return
+        [
+            new("locations", "Stock locations", "At least one pharmacy store, then the ward, theatre and clinic cupboards that hold stock.",
+                stores > 0, $"{stores} pharmacy store(s), {locs.Count - stores} other location(s).", false, "Open locations", "/pharmacy?tab=setup", Permissions.PharmManage),
+            new("items", "Stock items", "Each medicine the pharmacy holds: form, strength, unit, whether it is a controlled drug, and the reorder level.",
+                items > 0, $"{items} item(s).", false, "Open items", "/pharmacy?tab=setup", Permissions.PharmManage),
+            new("staff", "Who uses it", "Pharmacists check requests; pharmacy staff dispense and keep stock; nurses and doctors ask for medicines (adjust in roles).",
+                checkers > 0 && dispensers > 0, $"{checkers} can check, {dispensers} can dispense.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> OutpatientsChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Outpatients.OutpatientService>();
+        var clinics = (await svc.ClinicsAsync(ct)).Count(c => c.IsActive);
+        var s = await svc.SettingsAsync(ct);
+        var bookers = await UsersWithAsync(Permissions.OpdBook, ct);
+        var clinicians = await UsersWithAsync(Permissions.OpdClinical, ct);
+        return
+        [
+            new("clinics", "Clinics", "Each clinic with its specialty, clinician, place, usual visit type (in person, video or phone) and visit lengths. Then add sessions (date and times) to book into.",
+                clinics > 0, $"{clinics} clinic(s).", false, "Open clinics", "/outpatients?tab=clinics", Permissions.OpdManage),
+            new("video", "Video visits (optional)", "The link of your own video service with {room} where the room name goes (for example your Teams, Zoom or Jitsi room address). Without it, video visits can still be booked but no link is shown.",
+                s.VideoUrlTemplate is not null, s.VideoUrlTemplate is not null ? "Set." : "Not set.", true, "Open settings", "/outpatients?tab=settings", Permissions.OpdManage),
+            new("staff", "Who uses it", "Reception books and marks arrivals; clinicians and clinic nurses start visits and record outcomes (adjust in roles).",
+                bookers > 0 && clinicians > 0, $"{bookers} can book, {clinicians} can see patients.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> BedsChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Beds.BedService>();
+        var wards = (await svc.WardsAsync(ct)).Count(w => w.IsActive);
+        var beds = (await svc.BedsAsync(ct: ct)).Count(b => b.IsActive);
+        var s = await svc.SettingsAsync(ct);
+        var writers = await UsersWithAsync(Permissions.BedsWrite, ct);
+        var requesters = await UsersWithAsync(Permissions.BedsRequest, ct);
+        return
+        [
+            new("wards", "Wards and beds", "Each ward and its beds (name or number, and features such as single room or isolation), so the bed board shows every bed.",
+                wards > 0 && beds > 0, $"{wards} ward(s), {beds} bed(s).", false, "Open wards and beds", "/beds?tab=wards", Permissions.BedsManage),
+            new("targets", "Warnings", "How long a patient may wait for a bed before it is flagged, and the occupancy shown as busy (85 % is the usual safe level).",
+                s.UpdatedAt is not null, s.UpdatedAt is not null ? $"Wait {s.RequestWaitHours} h, busy at {s.OccupancyWarnPercent} %." : "Defaults in use – check them.", true, "Open settings", "/beds?tab=settings", Permissions.BedsManage),
+            new("staff", "Who uses it", "Doctors and ED staff ask for beds; the bed manager, ward clerks and nurses admit, move and discharge (adjust in roles).",
+                writers > 0 && requesters > 0, $"{requesters} can ask for a bed, {writers} can admit, move and discharge.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> EdChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Ed.EdService>().SettingsAsync(ct);
+        var bays = BrightPAS.Modules.Ed.EdService.BayList(s).Count;
+        var triage = await UsersWithAsync(Permissions.EdWrite, ct);
+        var arrive = await UsersWithAsync(Permissions.EdArrive, ct);
+        return
+        [
+            new("bays", "Bays and areas", "The beds, chairs and rooms patients are placed in, so the board shows who is where.",
+                bays > 0, bays > 0 ? $"{bays} bay(s)." : "None yet.", false, "Open settings", "/ed?tab=settings", Permissions.EdManage),
+            new("targets", "Triage scale and targets", "The triage scale in use and the longest wait for each category, plus the time-in-department target. Defaults follow the Australasian Triage Scale and a 6-hour stay.",
+                s.UpdatedAt is not null, s.UpdatedAt is not null ? $"{s.ScaleName}, {s.StayTargetHours} h stay." : "Defaults in use – check them.", true, "Open settings", "/ed?tab=settings", Permissions.EdManage),
+            new("staff", "Who uses it", "Reception books patients in; nurses triage; nurses and doctors place, see and discharge patients (adjust in roles).",
+                triage > 0 && arrive > 0, $"{arrive} can book in, {triage} can triage and treat.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
         ];
     }
 

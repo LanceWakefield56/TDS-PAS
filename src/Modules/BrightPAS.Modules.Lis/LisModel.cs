@@ -1,0 +1,220 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.Extensions.DependencyInjection;
+using BrightPAS.Core.Data;
+using BrightPAS.Core.Modules;
+
+namespace BrightPAS.Modules.Lis;
+
+/// <summary>
+/// Laboratory information system (0.59.0, ADR 0076) for a hospital's own laboratory. A test list (department, specimen, container,
+/// units, reference and critical limits, turnaround), orders with one or more tests, specimen collection, receipt in the lab (or
+/// rejection with a reason), results entered on the bench or imported from an analyser file, high/low and critical flags, daily quality
+/// control with Westgard limits, authorisation by a scientist (a critical result must say who was told), amendments with a reason, and
+/// figures. When the laboratory results module is licensed, authorised results file into its results inbox for acknowledgement.
+/// </summary>
+public sealed class LisModule : IPasModule
+{
+    public const string Id = "lis";
+    public ModuleManifest Manifest { get; } = new(Id, "Laboratory (LIS)", typeof(LisModule).Assembly.GetName().Version ?? new Version(0, 0),
+        LisDbContext.Schema, [], "In-house laboratory: test orders, specimen collection and receipt, bench and analyser results, quality control, authorisation, critical results and turnaround figures.");
+
+    public void ConfigureServices(IServiceCollection services)
+    {
+        services.AddDbContext<LisDbContext>((sp, o) => sp.GetRequiredService<PasDatabaseOptions>().Configure(o, LisDbContext.Schema));
+        services.AddScoped<LisService>();
+    }
+}
+
+public enum LisPriority { Routine = 1, Urgent = 2, Stat = 3 }
+public enum LisSource { Inpatient = 1, Outpatient = 2, Emergency = 3, Theatre = 4, External = 5 }
+
+/// <summary>Requested → Collected → Received (in the lab) → Resulted (all results in) → Authorised; or Rejected (specimen not usable) / Cancelled.</summary>
+public enum LisStatus { Requested = 1, Collected = 2, Received = 3, Resulted = 4, Authorised = 5, Rejected = 6, Cancelled = 7 }
+
+public enum QcOutcome { Pass = 1, Warn = 2, Fail = 3 }
+
+public sealed class LisTest
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public required string Code { get; set; }
+    public required string Name { get; set; }
+    public required string Department { get; set; }
+    public required string Specimen { get; set; }
+    public string? Container { get; set; }
+    /// <summary>A text result (e.g. a culture) instead of a number.</summary>
+    public bool IsText { get; set; }
+    public string? Unit { get; set; }
+    public int Decimals { get; set; } = 1;
+    public decimal? RefLow { get; set; }
+    public decimal? RefHigh { get; set; }
+    public decimal? CriticalLow { get; set; }
+    public decimal? CriticalHigh { get; set; }
+    public int TurnaroundHours { get; set; } = 24;
+    public bool IsActive { get; set; } = true;
+}
+
+public sealed class LisOrder
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>Lab number (LB000001…), printed on the specimen label.</summary>
+    public required string Number { get; set; }
+    public Guid PatientId { get; set; }
+    public LisPriority Priority { get; set; } = LisPriority.Routine;
+    public LisSource Source { get; set; }
+    public string? ClinicalNotes { get; set; }
+    public string? Requester { get; set; }
+    public LisStatus Status { get; set; } = LisStatus.Requested;
+    public DateTimeOffset RequestedAt { get; set; }
+    public required string RequestedBy { get; set; }
+    public DateTimeOffset? CollectedAt { get; set; }
+    public string? CollectedBy { get; set; }
+    public DateTimeOffset? ReceivedAt { get; set; }
+    public string? ReceivedBy { get; set; }
+    public string? RejectReason { get; set; }
+    public DateTimeOffset? AuthorisedAt { get; set; }
+    public string? AuthorisedBy { get; set; }
+    public string? Comment { get; set; }
+    public bool Critical { get; set; }
+    public string? CriticalToldTo { get; set; }
+    public DateTimeOffset? CriticalToldAt { get; set; }
+    public string? Amendments { get; set; }
+    public string? CancelReason { get; set; }
+    /// <summary>Filed into the laboratory results inbox (when that module is licensed).</summary>
+    public Guid? FiledReportId { get; set; }
+    public List<LisResult> Results { get; set; } = [];
+}
+
+public sealed class LisResult
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid OrderId { get; set; }
+    public Guid TestId { get; set; }
+    public decimal? Value { get; set; }
+    public string? Text { get; set; }
+    /// <summary>N, L, H, LL (critical low), HH (critical high); empty for text results.</summary>
+    public string? Flag { get; set; }
+    public DateTimeOffset? EnteredAt { get; set; }
+    public string? EnteredBy { get; set; }
+    /// <summary>"bench" or "analyser".</summary>
+    public string? Source { get; set; }
+}
+
+public sealed class LisQc
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid TestId { get; set; }
+    public required string Level { get; set; }
+    public decimal Target { get; set; }
+    public decimal Sd { get; set; }
+    public decimal Value { get; set; }
+    public QcOutcome Outcome { get; set; }
+    public string? Note { get; set; }
+    public DateTimeOffset At { get; set; }
+    public required string By { get; set; }
+}
+
+public sealed class LisSettings
+{
+    public int Id { get; set; } = 1;
+    public int NextNumber { get; set; } = 1;
+    /// <summary>Results for a test can only be authorised after a passing QC run for that test today (off by default).</summary>
+    public bool RequireQc { get; set; }
+    public int UrgentHours { get; set; } = 2;
+    public int StatHours { get; set; } = 1;
+    public DateTimeOffset? UpdatedAt { get; set; }
+    public string? UpdatedBy { get; set; }
+}
+
+public sealed class LisDbContext(DbContextOptions<LisDbContext> options) : DbContext(options)
+{
+    public const string Schema = "lis";
+    public DbSet<LisTest> Tests => Set<LisTest>();
+    public DbSet<LisOrder> Orders => Set<LisOrder>();
+    public DbSet<LisResult> Results => Set<LisResult>();
+    public DbSet<LisQc> Qc => Set<LisQc>();
+    public DbSet<LisSettings> Settings => Set<LisSettings>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder c)
+    {
+        if (Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
+            c.Properties<DateTimeOffset>().HaveConversion<Microsoft.EntityFrameworkCore.Storage.ValueConversion.DateTimeOffsetToBinaryConverter>();
+    }
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.HasDefaultSchema(Schema);
+        b.Entity<LisTest>(e =>
+        {
+            e.Property(x => x.Code).HasMaxLength(20);
+            e.HasIndex(x => x.Code).IsUnique();
+            e.Property(x => x.Name).HasMaxLength(150);
+            e.Property(x => x.Department).HasMaxLength(40);
+            e.Property(x => x.Specimen).HasMaxLength(40);
+            e.Property(x => x.Container).HasMaxLength(60);
+            e.Property(x => x.Unit).HasMaxLength(30);
+            e.Property(x => x.RefLow).HasPrecision(14, 4);
+            e.Property(x => x.RefHigh).HasPrecision(14, 4);
+            e.Property(x => x.CriticalLow).HasPrecision(14, 4);
+            e.Property(x => x.CriticalHigh).HasPrecision(14, 4);
+        });
+        b.Entity<LisOrder>(e =>
+        {
+            e.Property(x => x.Number).HasMaxLength(20);
+            e.HasIndex(x => x.Number).IsUnique();
+            e.HasIndex(x => x.PatientId);
+            e.HasIndex(x => new { x.Status, x.RequestedAt });
+            e.Property(x => x.Priority).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Source).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.ClinicalNotes).HasMaxLength(1000);
+            e.Property(x => x.Requester).HasMaxLength(150);
+            e.Property(x => x.RequestedBy).HasMaxLength(100);
+            e.Property(x => x.CollectedBy).HasMaxLength(100);
+            e.Property(x => x.ReceivedBy).HasMaxLength(100);
+            e.Property(x => x.RejectReason).HasMaxLength(300);
+            e.Property(x => x.AuthorisedBy).HasMaxLength(100);
+            e.Property(x => x.Comment).HasMaxLength(2000);
+            e.Property(x => x.CriticalToldTo).HasMaxLength(150);
+            e.Property(x => x.Amendments).HasMaxLength(8000);
+            e.Property(x => x.CancelReason).HasMaxLength(300);
+            e.HasMany(x => x.Results).WithOne().HasForeignKey(r => r.OrderId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<LisResult>(e =>
+        {
+            e.HasIndex(x => new { x.OrderId, x.TestId }).IsUnique();
+            e.HasIndex(x => x.TestId);
+            e.HasOne<LisTest>().WithMany().HasForeignKey(x => x.TestId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Value).HasPrecision(14, 4);
+            e.Property(x => x.Text).HasMaxLength(2000);
+            e.Property(x => x.Flag).HasMaxLength(4);
+            e.Property(x => x.EnteredBy).HasMaxLength(100);
+            e.Property(x => x.Source).HasMaxLength(20);
+        });
+        b.Entity<LisQc>(e =>
+        {
+            e.HasIndex(x => new { x.TestId, x.At });
+            e.HasOne<LisTest>().WithMany().HasForeignKey(x => x.TestId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Level).HasMaxLength(20);
+            e.Property(x => x.Target).HasPrecision(14, 4);
+            e.Property(x => x.Sd).HasPrecision(14, 4);
+            e.Property(x => x.Value).HasPrecision(14, 4);
+            e.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.Note).HasMaxLength(300);
+            e.Property(x => x.By).HasMaxLength(100);
+        });
+        b.Entity<LisSettings>(e =>
+        {
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.UpdatedBy).HasMaxLength(100);
+            e.HasData(new LisSettings { Id = 1 });
+        });
+    }
+}
+
+public sealed class LisDbContextFactory : IDesignTimeDbContextFactory<LisDbContext>
+{
+    public LisDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<LisDbContext>()
+        .UseSqlServer("Server=localhost;Database=BrightPAS;Integrated Security=true;TrustServerCertificate=true",
+            s => s.MigrationsHistoryTable("__EFMigrationsHistory", LisDbContext.Schema)).Options);
+}

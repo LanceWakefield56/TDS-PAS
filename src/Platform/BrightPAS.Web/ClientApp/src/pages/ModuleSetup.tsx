@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { api, errText } from '../api';
 import { useSession } from '../App';
 import { ModuleRow, stateLabel } from './Licence';
+import { tx } from '../i18n';
 
 interface Check {
   key: string; title: string; explanation: string; ok: boolean; status: string; optional: boolean;
@@ -37,7 +38,7 @@ export default function ModuleSetup() {
     try { await api(`/api/admin/modules/${id}/setup/reopen`, { body: {} }); await refresh(); await load(); } catch (e) { setError(errText(e)); } finally { setBusy(false); }
   };
 
-  if (!data) return error ? <div className="stack"><p className="error">{error}</p><Link to="/admin/licence">Back to Licence &amp; modules</Link></div> : <p>Loading…</p>;
+  if (!data) return error ? <div className="stack"><p className="error">{error}</p><Link to="/admin/licence">{tx('Back to Licence & modules')}</Link></div> : <p>{tx('Loading…')}</p>;
   const { module: m, checks } = data;
   const required = checks.filter((c) => !c.optional);
   const doneRequired = required.filter((c) => c.ok).length;
@@ -48,18 +49,18 @@ export default function ModuleSetup() {
   return (
     <div className="stack-lg">
       <div className="page-head">
-        <p className="small"><Link to="/admin/licence">← Licence &amp; modules</Link></p>
-        <h1>Set up: {m.name} <span className={`pill ${stClass}`}>{stText}</span></h1>
+        <p className="small"><Link to="/admin/licence">{tx('← Licence & modules')}</Link></p>
+        <h1>{tx('Set up:')}{' '}{m.name} <span className={`pill ${stClass}`}>{stText}</span></h1>
         <p className="muted">{m.description}</p>
       </div>
-      {m.state === 'NotLicensed' && <p className="warn-box">This module is not licensed. Load a licence that includes it first.</p>}
+      {m.state === 'NotLicensed' && <p className="warn-box">{tx('This module is not licensed. Load a licence that includes it first.')}</p>}
 
       <section className="card stack">
         <div className="row-between">
-          <h2>{ready ? 'All required steps are done' : `Step ${doneRequired + 1} of ${required.length}`}</h2>
-          <button className="btn btn-light btn-small" onClick={load}>Check again</button>
+          <h2>{ready ? tx('All required steps are done') : tx('Step {0} of {1}', doneRequired + 1, required.length)}</h2>
+          <button className="btn btn-light btn-small" onClick={load}>{tx('Check again')}</button>
         </div>
-        <div className="progressbar" role="progressbar" aria-label="Set-up steps done" aria-valuemin={0} aria-valuemax={required.length} aria-valuenow={doneRequired}>
+        <div className="progressbar" role="progressbar" aria-label={tx('Set-up steps done')} aria-valuemin={0} aria-valuemax={required.length} aria-valuenow={doneRequired}>
           <span className={`fill w${Math.round((doneRequired / Math.max(required.length, 1)) * 10)}`} />
         </div>
         <ol className="setup-steps">
@@ -67,13 +68,13 @@ export default function ModuleSetup() {
             <li key={c.key} className={`${c.ok ? 'ok' : c.optional ? 'optional' : 'todo'} ${firstOpen?.key === c.key ? 'current' : ''}`}>
               <span className="mark" aria-hidden="true">{c.ok ? '✓' : c.optional ? '–' : '○'}</span>
               <div className="stack-sm">
-                <div><strong>{c.title}</strong>{c.optional && <span className="badge">Optional</span>}</div>
+                <div><strong>{c.title}</strong>{c.optional && <span className="badge">{tx('Optional')}</span>}</div>
                 <p className="small muted">{c.explanation}</p>
                 <p className={`small ${c.ok ? 'ok-text' : c.optional ? 'muted' : 'warn-text'}`}>{c.status}</p>
                 {!c.ok && c.actionLink && (c.actionPermission === null || can(c.actionPermission)
                   ? <div><Link className={`btn btn-small ${firstOpen?.key === c.key ? 'btn-primary' : 'btn-light'}`} to={c.actionLink}>{c.actionLabel}</Link></div>
-                  : <p className="small">Done by: <strong>{c.whoCanDoIt ?? 'a user with the right permission'}</strong>. Ask them to do this, then press “Check again”.</p>)}
-                {!c.ok && !c.actionLink && c.whoCanDoIt && <p className="small">Done by: <strong>{c.whoCanDoIt}</strong>.</p>}
+                  : <p className="small">{tx('Done by:')}{' '}<strong>{c.whoCanDoIt ?? tx('a user with the right permission')}</strong>{tx('. Ask them to do this, then press “Check again”.')}</p>)}
+                {!c.ok && !c.actionLink && c.whoCanDoIt && <p className="small">{tx('Done by:')}{' '}<strong>{c.whoCanDoIt}</strong>.</p>}
               </div>
             </li>
           ))}
@@ -81,9 +82,9 @@ export default function ModuleSetup() {
         {error && <p className="error" role="alert">{error}</p>}
         <div className="row">
           {m.state !== 'Active'
-            ? <button className="btn btn-primary btn-big" disabled={!ready || busy || m.state === 'NotLicensed'} onClick={finish}>{busy ? 'Saving…' : 'Finish set-up'}</button>
-            : <button className="btn btn-light" disabled={busy} onClick={reopen}>Mark as needing set-up again</button>}
-          {!ready && <p className="hint">Finish the required steps first. Optional steps can be done later.</p>}
+            ? <button className="btn btn-primary btn-big" disabled={!ready || busy || m.state === 'NotLicensed'} onClick={finish}>{busy ? tx('Saving…') : tx('Finish set-up')}</button>
+            : <button className="btn btn-light" disabled={busy} onClick={reopen}>{tx('Mark as needing set-up again')}</button>}
+          {!ready && <p className="hint">{tx('Finish the required steps first. Optional steps can be done later.')}</p>}
         </div>
       </section>
     </div>

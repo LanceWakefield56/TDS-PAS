@@ -45,6 +45,15 @@ public static class ModuleTables
         new("prescribing", ["31-prescribing.sql"], ["rx"], ["emr", "medicines"]),
         new("imaging", ["37-imaging.sql"], ["imaging"], []),
         new("nursing", ["39-nursing.sql"], ["nursing"], []),
+        new("ed", ["54-ed.sql"], ["ed"], []),
+        new("beds", ["55-beds.sql"], ["beds"], []),
+        new("outpatients", ["56-outpatients.sql"], ["opd"], []),
+        new("pharmacy", ["57-pharmacy.sql"], ["pharm"], []),
+        new("radiology", ["58-radiology.sql"], ["ris"], []),
+        new("lis", ["59-lis.sql"], ["lis"], []),
+        new("revenue", ["60-revenue.sql"], ["rcm"], []),
+        new("drg", ["61-drg.sql"], ["drg"], []),
+        new("empi", ["62-empi.sql"], ["empi"], []),
     ];
 
     public static ModuleTableSet? For(string moduleId) => All.FirstOrDefault(m => m.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));

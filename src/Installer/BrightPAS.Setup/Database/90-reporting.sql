@@ -168,6 +168,33 @@ EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareReferrals_Booking', N
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareInterventions_Patient', N'[nursing].[CareInterventions]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareInterventions_Booking', N'[nursing].[CareInterventions]', N'BookingId', N'[theatre].[Bookings]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareInterventions_Site', N'[nursing].[CareInterventions]', N'SiteId', N'[core].[Sites]';
+-- Emergency department (0.54.0)
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ed_Attendances_Patient', N'[ed].[Attendances]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ed_Attendances_Site', N'[ed].[Attendances]', N'SiteId', N'[core].[Sites]';
+-- Bed management and admissions (0.55.0)
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_beds_Wards_Site', N'[beds].[Wards]', N'SiteId', N'[core].[Sites]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_beds_Admissions_Patient', N'[beds].[Admissions]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_beds_Admissions_EdAttendance', N'[beds].[Admissions]', N'EdAttendanceId', N'[ed].[Attendances]';
+-- Outpatients and telehealth (0.56.0)
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_opd_Clinics_Site', N'[opd].[Clinics]', N'SiteId', N'[core].[Sites]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_opd_Appointments_Patient', N'[opd].[Appointments]', N'PatientId', N'[patients].[Patients]';
+-- Pharmacy (0.57.0)
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_pharm_Locations_Site', N'[pharm].[Locations]', N'SiteId', N'[core].[Sites]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_pharm_Requests_Patient', N'[pharm].[Requests]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_pharm_Movements_Patient', N'[pharm].[Movements]', N'PatientId', N'[patients].[Patients]';
+-- Radiology (0.58.0)
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ris_Rooms_Site', N'[ris].[Rooms]', N'SiteId', N'[core].[Sites]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ris_Orders_Patient', N'[ris].[Orders]', N'PatientId', N'[patients].[Patients]';
+-- Laboratory (LIS) (0.59.0)
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_lis_Orders_Patient', N'[lis].[Orders]', N'PatientId', N'[patients].[Patients]';
+-- Revenue cycle (0.60.0)
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_rcm_Charges_Patient', N'[rcm].[Charges]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_rcm_Claims_Patient', N'[rcm].[Claims]', N'PatientId', N'[patients].[Patients]';
+-- DRG groupers and casemix (0.61.0)
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_drg_Episodes_Patient', N'[drg].[Episodes]', N'PatientId', N'[patients].[Patients]';
+-- Master patient index (0.62.0)
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_empi_Identities_Patient', N'[empi].[Identities]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_empi_Candidates_Patient', N'[empi].[Candidates]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareServices_Site', N'[nursing].[CareServices]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Settings_Site', N'[nursing].[Settings]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Handover_Site', N'[nursing].[Handover]', N'SiteId', N'[core].[Sites]';

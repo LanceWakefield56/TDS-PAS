@@ -76,7 +76,7 @@ public class DemoDataTests(InstallerScriptWebFactory factory) : IClassFixture<In
     [SqlServerFact]
     public async Task Demo_data_fills_a_new_database_through_the_real_services_and_every_module_is_set_up()
     {
-        FellowOakDicom.DicomSetupBuilder.UseServiceProvider(factory.Services); // another test's website may have been the last one started (and stopped)
+        FellowOakDicom.DicomSetupBuilder.UseServiceProvider(BrightPAS.Web.Integration.DicomRuntime.Shared); // another test's website may have been the last one started (and stopped)
         DemoDataSeeder.Summary summary;
         await using (var scope = factory.Services.CreateAsyncScope())
             summary = await scope.ServiceProvider.GetRequiredService<DemoDataSeeder>().RunAsync();
