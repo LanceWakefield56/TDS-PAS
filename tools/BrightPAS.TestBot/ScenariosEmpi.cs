@@ -42,16 +42,16 @@ public sealed partial class Scenarios
         await page.GetByRole(AriaRole.Button, new() { Name = "Look for duplicates", Exact = true }).ClickAsync();
         try { await Assertions.Expect(page.GetByText("new possible duplicate(s) found")).ToBeVisibleAsync(new() { Timeout = 30000 }); }
         catch (PlaywrightException) { return (Outcome.Fail, "The duplicate scan did not finish: " + string.Join(" ", await page.Locator("[role=alert]").AllInnerTextsAsync())); }
-        var row = page.Locator("tbody tr", new() { HasText = "Garry" });
+        var row = page.Locator("tbody tr", new() { HasText = "Barbra" });
         try { await Assertions.Expect(row).ToHaveCountAsync(1, new() { Timeout = 15000 }); }
-        catch (PlaywrightException) { return (Outcome.Fail, "The second registration (Garry) was not found as a possible duplicate."); }
+        catch (PlaywrightException) { return (Outcome.Fail, "The second registration (Barbra) was not found as a possible duplicate."); }
         await row.GetByRole(AriaRole.Button, new() { Name = "Same person – ask to merge", Exact = true }).ClickAsync();
         var dlg = page.Locator("dialog.modal");
         await dlg.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         var err = dlg.Locator("div.error[role=alert]");
         try { await Assertions.Expect(err).ToContainTextAsync("Give the reason", new() { Timeout = 15000 }); }
         catch (PlaywrightException) { return (Outcome.Fail, "A merge request without a reason was accepted."); }
-        await dlg.GetByLabel("How you confirmed they are the same person").FillAsync("Same date of birth, mobile and city; spelling of Gary checked (robot).");
+        await dlg.GetByLabel("How you confirmed they are the same person").FillAsync("Same date of birth, mobile and city; spelling of Barbara checked (robot).");
         await dlg.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         try { await Assertions.Expect(row).ToHaveCountAsync(0, new() { Timeout = 15000 }); }
         catch (PlaywrightException) { return (Outcome.Fail, "Merge request not saved: " + string.Join(" ", await err.AllInnerTextsAsync())); }

@@ -1927,7 +1927,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     }
     /// <summary>0.62.0: two other systems (a community lab and another campus), automatic linking on for the demo, identities that link
     /// automatically (same NHI), two that need review (no NHI; one first name misspelt), one with no match, and a second registration of a
-    /// patient (first name spelt differently) for the duplicate scan to find.</summary>
+    /// patient without an NHI (first name spelt differently) for the duplicate scan to find. Test-NHI patients are never paired with real ones.</summary>
     private async Task EmpiAsync(CancellationToken ct)
     {
         var em = S<EmpiM.EmpiService>();
@@ -1948,8 +1948,8 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         }
         using (At(_today.AddDays(-2), 14))
         {
-            var original = P(20);
-            var r = await S<PatientService>().RegisterAsync(new PatientRegistration(original.FamilyName, "Garry", original.DateOfBirth, original.Sex, MobilePhone: original.MobilePhone,
+            var original = P(22); // registered without an NHI (not a test-NHI patient), like the second registration
+            var r = await S<PatientService>().RegisterAsync(new PatientRegistration(original.FamilyName, "Barbra", original.DateOfBirth, original.Sex, MobilePhone: original.MobilePhone,
                 City: original.City, ConfirmedNotDuplicate: true), "reception2", ct);
             Must(r.Patient, r.Errors, "second registration for the EMPI scan");
         }
