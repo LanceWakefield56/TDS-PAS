@@ -987,3 +987,12 @@ tr.short td { background: var(--danger-bg); }
 /* 0.46.0: right-to-left – the rules above use logical sides (inline-start/end), so they mirror by themselves. */
 [dir="rtl"] body { text-align: right; }
 [dir="rtl"] .auth-lang, [dir="rtl"] .patient-lang { justify-content: flex-start; }
+
+/* 0.63.0 analytics: tiles with a target mark and a small bar trend (heights by class – CSP forbids inline styles) */
+.tile.good { border-inline-start: 6px solid var(--c-1b5e20); }
+.tile button.tile-open { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: .2rem; }
+.tile button.tile-open:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.spark { display: flex; align-items: flex-end; gap: 1px; height: 32px; margin-top: .4rem; }
+.spark span { flex: 1; min-width: 2px; background: var(--navy); opacity: .55; border-radius: 1px 1px 0 0; }
+.spark .h0 { height: 2%; } .spark .h1 { height: 10%; } .spark .h2 { height: 20%; } .spark .h3 { height: 30%; } .spark .h4 { height: 40%; } .spark .h5 { height: 50%; }
+.spark .h6 { height: 60%; } .spark .h7 { height: 70%; } .spark .h8 { height: 80%; } .spark .h9 { height: 90%; } .spark .h10 { height: 100%; }

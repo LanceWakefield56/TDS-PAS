@@ -168,6 +168,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await SafetyFormsResearchAsync(ct);
         await ClaimsAsync(ct);
         await RemindersAsync(ct);
+        await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
         var core = S<PasDbContext>();
@@ -1928,6 +1929,22 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     /// <summary>0.62.0: two other systems (a community lab and another campus), automatic linking on for the demo, identities that link
     /// automatically (same NHI), two that need review (no NHI; one first name misspelt), one with no match, and a second registration of a
     /// patient without an NHI (first name spelt differently) for the duplicate scan to find. Test-NHI patients are never paired with real ones.</summary>
+    /// <summary>0.63.0: a shared "Hospital overview" dashboard, a few targets and the last two weeks of figures worked out from the demo data.</summary>
+    private async Task AnalyticsAsync(CancellationToken ct)
+    {
+        var an = S<BrightPAS.Modules.Analytics.AnalyticsService>();
+        if (an.Measures.Count == 0) return;
+        Ok(await an.SaveTargetAsync(new("ed.within6h", 95, 90), "admin", ct), "analytics target");
+        Ok(await an.SaveTargetAsync(new("theatre.utilisation", 85, 75), "admin", ct), "analytics target");
+        Ok(await an.SaveTargetAsync(new("opd.dna", 5, 8), "admin", ct), "analytics target");
+        Ok(await an.SaveTargetAsync(new("beds.occupancy", 85, 92), "admin", ct), "analytics target");
+        var keys = new[] { "patients.new", "theatre.cases", "theatre.utilisation", "theatre.dosc", "ed.arrivals", "ed.within6h", "beds.occupancy", "opd.attended", "opd.dna", "lis.tat", "rcm.charges" }
+            .Where(k => an.Measures.Any(m => m.Key == k)).ToList();
+        Ok((await an.SaveDashboardAsync(new(null, "Hospital overview", keys, true), "admin", true, ct)).Errors, "analytics dashboard");
+        var r = await an.TakeAsync(_today.AddDays(-14), _today.AddDays(-1), "system", ct);
+        Ok(r.Problems, "analytics figures");
+    }
+
     private async Task EmpiAsync(CancellationToken ct)
     {
         var em = S<EmpiM.EmpiService>();

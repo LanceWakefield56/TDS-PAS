@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.63.0 – (not yet released) – **Analytics and dashboards**
+- **New module: Analytics (ADR 0080, guide H80, licence "analytics"):** one place to see how the hospital is doing day by day. 21 measures from the licensed modules: new patients, theatre cases, list use and day-of-surgery cancellations, ED arrivals, stays under 6 hours and wait to be seen, bed occupancy, admissions and discharges, outpatient attendance and did-not-attend, imaging exams and report time, lab requests and turnaround, items dispensed, charges and claim payments, casemix episodes and weight.
+- **Daily figures** are worked out each night (after 02:00 by default) and kept for 3 years; managers can work a period out again after correcting records.
+- **Board:** totals or daily averages for the period with the period before and a small trend; a tile opens its daily values. **Targets** turn tiles green, amber or red.
+- **Dashboards:** everyone keeps their own; managers share them. **Export** the figures as CSV (protected ZIP).
+- Tests: periods, re-runs, targets by direction, tiles, dashboards, export, nightly run. Robot: shared overview with a fortnight of figures, a target and working the week out again, a personal dashboard.
+
 ## 0.62.0 – (not yet released) – **Master patient index (EMPI)**
 - **New module: Master patient index (ADR 0079, guide H79, licence "empi"):** keeps the numbers other systems use for a patient (other campuses, community labs, GP and regional systems) and links them to one BrightPAS record.
 - **Matching:** each incoming identity is scored against the register on health number, birth date, names (including sound-alike spellings and swapped names), sex, postcode and phone. Possible matches go to a review list with the reasons; "not the same person" is remembered. Automatic linking of high scores is off by default and always needs the health number to match.

@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -88,6 +88,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "revenue" => await RevenueChecksAsync(ct),
         "drg" => await DrgChecksAsync(ct),
         "empi" => await EmpiChecksAsync(ct),
+        "analytics" => await AnalyticsChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -415,6 +416,26 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 watched, s.ImportFolder is null ? "Not set – staff upload files." : watched ? s.ImportFolder : $"{s.ImportFolder} not found or not readable by the BrightPAS service account.", true, "Open settings", "/imaging?tab=settings", Permissions.ImagingManage),
             new("staff", "Staff who view and file images", "Surgeons, anaesthetists and nurses view images; nurses, surgeons and reception file pictures that could not be matched (adjust in roles).",
                 viewers > 0 && filers > 0, $"{viewers} can view, {filers} can file.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> AnalyticsChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Analytics.AnalyticsService>();
+        var measures = svc.Measures.Count;
+        var s = await svc.SettingsAsync(ct);
+        var targets = (await svc.TargetsAsync(ct)).Count;
+        var viewers = await UsersWithAsync(Permissions.AnalyticsView, ct);
+        return
+        [
+            new("measures", "Measures", "Figures come from the licensed modules; a module that is not licensed adds no measures.",
+                measures > 0, $"{measures} measure(s) available.", false, "Open analytics", "/analytics", Permissions.AnalyticsView),
+            new("viewers", "Who sees the figures", "Managers and leads who look at the boards.",
+                viewers > 0, $"{viewers} user(s).", false, "Open users", "/admin/users", Permissions.UsersManage),
+            new("targets", "Targets", "Goals that colour tiles green, amber or red.",
+                targets > 0, $"{targets} target(s).", true, "Open targets", "/analytics?tab=setup", Permissions.AnalyticsManage),
+            new("nightly", "Nightly figures", "Last night's figures are worked out after the set hour.",
+                true, $"After {s.SnapshotHour}:00; last run {(s.LastRunAt is { } t ? BrightPAS.Core.NzTime.ToNz(t).ToString("d MMM HH:mm", System.Globalization.CultureInfo.InvariantCulture) : "not yet")}.", true, "Open settings", "/analytics?tab=setup", Permissions.AnalyticsManage),
         ];
     }
 

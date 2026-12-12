@@ -46,4 +46,5 @@ dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules
 dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Revenue -o "$out/60-revenue.sql"
 dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Drg -o "$out/61-drg.sql"
 dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Empi -o "$out/62-empi.sql"
+dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Analytics -o "$out/63-analytics.sql"
 echo "Schema scripts written to $out"

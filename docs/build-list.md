@@ -3,9 +3,32 @@
 Built in this order, one release at a time, each with full tests and the robot. NZ keeps working exactly as now; new gates default off.
 Release numbers are a guide and move as work is done.
 
+## Grouped release plan (Lance agreed 12 Dec 2026: fewer, larger releases)
+The rest of sections A–F, grouped by theme. Each release still gets full tests, the robot and a full source bundle.
+- **0.64 Public health and infection:** notifiable diseases and public health reporting (A), infection control and outbreaks (B5), immunisation records and registers (B10).
+- **0.65 Supply and support services:** supply chain (A), porters, cleaning, meals and diet orders (B9), patient transport and ambulance handover (F6).
+- **0.66 Records and continuity:** document scanning (A), downtime procedures and read-only copies (A), retention review, archive and purge by country (A, C11).
+- **0.67 Full DICOM services** (A): C-STORE/FIND/MOVE/GET/ECHO, worklist, MPPS, DICOMweb, SR, de-identify, TLS.
+- **0.68 Multi-hospital:** per-hospital time zone and currency, staff and list separation by hospital (A), usage and licence reports per site (C15).
+- **0.69 Orders and decision support:** unified order entry, order sets and care pathways (B1), sepsis, VTE, falls and readmission alerts (B2).
+- **0.70 Medical specialties 1:** maternity, ICU, oncology, mental health (A).
+- **0.71 Medical specialties 2:** renal, blood bank, CSSD, cardiology and the smaller medical specialties (A).
+- **0.72 Surgical and clinic packs:** gynaecology, general surgery, endoscopy, urology, orthopaedics, ENT, eye, plastics, vascular, paediatrics (A); dental and physiotherapy notes (F5).
+- **0.73 Apps and devices:** staff mobile app (B4), patient app and kiosk (B7), nurse call, RTLS and wearables (B13).
+- **0.74 Flow, community and care:** command centre (B8), home care and virtual wards (B11), end of life (B6), organ donation (F7), chaplaincy and volunteers (F8), feedback surveys (F9).
+- **0.75 Interoperability:** national record exchange (B3), terminology service (D1), openEHR (D11).
+- **0.76 Reporting platform:** government returns for other countries (D2), report builder (D3), data warehouse (D4), Power BI/Tableau (D7), data governance (D12).
+- **0.77 Quality and costing:** data quality scores (D5), clinical indicators and benchmarking (D6), patient-level costing (D8), registry submissions (D9).
+- **0.78 Research 1:** study register (E1), ethics and governance (E2), research consent (E3), eligible patient finding (E4), participant banner (E5), study visits and billing split (E6), data sovereignty (E13), publications (E14).
+- **0.79 Research 2:** adverse events (E7), trial medicines (E8), biobank (E9), research finance (E10), sponsor exports (E11), trusted research environment (E12), OMOP exports (D10).
+- **0.80 Resilience:** disaster recovery (C1), upgrades without downtime (C2), monitoring (C3), test and training copies (C7).
+- **0.81 Security and access:** passkeys, smart cards, SCIM (C4), access reviews (C5), signed installers and scanning (C6), key vault (C10).
+- **0.82 Deployment:** hosted multi-customer version (C8), silent install and admin tool (C9), Citrix and printers (C13), Linux and Kubernetes (C14).
+- **0.83 Service and adoption:** support tools (C12), helpdesk (F3), training (F2), data migration (F1), translated manuals (F4).
+
 ## A. Global plan modules already approved (6 Dec 2026)
 ED (done 0.54.0, ADR 0071); bed management / ADT (done 0.55.0, ADR 0072); outpatients and telehealth (done 0.56.0, ADR 0073); pharmacy (done 0.57.0, ADR 0074); radiology (RIS) (done 0.58.0, ADR 0075); laboratory (LIS) (done 0.59.0, ADR 0076); revenue cycle per country (done 0.60.0, ADR 0077); DRG
-groupers (done 0.61.0, ADR 0078); EMPI (done 0.62.0, ADR 0079); analytics; public health; supply chain; scanning; downtime; full DICOM services; per-hospital time zone/currency and
+groupers (done 0.61.0, ADR 0078); EMPI (done 0.62.0, ADR 0079); analytics (done 0.63.0, ADR 0080); public health; supply chain; scanning; downtime; full DICOM services; per-hospital time zone/currency and
 staff/list separation by hospital; retention review. Specialty packs: maternity, ICU, oncology, mental health, renal, blood bank, CSSD,
 cardiology, then smaller; surgical packs: gynae, general surgery, endoscopy, urology, orthopaedics, ENT, eye, plastics, vascular, paediatrics
 ("every specialty").

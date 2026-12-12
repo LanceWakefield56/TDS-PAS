@@ -704,6 +704,12 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.63.0 – Analytics (schema `analytics`, licence "analytics")
+- **analytics.Snapshots:** MeasureKey, Day (NZ date), Value (18,2), TakenAt; unique per measure and day. Numbers only, no patient details.
+- **analytics.Targets:** MeasureKey (key), Goal, Warn (optional warning level), UpdatedAt/By.
+- **analytics.Dashboards:** Name, Measures (keys in order, comma separated), Owner, IsShared, CreatedAt, UpdatedAt.
+- **analytics.Settings** (one row): SnapshotHour (2), KeepDays (1095), LastRunAt, UpdatedAt/By.
+
 ## 0.62.0 – Master patient index (schema `empi`, licence "empi")
 - **empi.Sources:** Code (unique), Name, Authority (OID or URI), IsActive.
 - **empi.Identities:** SourceId, LocalId (unique per source), FamilyName, GivenNames, DateOfBirth, Sex (F/M/U), HealthId, Postcode, Phone, PatientId (linked patient), State (Unlinked/Review/AutoLinked/Linked), Score, ReceivedAt, LinkedAt/By.
