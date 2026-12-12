@@ -31,7 +31,7 @@ public sealed partial class Scenarios
         var dlg = page.Locator("dialog.modal");
         try { await Assertions.Expect(dlg.Locator("tbody tr")).ToHaveCountAsync(14, new() { Timeout = 15000 }); }
         catch (PlaywrightException) { return (Outcome.Fail, $"The tile's daily figures show {await dlg.Locator("tbody tr").CountAsync()} day(s), not 14."); }
-        await dlg.GetByRole(AriaRole.Button, new() { Name = "Close", Exact = true }).ClickAsync();
+        await page.Keyboard.PressAsync("Escape");
         return (Outcome.Pass, "The Hospital overview shows 14 days of figures; a tile opens its day-by-day values.");
     }
 
@@ -78,7 +78,8 @@ public sealed partial class Scenarios
         await row.GetByRole(AriaRole.Link, new() { Name = "Robot board" }).ClickAsync();
         try { await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "New patients registered: daily figures", Exact = true })).ToBeVisibleAsync(new() { Timeout = 15000 }); }
         catch (PlaywrightException) { return (Outcome.Fail, "Opening the dashboard did not show its measure."); }
-        if (await page.Locator(".tile").CountAsync() != 1) return (Outcome.Fail, $"The dashboard shows {await page.Locator(".tile").CountAsync()} tiles, not 1.");
+        try { await Assertions.Expect(page.Locator(".tile")).ToHaveCountAsync(1, new() { Timeout = 15000 }); }
+        catch (PlaywrightException) { return (Outcome.Fail, $"The dashboard shows {await page.Locator(".tile").CountAsync()} tiles, not 1."); }
         return (Outcome.Pass, "A dashboard needs a name; the saved one is private to the manager and opens with just its measure.");
     }
 }

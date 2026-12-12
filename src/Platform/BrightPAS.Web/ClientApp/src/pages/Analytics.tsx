@@ -67,17 +67,18 @@ function BoardView({ meta, initial }: { meta: Meta; initial: string | null }) {
   const yesterday = addDays(todayIso(), -1);
   const [to, setTo] = useState(yesterday);
   const [from, setFrom] = useState(addDays(yesterday, -29));
-  const [dashboards, setDashboards] = useState<Dashboard[]>([]);
+  const [dashboards, setDashboards] = useState<Dashboard[] | null>(null);
   const [chosen, setChosen] = useState(initial ?? '');
   const [board, setBoard] = useState<Board | null>(null);
   const [open, setOpen] = useState<Tile | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { api<Dashboard[]>('/api/analytics/dashboards').then((d) => { setDashboards(d); if (!initial && d.length > 0) setChosen((c) => c || d[0].id); }).catch((e) => setError(errText(e))); }, [initial]);
-  const keys = useMemo(() => dashboards.find((d) => d.id === chosen)?.measures.join(',') ?? '', [dashboards, chosen]);
+  const keys = useMemo(() => dashboards?.find((d) => d.id === chosen)?.measures.join(',') ?? '', [dashboards, chosen]);
   useEffect(() => {
+    if (dashboards === null) return; // wait for the dashboard list so the board is loaded once, for the right measures
     setError(null);
     api<Board>(`/api/analytics/board?from=${from}&to=${to}&keys=${encodeURIComponent(keys)}`).then(setBoard).catch((e) => setError(errText(e)));
-  }, [from, to, keys]);
+  }, [from, to, keys, dashboards]);
   const quick = (n: number) => { setTo(yesterday); setFrom(addDays(yesterday, -(n - 1))); };
   const groups = board ? [...new Set(board.tiles.map((t) => t.group))] : [];
   return (
@@ -86,7 +87,7 @@ function BoardView({ meta, initial }: { meta: Meta; initial: string | null }) {
         <div className="row">
           <label>{tx('Dashboard')}<select aria-label={tx('Dashboard')} value={chosen} onChange={(e) => setChosen(e.target.value)}>
             <option value="">{tx('Every measure')}</option>
-            {dashboards.map((d) => <option key={d.id} value={d.id}>{d.name}{d.isShared ? '' : ` (${tx('mine')})`}</option>)}
+            {(dashboards ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}{d.isShared ? '' : ` (${tx('mine')})`}</option>)}
           </select></label>
           <label>{tx('From')}<input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></label>
           <label>{tx('To')}<input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
@@ -127,7 +128,6 @@ function BoardView({ meta, initial }: { meta: Meta; initial: string | null }) {
               <tbody>{[...open.points].reverse().map((p) => <tr key={p.day}><td>{day(p.day)}</td><td>{show(p.value, open.unit)}</td></tr>)}</tbody>
             </table>
           </div>)}
-        <div className="row"><button className="btn btn-light" onClick={() => setOpen(null)}>{tx('Close')}</button></div>
       </Modal>}
     </div>
   );

@@ -41,6 +41,8 @@ public sealed partial class Scenarios
         try { await Assertions.Expect(dlg).ToBeHiddenAsync(new() { Timeout = 15000 }); }
         catch (PlaywrightException) { return (Outcome.Fail, "Refused: " + string.Join(" ", await dlg.Locator("[role=alert]").AllInnerTextsAsync())); }
         var med = page.GetByRole(AriaRole.Region, new() { Name = "Beds on Medical ward" });
+        try { await Assertions.Expect(med.Locator("tbody tr", new() { HasText = name })).ToHaveCountAsync(1, new() { Timeout = 15000 }); }
+        catch (PlaywrightException) { /* reported below */ }
         var inBed = await med.Locator("tbody tr", new() { HasText = name }).CountAsync();
         var edBoard = await nurse.GetAsync("/api/ed/board");
         var stillInEd = edBoard.Json!.Value.EnumerateArray().Any(r => r.GetProperty("patient").GetString() == name);
