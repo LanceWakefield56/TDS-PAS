@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -89,6 +89,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "drg" => await DrgChecksAsync(ct),
         "empi" => await EmpiChecksAsync(ct),
         "analytics" => await AnalyticsChecksAsync(ct),
+        "publichealth" => await PublicHealthChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -416,6 +417,26 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 watched, s.ImportFolder is null ? "Not set – staff upload files." : watched ? s.ImportFolder : $"{s.ImportFolder} not found or not readable by the BrightPAS service account.", true, "Open settings", "/imaging?tab=settings", Permissions.ImagingManage),
             new("staff", "Staff who view and file images", "Surgeons, anaesthetists and nurses view images; nurses, surgeons and reception file pictures that could not be matched (adjust in roles).",
                 viewers > 0 && filers > 0, $"{viewers} can view, {filers} can file.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> PublicHealthChecksAsync(CancellationToken ct)
+    {
+        var ph = Svc<BrightPAS.Modules.PublicHealth.PublicHealthService>();
+        var s = await ph.SettingsAsync(ct);
+        var conditions = (await ph.ConditionsAsync(ct)).Count(c => c.IsActive);
+        var vaccines = (await Svc<BrightPAS.Modules.PublicHealth.ImmunisationService>().VaccinesAsync(ct)).Count(v => v.IsActive);
+        var ipc = await UsersWithAsync(Permissions.PhInfection, ct);
+        return
+        [
+            new("authority", "Health authority", "Who receives notifications of notifiable diseases (in New Zealand, the Medical Officer of Health), with phone and email.",
+                !string.IsNullOrWhiteSpace(s.Authority), s.Authority ?? "Not set.", false, "Open set-up", "/publichealth?tab=setup", Permissions.PhManage),
+            new("conditions", "Notifiable conditions", "The country's list of notifiable diseases and how fast each must be notified (starter lists for NZ, Australia and the UK).",
+                conditions > 0, $"{conditions} condition(s).", false, "Open set-up", "/publichealth?tab=setup", Permissions.PhManage),
+            new("ipc", "Infection control staff", "Staff who record organisms, isolation and outbreaks.",
+                ipc > 0, $"{ipc} user(s).", false, "Open users", "/admin/users", Permissions.UsersManage),
+            new("vaccines", "Vaccines", "Vaccines given here, and the immunisation register files are sent to.",
+                vaccines > 0, $"{vaccines} vaccine(s); register {s.Register}.", true, "Open set-up", "/publichealth?tab=setup", Permissions.PhManage),
         ];
     }
 

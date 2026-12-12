@@ -89,6 +89,7 @@ import Revenue from './pages/Revenue';
 import Drg from './pages/Drg';
 import Empi from './pages/Empi';
 import Analytics from './pages/Analytics';
+import PublicHealth from './pages/PublicHealth';
 import Languages from './pages/Languages';
 import Regional from './pages/Regional';
 import FhirAccess from './pages/FhirAccess';
@@ -233,6 +234,7 @@ export default function App() {
           <Route path="/drg" element={allowed(mod('drg') && [Perm.DrgView, Perm.DrgGroup, Perm.DrgManage].some(can), <Drg />)} />
           <Route path="/empi" element={allowed(mod('empi') && [Perm.EmpiView, Perm.EmpiLink, Perm.EmpiManage].some(can), <Empi />)} />
           <Route path="/analytics" element={allowed(mod('analytics') && [Perm.AnalyticsView, Perm.AnalyticsManage].some(can), <Analytics />)} />
+          <Route path="/publichealth" element={allowed(mod('publichealth') && [Perm.PhView, Perm.PhNotify, Perm.PhInfection, Perm.PhImmunise, Perm.PhManage].some(can), <PublicHealth />)} />
           <Route path="/nursing" element={allowed(mod('nursing') && [Perm.NursingView, Perm.NursingWrite, Perm.NursingManage, Perm.NursingStaff, Perm.NursingStaffHealth, Perm.NursingCareTeam].some(can), <Nursing />)} />
           <Route path="/imaging/studies/:id" element={allowed(mod('imaging') && (can(Perm.ImagingView) || can(Perm.ImagingImport)), <ImagingStudy />)} />
           <Route path="/prescribing" element={allowed(mod('prescribing') && rxAny, <Prescribing />)} />

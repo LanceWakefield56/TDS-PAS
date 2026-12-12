@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.64.0 – (not yet released) – **Public health, infection control and immunisation**
+- **New module (ADR 0081, guide H81, licence "publichealth")**, the first of the grouped releases.
+- **Notifiable diseases:** country starter lists (NZ, Australia, UK) with how fast each must be notified. Notifications get a number and a due time; overdue ones are marked. Record them as notified by phone (the person spoken to is required), email, online form or a notification file, then acknowledged or withdrawn with a reason. Test patients are never put in the file.
+- **Infection control:** alert organisms (colonised or infected, hospital-acquired), isolation with contact, droplet or airborne precautions and an infection alert on the patient until isolation ends, clearing with a reason, outbreaks, and figures.
+- **Contact tracing:** patients who shared a ward with the case are found from the bed history and tracked through screening.
+- **Immunisations:** doses checked (number of doses, dates, batch and expiry), history from elsewhere, national register file (NIR, AIR, NIMS) and the register's answer read back; rejected doses corrected and resent.
+- Tests: notification times, sending, file, withdrawal; isolation alerts, outbreaks, contacts, clearing, merge; immunisation checks, register file and answers. Robot: phone notification, contact tracing, flu vaccine.
+
 ## 0.63.0 – (not yet released) – **Analytics and dashboards**
 - **New module: Analytics (ADR 0080, guide H80, licence "analytics"):** one place to see how the hospital is doing day by day. 21 measures from the licensed modules: new patients, theatre cases, list use and day-of-surgery cancellations, ED arrivals, stays under 6 hours and wait to be seen, bed occupancy, admissions and discharges, outpatient attendance and did-not-attend, imaging exams and report time, lab requests and turnaround, items dispensed, charges and claim payments, casemix episodes and weight.
 - **Daily figures** are worked out each night (after 02:00 by default) and kept for 3 years; managers can work a period out again after correcting records.

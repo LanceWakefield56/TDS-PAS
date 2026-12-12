@@ -75,6 +75,7 @@ export const Perm = {
   DrgView: 'drg.view', DrgGroup: 'drg.group', DrgManage: 'drg.manage',
   EmpiView: 'empi.view', EmpiLink: 'empi.link', EmpiManage: 'empi.manage',
   AnalyticsView: 'analytics.view', AnalyticsManage: 'analytics.manage',
+  PhView: 'publichealth.view', PhNotify: 'publichealth.notify', PhInfection: 'publichealth.infection', PhImmunise: 'publichealth.immunise', PhManage: 'publichealth.manage',
   OnlinePayView: 'onlinepay.view', OnlinePayManage: 'onlinepay.manage', OnlinePaySettings: 'onlinepay.settings', OnlinePayRefund: 'onlinepay.refund', OnlinePayPlans: 'onlinepay.plans', TasksWork: 'tasks.work',
   RxView: 'prescribing.view', RxPrescribe: 'prescribing.prescribe', RxManage: 'prescribing.manage',
   TriageView: 'triage.view', TriageAssess: 'triage.assess', TriageReview: 'triage.review', TriageRules: 'triage.rules', TriageApprove: 'triage.approve',

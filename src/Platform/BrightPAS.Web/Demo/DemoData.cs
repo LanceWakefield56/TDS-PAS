@@ -31,6 +31,7 @@ using Lis = BrightPAS.Modules.Lis;
 using Rcm = BrightPAS.Modules.Revenue;
 using DrgM = BrightPAS.Modules.Drg;
 using EmpiM = BrightPAS.Modules.Empi;
+using PhM = BrightPAS.Modules.PublicHealth;
 using Msg = BrightPAS.Modules.Messaging;
 using Por = BrightPAS.Modules.Portal;
 using Rem = BrightPAS.Modules.Reminders;
@@ -168,6 +169,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await SafetyFormsResearchAsync(ct);
         await ClaimsAsync(ct);
         await RemindersAsync(ct);
+        await PublicHealthAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -1929,6 +1931,40 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     /// <summary>0.62.0: two other systems (a community lab and another campus), automatic linking on for the demo, identities that link
     /// automatically (same NHI), two that need review (no NHI; one first name misspelt), one with no match, and a second registration of a
     /// patient without an NHI (first name spelt differently) for the duplicate scan to find. Test-NHI patients are never paired with real ones.</summary>
+    /// <summary>0.64.0: NZ notifiable conditions and common vaccines; a whooping cough notification waiting to be phoned through (Barbara Clarke,
+    /// the one demo patient without a test NHI, so she would appear in authority and register files); a campylobacter notification already sent;
+    /// influenza in the medical ward patient in M2 (isolated – contacts can be traced from the bed history); a norovirus outbreak on the surgical
+    /// ward with two hospital-acquired cases; MRSA colonisation cleared; flu and Tdap doses.</summary>
+    private async Task PublicHealthAsync(CancellationToken ct)
+    {
+        var ph = S<BrightPAS.Modules.PublicHealth.PublicHealthService>();
+        var ic = S<BrightPAS.Modules.PublicHealth.InfectionService>();
+        var imm = S<BrightPAS.Modules.PublicHealth.ImmunisationService>();
+        Ok(await ph.SaveSettingsAsync(new("Medical Officer of Health, Nelson Marlborough (demo)", "03 000 0000", "moh.demo@example.org", "NIR", true), "admin", ct), "public health settings");
+        await ph.LoadStarterAsync("NZ", "admin", ct);
+        await imm.LoadStarterAsync("admin", ct);
+        var cond = (await ph.ConditionsAsync(ct)).ToDictionary(c => c.Code, c => c.Id);
+        Must((await ph.NotifyAsync(new(_patients[22].Id, cond["PERT"], "Probable", _today.AddDays(-5), "Paroxysmal cough two weeks; PCR sent."), "nurse", ct)).Notification, [], "notification");
+        var (sent, e1) = await ph.NotifyAsync(new(P(26).Id, cond["CAMPY"], "Confirmed", _today.AddDays(-4), "Lab confirmed."), "nurse", ct);
+        Ok(await ph.MarkSentAsync(Must(sent, e1, "notification").Id, new("Phone", "Public health nurse (demo)"), "nurse", ct), "notification sent");
+
+        Must((await ic.RecordAsync(new(P(44).Id, "Influenza", PhM.InfectionKind.Infection, false, "Respiratory", "Medical ward", PhM.Precaution.Droplet, true), "quality", ct)).Infection, [], "influenza");
+        var (ob, eo) = await ic.SaveOutbreakAsync(new(null, "Surgical ward norovirus (demo)", "Norovirus", "Surgical ward", "Ward closed to admissions; enhanced cleaning; staff exclusion 48 h after symptoms."), "quality", ct);
+        var outbreak = Must(ob, eo, "outbreak");
+        foreach (var p in new[] { 41, 42 })
+        {
+            var (i, ei) = await ic.RecordAsync(new(P(p).Id, "Norovirus", PhM.InfectionKind.Infection, true, "Gastrointestinal", "Surgical ward", PhM.Precaution.Contact, true), "quality", ct);
+            Ok(await ic.LinkToOutbreakAsync(Must(i, ei, "norovirus").Id, outbreak.Id, "quality", ct), "outbreak link");
+        }
+        var (mrsa, em) = await ic.RecordAsync(new(P(50).Id, "MRSA", PhM.InfectionKind.Colonised, false, "Nose swab", null, PhM.Precaution.Contact, true), "quality", ct);
+        Ok(await ic.ClearAsync(Must(mrsa, em, "MRSA").Id, "Three negative screens a week apart.", "quality", ct), "MRSA cleared");
+
+        var vac = (await imm.VaccinesAsync(ct)).ToDictionary(v => v.Code, v => v.Id);
+        Must((await imm.RecordAsync(new(_patients[22].Id, vac["FLU"], 1, _today.AddDays(-2), "FLU-DEMO-01", _today.AddMonths(6), "Left arm", true, "Hana Ruawai RN", null), "nurse", ct)).Record, [], "flu");
+        Must((await imm.RecordAsync(new(P(44).Id, vac["FLU"], 1, _today.AddDays(-1), "FLU-DEMO-01", _today.AddMonths(6), "Right arm", true, "Hana Ruawai RN", null), "nurse", ct)).Record, [], "flu");
+        Must((await imm.RecordAsync(new(P(41).Id, vac["TDAP"], 1, _today.AddYears(-3), null, null, null, false, null, "From GP record"), "nurse", ct)).Record, [], "tdap history");
+    }
+
     /// <summary>0.63.0: a shared "Hospital overview" dashboard, a few targets and the last two weeks of figures worked out from the demo data.</summary>
     private async Task AnalyticsAsync(CancellationToken ct)
     {

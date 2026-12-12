@@ -5,7 +5,7 @@ Release numbers are a guide and move as work is done.
 
 ## Grouped release plan (Lance agreed 12 Dec 2026: fewer, larger releases)
 The rest of sections A–F, grouped by theme. Each release still gets full tests, the robot and a full source bundle.
-- **0.64 Public health and infection:** notifiable diseases and public health reporting (A), infection control and outbreaks (B5), immunisation records and registers (B10).
+- **0.64 Public health and infection (done 0.64.0, ADR 0081):** notifiable diseases and public health reporting (A), infection control and outbreaks (B5), immunisation records and registers (B10).
 - **0.65 Supply and support services:** supply chain (A), porters, cleaning, meals and diet orders (B9), patient transport and ambulance handover (F6).
 - **0.66 Records and continuity:** document scanning (A), downtime procedures and read-only copies (A), retention review, archive and purge by country (A, C11).
 - **0.67 Full DICOM services** (A): C-STORE/FIND/MOVE/GET/ECHO, worklist, MPPS, DICOMweb, SR, de-identify, TLS.

@@ -55,6 +55,7 @@ public static class ModuleTables
         new("drg", ["61-drg.sql"], ["drg"], []),
         new("empi", ["62-empi.sql"], ["empi"], []),
         new("analytics", ["63-analytics.sql"], ["analytics"], []),
+        new("publichealth", ["64-publichealth.sql"], ["ph"], []),
     ];
 
     public static ModuleTableSet? For(string moduleId) => All.FirstOrDefault(m => m.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));

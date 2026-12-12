@@ -704,6 +704,16 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.64.0 – Public health, infection control and immunisation (schema `ph`, licence "publichealth")
+- **ph.Conditions:** Code (unique), Name, Urgency (Immediate/Within24Hours/Within7Days), Precaution (Standard/Contact/Droplet/Airborne), IsActive.
+- **ph.Notifications:** Number (PH-nnnnnn), PatientId, ConditionId, Certainty, OnsetDate, DiagnosedAt, DueBy, Notes, Status (Draft/Sent/Acknowledged/Withdrawn), CreatedAt/By, SentAt/By, SentHow, AuthorityReference, AcknowledgedAt, WithdrawnReason.
+- **ph.Infections:** PatientId, Organism, Kind (Colonised/Infection), HospitalAcquired, Site, Ward, DetectedAt, Precaution, IsolationFrom/To, AlertId (patients.Alerts), ClearedAt/Reason, OutbreakId, CreatedAt/By.
+- **ph.Outbreaks:** Name, Organism, Wards, Actions, DeclaredAt/By, ClosedAt/By.
+- **ph.Contacts:** InfectionId, PatientId (unique per infection), Where, From, To, Status (ToScreen/Screened/Negative/Positive/NotNeeded), UpdatedAt/By.
+- **ph.Vaccines:** Code (unique), Name, Protects, Doses, IsActive.
+- **ph.Immunisations:** PatientId, VaccineId, Dose, GivenOn, Batch, Expiry, Site, GivenHere, GivenBy, Notes, Register (NotSent/Sent/Accepted/Rejected/NotForRegister), RegisterReference, RegisterMessage, SentAt, CreatedAt/By.
+- **ph.Settings** (one row): Authority, AuthorityPhone, AuthorityEmail, Register (NIR), IsolationAlerts (on), LastNumber, UpdatedAt/By.
+
 ## 0.63.0 – Analytics (schema `analytics`, licence "analytics")
 - **analytics.Snapshots:** MeasureKey, Day (NZ date), Value (18,2), TakenAt; unique per measure and day. Numbers only, no patient details.
 - **analytics.Targets:** MeasureKey (key), Goal, Warn (optional warning level), UpdatedAt/By.
