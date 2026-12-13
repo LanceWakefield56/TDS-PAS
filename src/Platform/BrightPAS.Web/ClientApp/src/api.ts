@@ -77,6 +77,7 @@ export const Perm = {
   EmpiView: 'empi.view', EmpiLink: 'empi.link', EmpiManage: 'empi.manage',
   AnalyticsView: 'analytics.view', AnalyticsManage: 'analytics.manage',
   RecView: 'records.view', RecScan: 'records.scan', RecDowntime: 'records.downtime', RecRetention: 'records.retention', RecManage: 'records.manage',
+  DcmView: 'dicom.view', DcmUse: 'dicom.use', DcmManage: 'dicom.manage',
   SvcView: 'services.view', SvcRequest: 'services.request', SvcWork: 'services.work', SvcManage: 'services.manage',
   PhView: 'publichealth.view', PhNotify: 'publichealth.notify', PhInfection: 'publichealth.infection', PhImmunise: 'publichealth.immunise', PhManage: 'publichealth.manage',
   OnlinePayView: 'onlinepay.view', OnlinePayManage: 'onlinepay.manage', OnlinePaySettings: 'onlinepay.settings', OnlinePayRefund: 'onlinepay.refund', OnlinePayPlans: 'onlinepay.plans', TasksWork: 'tasks.work',

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.67.0 – (not yet released) – **Full DICOM services**
+- **New module (ADR 0084, guide H84, licence "dicom")**, working with Imaging (PACS).
+- **BrightPAS as a DICOM node:** registered modalities, PACS and viewers can echo, send pictures, query (patient and study level), retrieve (C-MOVE and C-GET), take the Modality Worklist and report performed steps (MPPS). Unknown systems are refused. Optional TLS.
+- **Calling other systems:** echo a node, send a study, look up studies on another PACS and bring them into BrightPAS.
+- **DICOMweb** (QIDO-RS, WADO-RS, STOW-RS) for signed-in staff, off until switched on.
+- **Reports as DICOM structured reports**, and **de-identified copies** of a study for teaching or research (encrypted download).
+- Activity log of every DICOM conversation (90 days) and the performed steps list.
+- Tests: settings and nodes, MPPS rules, query levels, worklist, SR, de-identification; over the network: echo, store, find, get, MPPS, unknown caller refused, DICOMweb. Robot: X-ray room echo/store/find, activity and performed steps, echo of the reporting workstation.
+
 ## 0.66.0 – (not yet released) – **Records and continuity**
 - **New module (ADR 0083, guide H83, licence "records").**
 - **Scanning:** print a cover sheet for the patient; scans uploaded or dropped into a scan folder are filed to that patient's documents automatically by the code on the sheet. Others wait in the scan inbox to be filed or rejected. Files are checked, stored encrypted and duplicates refused.

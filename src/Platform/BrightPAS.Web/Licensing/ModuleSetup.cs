@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -92,6 +92,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "publichealth" => await PublicHealthChecksAsync(ct),
         "services" => await ServicesChecksAsync(ct),
         "records" => await RecordsChecksAsync(ct),
+        "dicom" => await DicomChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -439,6 +440,25 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 ipc > 0, $"{ipc} user(s).", false, "Open users", "/admin/users", Permissions.UsersManage),
             new("vaccines", "Vaccines", "Vaccines given here, and the immunisation register files are sent to.",
                 vaccines > 0, $"{vaccines} vaccine(s); register {s.Register}.", true, "Open set-up", "/publichealth?tab=setup", Permissions.PhManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> DicomChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Dicom.DicomNodeService>();
+        var s = await svc.SettingsAsync(ct);
+        var nodes = (await svc.NodesAsync(ct)).Count(n => n.IsActive);
+        var imaging = licence.Status.AccessTo(BrightPAS.Modules.Pacs.ImagingModule.Id) == ModuleAccess.Full;
+        return
+        [
+            new("imaging", "Imaging (PACS) licensed", "DICOM services serve the Imaging archive, so the Imaging module must be licensed too.",
+                imaging, imaging ? "Licensed." : "Not licensed.", false, "Licences", "/admin/licence", Permissions.ModulesManage),
+            new("node", "BrightPAS's DICOM node", "BrightPAS's AE title and port (and TLS certificate), switched on so other systems can connect.",
+                s.Enabled, s.Enabled ? $"{s.AeTitle} on port {s.Port}{(s.Tls ? " (TLS)" : "")}." : "Off.", false, "Open set-up", "/dicom?tab=setup", Permissions.DcmManage),
+            new("nodes", "Registered nodes", "The modalities, PACS and viewers BrightPAS talks to: AE title, address, port and what each may do.",
+                nodes > 0, $"{nodes} node(s).", false, "Open nodes", "/dicom?tab=nodes", Permissions.DcmManage),
+            new("web", "DICOMweb (optional)", "Lets viewers and AI tools use QIDO-RS, WADO-RS and STOW-RS over HTTPS with a signed-in BrightPAS account.",
+                s.DicomWeb, s.DicomWeb ? "On." : "Off.", true, "Open set-up", "/dicom?tab=setup", Permissions.DcmManage),
         ];
     }
 

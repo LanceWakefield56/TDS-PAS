@@ -76,7 +76,7 @@ builder.Services.AddPasModules([new PatientsModule(), new BrightPAS.Modules.Labs
     new BrightPAS.Modules.Forms.FormsModule(), new BrightPAS.Modules.Billing.BillingModule(), new BrightPAS.Modules.Reminders.RemindersModule(),
     new BrightPAS.Modules.Referrals.ReferralsModule(), new BrightPAS.Modules.Letters.LettersModule(),
     new BrightPAS.Modules.Rostering.RosteringModule(), new BrightPAS.Modules.Credentialing.CredentialingModule(), new BrightPAS.Modules.Portal.PortalModule(),
-    new BrightPAS.Modules.Messaging.MessagingModule(), new BrightPAS.Modules.Assets.AssetsModule(), new BrightPAS.Modules.Emr.EmrModule(), new BrightPAS.Modules.Endoscopy.EndoscopyModule(), new BrightPAS.Modules.Scribe.ScribeModule(), new BrightPAS.Modules.Devices.DevicesModule(), new BrightPAS.Modules.Quality.QualityModule(), new BrightPAS.Modules.Coding.CodingModule(), new BrightPAS.Modules.Estimates.EstimatesModule(), new BrightPAS.Modules.Triage.TriageModule(), new BrightPAS.Modules.Medicines.MedicinesModule(), new BrightPAS.Modules.EBookings.EBookingsModule(), new BrightPAS.Modules.FollowUp.FollowUpModule(), new BrightPAS.Modules.Research.ResearchModule(), new BrightPAS.Modules.Claims.ClaimsModule(), new BrightPAS.Modules.Consent.ConsentModule(), new BrightPAS.Modules.Payments.PaymentsModule(), new BrightPAS.Modules.Prescribing.PrescribingModule(), new BrightPAS.Modules.Pacs.ImagingModule(), new BrightPAS.Modules.Nursing.NursingModule(), new BrightPAS.Modules.Ed.EdModule(), new BrightPAS.Modules.Beds.BedsModule(), new BrightPAS.Modules.Outpatients.OutpatientsModule(), new BrightPAS.Modules.Pharmacy.PharmacyModule(), new BrightPAS.Modules.Radiology.RadiologyModule(), new BrightPAS.Modules.Lis.LisModule(), new BrightPAS.Modules.Revenue.RevenueModule(), new BrightPAS.Modules.Drg.DrgModule(), new BrightPAS.Modules.Empi.EmpiModule(), new BrightPAS.Modules.Analytics.AnalyticsModule(), new BrightPAS.Modules.PublicHealth.PublicHealthModule(), new BrightPAS.Modules.Services.ServicesModule(), new BrightPAS.Modules.Records.RecordsModule()]);
+    new BrightPAS.Modules.Messaging.MessagingModule(), new BrightPAS.Modules.Assets.AssetsModule(), new BrightPAS.Modules.Emr.EmrModule(), new BrightPAS.Modules.Endoscopy.EndoscopyModule(), new BrightPAS.Modules.Scribe.ScribeModule(), new BrightPAS.Modules.Devices.DevicesModule(), new BrightPAS.Modules.Quality.QualityModule(), new BrightPAS.Modules.Coding.CodingModule(), new BrightPAS.Modules.Estimates.EstimatesModule(), new BrightPAS.Modules.Triage.TriageModule(), new BrightPAS.Modules.Medicines.MedicinesModule(), new BrightPAS.Modules.EBookings.EBookingsModule(), new BrightPAS.Modules.FollowUp.FollowUpModule(), new BrightPAS.Modules.Research.ResearchModule(), new BrightPAS.Modules.Claims.ClaimsModule(), new BrightPAS.Modules.Consent.ConsentModule(), new BrightPAS.Modules.Payments.PaymentsModule(), new BrightPAS.Modules.Prescribing.PrescribingModule(), new BrightPAS.Modules.Pacs.ImagingModule(), new BrightPAS.Modules.Nursing.NursingModule(), new BrightPAS.Modules.Ed.EdModule(), new BrightPAS.Modules.Beds.BedsModule(), new BrightPAS.Modules.Outpatients.OutpatientsModule(), new BrightPAS.Modules.Pharmacy.PharmacyModule(), new BrightPAS.Modules.Radiology.RadiologyModule(), new BrightPAS.Modules.Lis.LisModule(), new BrightPAS.Modules.Revenue.RevenueModule(), new BrightPAS.Modules.Drg.DrgModule(), new BrightPAS.Modules.Empi.EmpiModule(), new BrightPAS.Modules.Analytics.AnalyticsModule(), new BrightPAS.Modules.PublicHealth.PublicHealthModule(), new BrightPAS.Modules.Services.ServicesModule(), new BrightPAS.Modules.Records.RecordsModule(), new BrightPAS.Modules.Dicom.DicomModule()]);
 builder.Services.AddScoped<BrightPAS.Core.Organisation.OrganisationService>();
 builder.Services.AddScoped<RoleAdminService>();
 builder.Services.AddSingleton<BrightPAS.Web.Security.SessionRevocations>();
@@ -201,6 +201,8 @@ if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddBackgroun
 builder.Services.AddSingleton<BrightPAS.Web.Integration.EndoscopyDicomHost>();
 builder.Services.AddSingleton<BrightPAS.Web.Integration.ScribeEngines>();
 if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddBackgroundJob(sp => sp.GetRequiredService<BrightPAS.Web.Integration.EndoscopyDicomHost>(), "EndoscopyDicomHost");
+builder.Services.AddSingleton<BrightPAS.Web.Integration.PacsDicomHost>();
+if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddBackgroundJob(sp => sp.GetRequiredService<BrightPAS.Web.Integration.PacsDicomHost>(), "PacsDicomHost");
 if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddBackgroundJob<BrightPAS.Web.Integration.DevicesWorker>();
 if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddBackgroundJob<BrightPAS.Web.Integration.CssdLogWatcher>();
 builder.Services.AddPasAuthentication(builder.Environment);
@@ -391,6 +393,8 @@ app.MapAnalyticsEndpoints();
 app.MapPublicHealthEndpoints();
 app.MapServicesEndpoints();
 app.MapRecordsEndpoints();
+app.MapDicomEndpoints();
+app.MapDicomWebEndpoints();
 app.MapPrescribingEndpoints();
 app.MapFollowUpEndpoints();
 app.MapClaimsEndpoints();

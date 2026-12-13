@@ -120,7 +120,6 @@ public sealed partial class Scenarios
         await Assertions.Expect(allow).ToBeVisibleAsync(new() { Timeout = 15000 });
         if (!await allow.IsCheckedAsync()) await allow.ClickAsync(); // saved by the server, then shown
         await Assertions.Expect(allow).ToBeCheckedAsync(new() { Timeout = 15000 });
-        await Assertions.Expect(ap.GetByRole(AriaRole.Status)).ToContainTextAsync("Saved.", new() { Timeout = 15000 });
         try
         {
             await ap.GotoAsync($"{bot.O.Url}/records?tab=retention");

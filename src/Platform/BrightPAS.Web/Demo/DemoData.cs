@@ -173,6 +173,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await PublicHealthAsync(ct);
         await ServicesAsync(ct);
         await RecordsAsync(ct);
+        await DicomAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -1966,6 +1967,23 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         Must((await imm.RecordAsync(new(_patients[22].Id, vac["FLU"], 1, _today.AddDays(-2), "FLU-DEMO-01", _today.AddMonths(6), "Left arm", true, "Hana Ruawai RN", null), "nurse", ct)).Record, [], "flu");
         Must((await imm.RecordAsync(new(P(44).Id, vac["FLU"], 1, _today.AddDays(-1), "FLU-DEMO-01", _today.AddMonths(6), "Right arm", true, "Hana Ruawai RN", null), "nurse", ct)).Record, [], "flu");
         Must((await imm.RecordAsync(new(P(41).Id, vac["TDAP"], 1, _today.AddYears(-3), null, null, null, false, null, "From GP record"), "nurse", ct)).Record, [], "tdap history");
+    }
+
+    /// <summary>0.67.0: BrightPAS's DICOM node switched on (port 11113, DICOMweb on), an X-ray room and a viewing workstation registered, and two performed steps.</summary>
+    private async Task DicomAsync(CancellationToken ct)
+    {
+        var svc = S<BrightPAS.Modules.Dicom.DicomNodeService>();
+        Ok(await svc.SaveSettingsAsync(new(true, "BRIGHTPAS", 11113, false, null, true, null), "admin", ct), "dicom settings");
+        Must((await svc.SaveNodeAsync(new(null, "X-ray room 1", "XRAY1", "127.0.0.1", 11114, false, true, true, false, true), "admin", ct)).Node, [], "x-ray node");
+        Must((await svc.SaveNodeAsync(new(null, "Reporting workstation", "VIEWER1", "127.0.0.1", 11115, false, false, true, true, true), "admin", ct)).Node, [], "viewer node");
+        using (At(_today.AddDays(-1), 9))
+        {
+            Ok((await svc.MppsCreateAsync(new("2.25.6701", "XRAY1", "DEMO-MPPS-1", null, "DX", P(12).Nhi ?? P(12).Mrn, "Chest X-ray PA"), null, ct)).Error, "mpps");
+            Ok((await svc.MppsSetAsync("2.25.6701", "COMPLETED", 2, null, ct)).Error, "mpps done");
+            Ok((await svc.MppsCreateAsync(new("2.25.6702", "XRAY1", "DEMO-MPPS-2", null, "DX", P(13).Nhi ?? P(13).Mrn, "Left wrist X-ray"), null, ct)).Error, "mpps");
+            Ok((await svc.MppsSetAsync("2.25.6702", "DISCONTINUED", 0, "Patient unable to continue", ct)).Error, "mpps stopped");
+            await svc.LogAsync(BrightPAS.Modules.Dicom.DcmDirection.In, "C-ECHO", "XRAY1 127.0.0.1", true, 0, null, ct);
+        }
     }
 
     /// <summary>0.66.0: NZ retention rule, a patient last seen 12 years ago (due for review), and last night's downtime with paper records to enter.</summary>

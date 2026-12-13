@@ -207,6 +207,7 @@ EXEC [maintenance].[usp_EnsureForeignKey] N'FK_rec_CoverSheets_Patient', N'[rec]
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_rec_ScanItems_Patient', N'[rec].[ScanItems]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_rec_RecoveryItems_Patient', N'[rec].[RecoveryItems]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_rec_Reviews_Patient', N'[rec].[Reviews]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_dcm_Mpps_Request', N'[dcm].[Mpps]', N'RequestId', N'[imaging].[Requests]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareServices_Site', N'[nursing].[CareServices]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Settings_Site', N'[nursing].[Settings]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Handover_Site', N'[nursing].[Handover]', N'SiteId', N'[core].[Sites]';

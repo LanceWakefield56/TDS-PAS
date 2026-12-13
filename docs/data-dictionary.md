@@ -704,6 +704,12 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.67.0 – Full DICOM services (schema `dcm`, licence "dicom")
+- **dcm.Nodes:** Name, AeTitle (unique, 16), Host, Port, UseTls, MaySend, MayQuery, MayRetrieve, IsActive, LastEchoAt/Ok/Message, UpdatedAt/By.
+- **dcm.Mpps:** SopInstanceUid (unique), AccessionNumber, StudyInstanceUid, Modality, PatientId (DICOM patient ID text), Description, Station (AE), Status (InProgress/Completed/Discontinued), StartedAt, EndedAt, Images, Reason, RequestId (imaging.Requests).
+- **dcm.Activity:** At, Direction (In/Out), Operation, Party (AE and address or user), Ok, Count, Detail. Kept 90 days.
+- **dcm.Settings** (one row): Enabled (off), AeTitle (BRIGHTPAS), Port (11113), Tls, Certificate, DicomWeb (off), WorklistModalities, UpdatedAt/By.
+
 ## 0.66.0 – Records and continuity (schema `rec`, licence "records")
 - **rec.CoverSheets:** Code (BP- + 8, unique), PatientId, Category, Title, CreatedAt/By, UsedByItemId.
 - **rec.ScanItems:** FileName, ContentType, SizeBytes, Sha256 (unique), Source (upload/folder), Content (**Restricted:** encrypted), Status (Waiting/Filed/Rejected), CoverCode, PatientId, DocumentId (documents), Note, ReceivedAt/By, DoneAt/By.
