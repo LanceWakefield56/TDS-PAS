@@ -1,4 +1,12 @@
-# Changelog
+﻿# Changelog
+
+## 0.70.0 – (not yet released) – **Medical specialties 1**
+- **Four new modules (ADR 0087, guide H87), each its own licence:** Maternity, Intensive care, Oncology, Mental health.
+- **Maternity:** book a pregnancy (due date from the last period or a scan), antenatal visits that flag high blood pressure, possible pre-eclampsia, fetal heart and size concerns, births with blood loss, Apgar, weight and preterm warnings; caseload and births list.
+- **Intensive care:** ICU board, daily SOFA score worked out from the day's worst values (rising scores flagged), fluids in and out with today's balance, discharge.
+- **Oncology:** chemotherapy regimen library, treatment plans with doses worked out from body surface area, a second clinician checks every plan before the first cycle, cycles with dose changes and toxicity, MDT discussions, cycles due.
+- **Mental health:** episodes with legal status and review dates, observation level, risk assessments with review dates, HoNOS scores, leave and return; caseload shows what is due.
+- Demo data for all four. Tests: clinical maths, each service, the web API with role checks. Robot: ICU fluid on screen; antenatal warnings, chemotherapy second check rule, mental health reviews.
 
 ## 0.69.0 – (not yet released) – **Orders and decision support**
 - **New module (ADR 0086, guide H86, licence "orders").** Menu: Orders and alerts.

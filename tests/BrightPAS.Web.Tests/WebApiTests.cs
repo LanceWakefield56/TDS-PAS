@@ -126,6 +126,14 @@ public sealed class PasWebFactory : WebApplicationFactory<Program>, IAsyncLifeti
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Orders.OrdDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Orders.OrdDbContext>().Also(o => Sql(o, "ord")).Options))
             await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Specialties.MatDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Specialties.MatDbContext>().Also(o => Sql(o, "mat")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Specialties.IcuDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Specialties.IcuDbContext>().Also(o => Sql(o, "icu")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Specialties.OncDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Specialties.OncDbContext>().Also(o => Sql(o, "onc")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Specialties.MhDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Specialties.MhDbContext>().Also(o => Sql(o, "mh")).Options))
+            await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Prescribing.RxDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Prescribing.RxDbContext>().Also(o => Sql(o, "rx")).Options))
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.FollowUp.FollowUpDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.FollowUp.FollowUpDbContext>().Also(o => Sql(o, "followup")).Options))

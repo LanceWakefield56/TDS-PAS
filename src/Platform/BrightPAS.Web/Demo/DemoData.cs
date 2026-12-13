@@ -41,6 +41,7 @@ using EB = BrightPAS.Modules.EBookings;
 using Nur = BrightPAS.Modules.Nursing;
 
 using Ord = BrightPAS.Modules.Orders;
+using Spec = BrightPAS.Modules.Specialties;
 namespace BrightPAS.Web.Demo;
 
 /// <summary>Sign-in details for the demonstration accounts (shown by Setup and on the sign-in page of a demo system).</summary>
@@ -177,6 +178,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await DicomAsync(ct);
         await HospitalsAsync(ct);
         await OrdersAsync(ct);
+        await SpecialtiesAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -201,6 +203,10 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     {
         if (errors.Count > 0) throw new InvalidOperationException($"Demo data – {what}: {string.Join(" ", errors)}");
     }
+    private static T Got<T>((T? Value, IReadOnlyList<string> Errors) r, string what) where T : class =>
+        r.Value ?? throw new InvalidOperationException($"Demo data – {what}: {string.Join(" ", r.Errors)}");
+    private static int Got((int? Value, IReadOnlyList<string> Errors) r, string what) =>
+        r.Value ?? throw new InvalidOperationException($"Demo data – {what}: {string.Join(" ", r.Errors)}");
     private static void Ok(string? error, string what) { if (error is not null) throw new InvalidOperationException($"Demo data – {what}: {error}"); }
     private static T Must<T>(T? value, IReadOnlyList<string> errors, string what) where T : class
     {
@@ -2007,6 +2013,62 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
             Ok((await ds.AssessAsync(new(P(4).Id, Ord.AssessmentKind.Vte, new() { ["age60"] = "true", ["obese"] = "true", ["longSurgery"] = "true", ["immobile"] = "true" }), "nurse", ct)).Errors, "VTE assessment");
             Ok((await ds.AssessAsync(new(P(8).Id, Ord.AssessmentKind.Falls, new() { ["age65"] = "true", ["unsteady"] = "true" }), "nurse", ct)).Errors, "falls assessment");
             Ok((await ds.AssessAsync(new(P(9).Id, Ord.AssessmentKind.Sepsis, new() { ["infection"] = "true", ["respRate"] = "24", ["systolic"] = "98", ["heartRate"] = "112", ["temperature"] = "38.6", ["spo2"] = "95" }), "nurse", ct)).Errors, "sepsis screen");
+        }
+    }
+
+    /// <summary>0.70.0: maternity, ICU, oncology and mental health examples, all dated from today so any weekday works.</summary>
+    private async Task SpecialtiesAsync(CancellationToken ct)
+    {
+        var women = _patients.Where(p => p.Sex == BirthSex.Female).OrderByDescending(p => p.DateOfBirth).Take(3).ToList();
+        var mat = S<Spec.MaternityService>();
+        using (At(_today.AddDays(-90), 10))
+        {
+            var preg = Got(await mat.StartAsync(new(women[0].Id, _today.AddDays(-200), null, 2, 1, "Hana Ruawai RN (midwife)", "Previous caesarean section"), "nurse", ct), "pregnancy");
+            Got(await mat.VisitAsync(preg.Id, new(_today.AddDays(-90), 118, 72, null, 150, 0, false, "Booking visit, all well."), "nurse", ct), "booking visit");
+            using (At(_today.AddDays(-1), 11))
+                Got(await mat.VisitAsync(preg.Id, new(_today.AddDays(-1), 146, 94, 30, 142, 2, false, "Headache for two days."), "nurse", ct), "visit with raised BP");
+            var term = Got(await mat.StartAsync(new(women[1].Id, _today.AddDays(-275), null, 1, 0, "Dr Priya Natarajan", null), "nurse", ct), "pregnancy 2");
+            using (At(_today.AddDays(-1), 4, 20))
+                Got(await mat.BirthAsync(term.Id, new(_clock.GetUtcNow(), Spec.BirthMode.Vaginal, "Female", 3420, 8, 9, 650, "Third stage managed actively."), "nurse", ct), "birth");
+        }
+
+        var icu = S<Spec.IcuService>();
+        using (At(_today.AddDays(-2), 22))
+        {
+            var stay = Got(await icu.AdmitAsync(new(P(30).Id, "ICU 1", "Sepsis from a perforated bowel after surgery"), "bkowalski", ct), "ICU stay");
+            Got(await icu.ScoreAsync(stay.Id, new(_today.AddDays(-2), 220, true, 140, 22, 65, 2, 13, 150, 900), "bkowalski", ct), "SOFA 1");
+            Ok(await icu.FluidAsync(stay.Id, new(1500, "IV Plasma-Lyte"), "nurse", ct), "fluid in");
+            using (At(_today, 8))
+            {
+                Got(await icu.ScoreAsync(stay.Id, new(_today, 180, true, 95, 35, 62, 3, 11, 210, 450), "bkowalski", ct), "SOFA 2");
+                Ok(await icu.FluidAsync(stay.Id, new(1000, "IV Plasma-Lyte"), "nurse", ct), "fluid in today");
+                Ok(await icu.FluidAsync(stay.Id, new(-350, "Urine"), "nurse", ct), "fluid out today");
+            }
+        }
+
+        var onc = S<Spec.OncologyService>();
+        using (At(_today.AddDays(-7), 9))
+        {
+            var dose = (string drug, decimal mg, bool perM2, string route, string days) => new Spec.RegimenDrugInput(drug, mg, perM2, route, days);
+            var folfox = Got(await onc.SaveRegimenAsync(new(null, "FOLFOX (modified 6)", "Colorectal", 12, 14, true,
+                [dose("Oxaliplatin", 85, true, "IV", "1"), dose("Folinic acid", 350, false, "IV", "1"), dose("Fluorouracil bolus", 400, true, "IV", "1"), dose("Fluorouracil infusion", 2400, true, "IV over 46 h", "1")]), "admin", ct), "regimen FOLFOX");
+            Got(await onc.SaveRegimenAsync(new(null, "AC (breast)", "Breast", 4, 21, true, [dose("Doxorubicin", 60, true, "IV", "1"), dose("Cyclophosphamide", 600, true, "IV", "1")]), "admin", ct), "regimen AC");
+            var pt = P(12);
+            var plan = Got(await onc.PlanAsync(new(pt.Id, folfox.Id, "Adjuvant", 172, 81.5m, _today.AddDays(-7)), "pnatarajan", ct), "chemo plan");
+            Ok(await onc.ApproveAsync(plan.Id, "hreid", ct), "plan second check");
+            Ok(await onc.CycleAsync(plan.Id, new(1, _today.AddDays(-7), Spec.CycleStatus.Given, 100, 1, "Cold-induced tingling in fingers", null), "nurse", ct), "cycle 1");
+            Got(await onc.MdtAsync(new(pt.Id, _today.AddDays(-14), "Colorectal", "Adjuvant chemotherapy after right hemicolectomy (pT3 N1)?", "Recommend 6 months adjuvant FOLFOX.", "Surgeon, oncologist, radiologist, pathologist, nurse specialist"), "pnatarajan", ct), "MDT");
+        }
+
+        var mh = S<Spec.MentalHealthService>();
+        using (At(_today.AddDays(-10), 14))
+        {
+            var ep = Got(await mh.OpenAsync(new(P(18).Id, _today.AddDays(-10), "Acute inpatient", "Compulsory treatment order – inpatient", _today.AddDays(4), Spec.ObservationLevel.Intermittent, "Ana Faleolo RN"), "nurse", ct), "MH episode");
+            Ok(await mh.RiskAsync(ep.Id, new("High", "Low", "Medium", "Intermittent observations; remove ligature risks; daily review with the team.", _today.AddDays(-3)), "nurse", ct), "MH risk");
+            Got(await mh.HonosAsync(ep.Id, new([2, 3, 1, 0, 1, 2, 3, 2, 2, 1, 1, 2], "Admission"), "nurse", ct), "HoNOS");
+            var ep2 = Got(await mh.OpenAsync(new(P(19).Id, _today.AddDays(-10), "Community mental health", "Voluntary", null, Spec.ObservationLevel.General, "Claire Bishop RN"), "nurse", ct), "MH episode 2");
+            using (At(_today.AddDays(-1), 10))
+                Ok(await mh.LeaveAsync(ep2.Id, new(_clock.GetUtcNow(), _clock.GetUtcNow().AddHours(6), "Day leave with family; back by 4 pm."), "nurse", ct), "MH leave");
         }
     }
 

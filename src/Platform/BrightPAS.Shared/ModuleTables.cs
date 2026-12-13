@@ -60,6 +60,10 @@ public static class ModuleTables
         new("records", ["66-records.sql"], ["rec"], []),
         new("dicom", ["67-dicom.sql"], ["dcm"], []),
         new("orders", ["69-orders.sql"], ["ord"], []),
+        new("maternity", ["70-maternity.sql"], ["mat"], []),
+        new("icu", ["70-icu.sql"], ["icu"], []),
+        new("oncology", ["70-oncology.sql"], ["onc"], []),
+        new("mentalhealth", ["70-mentalhealth.sql"], ["mh"], []),
     ];
 
     public static ModuleTableSet? For(string moduleId) => All.FirstOrDefault(m => m.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));

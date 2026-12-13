@@ -1,4 +1,4 @@
-# Data Dictionary
+﻿# Data Dictionary
 
 Schema `core` (platform). Sensitivity: **P** = public/configuration, **I** = internal, **R** = restricted (patient-identifiable). An Excel version will be generated from the model as the system grows.
 
@@ -703,6 +703,22 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Movements:** At, By, Witness (controlled drugs), Kind (Receive/Transfer/Dispense/Waste/AdjustUp/AdjustDown), ItemId, BatchId, FromLocationId, ToLocationId, Quantity (positive), FromBalance/ToBalance (item total at that location after the movement – the controlled drug register), PatientId, RequestId, Reference (supplier/order or request number), Note (reason).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
+
+## 0.70.0 – Medical specialties 1 (schemas `mat`, `icu`, `onc`, `mh`; licences "maternity", "icu", "oncology", "mentalhealth")
+- **mat.Pregnancies:** PatientId, LastPeriod, DueDate, DatedByScan, Gravida, Parity, Carer, RiskFactors, Status (Antenatal/Delivered/Ended), EndReason, CreatedAt/By.
+- **mat.Visits:** PregnancyId, Date, GestationDays, Systolic, Diastolic, FundalHeightCm, FetalHeartRate, UrineProtein (0–4), ReducedMovements, Note, Warnings, At, By.
+- **mat.Births:** PregnancyId, BornAt, GestationDays, Mode (Vaginal/Assisted/Caesarean), BabySex, WeightGrams, Apgar1, Apgar5, BloodLossMl, Note, BabyPatientId (patients.Patients), Warnings, RecordedAt/By.
+- **icu.Stays:** PatientId, Bed, Reason, AdmittedAt/By, Status (Admitted/Discharged/Died), EndedAt/By, Destination.
+- **icu.Scores:** StayId, Day (unique per stay), the day's worst PaO2/FiO2, Ventilated, Platelets, Bilirubin, MeanArterialPressure, Vasopressors (0–3), Gcs, Creatinine, UrineMlPerDay; parts Respiration, Coagulation, Liver, Cardiovascular, Neurological, Renal and Total; At, By.
+- **icu.Fluids:** StayId, At, Ml (+ in, − out), What, By.
+- **onc.Regimens / onc.RegimenDrugs:** Name (unique), Tumour, Cycles, IntervalDays, IsActive, UpdatedAt/By; drugs (Drug, Dose, PerSquareMetre, Route, Days, Sort).
+- **onc.Plans:** PatientId, RegimenId, RegimenName, Intent, HeightCm, WeightKg, BodySurfaceArea, StartOn, Cycles, IntervalDays, Status (Active/Completed/Stopped), EndReason, CreatedAt/By, ApprovedAt/By (second clinician).
+- **onc.Cycles:** PlanId, Number (unique per plan), Date, Status (Given/Delayed/Reduced/Omitted), DosePercent, ToxicityGrade (0–5), Toxicity, Note, At, By.
+- **onc.Mdts:** PatientId, Date, Tumour, Question, Outcome, Attendees, At, By.
+- **mh.Episodes:** PatientId, StartedOn, Team, LegalStatus, LegalReviewDue, Observation (General/Intermittent/Continuous), KeyWorker, Status (Open/Closed), ClosedAt, CloseReason, CreatedAt/By.
+- **mh.Risks:** EpisodeId, SelfHarm, Others, Vulnerability (Low/Medium/High), Plan, ReviewBy, At, By.
+- **mh.Honos:** EpisodeId, Items (12 scores, comma list), Total, Stage (Admission/Review/Discharge), At, By.
+- **mh.Leave:** EpisodeId, From, Until, Conditions, ApprovedBy, ReturnedAt, ReturnNote.
 
 ## 0.69.0 – Orders and decision support (schema `ord`, licence "orders")
 - **ord.Sets / ord.SetItems:** order sets (Name unique, Description, Specialty, IsActive) and their items (Kind Lab/Imaging/Medicine/Nursing/Referral/Diet/Other, Code = catalogue code in LIS/RIS/pharmacy, Text, Detail, Selected, Sort).

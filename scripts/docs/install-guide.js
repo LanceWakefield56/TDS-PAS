@@ -1,4 +1,4 @@
-// Generates docs/BrightPAS-Installation-Guide-<version>.docx
+﻿// Generates docs/BrightPAS-Installation-Guide-<version>.docx
 //   NODE_PATH=$(npm root -g) node scripts/docs/install-guide.js <out.docx> <version>
 const fs = require('fs');
 const { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, ShadingType,
@@ -1448,6 +1448,14 @@ add(h1('Part L — Upgrading to a new version'),
     ['Group', 'Episodes › Bring in coded episodes (or Add episode) › Group waiting episodes.', 'Each episode shows its DRG, stay band, weight and funding; Details shows how it was worked out.'],
     ['Official grouper', 'Episodes › Export for official grouper; run it; Read grouper results › choose the file.', 'Episodes take the official DRG and weight.'],
   ]),
+  h2('H87. Medical specialties 1 (0.70.0)'),
+  p('Maternity, intensive care, oncology and mental health. Each needs its own licence ("maternity", "icu", "oncology", "mentalhealth").'),
+  T([
+    ['Limits', 'Clinical leads check the antenatal and birth warning limits, SOFA use and mental health review rules (ADR 0087) against local guidance.', 'Signed off.'],
+    ['Regimens', 'Oncology \u203a Regimens \u203a New regimen (drugs one per line: name; dose; per m\u00b2 y/n; route; days) \u203a Save regimen.', 'Each regimen is checked against the cancer service\u2019s approved protocols.'],
+    ['Roles', 'Administration \u203a Roles: give midwives, ICU, oncology and mental health staff the Nurse or doctor roles, or add the specialty permissions.', 'Staff see the new menus.'],
+    ['Try it', 'Intensive care \u203a Open patient \u203a Add fluid; Maternity \u203a Patient \u203a Add visit.', 'Balance and warning signs show.'],
+  ]),
   h2('H86. Orders and decision support (0.69.0)'),
   p('Order entry, order sets, care pathways and risk alerts. Needs the "orders" licence; orders reach the laboratory, radiology and pharmacy when those modules are licensed.'),
   T([
@@ -1523,6 +1531,8 @@ add(h1('Part L — Upgrading to a new version'),
     ['Duplicates', 'Possible matches › Look for duplicates › Same person – ask to merge (reason).', 'The merge waits in Identity checks for a second person.'],
     ['Look up', 'Look up › system › their number › Look up.', 'The patient and all their numbers.'],
   ]),
+  h2('Upgrading to 0.70.0'),
+  nl(['Setup adds the maternity, ICU, oncology and mental health tables (70-*.sql) for whichever of those modules are licensed. Nothing else changes.']),
   h2('Upgrading to 0.69.0'),
   nl(['Setup adds the orders tables (69-orders.sql) when the "orders" module is licensed. Nothing changes for other modules until orders are placed.']),
   h2('Upgrading to 0.68.0'),

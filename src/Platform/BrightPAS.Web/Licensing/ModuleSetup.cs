@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -94,6 +94,8 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "records" => await RecordsChecksAsync(ct),
         "dicom" => await DicomChecksAsync(ct),
         "orders" => await OrdersChecksAsync(ct),
+        "maternity" or "icu" or "mentalhealth" => SpecialtyChecks(moduleId),
+        "oncology" => await OncologyChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -477,6 +479,26 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 s.AlertsOn, s.AlertsOn ? "On." : "Off.", false, "Open set-up", "/orders?tab=setup", Permissions.OrdManage),
             new("pathways", "Care pathways (optional)", "Day-by-day steps for common procedures, with variances recorded.",
                 paths > 0, $"{paths} pathway(s).", true, "Open pathways", "/orders?tab=pathways", Permissions.OrdManage),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> SpecialtyChecks(string module) => module switch
+    {
+        "maternity" => [new("roles", "Who can record", "Nurses and doctors can book pregnancies and record visits and births; give midwives the Nurse role or add Maternity permissions to a role. Check the warning limits (blood pressure, fetal heart, blood loss) against local guidance.",
+            true, "Ready.", true, "Open roles", "/admin/roles", Permissions.UsersManage)],
+        "icu" => [new("roles", "Who can record", "Nurses, anaesthetists and doctors can admit, score and discharge. SOFA is worked out from the day's worst values; clinicians decide.",
+            true, "Ready.", true, "Open roles", "/admin/roles", Permissions.UsersManage)],
+        _ => [new("legal", "Legal statuses", "The list starts with NZ Mental Health Act statuses; other wording can be typed. Check review dates follow local law.",
+            true, "Ready.", true, "Open mental health", "/mentalhealth", Permissions.MhWrite)],
+    };
+
+    private async Task<IReadOnlyList<SetupCheck>> OncologyChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Specialties.OncologyService>().RegimensAsync(true, ct)).Count;
+        return
+        [
+            new("regimens", "Regimen library", "Chemotherapy regimens with doses per m² or flat doses, cycles and interval. Check each against your cancer service's approved protocols before use.",
+                n > 0, $"{n} regimen(s).", false, "Open regimens", "/oncology?tab=regimens", Permissions.OncManage),
         ];
     }
 
