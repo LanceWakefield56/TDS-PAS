@@ -7,7 +7,7 @@ import GoTo from './GoTo';
 import { tx } from '../i18n';
 import { DraftLanguageNote } from './LanguagePicker';
 
-const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services', 'records', 'dicom', 'orders', 'maternity', 'icu', 'oncology', 'mentalhealth', 'renal', 'bloodbank', 'cardiology', 'medicine'];
+const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services', 'records', 'dicom', 'orders', 'maternity', 'icu', 'oncology', 'mentalhealth', 'renal', 'bloodbank', 'cardiology', 'packs', 'medicine'];
 
 export default function Shell() {
   const { me, signOut, can, mod } = useSession();
@@ -80,7 +80,7 @@ export default function Shell() {
             {mod('portal') && can(Perm.PortalSpecialist) && <NavLink to="/portal" end>{tx('My TDS patients')}</NavLink>}
             {mod('portal') && can(Perm.PortalManage) && <NavLink to="/portal/requests">{tx('Portal requests')}</NavLink>}
           </Group>
-          <Group title={tx('Day of surgery')} paths={['/ed', '/beds', '/outpatients', '/pharmacy', '/radiology', '/lis', '/theatre', '/emr', '/medicines', '/prescribing', '/endoscopy', '/imaging', '/dicom', '/orders', '/maternity', '/icu', '/oncology', '/mentalhealth', '/renal', '/bloodbank', '/cardiology', '/medscores', '/nursing', '/scribe', '/devices', '/cssd']}>
+          <Group title={tx('Day of surgery')} paths={['/ed', '/beds', '/outpatients', '/pharmacy', '/radiology', '/lis', '/theatre', '/emr', '/medicines', '/prescribing', '/endoscopy', '/imaging', '/dicom', '/orders', '/maternity', '/icu', '/oncology', '/mentalhealth', '/renal', '/bloodbank', '/cardiology', '/medscores', '/packs', '/nursing', '/scribe', '/devices', '/cssd']}>
             {mod('ed') && [Perm.EdView, Perm.EdArrive, Perm.EdWrite, Perm.EdManage].some(can) && <NavLink to="/ed">{tx('Emergency department')}</NavLink>}
             {mod('beds') && [Perm.BedsView, Perm.BedsRequest, Perm.BedsWrite, Perm.BedsManage].some(can) && <NavLink to="/beds">{tx('Beds & admissions')}</NavLink>}
             {mod('outpatients') && [Perm.OpdView, Perm.OpdBook, Perm.OpdClinical, Perm.OpdManage].some(can) && <NavLink to="/outpatients">{tx('Outpatient clinics')}</NavLink>}
@@ -103,6 +103,7 @@ export default function Shell() {
             {mod('bloodbank') && [Perm.BbView, Perm.BbLab, Perm.BbTransfuse].some(can) && <NavLink to="/bloodbank">{tx('Blood bank')}</NavLink>}
             {mod('cardiology') && [Perm.CardView, Perm.CardWrite].some(can) && <NavLink to="/cardiology">{tx('Cardiology')}</NavLink>}
             {mod('medicine') && [Perm.MedView, Perm.MedScore].some(can) && <NavLink to="/medscores">{tx('Medicine scores')}</NavLink>}
+            {mod('packs') && [Perm.PacksView, Perm.PacksRecord, Perm.PacksManage].some(can) && <NavLink to="/packs">{tx('Specialty packs')}</NavLink>}
             {mod('nursing') && [Perm.NursingView, Perm.NursingWrite, Perm.NursingManage, Perm.NursingStaff, Perm.NursingStaffHealth, Perm.NursingCareTeam].some(can) && <NavLink to="/nursing">{tx('Ward & nursing')}</NavLink>}
             {mod('scribe') && (can(Perm.ScribeUse) || can(Perm.ScribeManage) || can(Perm.ScribeApprove)) && <NavLink to="/scribe">{tx('Scribe')}</NavLink>}
             {mod('devices') && (can(Perm.DevicesUse) || can(Perm.DevicesManage)) && <NavLink to="/devices">{tx('Monitors & SaferSleep')}</NavLink>}

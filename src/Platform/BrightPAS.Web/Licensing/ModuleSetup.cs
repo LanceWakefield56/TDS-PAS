@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -98,6 +98,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "oncology" => await OncologyChecksAsync(ct),
         "renal" or "cardiology" or "medicine" => MedicineChecks(moduleId),
         "bloodbank" => await BloodBankChecksAsync(ct),
+        "packs" => await PacksChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -503,6 +504,18 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         _ => [new("scores", "Scores", "CURB-65, ABCD², Child-Pugh, eGFR and Wells PE. Check the advice wording against local guidance.",
             true, "Ready.", true, "Open scores", "/medscores", Permissions.MedScore)],
     };
+
+    private async Task<IReadOnlyList<SetupCheck>> PacksChecksAsync(CancellationToken ct)
+    {
+        var on = (await Svc<BrightPAS.Modules.Packs.PackService>().CatalogueAsync(ct)).Count(p => p.IsOn);
+        return
+        [
+            new("packs", "Packs in use", "Turn off the packs your hospital doesn't use, so staff only see their own specialty's forms.",
+                on > 0, $"{on} pack(s) on.", false, "Open packs", "/packs?tab=settings", Permissions.PacksManage),
+            new("wording", "Questionnaire wording", "Oxford knee and hip, SNOT-22 and IPSS wording belongs to their authors; check your licence to use them and the advice wording against local guidance.",
+                true, "Check before go-live.", true, "Open packs", "/packs", Permissions.PacksView),
+        ];
+    }
 
     private async Task<IReadOnlyList<SetupCheck>> BloodBankChecksAsync(CancellationToken ct)
     {

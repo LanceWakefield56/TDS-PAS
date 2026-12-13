@@ -704,6 +704,10 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.72.0 – Surgical and clinic packs (schema `pack`; licence "packs")
+- **pack.Records:** PatientId, Pack (gynae/gensurg/endoscopy/urology/ortho/ent/eye/plastics/vascular/paeds/dental/physio), Form, Answers (JSON), Score, Result, Warnings, Note, At, By. **R**
+- **pack.Settings:** Pack (key), IsOn, UpdatedAt/By. Packs are on unless a row turns them off. **P**
+
 ## 0.71.0 – Medical specialties 2 (schemas `ren`, `bb`, `card`, `med`; licences "renal", "bloodbank", "cardiology", "medicine")
 - **ren.Patients:** PatientId (unique), Modality (Haemodialysis/Haemodiafiltration/Peritoneal), Access, DryWeightKg, Days (Mon,Wed,Fri), Shift, Chair, Notes, Status (Active/Transplanted/Stopped/Died), UpdatedAt/By.
 - **ren.Sessions:** RenalPatientId, Date (unique per patient), Chair, PreWeightKg, PostWeightKg, Minutes, PreSystolic, PostSystolic, PreUrea, PostUrea, Urr, KtV, Complications, Warnings, At, By.

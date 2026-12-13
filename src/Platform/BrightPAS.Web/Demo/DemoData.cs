@@ -181,6 +181,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await OrdersAsync(ct);
         await SpecialtiesAsync(ct);
         await MedicineAsync(ct);
+        await PacksAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -2130,6 +2131,32 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         {
             Got(await med.ScoreAsync(new(P(46).Id, "Curb65", new() { ["confusion"] = "false", ["urea"] = "8.4", ["resp"] = "28", ["systolic"] = "102", ["diastolic"] = "58" }), "hreid", ct), "CURB-65");
             Got(await med.ScoreAsync(new(P(40).Id, "Egfr", new() { ["creatinine"] = "612" }), "nurse", ct), "eGFR");
+        }
+    }
+
+    /// <summary>0.72.0: a few specialty pack records (gynae, endoscopy, orthopaedics, physio, vascular, eye, dental) so each pack has something to show.</summary>
+    private async Task PacksAsync(CancellationToken ct)
+    {
+        var svc = S<BrightPAS.Modules.Packs.PackService>();
+        Dictionary<string, string> A(params (string K, string V)[] kv) => kv.ToDictionary(x => x.K, x => x.V, StringComparer.Ordinal);
+        Dictionary<string, string> Same(string prefix, int n, string v) => Enumerable.Range(1, n).ToDictionary(i => $"{prefix}{i}", _ => v, StringComparer.Ordinal);
+        using (At(_today.AddDays(-2), 9))
+        {
+            Got(await svc.SaveAsync(new(P(47).Id, "gynae", "PregnancyCheck", A(("test", "Negative")), null), "nurse", ct), "pregnancy check");
+            Got(await svc.SaveAsync(new(P(48).Id, "endoscopy", "Bbps", A(("right", "1"), ("transverse", "2"), ("left", "2"), ("caecum", "true"), ("withdrawal", "8")), "Solid stool in the caecum."), "hreid", ct), "bowel prep");
+        }
+        using (At(_today.AddDays(-1), 11))
+        {
+            var knee = Same("q", 12, "2");
+            knee["q1"] = "1"; knee["q8"] = "1";
+            Got(await svc.SaveAsync(new(P(49).Id, "ortho", "OxfordKnee", knee, "Pre-op baseline."), "hreid", ct), "Oxford knee");
+            Got(await svc.SaveAsync(new(P(49).Id, "physio", "PhysioReview", A(("pain", "5"), ("tug", "15.2"), ("kneeFlexion", "85")), null), "nurse", ct), "physio review");
+            Got(await svc.SaveAsync(new(P(50).Id, "vascular", "Abpi", A(("brachialRight", "142"), ("brachialLeft", "136"), ("rightDp", "128"), ("rightPt", "134"), ("leftDp", "84"), ("leftPt", "90")), "Leg ulcer clinic."), "nurse", ct), "ABPI");
+        }
+        using (At(_today, 9))
+        {
+            Got(await svc.SaveAsync(new(P(51).Id, "eye", "EyeCheck", A(("vaRight", "6/9"), ("vaLeft", "6/12"), ("iopRight", "18"), ("iopLeft", "24")), null), "nurse", ct), "eye check");
+            Got(await svc.SaveAsync(new(P(52).Id, "dental", "ToothChart", A(("decayed", "16, 26"), ("missing", "36"), ("filled", "46, 47")), null), "hreid", ct), "tooth chart");
         }
     }
 

@@ -142,7 +142,7 @@ function TransfusionRows({ rows, setForm, showPatient }: { rows: any[]; setForm:
   return (
     <Table label="Transfusions" heads={[...(showPatient ? ['Patient'] : []), 'Unit', 'Product', 'Status', 'Issued', 'Checked by', 'Latest observations', 'Actions']}>
       {rows.map(({ transfusion: t, patient }: any) => {
-        const last = t.observations[t.observations.length - 1];
+        const last = [...t.observations].sort((a: any, b: any) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)).pop();
         const live = t.status === 'Issued' || t.status === 'Started';
         return (
           <tr key={t.id}>{showPatient && <td>{patient}</td>}<td>{t.unitNumber}</td><td>{tx(t.product)}</td><td>{tx(t.status)}{t.reaction && <div className="small">{t.reaction}</div>}</td><td>{nzDateTime(t.issuedAt)}</td>

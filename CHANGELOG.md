@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 0.72.0 – (not yet released) – **Surgical and clinic packs**
+- **New module "Specialty packs" (ADR 0089, guide H89, licence "packs"):** twelve packs of forms and scores, built from one catalogue, kept in the patient's record.
+- **Packs:** gynaecology (pregnancy check, prolapse stage), general surgery (Clavien-Dindo), endoscopy (Boston bowel prep, caecum, withdrawal time), urology (IPSS), orthopaedics (Oxford knee and hip), ENT (SNOT-22), eye (vision and eye pressure), plastics (flap check), vascular (ABPI), paediatrics (weight-based pain relief dose), dental (DMFT tooth chart), physiotherapy (pain, Timed Up and Go, knee bend).
+- Warning signs for each (e.g. eye pressure over 21, ABPI under 0.8, flap concern, falls risk). Recent list per pack. Managers can turn packs off.
+- Blood bank: the latest transfusion observations now always show the newest (the list could show an older one).
+- Demo data for seven packs. Tests: sums, answer checks, packs turned off, web API with role checks. Robot: physio review on screen; demo ABPI; bowel prep score.
+
 ## 0.71.0 – (not yet released) – **Medical specialties 2**
 - **Four new modules (ADR 0088, guide H88), each its own licence:** Renal dialysis, Blood bank and transfusion, Cardiology, General medicine scores.
 - **Renal dialysis:** dialysis patients (access, dry weight, days, chair), today's list, sessions with weights, blood pressure, URR and Kt/V, and warnings for weight gain, dry weight, low clearance and blood pressure.
