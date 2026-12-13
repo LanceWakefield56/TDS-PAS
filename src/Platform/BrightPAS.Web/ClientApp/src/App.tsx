@@ -98,6 +98,7 @@ import { Icu, Maternity, MentalHealth, Oncology } from './pages/Specialties';
 import { BloodBank, Cardiology, GeneralMedicine, Renal } from './pages/MedicinePages';
 import Packs from './pages/Packs';
 import { KioskAdmin, KioskScreen, NurseCall, StaffApp } from './pages/AppsPages';
+import { Community, EndOfLife, FlowCentre, Pastoral } from './pages/CarePages';
 import Languages from './pages/Languages';
 import Regional from './pages/Regional';
 import Hospitals from './pages/Hospitals';
@@ -258,6 +259,10 @@ export default function App() {
           <Route path="/packs" element={allowed(mod('packs') && [Perm.PacksView, Perm.PacksRecord, Perm.PacksManage].some(can), <Packs />)} />
           <Route path="/staffapp" element={allowed(mod('staffapp') && [Perm.StaffAppUse, Perm.StaffAppRota].some(can), <StaffApp />)} />
           <Route path="/kiosk" element={allowed(mod('kiosk') && can(Perm.KioskManage), <KioskAdmin />)} />
+          <Route path="/flow" element={allowed(mod('flow') && [Perm.FlowView, Perm.FlowManage].some(can), <FlowCentre />)} />
+          <Route path="/community" element={allowed(mod('community') && [Perm.CommView, Perm.CommWrite].some(can), <Community />)} />
+          <Route path="/endoflife" element={allowed(mod('endoflife') && [Perm.EolView, Perm.EolWrite, Perm.EolMortuary].some(can), <EndOfLife />)} />
+          <Route path="/pastoral" element={allowed(mod('pastoral') && [Perm.PastView, Perm.PastRequest, Perm.PastManage].some(can), <Pastoral />)} />
           <Route path="/nursecall" element={allowed(mod('nursecall') && [Perm.NcView, Perm.NcAnswer, Perm.NcManage].some(can), <NurseCall />)} />
           <Route path="/records" element={allowed(mod('records') && [Perm.RecView, Perm.RecScan, Perm.RecDowntime, Perm.RecRetention, Perm.RecManage].some(can), <Records />)} />
           <Route path="/services" element={allowed(mod('services') && [Perm.SvcView, Perm.SvcRequest, Perm.SvcWork, Perm.SvcManage].some(can), <Services />)} />

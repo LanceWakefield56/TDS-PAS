@@ -704,6 +704,13 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.74.0 – Flow, community and care (schemas `flow`, `comm`, `eol`, `pastoral`; licences "flow", "community", "endoflife", "pastoral")
+- **flow.Escalations:** Level (Normal/Busy/Pressure/Critical), Reason, Actions, At, By. The newest row is the current level. **I**
+- **comm.Enrolments:** PatientId, Kind (VirtualWard/HomeCare), Programme, StartedOn, EndedOn, Status (Active/Escalated/Discharged; one not discharged per patient), Plan, EscalationPlan, Lead. **R** · **comm.Contacts:** EnrolmentId, Kind (HomeVisit/Phone/Video), DueAt, DoneAt/By, Note. **R** · **comm.Readings:** EnrolmentId, Kind (HeartRate/SpO2/Temperature/RespRate/Systolic/Weight), Value, At, Warning, By. **R**
+- **eol.CarePlans:** PatientId (unique), Wishes, PreferredPlace, Spokesperson, DocumentRef, ReviewedOn. **R** · **eol.ResusOrders:** PatientId, Decision (ForCpr/NotForCpr), Limits, Reason, DiscussedWith, MadeBy/At, ReviewOn, Status (Active/Ended), EndedBy/At, EndReason. **R**
+- **eol.Deaths:** PatientId (unique), DiedAt, Place, Expected, VerifiedBy/At, CoronerReferred, CertifiedBy, MortuaryIn, MortuaryPlace, ReleasedAt, ReleasedTo, Notes. **R** · **eol.Donations:** PatientId, Kind (Organ/Tissue/Eye), ReferredAt/By, Coordinator, Outcome (Pending/Proceeded/NotSuitable/Declined), Note. **R**
+- **pastoral.Requests:** PatientId, Faith, Request, Urgent, Status (Open/Visited/Closed), RequestedAt/By, VisitedAt/By, Note. **R** · **pastoral.Volunteers:** Name, Phone, Roles, CheckedOn, CheckExpires, IsActive. **P** · **pastoral.Shifts:** VolunteerId, Date, Hours, Area. **I** · **pastoral.Feedback:** Kind (Compliment/Survey), Area, Rating (1–5), WouldRecommend, Comment, StaffNamed, PatientId (optional), At, By. **R**
+
 ## 0.73.0 – Apps and devices (schemas `sapp`, `kiosk`, `ncall`; licences "staffapp", "kiosk", "nursecall")
 - **sapp.Conversations:** Subject, PatientId, CreatedAt/By, LastAt. **sapp.Members:** ConversationId, UserName (unique per conversation), LastReadAt. **sapp.Messages:** ConversationId, At, By, Text. **R**
 - **sapp.OnCall:** Team, Date (unique per team), UserName, Backup, UpdatedAt/By. **I**

@@ -184,6 +184,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await MedicineAsync(ct);
         await PacksAsync(ct);
         await AppsAsync(ct);
+        await CareAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -2192,6 +2193,69 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
             var seen = new[] { $"seen,ST-0101,Ward 2 office,{today.AddMinutes(90):O}", $"seen,EQ-2001,Recovery bay 3,{today.AddMinutes(95):O}", $"seen,EQ-2002,Ward 2 store,{today.AddMinutes(60):O}", $"seen,PT-3001,Room 4,{today.AddMinutes(100):O}" };
             var readings = new[] { $"reading,{P(55).Mrn},HeartRate,134,{today.AddMinutes(100):O},Wristband W-14", $"reading,{P(55).Mrn},SpO2,95,{today.AddMinutes(100):O},Wristband W-14", $"reading,{P(55).Mrn},Temperature,37.2,{today.AddMinutes(100):O},Wristband W-14" };
             Ok((await nc.ImportAsync(string.Join("\n", lines.Concat(seen).Concat(readings)), "integration", ct)).Errors, "nurse call import");
+        }
+    }
+
+    /// <summary>0.74.0: escalation level, home care and virtual ward patients with readings, an advance care plan and resuscitation decision,
+    /// a recent death in the mortuary register, a donation referral, chaplaincy requests, volunteers and feedback. Times are relative to now.</summary>
+    private async Task CareAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var flow = S<BrightPAS.Modules.Care.FlowService>();
+        using (DemoClock.At(now.AddHours(-26)))
+            Got(await flow.SetAsync(new(BrightPAS.Modules.Care.FlowLevel.Busy, "Wards over 90% with three patients waiting in ED.", "Extra discharge round at 11:00; transit lounge open."), "nurse", ct), "escalation busy");
+        using (DemoClock.At(now.AddHours(-3)))
+            Got(await flow.SetAsync(new(BrightPAS.Modules.Care.FlowLevel.Normal, "Discharges done; beds available.", null), "nurse", ct), "escalation normal");
+
+        var comm = S<BrightPAS.Modules.Care.CommunityService>();
+        using (DemoClock.At(now.AddDays(-3)))
+        {
+            var e1 = Got(await comm.EnrolAsync(new(P(56).Id, BrightPAS.Modules.Care.CareKind.VirtualWard, "Respiratory virtual ward", NzTime.Today(_clock).AddDays(-3), "Home oxygen saturation and heart rate twice a day; daily video call with the respiratory nurse.", "Oxygen under 92% twice in a row, or more breathless.", "Dr H Reid"), "nurse", ct), "virtual ward 1");
+            var e2 = Got(await comm.EnrolAsync(new(P(57).Id, BrightPAS.Modules.Care.CareKind.HomeCare, "Post-operative home care", NzTime.Today(_clock).AddDays(-3), "Wound check and dressing every second day; pain and temperature by phone daily.", "Temperature 38 °C or more, or wound redness.", null), "nurse", ct), "home care 1");
+            using (DemoClock.At(now.AddHours(-30)))
+            {
+                Got(await comm.ReadingAsync(e1.Id, new("SpO2", 94, null), "nurse", ct), "reading 1");
+                Got(await comm.ReadingAsync(e1.Id, new("HeartRate", 88, null), "nurse", ct), "reading 2");
+            }
+            using (DemoClock.At(now.AddHours(-2)))
+            {
+                Got(await comm.ReadingAsync(e1.Id, new("SpO2", 90, null), "nurse", ct), "reading 3");
+                Got(await comm.ReadingAsync(e1.Id, new("HeartRate", 104, null), "nurse", ct), "reading 4");
+                Got(await comm.ReadingAsync(e2.Id, new("Temperature", 37.1m, null), "nurse", ct), "reading 5");
+            }
+            using (DemoClock.At(now.AddHours(-1)))
+            {
+                Got(await comm.PlanContactAsync(e1.Id, new(BrightPAS.Modules.Care.ContactKind.Video, now.AddMinutes(-30)), ct), "contact 1");
+                Got(await comm.PlanContactAsync(e2.Id, new(BrightPAS.Modules.Care.ContactKind.HomeVisit, now.AddHours(3)), ct), "contact 2");
+            }
+        }
+
+        var eol = S<BrightPAS.Modules.Care.EndOfLifeService>();
+        using (DemoClock.At(now.AddDays(-5)))
+        {
+            Got(await eol.PlanAsync(new(P(58).Id, "I want to be kept comfortable and to go home if I can. No more operations.", "Home", "Daughter, Mere (enduring power of attorney)", "Scanned to records, 2026", NzTime.Today(_clock).AddDays(-5)), "hreid", ct), "care plan");
+            Got(await eol.ResusAsync(new(P(58).Id, BrightPAS.Modules.Care.ResusDecision.NotForCpr, "Ward-based care; no ICU admission.", "Advanced heart failure; CPR would not work and would cause harm.", "Patient and daughter", NzTime.Today(_clock).AddDays(3)), "hreid", ct), "resus decision");
+        }
+        var died = now.AddHours(-20);
+        using (DemoClock.At(died.AddMinutes(40)))
+        {
+            var d = Got(await eol.DeathAsync(new(P(59).Id, died, "Ward 2, room 7", true, died.AddMinutes(25), false, "Peaceful; family present."), "nurse", ct), "death");
+            using (DemoClock.At(died.AddHours(2)))
+                Ok(await eol.MortuaryAsync(d.Id, new(died.AddHours(2), "Bay 2", null, null, null), "support", ct), "mortuary in");
+            Got(await eol.DonationAsync(new(null, P(59).Id, BrightPAS.Modules.Care.DonationKind.Eye, "Organ Donation NZ coordinator", BrightPAS.Modules.Care.DonationOutcome.Pending, "Family agreed to be contacted."), "nurse", ct), "donation");
+        }
+
+        var past = S<BrightPAS.Modules.Care.PastoralService>();
+        using (DemoClock.At(now.AddHours(-4)))
+        {
+            Got(await past.RequestAsync(new(P(58).Id, "Anglican", "Would like a visit and prayer with his daughter this afternoon.", false), "nurse", ct), "chaplain request");
+            Got(await past.RequestAsync(new(P(56).Id, null, "Wants someone to talk to about her worries before going home.", false), "physio", ct), "chaplain request 2");
+            var v1 = Got(await past.VolunteerAsync(new(null, "Margaret Hill", "021 555 0101", "Ward visitor, guide", NzTime.Today(_clock).AddYears(-1), NzTime.Today(_clock).AddYears(2), true), "quality", ct), "volunteer 1");
+            Got(await past.VolunteerAsync(new(null, "Tama Ruawai", null, "Hospital guide", NzTime.Today(_clock).AddYears(-3), NzTime.Today(_clock).AddDays(20), true), "quality", ct), "volunteer 2");
+            Ok(await past.ShiftAsync(v1.Id, new(NzTime.Today(_clock).AddDays(-7), 3, "Main entrance"), "quality", ct), "shift");
+            Got(await past.FeedbackAsync(new(BrightPAS.Modules.Care.FeedbackKind.Compliment, "Day surgery", 5, true, "Every nurse explained what was happening. Thank you!", "Julie", null), "reception", ct), "feedback 1");
+            Got(await past.FeedbackAsync(new(BrightPAS.Modules.Care.FeedbackKind.Survey, "Outpatients", 4, true, "Waited 20 minutes past my time, but the doctor was great.", null, null), "reception", ct), "feedback 2");
+            Got(await past.FeedbackAsync(new(BrightPAS.Modules.Care.FeedbackKind.Survey, "Ward 2", 3, false, "Noisy at night.", null, null), "reception", ct), "feedback 3");
         }
     }
 

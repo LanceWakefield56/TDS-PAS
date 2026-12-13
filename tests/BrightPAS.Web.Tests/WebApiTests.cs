@@ -148,6 +148,14 @@ public sealed class PasWebFactory : WebApplicationFactory<Program>, IAsyncLifeti
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Apps.NcallDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Apps.NcallDbContext>().Also(o => Sql(o, "ncall")).Options))
             await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Care.FlowDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Care.FlowDbContext>().Also(o => Sql(o, "flow")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Care.CommDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Care.CommDbContext>().Also(o => Sql(o, "comm")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Care.EolDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Care.EolDbContext>().Also(o => Sql(o, "eol")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Care.PastDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Care.PastDbContext>().Also(o => Sql(o, "pastoral")).Options))
+            await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Packs.PackDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Packs.PackDbContext>().Also(o => Sql(o, "pack")).Options))
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Prescribing.RxDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Prescribing.RxDbContext>().Also(o => Sql(o, "rx")).Options))

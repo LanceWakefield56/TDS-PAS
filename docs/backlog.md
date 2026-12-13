@@ -94,6 +94,7 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☑ Orders and decision support: order entry to LIS/RIS/pharmacy, order sets, care pathways with variances, VTE/falls/sepsis/readmission alerts – 0.69.0 (ADR 0086)
 - ☑ Medical specialties 1: maternity, intensive care (SOFA, fluids), oncology (BSA doses, second check, MDT), mental health (legal status, risk, HoNOS, leave) – 0.70.0 (ADR 0087)
 - ☑ Apps and devices: staff app (messages, on-call paging with escalation), patient kiosk (check-in, directions, interpreters), nurse call, locations and wearables – 0.73.0 (ADR 0090)
+- ☑ Flow, community and care: command centre with escalation level, home care and virtual wards, end of life (care plans, resuscitation decisions, deaths, mortuary, donation), chaplaincy, volunteers and feedback – 0.74.0 (ADR 0091)
 - ☑ Surgical and clinic packs: gynae, general surgery, endoscopy, urology, orthopaedics, ENT, eye, plastics, vascular, paediatrics, dental, physiotherapy forms and scores – 0.72.0 (ADR 0089)
 - ☑ Medical specialties 2: renal dialysis (URR, Kt/V), blood bank and transfusion (compatibility, two-person bedside check), cardiology (devices, CHA₂DS₂-VASc), medicine scores – 0.71.0 (ADR 0088)
 - ☑ Analytics: daily figures across modules, trends, green/amber/red targets, personal and shared dashboards, CSV export – 0.63.0 (ADR 0080)

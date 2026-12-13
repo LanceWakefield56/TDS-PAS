@@ -80,6 +80,7 @@ export const Perm = {
   DcmView: 'dicom.view', DcmUse: 'dicom.use', DcmManage: 'dicom.manage',
   OrdView: 'orders.view', OrdOrder: 'orders.order', OrdAssess: 'orders.assess', OrdManage: 'orders.manage',
   StaffAppUse: 'staffapp.use', StaffAppRota: 'staffapp.rota', KioskUse: 'kiosk.use', KioskManage: 'kiosk.manage', NcView: 'nursecall.view', NcAnswer: 'nursecall.answer', NcManage: 'nursecall.manage', NcFeed: 'nursecall.feed',
+  FlowView: 'flow.view', FlowManage: 'flow.manage', CommView: 'community.view', CommWrite: 'community.write', EolView: 'endoflife.view', EolWrite: 'endoflife.write', EolMortuary: 'endoflife.mortuary', PastView: 'pastoral.view', PastRequest: 'pastoral.request', PastManage: 'pastoral.manage',
   PacksView: 'packs.view', PacksRecord: 'packs.record', PacksManage: 'packs.manage',
   RenView: 'renal.view', RenWrite: 'renal.write', BbView: 'bloodbank.view', BbLab: 'bloodbank.lab', BbTransfuse: 'bloodbank.transfuse', CardView: 'cardiology.view', CardWrite: 'cardiology.write', MedView: 'medicine.view', MedScore: 'medicine.score',
   MatView: 'maternity.view', MatWrite: 'maternity.write', IcuView: 'icu.view', IcuWrite: 'icu.write', OncView: 'oncology.view', OncPrescribe: 'oncology.prescribe', OncGive: 'oncology.give', OncManage: 'oncology.manage', MhView: 'mentalhealth.view', MhWrite: 'mentalhealth.write',

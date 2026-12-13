@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -102,6 +102,10 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "staffapp" => await StaffAppChecksAsync(ct),
         "kiosk" => await KioskChecksAsync(ct),
         "nursecall" => await NurseCallChecksAsync(ct),
+        "flow" => FlowChecks(),
+        "community" => CommunityChecks(),
+        "endoflife" => EndOfLifeChecks(),
+        "pastoral" => await PastoralChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -541,6 +545,38 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 true, "Set up with your vendors.", true, "Open nurse call", "/nursecall?tab=import", Permissions.NcManage),
             new("tags", "Location tags", "Register each tag (staff badge, patient wristband or equipment) so sightings show who or what it is.",
                 tags > 0, $"{tags} tag(s).", true, "Open tags", "/nursecall?tab=tags", Permissions.NcManage),
+        ];
+    }
+
+    private IReadOnlyList<SetupCheck> FlowChecks() =>
+    [
+        new("parts", "What the command centre shows", "The command centre shows beds, ED, clinics and home care when those modules are licensed. Without bed management it can only show home care and clinics.",
+            licence.Status.AccessTo("beds") == ModuleAccess.Full, licence.Status.AccessTo("beds") == ModuleAccess.Full ? "Bed management is on." : "Bed management is not licensed.", true, "Open command centre", "/flow", Permissions.FlowView),
+        new("levels", "Escalation plan", "Agree what each level (Normal, Busy, Pressure, Critical) means and who acts; BrightPAS suggests a level from occupancy and waits, the duty manager sets it.",
+            true, "Check before go-live.", true, "Open command centre", "/flow", Permissions.FlowManage),
+    ];
+
+    private static IReadOnlyList<SetupCheck> CommunityChecks() =>
+    [
+        new("limits", "Home reading warning limits", "Home readings warn outside fixed limits (heart rate under 40 or over 120, oxygen under 92%, temperature under 35 or 38 °C or more, breathing under 8 or over 24, systolic under 90 or over 180). Check these with your clinical lead.",
+            true, "Check before go-live.", true, "Open home care", "/community", Permissions.CommView),
+    ];
+
+    private static IReadOnlyList<SetupCheck> EndOfLifeChecks() =>
+    [
+        new("policy", "Resuscitation and death policies", "Match the resuscitation decision wording, review dates and the death and mortuary steps to your hospital's policy and the coroner's rules.",
+            true, "Check before go-live.", true, "Open end of life", "/endoflife", Permissions.EolView),
+        new("donation", "Donation referral contacts", "Agree how and when staff refer to the organ and tissue donation service, and who the coordinator is.",
+            true, "Check before go-live.", true, "Open end of life", "/endoflife?tab=donation", Permissions.EolView),
+    ];
+
+    private async Task<IReadOnlyList<SetupCheck>> PastoralChecksAsync(CancellationToken ct)
+    {
+        var vols = (await Svc<BrightPAS.Modules.Care.PastoralService>().VolunteersAsync(ct)).Count;
+        return
+        [
+            new("volunteers", "Volunteer register", "Add volunteers with their roles and safety check dates; shifts can't be logged once a check has expired.",
+                vols > 0, $"{vols} volunteer(s).", true, "Open volunteers", "/pastoral?tab=volunteers", Permissions.PastManage),
         ];
     }
 

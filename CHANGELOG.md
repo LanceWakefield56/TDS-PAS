@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 0.74.0 – (not yet released) – **Flow, community and care**
+- **Four new modules (ADR 0091, guide H91), each its own licence:** Patient flow command centre, Home care and virtual wards, End of life (deaths and donation), Chaplaincy (volunteers and feedback).
+- **Command centre:** beds, ED, today's clinics and home care on one screen; BrightPAS suggests an escalation level (Normal, Busy, Pressure, Critical) and the duty manager sets it with a reason and actions.
+- **Home care and virtual wards:** enrol patients, plan visits and calls, home readings with warning signs, escalate back to hospital.
+- **End of life:** advance care plans, resuscitation decisions with review dates, recording a death, the mortuary register (porters can update it but can't see the clinical record), organ, tissue and eye donation referrals.
+- **Chaplaincy and feedback:** chaplain requests and visits, volunteer register with safety checks and hours, compliments and survey responses with totals.
+- Demo data for all four. Tests: services, web API with role checks. Robot: escalation level set on screen, home reading warning, porter and mortuary, compliment and chaplain request.
+
 ## 0.73.0 – (not yet released) – **Apps and devices**
 - **Three new modules (ADR 0090, guide H90), each its own licence:** Staff app, Patient kiosk, Nurse call (with locations and wearables).
 - **Staff app:** secure messages between staff, on-call rota with a backup, pages to whoever is on call that must be acknowledged – passed to the backup after 2, 5 or 15 minutes by priority. Switchboard view for rota keepers. Works on phones through the installable app.

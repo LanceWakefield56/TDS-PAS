@@ -72,6 +72,10 @@ public static class ModuleTables
         new("staffapp", ["73-staffapp.sql"], ["sapp"], []),
         new("kiosk", ["73-kiosk.sql"], ["kiosk"], []),
         new("nursecall", ["73-nursecall.sql"], ["ncall"], []),
+        new("flow", ["74-flow.sql"], ["flow"], []),
+        new("community", ["74-community.sql"], ["comm"], []),
+        new("endoflife", ["74-endoflife.sql"], ["eol"], []),
+        new("pastoral", ["74-pastoral.sql"], ["pastoral"], []),
     ];
 
     public static ModuleTableSet? For(string moduleId) => All.FirstOrDefault(m => m.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));
