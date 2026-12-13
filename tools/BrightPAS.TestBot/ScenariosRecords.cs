@@ -133,6 +133,8 @@ public sealed partial class Scenarios
             await page.ReloadAsync();
             await page.GetByLabel("Show", new() { Exact = true }).SelectOptionAsync("archived");
             await row.GetByRole(AriaRole.Button, new() { Name = "Approve destruction", Exact = true }).ClickAsync();
+            try { await Assertions.Expect(row).ToHaveCountAsync(0, new() { Timeout = 15000 }); } // gone from the archived list once destroyed
+            catch (PlaywrightException) { return (Outcome.Fail, "Approving did not destroy the record: " + string.Join(" ", await page.Locator("[role=alert]").AllInnerTextsAsync())); }
             await page.GetByLabel("Show", new() { Exact = true }).SelectOptionAsync("destroyed");
             var dest = page.Locator("tbody tr", new() { HasText = "RH born 1948" });
             try { await Assertions.Expect(dest).ToContainTextAsync("Destroyed", new() { Timeout = 15000 }); }

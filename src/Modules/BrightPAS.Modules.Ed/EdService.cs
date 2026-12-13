@@ -181,12 +181,17 @@ public sealed class EdService(EdDbContext db, PatientsDbContext patients, AuditW
         await db.Attendances.AsNoTracking().Where(a => a.PatientId == patientId).OrderByDescending(a => a.ArrivedAt).Take(50).ToListAsync(ct);
 
     /// <summary>Everyone in ED now: category 1, then patients not yet triaged, then categories 2–5; longest waiting first within each.</summary>
-    public async Task<IReadOnlyList<BoardRow>> BoardAsync(Guid? siteId = null, CancellationToken ct = default)
+    public Task<IReadOnlyList<BoardRow>> BoardAsync(Guid? siteId = null, CancellationToken ct = default) =>
+        BoardAsync(siteId, null, ct);
+
+    /// <summary>0.68.0: <paramref name="allowedSites"/> limits the board to those hospitals (plus visits with no hospital); null = all.</summary>
+    public async Task<IReadOnlyList<BoardRow>> BoardAsync(Guid? siteId, IReadOnlyCollection<Guid>? allowedSites, CancellationToken ct = default)
     {
         var s = await SettingsAsync(ct);
         var targets = Targets(s);
         var q = db.Attendances.AsNoTracking().Where(a => a.Status != EdStatus.Departed);
         if (siteId is { } site) q = q.Where(a => a.SiteId == site);
+        if (allowedSites is not null) q = q.Where(a => a.SiteId == null || allowedSites.Contains(a.SiteId.Value));
         var rows = await q.ToListAsync(ct);
         var ids = rows.Select(r => r.PatientId).Distinct().ToList();
         var pts = await patients.Patients.AsNoTracking().Where(p => ids.Contains(p.Id))

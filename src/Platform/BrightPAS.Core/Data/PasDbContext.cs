@@ -12,6 +12,7 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
 
     public DbSet<Organisation.Organisation> Organisations => Set<Organisation.Organisation>();
     public DbSet<Site> Sites => Set<Site>();
+    public DbSet<StaffSite> StaffSites => Set<StaffSite>(); // 0.68.0
     public DbSet<Facility> Facilities => Set<Facility>();
     public DbSet<Location> Locations => Set<Location>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
@@ -138,7 +139,18 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
             e.Property(x => x.Postcode).HasMaxLength(10);
             e.Property(x => x.Phone).HasMaxLength(30);
             e.Property(x => x.Email).HasMaxLength(200);
+            e.Property(x => x.Code).HasMaxLength(12);
+            e.Property(x => x.TimeZone).HasMaxLength(64);
+            e.Property(x => x.Currency).HasMaxLength(3);
             e.HasMany(x => x.Facilities).WithOne().HasForeignKey(x => x.SiteId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<StaffSite>(e =>
+        {
+            e.ToTable("StaffSites");
+            e.Property(x => x.UserName).HasMaxLength(256);
+            e.HasIndex(x => new { x.UserName, x.SiteId }).IsUnique();
+            e.HasOne<Site>().WithMany().HasForeignKey(x => x.SiteId).OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<Facility>(e =>

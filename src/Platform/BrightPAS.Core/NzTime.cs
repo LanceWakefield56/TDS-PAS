@@ -54,22 +54,25 @@ public static class NzTime
     public static DateOnly Today(TimeProvider clock) => clock.GetUtcNow().NzDate();
 
     /// <summary>Turns an NZ wall-clock time into an instant (see the class notes for the missing and repeated hours).</summary>
-    public static DateTimeOffset FromLocal(DateTime local, bool laterIfRepeated = false)
+    public static DateTimeOffset FromLocal(DateTime local, bool laterIfRepeated = false) => FromLocalIn(Zone, local, laterIfRepeated);
+
+    /// <summary>0.68.0: the same rules for another zone (a hospital with its own time zone, see SiteClock).</summary>
+    public static DateTimeOffset FromLocalIn(TimeZoneInfo zone, DateTime local, bool laterIfRepeated = false)
     {
         local = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
-        if (Zone.IsInvalidTime(local))
+        if (zone.IsInvalidTime(local))
         {
-            var rule = Zone.GetAdjustmentRules().FirstOrDefault(r => r.DateStart <= local.Date && r.DateEnd >= local.Date);
+            var rule = zone.GetAdjustmentRules().FirstOrDefault(r => r.DateStart <= local.Date && r.DateEnd >= local.Date);
             var gap = rule?.DaylightDelta is { } d && d > TimeSpan.Zero ? d : TimeSpan.FromHours(1);
             local = local.Add(gap);
-            return new DateTimeOffset(local, Zone.GetUtcOffset(local));
+            return new DateTimeOffset(local, zone.GetUtcOffset(local));
         }
-        if (Zone.IsAmbiguousTime(local))
+        if (zone.IsAmbiguousTime(local))
         {
-            var offsets = Zone.GetAmbiguousTimeOffsets(local).OrderByDescending(o => o).ToArray(); // daylight (larger offset) first
+            var offsets = zone.GetAmbiguousTimeOffsets(local).OrderByDescending(o => o).ToArray(); // daylight (larger offset) first
             return new DateTimeOffset(local, laterIfRepeated ? offsets[^1] : offsets[0]);
         }
-        return new DateTimeOffset(local, Zone.GetUtcOffset(local));
+        return new DateTimeOffset(local, zone.GetUtcOffset(local));
     }
 
     public static DateTimeOffset FromLocal(DateOnly date, TimeOnly time, bool laterIfRepeated = false) => FromLocal(date.ToDateTime(time), laterIfRepeated);

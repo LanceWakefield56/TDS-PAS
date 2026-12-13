@@ -9,7 +9,7 @@ The rest of sections A–F, grouped by theme. Each release still gets full tests
 - **0.65 Supply and support services (done 0.65.0, ADR 0082):** supply chain (A), porters, cleaning, meals and diet orders (B9), patient transport and ambulance handover (F6).
 - **0.66 Records and continuity (done 0.66.0, ADR 0083):** document scanning (A), downtime procedures and read-only copies (A), retention review, archive and purge by country (A, C11).
 - **0.67 Full DICOM services (done 0.67.0, ADR 0084)** (A): C-STORE/FIND/MOVE/GET/ECHO, worklist, MPPS, DICOMweb, SR, de-identify, TLS.
-- **0.68 Multi-hospital:** per-hospital time zone and currency, staff and list separation by hospital (A), usage and licence reports per site (C15).
+- **0.68 Multi-hospital (done 0.68.0, ADR 0085):** per-hospital time zone and currency, staff and list separation by hospital (A), usage and licence reports per site (C15).
 - **0.69 Orders and decision support:** unified order entry, order sets and care pathways (B1), sepsis, VTE, falls and readmission alerts (B2).
 - **0.70 Medical specialties 1:** maternity, ICU, oncology, mental health (A).
 - **0.71 Medical specialties 2:** renal, blood bank, CSSD, cardiology and the smaller medical specialties (A).

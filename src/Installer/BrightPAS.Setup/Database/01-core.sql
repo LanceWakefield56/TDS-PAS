@@ -149,7 +149,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261102035447_InitialCore', N'10.0.14');
+    VALUES (N'20261102035447_InitialCore', N'10.0.16');
 END;
 
 COMMIT;
@@ -179,7 +179,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261102052429_AddSetupState', N'10.0.14');
+    VALUES (N'20261102052429_AddSetupState', N'10.0.16');
 END;
 
 COMMIT;
@@ -213,7 +213,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261106111225_AddLicenceState', N'10.0.14');
+    VALUES (N'20261106111225_AddLicenceState', N'10.0.16');
 END;
 
 COMMIT;
@@ -240,7 +240,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261107101753_ModuleSetup', N'10.0.14');
+    VALUES (N'20261107101753_ModuleSetup', N'10.0.16');
 END;
 
 COMMIT;
@@ -364,7 +364,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261107202541_OrganisationAdmin', N'10.0.14');
+    VALUES (N'20261107202541_OrganisationAdmin', N'10.0.16');
 END;
 
 COMMIT;
@@ -385,7 +385,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261107210610_ClinicianColour', N'10.0.14');
+    VALUES (N'20261107210610_ClinicianColour', N'10.0.16');
 END;
 
 COMMIT;
@@ -412,7 +412,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261107222713_SystemSettings', N'10.0.14');
+    VALUES (N'20261107222713_SystemSettings', N'10.0.16');
 END;
 
 COMMIT;
@@ -441,7 +441,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261108040557_IndexesIntegrity', N'10.0.14');
+    VALUES (N'20261108040557_IndexesIntegrity', N'10.0.16');
 END;
 
 COMMIT;
@@ -473,7 +473,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261203011002_KeyEscrow041', N'10.0.14');
+    VALUES (N'20261203011002_KeyEscrow041', N'10.0.16');
 END;
 
 COMMIT;
@@ -502,7 +502,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261206104138_Translations043', N'10.0.14');
+    VALUES (N'20261206104138_Translations043', N'10.0.16');
 END;
 
 COMMIT;
@@ -585,7 +585,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261206234829_Fhir047', N'10.0.14');
+    VALUES (N'20261206234829_Fhir047', N'10.0.16');
 END;
 
 COMMIT;
@@ -689,7 +689,75 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261207031815_ClusterPrivacy050', N'10.0.14');
+    VALUES (N'20261207031815_ClusterPrivacy050', N'10.0.16');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213073128_MultiHospital068'
+)
+BEGIN
+    ALTER TABLE [core].[Sites] ADD [Code] nvarchar(12) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213073128_MultiHospital068'
+)
+BEGIN
+    ALTER TABLE [core].[Sites] ADD [Currency] nvarchar(3) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213073128_MultiHospital068'
+)
+BEGIN
+    ALTER TABLE [core].[Sites] ADD [TimeZone] nvarchar(64) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213073128_MultiHospital068'
+)
+BEGIN
+    CREATE TABLE [core].[StaffSites] (
+        [Id] uniqueidentifier NOT NULL,
+        [UserName] nvarchar(256) NOT NULL,
+        [SiteId] uniqueidentifier NOT NULL,
+        [IsHome] bit NOT NULL,
+        CONSTRAINT [PK_StaffSites] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_StaffSites_Sites_SiteId] FOREIGN KEY ([SiteId]) REFERENCES [core].[Sites] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213073128_MultiHospital068'
+)
+BEGIN
+    CREATE INDEX [IX_StaffSites_SiteId] ON [core].[StaffSites] ([SiteId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213073128_MultiHospital068'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_StaffSites_UserName_SiteId] ON [core].[StaffSites] ([UserName], [SiteId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213073128_MultiHospital068'
+)
+BEGIN
+    INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261213073128_MultiHospital068', N'10.0.16');
 END;
 
 COMMIT;

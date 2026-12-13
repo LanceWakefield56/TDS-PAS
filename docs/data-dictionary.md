@@ -704,6 +704,11 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.68.0 – Multi-hospital (schema `core`)
+- **core.Sites** gains Code (12, unique when set), TimeZone (IANA name, empty = organisation's), Currency (ISO code, empty = organisation's).
+- **core.StaffSites:** UserName, SiteId (core.Sites), IsHome. Unique (UserName, SiteId). No rows = works at every hospital.
+- **core.Settings** `hospitals.separate` = on/off (off).
+
 ## 0.67.0 – Full DICOM services (schema `dcm`, licence "dicom")
 - **dcm.Nodes:** Name, AeTitle (unique, 16), Host, Port, UseTls, MaySend, MayQuery, MayRetrieve, IsActive, LastEchoAt/Ok/Message, UpdatedAt/By.
 - **dcm.Mpps:** SopInstanceUid (unique), AccessionNumber, StudyInstanceUid, Modality, PatientId (DICOM patient ID text), Description, Station (AE), Status (InProgress/Completed/Discontinued), StartedAt, EndedAt, Images, Reason, RequestId (imaging.Requests).

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.68.0 – (not yet released) – **Multi-hospital**
+- **ADR 0085, guide H85.** Administration › Hospitals (base system, no new licence).
+- **Each hospital's own time zone and currency** (empty = the organisation's, so one-hospital installs are unchanged). Clocks and money for a hospital use its own settings (SiteClock).
+- **Staff by hospital:** choose which hospitals each person works at and their home hospital. Staff with none set work everywhere.
+- **Separate lists by hospital** (off by default): theatre lists and the ED board show only the hospitals a person works at; administrators see all.
+- **Use and licence report per hospital:** staff, sign-ins, theatres, theatre lists, bookings and ED visits, with licence use.
+- Demo: Richmond clinic as a second hospital and a closed Sydney example (Australia/Sydney, AUD).
+- Robot fixes: endoscopy tower test moved to port 11119 (11113 is the imaging DICOM node), DICOM echo check, records destruction waits for the approval.
+
 ## 0.67.0 – (not yet released) – **Full DICOM services**
 - **New module (ADR 0084, guide H84, licence "dicom")**, working with Imaging (PACS).
 - **BrightPAS as a DICOM node:** registered modalities, PACS and viewers can echo, send pictures, query (patient and study level), retrieve (C-MOVE and C-GET), take the Modality Worklist and report performed steps (MPPS). Unknown systems are refused. Optional TLS.

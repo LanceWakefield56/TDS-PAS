@@ -100,6 +100,7 @@ builder.Services.AddScoped<BrightPAS.Web.Api.UiPreferencesService>();
 builder.Services.AddScoped<BrightPAS.Core.Localisation.TranslationService>();
 builder.Services.AddScoped<BrightPAS.Web.Fhir.FhirServer>(); // 0.47.0
 builder.Services.AddScoped<BrightPAS.Web.Api.RegionalService>();
+builder.Services.AddScoped<BrightPAS.Web.Api.HospitalService>(); // 0.68.0
 if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddHostedService<BrightPAS.Web.Api.RegionalWorker>(); // 0.44.0
 builder.Services.AddScoped<BrightPAS.Web.Security.SecureExportService>();
 builder.Services.AddSingleton<BrightPAS.Modules.Patients.IDocumentCipher, BrightPAS.Web.Security.DataProtectionDocumentCipher>();
@@ -354,6 +355,7 @@ app.MapAdminEndpoints();
 app.MapDisplayEndpoints();
 app.MapLanguageEndpoints();
 app.MapRegionalEndpoints();
+app.MapHospitalEndpoints();
 BrightPAS.Web.Fhir.FhirEndpoints.MapFhirEndpoints(app); // 0.47.0
 app.MapDatabaseEndpoints();
 app.MapModuleEndpoints();

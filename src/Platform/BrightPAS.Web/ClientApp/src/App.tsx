@@ -95,6 +95,7 @@ import Records from './pages/Records';
 import Dicom from './pages/Dicom';
 import Languages from './pages/Languages';
 import Regional from './pages/Regional';
+import Hospitals from './pages/Hospitals';
 import FhirAccess from './pages/FhirAccess';
 import DataResidency from './pages/DataResidency';
 import Accessibility from './pages/Accessibility';
@@ -192,6 +193,7 @@ export default function App() {
           <Route path="/admin/appearance" element={allowed(can(Perm.OrganisationManage), <Appearance />)} />
           <Route path="/admin/languages" element={allowed(can(Perm.OrganisationManage), <Languages />)} />
           <Route path="/admin/regional" element={allowed(can(Perm.OrganisationManage), <Regional />)} />
+          <Route path="/admin/hospitals" element={allowed(can(Perm.OrganisationManage), <Hospitals />)} />
           <Route path="/admin/fhir" element={allowed(can(Perm.OrganisationManage), <FhirAccess />)} />
           <Route path="/admin/residency" element={allowed(can(Perm.OrganisationManage), <DataResidency />)} />
           <Route path="/accessibility" element={<Accessibility />} />

@@ -86,10 +86,11 @@ public static class ModuleEndpoints
         var g = app.MapGroup("/api/theatre").RequireModule(TheatreModule.Id);
         g.MapGet("/locations", async (TheatreService svc) => Results.Ok(await svc.BookableLocationsAsync())).RequireAuthorization(Permissions.TheatreView);
         // 0.40.0: patient detail on lists follows the person's role (ListPrivacy); full-detail loads are logged.
-        g.MapGet("/sessions", async (DateOnly from, DateOnly? to, ClaimsPrincipal u, HttpContext http, TheatreService svc, BrightPAS.Core.Data.PasDbContext core, BrightPAS.Core.Audit.AuditWriter audit) =>
+        g.MapGet("/sessions", async (DateOnly from, DateOnly? to, ClaimsPrincipal u, HttpContext http, TheatreService svc, BrightPAS.Core.Data.PasDbContext core, BrightPAS.Core.Audit.AuditWriter audit, HospitalService hospitals) =>
         {
             var p = await ListPrivacy.ForAsync(u, core);
             var sessions = await svc.SessionsAsync(from, to ?? from);
+            if (await hospitals.AllowedLocationsAsync(u) is { } allowed) sessions = [.. sessions.Where(s => allowed.Contains(s.LocationId))]; // 0.68.0
             await LogListViewAsync(audit, u, http, p, sessions, from, to ?? from);
             return Results.Ok(sessions.Select(p.Apply));
         }).RequireAuthorization(Permissions.TheatreView);

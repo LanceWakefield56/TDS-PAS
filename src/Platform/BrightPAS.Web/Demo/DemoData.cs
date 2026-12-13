@@ -174,6 +174,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await ServicesAsync(ct);
         await RecordsAsync(ct);
         await DicomAsync(ct);
+        await HospitalsAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -1970,6 +1971,22 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     }
 
     /// <summary>0.67.0: BrightPAS's DICOM node switched on (port 11113, DICOMweb on), an X-ray room and a viewing workstation registered, and two performed steps.</summary>
+    /// <summary>0.68.0: a second hospital (Richmond clinic), a closed example hospital in Sydney with its own time zone and currency, and
+    /// one staff member who works at Richmond only. Lists stay together (separation off) so every other demo works as before.</summary>
+    private async Task HospitalsAsync(CancellationToken ct)
+    {
+        var svc = S<BrightPAS.Web.Api.HospitalService>();
+        var core = S<PasDbContext>();
+        var main = await core.Sites.AsNoTracking().OrderBy(s => s.Name).FirstAsync(ct);
+        Ok((await svc.SaveAsync(new(main.Id, main.Name, "NSN", null, null, main.HpiFacilityId, main.AddressLine1, main.City, main.Postcode, main.Phone), "admin", ct)).Errors, "main hospital code");
+        var (rch, e1) = await svc.SaveAsync(new(null, "Tasman Day Surgery – Richmond clinic", "RCH", null, null, null, "12 Queen Street", "Richmond", "7020", "03 555 0200"), "admin", ct);
+        Ok(e1, "Richmond hospital");
+        var (_, e2) = await svc.SaveAsync(new(null, "Harbour Day Hospital, Sydney (example)", "SYD", "Australia/Sydney", "AUD", null, "1 Example Street", "Sydney", "2000", null, IsActive: false), "admin", ct);
+        Ok(e2, "Sydney example hospital");
+        Ok(await svc.SetStaffAsync(new("physio", [rch!.Value], rch), "admin", ct), "physio at Richmond");
+        Ok(await svc.SetStaffAsync(new("nurse", [main.Id, rch.Value], main.Id), "admin", ct), "nurse at both");
+    }
+
     private async Task DicomAsync(CancellationToken ct)
     {
         var svc = S<BrightPAS.Modules.Dicom.DicomNodeService>();

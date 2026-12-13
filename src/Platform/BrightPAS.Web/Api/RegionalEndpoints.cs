@@ -10,7 +10,7 @@ namespace BrightPAS.Web.Api;
 /// <param name="MrnPrefix">0.49.0: hospital number prefix (1–6 capitals/digits, starting with a letter); null keeps the current one.</param>
 public sealed record RegionalSettings(string Country, string Currency, string TimeZone, string TaxName, bool PatientDocuments = false, string? MrnPrefix = null);
 
-public sealed class RegionalService(SettingsService settings, BrightPAS.Core.Localisation.TranslationService translations)
+public sealed class RegionalService(SettingsService settings, BrightPAS.Core.Localisation.TranslationService translations, BrightPAS.Core.Data.PasDbContext core)
 {
     public const string PatientDocumentsKey = "regional.patientDocuments";
 
@@ -32,6 +32,7 @@ public sealed class RegionalService(SettingsService settings, BrightPAS.Core.Loc
         Regional.Apply(r.Country, r.Currency, r.TimeZone, r.TaxName);
         BrightPAS.Web.Localisation.DocText.Enabled = r.PatientDocuments;
         DataResidency.Strict = await settings.GetAsync(DataResidency.StrictKey, ct) == "on"; // 0.48.0
+        BrightPAS.Core.Organisation.SiteClock.Load(await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsNoTracking(core.Sites), ct)); // 0.68.0
         if (BrightPAS.Core.Patients.PatientNumbers.IsValidPrefix(r.MrnPrefix)) BrightPAS.Core.Patients.PatientNumbers.Prefix = r.MrnPrefix!; // 0.49.0
         if (r.PatientDocuments)
             foreach (var lang in BrightPAS.Web.Localisation.DocText.PrintableLanguages.Where(l => !l.StartsWith("en", StringComparison.Ordinal)))

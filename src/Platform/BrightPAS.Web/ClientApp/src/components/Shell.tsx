@@ -127,7 +127,7 @@ export default function Shell() {
             {mod('records') && [Perm.RecView, Perm.RecScan, Perm.RecDowntime, Perm.RecRetention, Perm.RecManage].some(can) && <NavLink to="/records">{tx('Records & downtime')}</NavLink>}
             {mod('reporting') && (can(Perm.ResearchBuild) || can(Perm.ResearchApprove)) && <NavLink to="/research">{tx('De-identified reports')}</NavLink>}
           </Group>
-          <Group title={<>{tx('Administration')}{setupCount > 0 && <span className="count">{setupCount}</span>}</>} paths={['/admin/organisation', '/admin/users', '/admin/roles', '/admin/security', '/admin/health', '/admin/letters', '/admin/licence', '/admin/modules', '/messaging', '/admin/interfaces', '/admin/appearance', '/admin/languages', '/admin/regional', '/admin/fhir', '/admin/residency', '/admin/compliance', '/privacy/requests', '/admin/database', '/audit', '/theatre/templates', '/triage/rules', '/estimates/admin', '/followup/plans', '/forms/designer']}>
+          <Group title={<>{tx('Administration')}{setupCount > 0 && <span className="count">{setupCount}</span>}</>} paths={['/admin/organisation', '/admin/users', '/admin/roles', '/admin/security', '/admin/health', '/admin/letters', '/admin/licence', '/admin/modules', '/messaging', '/admin/interfaces', '/admin/appearance', '/admin/languages', '/admin/regional', '/admin/hospitals', '/admin/fhir', '/admin/residency', '/admin/compliance', '/privacy/requests', '/admin/database', '/audit', '/theatre/templates', '/triage/rules', '/estimates/admin', '/followup/plans', '/forms/designer']}>
             {can(Perm.OrganisationManage) && <NavLink to="/admin/organisation">{tx('Organisation set-up')}</NavLink>}
             {mod('theatre') && can(Perm.TheatreManage) && <NavLink to="/theatre/templates">{tx('Regular theatre lists')}</NavLink>}
             {mod('triage') && (can(Perm.TriageRules) || can(Perm.TriageApprove)) && <NavLink to="/triage/rules">{tx('Triage rules')}</NavLink>}
@@ -145,6 +145,7 @@ export default function Shell() {
             {can(Perm.OrganisationManage) && <NavLink to="/admin/appearance">{tx('Look & tips')}</NavLink>}
             {can(Perm.OrganisationManage) && <NavLink to="/admin/languages">{tx('Languages')}</NavLink>}
             {can(Perm.OrganisationManage) && <NavLink to="/admin/regional">{tx('Regional settings')}</NavLink>}
+            {can(Perm.OrganisationManage) && <NavLink to="/admin/hospitals">{tx('Hospitals')}</NavLink>}
             {can(Perm.OrganisationManage) && <NavLink to="/admin/fhir">{tx('FHIR access')}</NavLink>}
             {can(Perm.OrganisationManage) && <NavLink to="/admin/residency">{tx('Data residency')}</NavLink>}
             {can(Perm.DatabaseMove) && <NavLink to="/admin/database">{tx('Move the database')}</NavLink>}

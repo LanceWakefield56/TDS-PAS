@@ -36,7 +36,8 @@ public static class EdEndpoints
                 triageWithinMinutes = EdService.TriageWithinMinutes,
             });
         }).RequireAuthorization(Permissions.EdAny);
-        g.MapGet("/board", async (Guid? site, EdService svc) => Results.Ok(await svc.BoardAsync(site))).RequireAuthorization(Permissions.EdAny);
+        g.MapGet("/board", async (Guid? site, ClaimsPrincipal u, HospitalService hospitals, EdService svc) =>
+            Results.Ok(await svc.BoardAsync(site, await hospitals.AllowedSitesAsync(u)))).RequireAuthorization(Permissions.EdAny);
         g.MapGet("/stats", async (DateOnly? from, DateOnly? to, EdService svc, TimeProvider clock) =>
         {
             var end = to ?? NzTime.Today(clock);

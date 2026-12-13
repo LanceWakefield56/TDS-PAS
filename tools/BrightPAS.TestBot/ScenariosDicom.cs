@@ -93,7 +93,7 @@ public sealed partial class Scenarios
             await page.GotoAsync($"{bot.O.Url}/dicom?tab=nodes");
             var row = page.GetByRole(AriaRole.Row).Filter(new() { HasText = "VIEWER1" });
             await row.GetByRole(AriaRole.Button, new() { Name = "Echo", Exact = true }).ClickAsync();
-            try { await Assertions.Expect(page.GetByRole(AriaRole.Status)).ToContainTextAsync("Echo answered", new() { Timeout = 30000 }); }
+            try { await Assertions.Expect(page.GetByText("VIEWER1: Echo answered.")).ToBeVisibleAsync(new() { Timeout = 30000 }); }
             catch (PlaywrightException) { return (Outcome.Fail, "No echo answer: " + string.Join(" ", await page.Locator("[role=alert]").AllInnerTextsAsync())); }
             return (Outcome.Pass, "BrightPAS echoed the reporting workstation (VIEWER1) and recorded the answer.");
         }
