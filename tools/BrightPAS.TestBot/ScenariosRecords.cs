@@ -117,7 +117,9 @@ public sealed partial class Scenarios
         var ap = a.Page;
         await ap.GotoAsync($"{bot.O.Url}/records?tab=setup");
         var allow = ap.GetByLabel("Allow destruction");
-        await allow.CheckAsync();
+        await Assertions.Expect(allow).ToBeVisibleAsync(new() { Timeout = 15000 });
+        if (!await allow.IsCheckedAsync()) await allow.ClickAsync(); // saved by the server, then shown
+        await Assertions.Expect(allow).ToBeCheckedAsync(new() { Timeout = 15000 });
         await Assertions.Expect(ap.GetByRole(AriaRole.Status)).ToContainTextAsync("Saved.", new() { Timeout = 15000 });
         try
         {
@@ -140,7 +142,10 @@ public sealed partial class Scenarios
         finally
         {
             await ap.GotoAsync($"{bot.O.Url}/records?tab=setup");
-            await ap.GetByLabel("Allow destruction").UncheckAsync();
+            var off = ap.GetByLabel("Allow destruction");
+            await Assertions.Expect(off).ToBeVisibleAsync(new() { Timeout = 15000 });
+            if (await off.IsCheckedAsync()) await off.ClickAsync();
+            await Assertions.Expect(off).Not.ToBeCheckedAsync(new() { Timeout = 15000 });
         }
         return (Outcome.Pass, "The record was archived (encrypted download), destruction was asked for by one person and approved by another; the register keeps MRN, initials and birth year.");
     }
