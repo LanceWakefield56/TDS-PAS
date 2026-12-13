@@ -29,11 +29,21 @@ public sealed partial class Scenarios
             await dlg.GetByLabel("Level").SelectOptionAsync("Pressure");
             await dlg.GetByLabel("Reason").FillAsync(reason);
             await dlg.GetByRole(AriaRole.Button, new() { Name = "Set level" }).ClickAsync();
-            await Assertions.Expect(page.Locator("main")).ToContainTextAsync(reason, new() { Timeout = 15000 });
+            await Assertions.Expect(dlg).ToBeHiddenAsync(new() { Timeout = 15000 });
+            await Assertions.Expect(page.Locator("main section").First).ToContainTextAsync(reason, new() { Timeout = 15000 });
         }
         catch (PlaywrightException) { return (Outcome.Fail, "The level could not be set on screen: " + string.Join(" ", await page.Locator("[role=alert]").AllInnerTextsAsync())); }
-        var cc = await (await As("reception")).GetAsync("/api/flow/centre");
-        var level = cc.Json?.GetProperty("current").GetProperty("level").GetString();
+        var desk = await As("reception");
+        var cc = await desk.GetAsync("/api/flow/centre");
+        string? level = null;
+        for (var i = 0; i < 10; i++)
+        {
+            cc = await desk.GetAsync("/api/flow/centre");
+            var cur = cc.Json?.GetProperty("current");
+            level = cur?.ValueKind == System.Text.Json.JsonValueKind.Object ? cur.Value.GetProperty("level").GetString() : null;
+            if (level == "Pressure") break;
+            await Task.Delay(1000);
+        }
         return level == "Pressure" ? (Outcome.Pass, $"Level set to Pressure on screen; suggested {cc.Json?.GetProperty("suggested").GetString()}.") : (Outcome.Fail, $"The command centre shows {level}.");
     }
 

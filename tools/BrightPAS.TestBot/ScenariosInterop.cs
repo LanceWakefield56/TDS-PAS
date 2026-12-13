@@ -65,10 +65,10 @@ public sealed partial class Scenarios
             await page.GetByLabel("Value set (optional)").SelectOptionAsync("Respiratory problems");
             await page.GetByLabel("Translate to (optional)").SelectOptionAsync("ICD10");
             await page.GetByRole(AriaRole.Button, new() { Name = "Check", Exact = true }).ClickAsync();
-            await Assertions.Expect(page.GetByRole(AriaRole.Status)).ToContainTextAsync("J45", new() { Timeout = 15000 });
+            await Assertions.Expect(page.Locator("main .notice[role=status]")).ToContainTextAsync("J45", new() { Timeout = 15000 });
         }
-        catch (PlaywrightException) { return (Outcome.Fail, "The code check did not show the translation: " + string.Join(" ", await page.Locator("[role=alert],[role=status]").AllInnerTextsAsync())); }
-        var shown = await page.GetByRole(AriaRole.Status).InnerTextAsync();
+        catch (PlaywrightException) { return (Outcome.Fail, "The code check did not show the translation: " + string.Join(" ", await page.Locator("main [role=alert], main .notice").AllInnerTextsAsync())); }
+        var shown = await page.Locator("main .notice[role=status]").InnerTextAsync();
         if (!shown.StartsWith('✓')) return (Outcome.Fail, "Asthma was not valid in the respiratory value set: " + shown);
         var old = await (await As("nurse")).GetAsync("/api/terminology/validate?system=LOCAL&code=PROB-OLD");
         if (old.Json?.GetProperty("valid").GetBoolean() != false) return (Outcome.Fail, "An inactive code was accepted.");
