@@ -704,6 +704,15 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.69.0 – Orders and decision support (schema `ord`, licence "orders")
+- **ord.Sets / ord.SetItems:** order sets (Name unique, Description, Specialty, IsActive) and their items (Kind Lab/Imaging/Medicine/Nursing/Referral/Diet/Other, Code = catalogue code in LIS/RIS/pharmacy, Text, Detail, Selected, Sort).
+- **ord.Orders:** Number (OR000001, unique), PatientId, Kind, Code, Text, Detail, Priority (Routine/Urgent/Stat), Status (Requested/Sent/Done/Cancelled), SetId, OrderedAt/By, SentTo (lis/radiology/pharmacy), SentId, SentNumber, SendNote, EndedAt/By, EndReason.
+- **ord.Pathways / ord.PathwaySteps:** pathway (Name unique, Description, IsActive) and steps (Day, Text, Sort). Steps are fixed once a patient is on the pathway.
+- **ord.PatientPathways / ord.StepRecords:** PatientId, PathwayId, StartedOn, Status (Active/Completed/Stopped), Started/Ended by/at, EndReason; step records (StepId, Variance, Note, At, By; one per step).
+- **ord.Assessments:** PatientId, Kind (Vte/Falls/Sepsis/Readmission), At, By, Answers (JSON), Score, Level (Low/Medium/High), Advice.
+- **ord.Alerts:** PatientId, Kind, Level, Message, AssessmentId, RaisedAt, AckAt/By, AckNote.
+- **ord.Settings** (one row): AlertsOn (on), AssessmentHours (24), SendToModules (on), NextNumber.
+
 ## 0.68.0 – Multi-hospital (schema `core`)
 - **core.Sites** gains Code (12, unique when set), TimeZone (IANA name, empty = organisation's), Currency (ISO code, empty = organisation's).
 - **core.StaffSites:** UserName, SiteId (core.Sites), IsHome. Unique (UserName, SiteId). No rows = works at every hospital.

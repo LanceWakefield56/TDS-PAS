@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.69.0 – (not yet released) – **Orders and decision support**
+- **New module (ADR 0086, guide H86, licence "orders").** Menu: Orders and alerts.
+- **One place to order** tests, imaging, medicines and care. Lab, imaging and medicine orders with a catalogue code go straight to the laboratory, radiology and pharmacy modules when they are licensed; the rest wait on a worklist.
+- **Order sets** (e.g. pre-assessment bloods, knee arthroscopy day of surgery) and **care pathways** with day-by-day steps, overdue steps and recorded variances.
+- **Decision support:** VTE, falls, sepsis screen and readmission (LACE) assessments with scores and advice; high risk (and amber/red sepsis) raises an alert that a clinician acknowledges with what was done. Today's theatre patients show when VTE and falls checks are due. Rules are simplified from published tools: check against local policy.
+- Tests: scoring rules, sets, orders, pathways, alerts; over the web: orders reaching the lab, sepsis alert and acknowledgement, permissions. Robot: acknowledge the demo VTE alert; sepsis red flags alert and a CRP order sent to the lab.
+
 ## 0.68.0 – (not yet released) – **Multi-hospital**
 - **ADR 0085, guide H85.** Administration › Hospitals (base system, no new licence).
 - **Each hospital's own time zone and currency** (empty = the organisation's, so one-hospital installs are unchanged). Clocks and money for a hospital use its own settings (SiteClock).

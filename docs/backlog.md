@@ -91,6 +91,7 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☑ Records and continuity: scanning with cover sheets and a scan folder, downtime (read-only mode, paper recovery list, protected downtime packs), retention rules by country with review, archive and two-person destruction – 0.66.0 (ADR 0083)
 - ☑ Full DICOM services: node with store, query, retrieve (C-MOVE/C-GET), worklist, MPPS, TLS; echo/send/query/retrieve to other nodes; DICOMweb; SR; de-identified copies – 0.67.0 (ADR 0084)
 - ☑ Multi-hospital: time zone and currency per hospital, staff by hospital, lists separated by hospital, use and licence per hospital – 0.68.0 (ADR 0085)
+- ☑ Orders and decision support: order entry to LIS/RIS/pharmacy, order sets, care pathways with variances, VTE/falls/sepsis/readmission alerts – 0.69.0 (ADR 0086)
 - ☑ Analytics: daily figures across modules, trends, green/amber/red targets, personal and shared dashboards, CSV export – 0.63.0 (ADR 0080)
 - ☐ Consent: observers/tissue choices on the patient's home link; separate anaesthetic information sheet
 - ☐ Full build list, in order (clinical, IT, informatics, research and software gaps approved by Lance 7 Dec 2026): see docs/build-list.md

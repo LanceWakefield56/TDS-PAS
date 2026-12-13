@@ -40,6 +40,7 @@ using Meds = BrightPAS.Modules.Medicines;
 using EB = BrightPAS.Modules.EBookings;
 using Nur = BrightPAS.Modules.Nursing;
 
+using Ord = BrightPAS.Modules.Orders;
 namespace BrightPAS.Web.Demo;
 
 /// <summary>Sign-in details for the demonstration accounts (shown by Setup and on the sign-in page of a demo system).</summary>
@@ -175,6 +176,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await RecordsAsync(ct);
         await DicomAsync(ct);
         await HospitalsAsync(ct);
+        await OrdersAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -1971,6 +1973,43 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     }
 
     /// <summary>0.67.0: BrightPAS's DICOM node switched on (port 11113, DICOMweb on), an X-ray room and a viewing workstation registered, and two performed steps.</summary>
+    /// <summary>0.69.0: order sets, a pathway with a patient on it, orders (one sent to the lab), and assessments that raised alerts.</summary>
+    private async Task OrdersAsync(CancellationToken ct)
+    {
+        var svc = S<BrightPAS.Modules.Orders.OrderService>();
+        var ds = S<BrightPAS.Modules.Orders.DecisionService>();
+        var link = S<BrightPAS.Web.Integration.OrdersLink>();
+        Ord.OrderKind Lab = Ord.OrderKind.Lab, Img = Ord.OrderKind.Imaging, Med = Ord.OrderKind.Medicine, Nurse = Ord.OrderKind.Nursing;
+        var pre = Must((await svc.SaveSetAsync(new(null, "Pre-assessment bloods (over 60 or on medicines)", "Usual bloods before a general anaesthetic.", "Anaesthesia", true,
+            [new(Lab, "NA", "Sodium", null, true), new(Lab, "K", "Potassium", null, true), new(Lab, "CREAT", "Creatinine", null, true), new(Lab, "GLU", "Glucose", "Fasting if diabetic", false)]), "admin", ct)).Set, [], "order set pre-assessment");
+        Must((await svc.SaveSetAsync(new(null, "Knee arthroscopy – day of surgery", "Standard orders for a day-case knee arthroscopy.", "Orthopaedics", true,
+            [new(Img, "KNEEXR", "Knee X-ray AP and lateral", "If not done in the last 3 months", false), new(Med, "CEFAZ1G", "Cefazolin 2 g IV at induction", "Prophylaxis", true),
+             new(Med, "ENOX40", "Enoxaparin 40 mg subcut", "Only if the VTE assessment advises it", false), new(Nurse, null, "Mobilise with physio before discharge", null, true),
+             new(Nurse, null, "Ice and elevate", "20 minutes every 2 hours", true)]), "admin", ct)).Set, [], "order set knee");
+        var path = Must((await svc.SavePathwayAsync(new(null, "Day-case knee arthroscopy", "From the day of surgery to the wound check.", true,
+            [new(0, "Walking with crutches before going home"), new(0, "Pain under control on oral medicines"), new(1, "Phone call: pain, wound, mobility"), new(14, "Wound check and suture removal")]), "admin", ct)).Pathway, [], "pathway");
+        var pt = P(4);
+        using (At(_today.AddDays(-1), 9))
+        {
+            var (pp, e1) = await svc.StartPathwayAsync(new(pt.Id, path.Id, _today.AddDays(-1)), "nurse", ct);
+            Ok(e1, "start pathway");
+            var steps = path.Steps.OrderBy(x => x.Day).ThenBy(x => x.Sort).ToList();
+            Ok(await svc.RecordStepAsync(pp!.Id, new(steps[0].Id, false, null), "nurse", ct), "pathway step");
+            Ok(await svc.RecordStepAsync(pp.Id, new(steps[1].Id, true, "Needed IV paracetamol; went home 2 hours later than planned."), "nurse", ct), "pathway variance");
+            var (placed, e2) = await svc.PlaceAsync(new(pt.Id, pre.Id, [new(Lab, "NA", "Sodium", null, Ord.OrderPriority.Routine), new(Lab, "K", "Potassium", null, Ord.OrderPriority.Routine)]), "nurse", ct);
+            Ok(e2, "place set orders");
+            await link.SendAsync(placed, "nurse", ct);
+            var (_, e3) = await svc.PlaceAsync(new(P(6).Id, null, [new(Nurse, null, "Check blood glucose before and after the procedure", "Type 2 diabetes on metformin", Ord.OrderPriority.Urgent)]), "nurse", ct);
+            Ok(e3, "place care order");
+        }
+        using (At(_today, 7, 30))
+        {
+            Ok((await ds.AssessAsync(new(P(4).Id, Ord.AssessmentKind.Vte, new() { ["age60"] = "true", ["obese"] = "true", ["longSurgery"] = "true", ["immobile"] = "true" }), "nurse", ct)).Errors, "VTE assessment");
+            Ok((await ds.AssessAsync(new(P(8).Id, Ord.AssessmentKind.Falls, new() { ["age65"] = "true", ["unsteady"] = "true" }), "nurse", ct)).Errors, "falls assessment");
+            Ok((await ds.AssessAsync(new(P(9).Id, Ord.AssessmentKind.Sepsis, new() { ["infection"] = "true", ["respRate"] = "24", ["systolic"] = "98", ["heartRate"] = "112", ["temperature"] = "38.6", ["spo2"] = "95" }), "nurse", ct)).Errors, "sepsis screen");
+        }
+    }
+
     /// <summary>0.68.0: a second hospital (Richmond clinic), a closed example hospital in Sydney with its own time zone and currency, and
     /// one staff member who works at Richmond only. Lists stay together (separation off) so every other demo works as before.</summary>
     private async Task HospitalsAsync(CancellationToken ct)

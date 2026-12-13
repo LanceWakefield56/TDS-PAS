@@ -59,6 +59,7 @@ public static class ModuleTables
         new("services", ["65-services.sql"], ["svc"], []),
         new("records", ["66-records.sql"], ["rec"], []),
         new("dicom", ["67-dicom.sql"], ["dcm"], []),
+        new("orders", ["69-orders.sql"], ["ord"], []),
     ];
 
     public static ModuleTableSet? For(string moduleId) => All.FirstOrDefault(m => m.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));

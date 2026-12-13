@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -93,6 +93,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "services" => await ServicesChecksAsync(ct),
         "records" => await RecordsChecksAsync(ct),
         "dicom" => await DicomChecksAsync(ct),
+        "orders" => await OrdersChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -459,6 +460,23 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 nodes > 0, $"{nodes} node(s).", false, "Open nodes", "/dicom?tab=nodes", Permissions.DcmManage),
             new("web", "DICOMweb (optional)", "Lets viewers and AI tools use QIDO-RS, WADO-RS and STOW-RS over HTTPS with a signed-in BrightPAS account.",
                 s.DicomWeb, s.DicomWeb ? "On." : "Off.", true, "Open set-up", "/dicom?tab=setup", Permissions.DcmManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> OrdersChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Orders.OrderService>();
+        var sets = (await svc.SetsAsync(true, ct)).Count;
+        var paths = (await svc.PathwaysAsync(true, ct)).Count;
+        var s = await svc.SettingsAsync(ct);
+        return
+        [
+            new("sets", "Order sets", "Groups of orders chosen together, e.g. pre-assessment bloods; lab, imaging and medicine codes match the LIS, radiology and pharmacy catalogues.",
+                sets > 0, $"{sets} order set(s).", false, "Open order sets", "/orders?tab=sets", Permissions.OrdManage),
+            new("alerts", "Decision-support alerts", "High-risk VTE, falls and readmission assessments and amber or red sepsis screens raise an alert for a clinician. Check the rules against local policy first.",
+                s.AlertsOn, s.AlertsOn ? "On." : "Off.", false, "Open set-up", "/orders?tab=setup", Permissions.OrdManage),
+            new("pathways", "Care pathways (optional)", "Day-by-day steps for common procedures, with variances recorded.",
+                paths > 0, $"{paths} pathway(s).", true, "Open pathways", "/orders?tab=pathways", Permissions.OrdManage),
         ];
     }
 
