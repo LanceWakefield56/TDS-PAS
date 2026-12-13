@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.66.0 – (not yet released) – **Records and continuity**
+- **New module (ADR 0083, guide H83, licence "records").**
+- **Scanning:** print a cover sheet for the patient; scans uploaded or dropped into a scan folder are filed to that patient's documents automatically by the code on the sheet. Others wait in the scan inbox to be filed or rejected. Files are checked, stored encrypted and duplicates refused.
+- **Downtime:** declare planned or unplanned downtime; read-only downtime stops all changes with a clear message and a red banner. Paper records made during downtime are listed to enter afterwards.
+- **Downtime packs:** a password-protected ZIP of inpatients, today's theatre lists, the ED board, diets and alerts written every few minutes to a folder (off until set), or downloaded on demand.
+- **Retention:** keeping rules by country (NZ, Australia, UK, US starters), a daily review of records due, keep longer, archive (protected ZIP), and destruction with two people – switched off by default – with a destruction register.
+- Tests: cover-sheet filing, duplicates and file checks, read-only downtime, recovery list, packs, retention dates, keep/archive/two-person destruction. Robot: scan by cover sheet, read-only downtime, archive and destruction.
+
 ## 0.65.0 – (not yet released) – **Supply and support services**
 - **New module (ADR 0082, guide H82, licence "services")** with a new default role **Support services** (demo account `support`).
 - **Ward supplies:** central store and ward cupboards, items with barcodes (GTIN checked) loaded from CSV, par levels; a ward count makes a top-up requisition for everything below par; the store prints a pick list, picks (what it can supply) and delivers, which adds to the ward's stock.

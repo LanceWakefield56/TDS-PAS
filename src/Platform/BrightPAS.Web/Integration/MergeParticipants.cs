@@ -279,3 +279,16 @@ public sealed class ServicesMerge(BrightPAS.Modules.Services.SvcDbContext db) : 
     public string Name => "Supply and support services";
     public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await BrightPAS.Modules.Services.TransportService.MergeAsync(db, to, from, ct);
 }
+
+public sealed class RecordsMerge(BrightPAS.Modules.Records.RecDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Records and continuity";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct)
+    {
+        var n = await db.CoverSheets.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+        n += await db.ScanItems.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+        n += await db.RecoveryItems.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+        n += await db.Reviews.Where(x => x.PatientId == from).ExecuteDeleteAsync(ct); // worked out again for the survivor at the next review
+        return n;
+    }
+}

@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -91,6 +91,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "analytics" => await AnalyticsChecksAsync(ct),
         "publichealth" => await PublicHealthChecksAsync(ct),
         "services" => await ServicesChecksAsync(ct),
+        "records" => await RecordsChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -438,6 +439,21 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 ipc > 0, $"{ipc} user(s).", false, "Open users", "/admin/users", Permissions.UsersManage),
             new("vaccines", "Vaccines", "Vaccines given here, and the immunisation register files are sent to.",
                 vaccines > 0, $"{vaccines} vaccine(s); register {s.Register}.", true, "Open set-up", "/publichealth?tab=setup", Permissions.PhManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> RecordsChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Records.DowntimeService>().SettingsAsync(ct);
+        var rules = (await Svc<BrightPAS.Modules.Records.RetentionService>().RulesAsync(ct)).Count(r => r.IsActive && r.Country == BrightPAS.Core.Regional.CountryCode);
+        return
+        [
+            new("packs", "Downtime packs (optional)", "How often an encrypted copy of the day's lists is written, where, and the password wards use to open it. Recommended; without it packs can still be downloaded by hand.",
+                s.PackMinutes > 0 && s.PackPassword is not null, s.PackMinutes > 0 ? $"Every {s.PackMinutes} min to {s.PackFolder}." : "Off.", true, "Open set-up", "/records?tab=setup", Permissions.RecManage),
+            new("rules", "Retention rules", "How long records are kept in this country (starter rules for NZ, Australia, the UK and the US).",
+                rules > 0, $"{rules} rule(s).", false, "Open set-up", "/records?tab=setup", Permissions.RecManage),
+            new("scan", "Scan folder (optional)", "A folder the scanner saves to; BrightPAS reads it every minute. Uploading in the browser works without it.",
+                !string.IsNullOrWhiteSpace(s.ScanFolder), s.ScanFolder ?? "Not set (upload only).", true, "Open set-up", "/records?tab=setup", Permissions.RecManage),
         ];
     }
 

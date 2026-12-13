@@ -7,7 +7,7 @@ import GoTo from './GoTo';
 import { tx } from '../i18n';
 import { DraftLanguageNote } from './LanguagePicker';
 
-const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services'];
+const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services', 'records'];
 
 export default function Shell() {
   const { me, signOut, can, mod } = useSession();
@@ -40,6 +40,7 @@ export default function Shell() {
       {me?.external && (
         <div className="external-bar" role="status">{tx('You are connected from outside the hospital network – administration screens are only available on site or over the VPN.')}</div>
       )}
+      {me?.downtime && <div className="error" role="alert"><strong>{tx('DOWNTIME – BrightPAS is read-only.')}</strong>{' '}{me.downtime.reason}{' '}{tx('Use the downtime pack and paper forms; enter them afterwards.')}</div>}
       {me?.demo && (
         <div className="demo-bar" role="status"><strong>{tx('DEMONSTRATION SYSTEM')}</strong>{' '}{tx('– every patient, staff member and number here is invented. Never enter real patient information.')}</div>
       )}
@@ -109,7 +110,7 @@ export default function Shell() {
             {mod('reporting') && (can(Perm.CodingCode) || can(Perm.CodingSubmit) || can(Perm.CodingManage)) && <NavLink to="/coding">{tx('Coding & reporting')}</NavLink>}
             {mod('drg') && [Perm.DrgView, Perm.DrgGroup, Perm.DrgManage].some(can) && <NavLink to="/drg">{tx('DRG and casemix')}</NavLink>}
           </Group>
-          <Group title={tx('Running TDS')} paths={['/roster', '/assets', '/stock', '/credentialing', '/quality', '/admin/identity', '/empi', '/analytics', '/publichealth', '/services', '/research']}>
+          <Group title={tx('Running TDS')} paths={['/roster', '/assets', '/stock', '/credentialing', '/quality', '/admin/identity', '/empi', '/analytics', '/publichealth', '/services', '/records', '/research']}>
             {mod('quality') && can(Perm.QualityReport) && <NavLink to="/quality/report">{tx('Report an incident')}</NavLink>}
             {mod('quality') && can(Perm.QualityReport) && <NavLink to="/quality/mine">{tx('Policies & my reports')}</NavLink>}
             {mod('quality') && (can(Perm.QualityView) || can(Perm.QualityManage)) && <NavLink to="/quality" end>{tx('Quality')}</NavLink>}
@@ -122,6 +123,7 @@ export default function Shell() {
             {mod('analytics') && [Perm.AnalyticsView, Perm.AnalyticsManage].some(can) && <NavLink to="/analytics">{tx('Analytics')}</NavLink>}
             {mod('publichealth') && [Perm.PhView, Perm.PhNotify, Perm.PhInfection, Perm.PhImmunise, Perm.PhManage].some(can) && <NavLink to="/publichealth">{tx('Public health & infection')}</NavLink>}
             {mod('services') && [Perm.SvcView, Perm.SvcRequest, Perm.SvcWork, Perm.SvcManage].some(can) && <NavLink to="/services">{tx('Support services')}</NavLink>}
+            {mod('records') && [Perm.RecView, Perm.RecScan, Perm.RecDowntime, Perm.RecRetention, Perm.RecManage].some(can) && <NavLink to="/records">{tx('Records & downtime')}</NavLink>}
             {mod('reporting') && (can(Perm.ResearchBuild) || can(Perm.ResearchApprove)) && <NavLink to="/research">{tx('De-identified reports')}</NavLink>}
           </Group>
           <Group title={<>{tx('Administration')}{setupCount > 0 && <span className="count">{setupCount}</span>}</>} paths={['/admin/organisation', '/admin/users', '/admin/roles', '/admin/security', '/admin/health', '/admin/letters', '/admin/licence', '/admin/modules', '/messaging', '/admin/interfaces', '/admin/appearance', '/admin/languages', '/admin/regional', '/admin/fhir', '/admin/residency', '/admin/compliance', '/privacy/requests', '/admin/database', '/audit', '/theatre/templates', '/triage/rules', '/estimates/admin', '/followup/plans', '/forms/designer']}>

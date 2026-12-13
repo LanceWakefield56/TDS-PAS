@@ -172,6 +172,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await RemindersAsync(ct);
         await PublicHealthAsync(ct);
         await ServicesAsync(ct);
+        await RecordsAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -1965,6 +1966,32 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         Must((await imm.RecordAsync(new(_patients[22].Id, vac["FLU"], 1, _today.AddDays(-2), "FLU-DEMO-01", _today.AddMonths(6), "Left arm", true, "Hana Ruawai RN", null), "nurse", ct)).Record, [], "flu");
         Must((await imm.RecordAsync(new(P(44).Id, vac["FLU"], 1, _today.AddDays(-1), "FLU-DEMO-01", _today.AddMonths(6), "Right arm", true, "Hana Ruawai RN", null), "nurse", ct)).Record, [], "flu");
         Must((await imm.RecordAsync(new(P(41).Id, vac["TDAP"], 1, _today.AddYears(-3), null, null, null, false, null, "From GP record"), "nurse", ct)).Record, [], "tdap history");
+    }
+
+    /// <summary>0.66.0: NZ retention rule, a patient last seen 12 years ago (due for review), and last night's downtime with paper records to enter.</summary>
+    private async Task RecordsAsync(CancellationToken ct)
+    {
+        var ret = S<BrightPAS.Modules.Records.RetentionService>();
+        var dt = S<BrightPAS.Modules.Records.DowntimeService>();
+        await ret.LoadStarterAsync("NZ", "admin", ct);
+        using (At(_today.AddYears(-12), 10))
+        {
+            var r = await S<PatientService>().RegisterAsync(new PatientRegistration("Historic", "Rowena", new DateOnly(1948, 6, 14), BirthSex.Female, City: "Nelson", ConfirmedNotDuplicate: true), "reception", ct);
+            Must(r.Patient, r.Errors, "historic patient");
+        }
+        await ret.ReviewAsync(await S<BrightPAS.Web.Integration.RecordsData>().LastContactAsync(ct), "NZ", "admin", ct);
+        BrightPAS.Modules.Records.RecDowntime down;
+        using (At(_today.AddDays(-1), 2))
+            down = Must((await dt.DeclareAsync(new(BrightPAS.Modules.Records.DowntimeKind.Unplanned, "Network outage to the server room (demo)", false), "admin", ct)).Downtime, [], "downtime");
+        using (At(_today.AddDays(-1), 3))
+        {
+            var (i1, e1) = await dt.AddRecoveryAsync(down.Id, new(P(43).Id, "Paper medicine chart 02:00–03:30"), "nurse", ct);
+            Must(i1, e1, "recovery item");
+            Must((await dt.AddRecoveryAsync(down.Id, new(P(44).Id, "Paper observations chart"), "nurse", ct)).Item, [], "recovery item");
+            Ok(await dt.RecoveryDoneAsync(i1!.Id, "nurse", ct), "recovery done");
+        }
+        using (At(_today.AddDays(-1), 4))
+            Ok(await dt.EndAsync(down.Id, "Switch replaced; two paper charts to enter.", "admin", ct), "downtime end");
     }
 
     /// <summary>0.65.0: stores and par levels with a top-up requisition, porter and cleaning jobs, diet orders, transport and an ambulance arrival.</summary>

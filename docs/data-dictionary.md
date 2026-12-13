@@ -704,6 +704,15 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.66.0 – Records and continuity (schema `rec`, licence "records")
+- **rec.CoverSheets:** Code (BP- + 8, unique), PatientId, Category, Title, CreatedAt/By, UsedByItemId.
+- **rec.ScanItems:** FileName, ContentType, SizeBytes, Sha256 (unique), Source (upload/folder), Content (**Restricted:** encrypted), Status (Waiting/Filed/Rejected), CoverCode, PatientId, DocumentId (documents), Note, ReceivedAt/By, DoneAt/By.
+- **rec.Downtimes:** Kind (Planned/Unplanned), Reason, ReadOnly, StartedAt/By, EndedAt/By, Notes.
+- **rec.RecoveryItems:** DowntimeId, PatientId, What, AddedAt/By, DoneAt/By.
+- **rec.RetentionRules:** Country, Name, Basis (LastContact/UntilAge), Years, Source, IsActive.
+- **rec.Reviews:** PatientId (unique), LastContact, DueOn, Rule, Status (Due/Keep/Archived/DestroyRequested/Destroyed), Reason, KeepUntil, ArchivedAt/By, RequestedAt/By, ApprovedAt/By, DestroyedAt, Register (MRN, initials, birth year), UpdatedAt.
+- **rec.Settings** (one row): ScanFolder, PackMinutes (0 = off), PackFolder, PackKeep (24), PackPassword (**Restricted:** encrypted), LastPackAt/File/Error, DestructionAllowed (off), LastReviewAt, UpdatedAt/By.
+
 ## 0.65.0 – Supply and support services (schema `svc`, licence "services")
 - **svc.Stores:** Code (unique), Name, IsCentral (one), IsActive.
 - **svc.Items:** Code (unique), Name, Unit, Gtin (GS1, check digit checked), UnitCost, IsActive.

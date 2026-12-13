@@ -24,6 +24,7 @@ export type Access = 'None' | 'ReadOnly' | 'Full';
 export interface Me {
   userName: string; displayName: string; roles: string[]; permissions: string[];
   demo?: boolean;
+  downtime?: { reason: string | null } | null;
   /** 0.40.0: connected from outside the hospital network (some areas on site only). */
   external?: boolean;
   modules: Record<string, Access>;
@@ -75,6 +76,7 @@ export const Perm = {
   DrgView: 'drg.view', DrgGroup: 'drg.group', DrgManage: 'drg.manage',
   EmpiView: 'empi.view', EmpiLink: 'empi.link', EmpiManage: 'empi.manage',
   AnalyticsView: 'analytics.view', AnalyticsManage: 'analytics.manage',
+  RecView: 'records.view', RecScan: 'records.scan', RecDowntime: 'records.downtime', RecRetention: 'records.retention', RecManage: 'records.manage',
   SvcView: 'services.view', SvcRequest: 'services.request', SvcWork: 'services.work', SvcManage: 'services.manage',
   PhView: 'publichealth.view', PhNotify: 'publichealth.notify', PhInfection: 'publichealth.infection', PhImmunise: 'publichealth.immunise', PhManage: 'publichealth.manage',
   OnlinePayView: 'onlinepay.view', OnlinePayManage: 'onlinepay.manage', OnlinePaySettings: 'onlinepay.settings', OnlinePayRefund: 'onlinepay.refund', OnlinePayPlans: 'onlinepay.plans', TasksWork: 'tasks.work',
