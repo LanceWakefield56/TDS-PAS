@@ -21,7 +21,7 @@ The rest of sections A–F, grouped by theme. Each release still gets full tests
 - **0.77 Quality and costing:** data quality scores (D5), clinical indicators and benchmarking (D6), patient-level costing (D8), registry submissions (D9).
 - **0.78 Research 1:** study register (E1), ethics and governance (E2), research consent (E3), eligible patient finding (E4), participant banner (E5), study visits and billing split (E6), data sovereignty (E13), publications (E14).
 - **0.79 Research 2:** adverse events (E7), trial medicines (E8), biobank (E9), research finance (E10), sponsor exports (E11), trusted research environment (E12), OMOP exports (D10).
-- **0.80 Resilience:** disaster recovery (C1), upgrades without downtime (C2), monitoring (C3), test and training copies (C7).
+- **0.80 Resilience:** disaster recovery (C1), upgrades without downtime (C2), monitoring (C3), test and training copies (C7), critical systems recovery order (the business chooses which systems are critical so those come back first after a cyber attack or outage; recovery runbook follows that order).
 - **0.81 Security and access:** passkeys, smart cards, SCIM (C4), access reviews (C5), signed installers and scanning (C6), key vault (C10).
 - **0.82 Deployment:** hosted multi-customer version (C8), silent install and admin tool (C9), Citrix and printers (C13), Linux and Kubernetes (C14).
 - **0.83 Service and adoption:** support tools (C12), helpdesk (F3), training (F2), data migration (F1), translated manuals (F4).
