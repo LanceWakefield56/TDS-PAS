@@ -142,6 +142,12 @@ public sealed class PasWebFactory : WebApplicationFactory<Program>, IAsyncLifeti
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Medicine.MedDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Medicine.MedDbContext>().Also(o => Sql(o, "med")).Options))
             await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Apps.SappDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Apps.SappDbContext>().Also(o => Sql(o, "sapp")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Apps.KioskDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Apps.KioskDbContext>().Also(o => Sql(o, "kiosk")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Apps.NcallDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Apps.NcallDbContext>().Also(o => Sql(o, "ncall")).Options))
+            await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Packs.PackDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Packs.PackDbContext>().Also(o => Sql(o, "pack")).Options))
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Prescribing.RxDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Prescribing.RxDbContext>().Also(o => Sql(o, "rx")).Options))

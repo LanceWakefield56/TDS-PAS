@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 0.73.0 – (not yet released) – **Apps and devices**
+- **Three new modules (ADR 0090, guide H90), each its own licence:** Staff app, Patient kiosk, Nurse call (with locations and wearables).
+- **Staff app:** secure messages between staff, on-call rota with a backup, pages to whoever is on call that must be acknowledged – passed to the backup after 2, 5 or 15 minutes by priority. Switchboard view for rota keepers. Works on phones through the installable app.
+- **Patient kiosk:** new Kiosk device role; patients check in with family name and date of birth on `/kiosk/screen`, today's clinic appointments are marked arrived, and they're told where to go. Staff see today's check-ins, places and directions, and interpreter bookings.
+- **Nurse call:** calls waiting and response times, where tagged staff, patients and equipment were last seen, wearable readings with warning signs; systems or files send event lines.
+- Demo data: transfusion and other demo times now follow the clock, so the latest observation is always the newest whatever time the demo is made.
+- Demo data for all three (kiosk user "kiosk"). Tests: services, web API with role checks. Robot: page acknowledged on screen, kiosk check-in, nurse call.
+
 ## 0.72.0 – (not yet released) – **Surgical and clinic packs**
 - **New module "Specialty packs" (ADR 0089, guide H89, licence "packs"):** twelve packs of forms and scores, built from one catalogue, kept in the patient's record.
 - **Packs:** gynaecology (pregnancy check, prolapse stage), general surgery (Clavien-Dindo), endoscopy (Boston bowel prep, caecum, withdrawal time), urology (IPSS), orthopaedics (Oxford knee and hip), ENT (SNOT-22), eye (vision and eye pressure), plastics (flap check), vascular (ABPI), paediatrics (weight-based pain relief dose), dental (DMFT tooth chart), physiotherapy (pain, Timed Up and Go, knee bend).

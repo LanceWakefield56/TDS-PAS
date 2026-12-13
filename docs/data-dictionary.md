@@ -704,6 +704,13 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.73.0 – Apps and devices (schemas `sapp`, `kiosk`, `ncall`; licences "staffapp", "kiosk", "nursecall")
+- **sapp.Conversations:** Subject, PatientId, CreatedAt/By, LastAt. **sapp.Members:** ConversationId, UserName (unique per conversation), LastReadAt. **sapp.Messages:** ConversationId, At, By, Text. **R**
+- **sapp.OnCall:** Team, Date (unique per team), UserName, Backup, UpdatedAt/By. **I**
+- **sapp.Pages:** Team, To, Priority (Routine/Urgent/Emergency), Message, PatientId, CallBack, Status (Sent/Acknowledged/Escalated/Cancelled), SentAt/By, AckAt/By, EscalatedTo/At. **R**
+- **kiosk.Places:** Name (unique), Directions, Match (clinic name text), IsActive. **P** · **kiosk.CheckIns:** PatientId, At, Kiosk, Detail, Arrived, PlaceName. **R** · **kiosk.Interpreters:** PatientId, Language, NeededAt, Minutes, For, InPerson, Status (Requested/Booked/Done/Cancelled), Interpreter. **R**
+- **ncall.Calls:** Location, Kind (Call/Bathroom/StaffAssist/Emergency), RaisedAt, AnsweredAt/By, Source. **I** · **ncall.Tags:** Code (unique), Kind (Staff/Patient/Equipment), Label, PatientId, IsActive, Zone, SeenAt. **I** · **ncall.Sightings:** TagId, Zone, At. **I** · **ncall.Readings:** PatientId, Kind (HeartRate/SpO2/Temperature/RespRate), Value, At, Device, Warning. **R**
+
 ## 0.72.0 – Surgical and clinic packs (schema `pack`; licence "packs")
 - **pack.Records:** PatientId, Pack (gynae/gensurg/endoscopy/urology/ortho/ent/eye/plastics/vascular/paeds/dental/physio), Form, Answers (JSON), Score, Result, Warnings, Note, At, By. **R**
 - **pack.Settings:** Pack (key), IsOn, UpdatedAt/By. Packs are on unless a row turns them off. **P**

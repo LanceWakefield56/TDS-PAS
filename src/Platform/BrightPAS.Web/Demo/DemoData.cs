@@ -89,6 +89,7 @@ public static class DemoAccounts
         new("scientist", "Alex Morgan (Laboratory scientist)", [DefaultRoles.Scientist], "Laboratory: specimens, results, quality control, authorisation"),
         new("support", "Sione Taufa (Support services)", [DefaultRoles.SupportServices], "Porter, cleaning, store and kitchen jobs"),
         new("contractor", "Pat Rivers (contract scrub nurse)", [DefaultRoles.TheatreStaff], "Contractor: My day, lists with initials only, own shifts"),
+        new("kiosk", "Front entrance kiosk", [DefaultRoles.KioskDevice], "Patient self check-in kiosk (opens /kiosk/screen)"),
     ];
 }
 
@@ -182,6 +183,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await SpecialtiesAsync(ct);
         await MedicineAsync(ct);
         await PacksAsync(ct);
+        await AppsAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -2096,7 +2098,8 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         var bb = S<Medi.BloodBankService>();
         var pt = P(43);
         Medi.BbUnit issueMe;
-        using (At(_today, 7))
+        var bbNow = _clock.GetUtcNow();
+        using (DemoClock.At(bbNow.AddMinutes(-90)))
         {
             var exp = _today.AddDays(20);
             issueMe = Got(await bb.ReceiveAsync(new("G0601 26 100001", Medi.BloodProduct.RedCells, "A Pos", exp), "scientist", ct), "unit 1");
@@ -2105,14 +2108,14 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
             Got(await bb.ReceiveAsync(new("G0601 26 100004", Medi.BloodProduct.RedCells, "B Neg", exp), "scientist", ct), "unit 4");
             Got(await bb.ReceiveAsync(new("G0601 26 200001", Medi.BloodProduct.Plasma, "AB Pos", _today.AddDays(300)), "scientist", ct), "plasma");
             Got(await bb.ReceiveAsync(new("G0601 26 300001", Medi.BloodProduct.Platelets, "A Pos", _today.AddDays(4)), "scientist", ct), "platelets");
-            Got(await bb.GroupAsync(new(pt.Id, "A Pos", false, null, _clock.GetUtcNow().AddHours(-1), null), "scientist", ct), "group and screen");
+            Got(await bb.GroupAsync(new(pt.Id, "A Pos", false, null, bbNow.AddHours(-2), null), "scientist", ct), "group and screen");
             var t = Got(await bb.IssueAsync(new(pt.Id, issueMe.Id, "Symptomatic anaemia, Hb 68 g/L"), "scientist", ct), "issue");
-            using (At(_today, 8))
+            using (DemoClock.At(bbNow.AddMinutes(-60)))
             {
                 Ok(await bb.StartAsync(t.Id, new("nurse2", pt.Nhi ?? pt.Mrn, issueMe.UnitNumber), "nurse", ct), "bedside check");
                 Got(await bb.ObserveAsync(t.Id, new("Before", 36.8m, 82, 124, 16), "nurse", ct), "obs before");
             }
-            using (At(_today, 8, 15))
+            using (DemoClock.At(bbNow.AddMinutes(-45)))
                 Got(await bb.ObserveAsync(t.Id, new("15 minutes", 37.0m, 86, 122, 16), "nurse", ct), "obs 15 min");
         }
 
@@ -2131,6 +2134,64 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         {
             Got(await med.ScoreAsync(new(P(46).Id, "Curb65", new() { ["confusion"] = "false", ["urea"] = "8.4", ["resp"] = "28", ["systolic"] = "102", ["diastolic"] = "58" }), "hreid", ct), "CURB-65");
             Got(await med.ScoreAsync(new(P(40).Id, "Egfr", new() { ["creatinine"] = "612" }), "nurse", ct), "eGFR");
+        }
+    }
+
+    /// <summary>0.73.0: an on-call rota for the coming week, a staff conversation and pages, kiosk places, a check-in and an interpreter booking,
+    /// nurse calls, location tags and wearable readings.</summary>
+    private async Task AppsAsync(CancellationToken ct)
+    {
+        var sa = S<BrightPAS.Modules.Apps.StaffAppService>();
+        using (At(_today, 7))
+            for (var d = -1; d < 7; d++)
+            {
+                Got(await sa.SetOnCallAsync(new("General surgery registrar", _today.AddDays(d), "hreid", "twhitaker"), "roster", ct), "on call surgery");
+                Got(await sa.SetOnCallAsync(new("Anaesthetist on call", _today.AddDays(d), "bkowalski", "fgrant"), "roster", ct), "on call anaesthesia");
+                Got(await sa.SetOnCallAsync(new("Duty nurse manager", _today.AddDays(d), "roster", "nurse"), "roster", ct), "on call nursing");
+            }
+        var t0 = _clock.GetUtcNow().AddMinutes(-90);
+        using (DemoClock.At(t0))
+        {
+            var c = Got(await sa.StartAsync(new("Bed 4 drain output", P(53).Id, ["hreid"], "Drain has 250 ml fresh blood since 6am. BP stable. Can you review this morning?"), "nurse", ct), "conversation");
+            using (DemoClock.At(t0.AddMinutes(10)))
+                Ok(await sa.PostAsync(c.Id, "Thanks – I'll see them after the ward round, about 9:30.", "hreid", ct), "reply");
+            var pg = Got(await sa.PageAsync(new("Anaesthetist on call", BrightPAS.Modules.Apps.PagePriority.Urgent, "Pre-op patient with new chest pain in admissions, please review.", P(54).Id, "ext 4410"), "nurse", ct), "page 1");
+            using (DemoClock.At(t0.AddMinutes(3)))
+                Ok(await sa.AckAsync(pg.Id, "bkowalski", ct), "page ack");
+        }
+        using (DemoClock.At(t0.AddMinutes(60)))
+            Got(await sa.PageAsync(new("General surgery registrar", BrightPAS.Modules.Apps.PagePriority.Routine, "Discharge letter needs signing for room 6.", null, "ext 4402"), "nurse", ct), "page 2");
+
+        var k = S<BrightPAS.Modules.Apps.KioskService>();
+        using (At(_today, 7))
+        {
+            Got(await k.SavePlaceAsync(new(null, "Reception", "The main desk, straight ahead from the front doors.", null, true), "admin", ct), "place reception");
+            Got(await k.SavePlaceAsync(new(null, "Outpatient waiting room", "Turn left past reception; the waiting room is the second door on the right. Take a seat – we'll call your name.", "clinic", true), "admin", ct), "place clinic");
+            Got(await k.SavePlaceAsync(new(null, "Day surgery admissions", "Take the lift to level 1 and follow the green signs.", "surgery admission", true), "admin", ct), "place admissions");
+        }
+        using (DemoClock.At(_clock.GetUtcNow().AddMinutes(-10)))
+            await k.RecordAsync(P(50).Id, "kiosk", "General surgery clinic 08:30", true, "General surgery clinic", ct);
+        using (At(_today, 7, 30))
+            Got(await k.InterpreterAsync(new(null, P(54).Id, "Samoan", NzTime.FromLocal(_today.AddDays(1), new TimeOnly(10, 0)), 60, "Pre-anaesthetic clinic", true, BrightPAS.Modules.Apps.InterpreterStatus.Requested, null), "reception", ct), "interpreter");
+
+        var nc = S<BrightPAS.Modules.Apps.NurseCallService>();
+        var today = _clock.GetUtcNow().AddMinutes(-150);
+        string[] lines =
+        [
+            $"call,Room 3 Bed 1,Call,{today.AddMinutes(10):O}", $"answer,Room 3 Bed 1,{today.AddMinutes(13):O}",
+            $"call,Room 5,Bathroom,{today.AddMinutes(40):O}", $"answer,Room 5,{today.AddMinutes(46):O}",
+            $"call,Room 2 Bed 2,Emergency,{today.AddMinutes(75):O}", $"answer,Room 2 Bed 2,{today.AddMinutes(76):O}",
+            $"call,Room 6,Call,{today.AddMinutes(120):O}",
+        ];
+        using (DemoClock.At(_clock.GetUtcNow().AddMinutes(-5)))
+        {
+            Got(await nc.SaveTagAsync(new(null, "ST-0101", BrightPAS.Modules.Apps.TagKind.Staff, "Julie Martin (nurse manager)", null, true), "integration", ct), "tag staff");
+            Got(await nc.SaveTagAsync(new(null, "EQ-2001", BrightPAS.Modules.Apps.TagKind.Equipment, "Bladder scanner 1", null, true), "integration", ct), "tag scanner");
+            Got(await nc.SaveTagAsync(new(null, "EQ-2002", BrightPAS.Modules.Apps.TagKind.Equipment, "Infusion pump 7", null, true), "integration", ct), "tag pump");
+            Got(await nc.SaveTagAsync(new(null, "PT-3001", BrightPAS.Modules.Apps.TagKind.Patient, "Patient wristband", P(55).Id, true), "integration", ct), "tag patient");
+            var seen = new[] { $"seen,ST-0101,Ward 2 office,{today.AddMinutes(90):O}", $"seen,EQ-2001,Recovery bay 3,{today.AddMinutes(95):O}", $"seen,EQ-2002,Ward 2 store,{today.AddMinutes(60):O}", $"seen,PT-3001,Room 4,{today.AddMinutes(100):O}" };
+            var readings = new[] { $"reading,{P(55).Mrn},HeartRate,134,{today.AddMinutes(100):O},Wristband W-14", $"reading,{P(55).Mrn},SpO2,95,{today.AddMinutes(100):O},Wristband W-14", $"reading,{P(55).Mrn},Temperature,37.2,{today.AddMinutes(100):O},Wristband W-14" };
+            Ok((await nc.ImportAsync(string.Join("\n", lines.Concat(seen).Concat(readings)), "integration", ct)).Errors, "nurse call import");
         }
     }
 

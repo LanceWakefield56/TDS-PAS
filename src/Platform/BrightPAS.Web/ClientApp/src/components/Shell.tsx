@@ -7,7 +7,7 @@ import GoTo from './GoTo';
 import { tx } from '../i18n';
 import { DraftLanguageNote } from './LanguagePicker';
 
-const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services', 'records', 'dicom', 'orders', 'maternity', 'icu', 'oncology', 'mentalhealth', 'renal', 'bloodbank', 'cardiology', 'packs', 'medicine'];
+const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services', 'records', 'dicom', 'orders', 'maternity', 'icu', 'oncology', 'mentalhealth', 'renal', 'bloodbank', 'cardiology', 'packs', 'staffapp', 'kiosk', 'nursecall', 'medicine'];
 
 export default function Shell() {
   const { me, signOut, can, mod } = useSession();
@@ -58,6 +58,7 @@ export default function Shell() {
           <NavLink to="/" end className="primary-nav">{tx('My list')}</NavLink>
           {can(Perm.PatientView) && <NavLink to="/patients" end className="primary-nav">{tx('Patients')}</NavLink>}
           {mod('theatre') && can(Perm.TheatreView) && <NavLink to="/myday" className="primary-nav">{tx('My day')}</NavLink>}
+          {mod('staffapp') && [Perm.StaffAppUse, Perm.StaffAppRota].some(can) && <NavLink to="/staffapp" className="primary-nav">{tx('Staff app')}</NavLink>}
           {mod('theatre') && can(Perm.TheatreView) && <NavLink to="/day" className="primary-nav">{tx('Theatre day')}</NavLink>}
           {mod('followup') && (can(Perm.FollowUpView) || can(Perm.FollowUpRecord) || can(Perm.FollowUpSsi)) && <NavLink to="/followup" end className="primary-nav">{tx('Follow-up')}</NavLink>}
           {mod('messaging') && can(Perm.TasksWork) && <NavLink to="/tasks" className="primary-nav">{tx('Tasks')}</NavLink>}
@@ -80,10 +81,11 @@ export default function Shell() {
             {mod('portal') && can(Perm.PortalSpecialist) && <NavLink to="/portal" end>{tx('My TDS patients')}</NavLink>}
             {mod('portal') && can(Perm.PortalManage) && <NavLink to="/portal/requests">{tx('Portal requests')}</NavLink>}
           </Group>
-          <Group title={tx('Day of surgery')} paths={['/ed', '/beds', '/outpatients', '/pharmacy', '/radiology', '/lis', '/theatre', '/emr', '/medicines', '/prescribing', '/endoscopy', '/imaging', '/dicom', '/orders', '/maternity', '/icu', '/oncology', '/mentalhealth', '/renal', '/bloodbank', '/cardiology', '/medscores', '/packs', '/nursing', '/scribe', '/devices', '/cssd']}>
+          <Group title={tx('Day of surgery')} paths={['/ed', '/beds', '/outpatients', '/kiosk', '/pharmacy', '/radiology', '/lis', '/theatre', '/emr', '/medicines', '/prescribing', '/endoscopy', '/imaging', '/dicom', '/orders', '/maternity', '/icu', '/oncology', '/mentalhealth', '/renal', '/bloodbank', '/cardiology', '/medscores', '/packs', '/nursecall', '/nursing', '/scribe', '/devices', '/cssd']}>
             {mod('ed') && [Perm.EdView, Perm.EdArrive, Perm.EdWrite, Perm.EdManage].some(can) && <NavLink to="/ed">{tx('Emergency department')}</NavLink>}
             {mod('beds') && [Perm.BedsView, Perm.BedsRequest, Perm.BedsWrite, Perm.BedsManage].some(can) && <NavLink to="/beds">{tx('Beds & admissions')}</NavLink>}
             {mod('outpatients') && [Perm.OpdView, Perm.OpdBook, Perm.OpdClinical, Perm.OpdManage].some(can) && <NavLink to="/outpatients">{tx('Outpatient clinics')}</NavLink>}
+            {mod('kiosk') && can(Perm.KioskManage) && <NavLink to="/kiosk">{tx('Patient kiosk')}</NavLink>}
             {mod('pharmacy') && [Perm.PharmView, Perm.PharmRequest, Perm.PharmDispense, Perm.PharmCheck, Perm.PharmManage].some(can) && <NavLink to="/pharmacy">{tx('Pharmacy')}</NavLink>}
             {mod('radiology') && [Perm.RisView, Perm.RisRequest, Perm.RisBook, Perm.RisPerform, Perm.RisReport, Perm.RisManage].some(can) && <NavLink to="/radiology">{tx('Radiology')}</NavLink>}
             {mod('lis') && [Perm.LisView, Perm.LisRequest, Perm.LisCollect, Perm.LisTest, Perm.LisAuthorise, Perm.LisManage].some(can) && <NavLink to="/lis">{tx('Laboratory')}</NavLink>}
@@ -104,6 +106,7 @@ export default function Shell() {
             {mod('cardiology') && [Perm.CardView, Perm.CardWrite].some(can) && <NavLink to="/cardiology">{tx('Cardiology')}</NavLink>}
             {mod('medicine') && [Perm.MedView, Perm.MedScore].some(can) && <NavLink to="/medscores">{tx('Medicine scores')}</NavLink>}
             {mod('packs') && [Perm.PacksView, Perm.PacksRecord, Perm.PacksManage].some(can) && <NavLink to="/packs">{tx('Specialty packs')}</NavLink>}
+            {mod('nursecall') && [Perm.NcView, Perm.NcAnswer, Perm.NcManage].some(can) && <NavLink to="/nursecall">{tx('Nurse call')}</NavLink>}
             {mod('nursing') && [Perm.NursingView, Perm.NursingWrite, Perm.NursingManage, Perm.NursingStaff, Perm.NursingStaffHealth, Perm.NursingCareTeam].some(can) && <NavLink to="/nursing">{tx('Ward & nursing')}</NavLink>}
             {mod('scribe') && (can(Perm.ScribeUse) || can(Perm.ScribeManage) || can(Perm.ScribeApprove)) && <NavLink to="/scribe">{tx('Scribe')}</NavLink>}
             {mod('devices') && (can(Perm.DevicesUse) || can(Perm.DevicesManage)) && <NavLink to="/devices">{tx('Monitors & SaferSleep')}</NavLink>}

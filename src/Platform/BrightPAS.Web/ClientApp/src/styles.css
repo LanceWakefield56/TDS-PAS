@@ -997,3 +997,7 @@ tr.short td { background: var(--danger-bg); }
 .spark .h0 { height: 2%; } .spark .h1 { height: 10%; } .spark .h2 { height: 20%; } .spark .h3 { height: 30%; } .spark .h4 { height: 40%; } .spark .h5 { height: 50%; }
 .spark .h6 { height: 60%; } .spark .h7 { height: 70%; } .spark .h8 { height: 80%; } .spark .h9 { height: 90%; } .spark .h10 { height: 100%; }
 .cover-code { font-size: 1.6rem; letter-spacing: 0.08em; }
+
+/* 0.73.0 patient kiosk screen: large, plain, centred */
+.kiosk { max-width: 40rem; margin: 2rem auto; font-size: 1.4rem; }
+.kiosk input, .kiosk .btn { font-size: 1.4rem; padding: 0.8rem 1.2rem; }

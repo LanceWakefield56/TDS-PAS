@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -99,6 +99,9 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "renal" or "cardiology" or "medicine" => MedicineChecks(moduleId),
         "bloodbank" => await BloodBankChecksAsync(ct),
         "packs" => await PacksChecksAsync(ct),
+        "staffapp" => await StaffAppChecksAsync(ct),
+        "kiosk" => await KioskChecksAsync(ct),
+        "nursecall" => await NurseCallChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -504,6 +507,42 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         _ => [new("scores", "Scores", "CURB-65, ABCD², Child-Pugh, eGFR and Wells PE. Check the advice wording against local guidance.",
             true, "Ready.", true, "Open scores", "/medscores", Permissions.MedScore)],
     };
+
+    private async Task<IReadOnlyList<SetupCheck>> StaffAppChecksAsync(CancellationToken ct)
+    {
+        var rota = (await Svc<BrightPAS.Modules.Apps.StaffAppService>().RotaAsync(BrightPAS.Core.NzTime.Today(clock), 7, ct)).Count;
+        return
+        [
+            new("rota", "On-call rota", "Put who is on call (and a backup) for each team, so pages reach the right person and escalate if not answered.",
+                rota > 0, $"{rota} on-call entr(ies) this week.", false, "Open on-call", "/staffapp?tab=oncall", Permissions.StaffAppRota),
+            new("phones", "Phones", "Staff open BrightPAS on their phone and add it to the home screen (the installable app from 0.40). Messages stay on the server, not on the phone.",
+                true, "Ready.", true, "Open staff app", "/staffapp", Permissions.StaffAppUse),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> KioskChecksAsync(CancellationToken ct)
+    {
+        var places = (await Svc<BrightPAS.Modules.Apps.KioskService>().PlacesAsync(ct)).Count(p => p.IsActive);
+        return
+        [
+            new("places", "Places and directions", "Add Reception and each clinic area with plain directions; the kiosk sends patients to the place that matches their clinic.",
+                places > 0, $"{places} place(s).", false, "Open places", "/kiosk?tab=places", Permissions.KioskManage),
+            new("device", "Kiosk device", "Make a user with the Kiosk device role for each kiosk, sign it in once and open /kiosk/screen in full-screen mode. It can only check patients in.",
+                true, "Check before go-live.", true, "Open users", "/admin/users", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> NurseCallChecksAsync(CancellationToken ct)
+    {
+        var tags = (await Svc<BrightPAS.Modules.Apps.NurseCallService>().TagsAsync(null, ct)).Count;
+        return
+        [
+            new("feed", "Nurse call and location feeds", "Your nurse call, location (RTLS) and wearable systems send event lines to /api/nursecall/import as an Integration Administrator, or staff import a file of the same lines.",
+                true, "Set up with your vendors.", true, "Open nurse call", "/nursecall?tab=import", Permissions.NcManage),
+            new("tags", "Location tags", "Register each tag (staff badge, patient wristband or equipment) so sightings show who or what it is.",
+                tags > 0, $"{tags} tag(s).", true, "Open tags", "/nursecall?tab=tags", Permissions.NcManage),
+        ];
+    }
 
     private async Task<IReadOnlyList<SetupCheck>> PacksChecksAsync(CancellationToken ct)
     {

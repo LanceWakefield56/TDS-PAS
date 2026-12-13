@@ -97,6 +97,7 @@ import Orders from './pages/Orders';
 import { Icu, Maternity, MentalHealth, Oncology } from './pages/Specialties';
 import { BloodBank, Cardiology, GeneralMedicine, Renal } from './pages/MedicinePages';
 import Packs from './pages/Packs';
+import { KioskAdmin, KioskScreen, NurseCall, StaffApp } from './pages/AppsPages';
 import Languages from './pages/Languages';
 import Regional from './pages/Regional';
 import Hospitals from './pages/Hospitals';
@@ -188,6 +189,7 @@ export default function App() {
         <Route path="/setup" element={<FirstAdmin onDone={() => { setNeedsSetup(false); navigate('/signin', { replace: true }); }} />} />
         <Route path="/signin" element={me ? <Navigate to="/" replace /> : <SignIn />} />
         <Route path="/patients/:id/labels" element={<DymoLabels />} />
+        <Route path="/kiosk/screen" element={allowed(mod('kiosk') && can(Perm.KioskUse), <KioskScreen />)} />
         <Route element={<Shell />}>
           <Route path="/" element={<Home />} />
           <Route path="/patients" element={allowed(can(Perm.PatientView), <PatientSearch />)} />
@@ -254,6 +256,9 @@ export default function App() {
           <Route path="/cardiology" element={allowed(mod('cardiology') && [Perm.CardView, Perm.CardWrite].some(can), <Cardiology />)} />
           <Route path="/medscores" element={allowed(mod('medicine') && [Perm.MedView, Perm.MedScore].some(can), <GeneralMedicine />)} />
           <Route path="/packs" element={allowed(mod('packs') && [Perm.PacksView, Perm.PacksRecord, Perm.PacksManage].some(can), <Packs />)} />
+          <Route path="/staffapp" element={allowed(mod('staffapp') && [Perm.StaffAppUse, Perm.StaffAppRota].some(can), <StaffApp />)} />
+          <Route path="/kiosk" element={allowed(mod('kiosk') && can(Perm.KioskManage), <KioskAdmin />)} />
+          <Route path="/nursecall" element={allowed(mod('nursecall') && [Perm.NcView, Perm.NcAnswer, Perm.NcManage].some(can), <NurseCall />)} />
           <Route path="/records" element={allowed(mod('records') && [Perm.RecView, Perm.RecScan, Perm.RecDowntime, Perm.RecRetention, Perm.RecManage].some(can), <Records />)} />
           <Route path="/services" element={allowed(mod('services') && [Perm.SvcView, Perm.SvcRequest, Perm.SvcWork, Perm.SvcManage].some(can), <Services />)} />
           <Route path="/publichealth" element={allowed(mod('publichealth') && [Perm.PhView, Perm.PhNotify, Perm.PhInfection, Perm.PhImmunise, Perm.PhManage].some(can), <PublicHealth />)} />

@@ -227,6 +227,12 @@ EXEC [maintenance].[usp_EnsureForeignKey] N'FK_card_Devices_Patient', N'[card].[
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_card_Scores_Patient', N'[card].[Scores]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_med_Scores_Patient', N'[med].[Scores]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_pack_Records_Patient', N'[pack].[Records]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_sapp_Conversations_Patient', N'[sapp].[Conversations]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_sapp_Pages_Patient', N'[sapp].[Pages]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_kiosk_CheckIns_Patient', N'[kiosk].[CheckIns]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_kiosk_Interpreters_Patient', N'[kiosk].[Interpreters]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ncall_Tags_Patient', N'[ncall].[Tags]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ncall_Readings_Patient', N'[ncall].[Readings]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareServices_Site', N'[nursing].[CareServices]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Settings_Site', N'[nursing].[Settings]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Handover_Site', N'[nursing].[Handover]', N'SiteId', N'[core].[Sites]';
