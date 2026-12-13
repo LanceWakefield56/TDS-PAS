@@ -199,6 +199,10 @@ EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ph_Notifications_Patient', N'[ph]
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ph_Infections_Patient', N'[ph].[Infections]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ph_Contacts_Patient', N'[ph].[Contacts]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ph_Immunisations_Patient', N'[ph].[Immunisations]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_svc_Jobs_Patient', N'[svc].[Jobs]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_svc_Diets_Patient', N'[svc].[Diets]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_svc_Transports_Patient', N'[svc].[Transports]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_svc_Handovers_Patient', N'[svc].[Handovers]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareServices_Site', N'[nursing].[CareServices]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Settings_Site', N'[nursing].[Settings]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Handover_Site', N'[nursing].[Handover]', N'SiteId', N'[core].[Sites]';

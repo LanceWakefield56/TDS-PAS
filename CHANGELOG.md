@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.65.0 – (not yet released) – **Supply and support services**
+- **New module (ADR 0082, guide H82, licence "services")** with a new default role **Support services** (demo account `support`).
+- **Ward supplies:** central store and ward cupboards, items with barcodes (GTIN checked) loaded from CSV, par levels; a ward count makes a top-up requisition for everything below par; the store prints a pick list, picks (what it can supply) and delivers, which adds to the ward's stock.
+- **Porters and cleaning:** jobs with priority, who is doing it, start and finish; response time against targets (porter 30, cleaning 60 minutes by default) and the share on time. With bed management, every bed left "Being cleaned" becomes a cleaning job and finishing it frees the bed.
+- **Meals and diets:** one current diet order per patient with IDDSI food (3–7) and drink (0–4) levels and food allergies for the kitchen; the kitchen meal list by ward with a count per diet.
+- **Patient transport and ambulance handover:** bookings with needs (stretcher, oxygen, escort…), provider reference, collected and arrived; ambulance arrivals with the crew's ISBAR handover and the time to handover against a 30-minute target.
+- Tests: count and top-up, pick and deliver, GTIN check, job times and medians, diet replacement and levels, transport order, handover times, merge. Robot: top-up and delivery, bed cleaning frees the bed, minced diet, ambulance handover.
+
 ## 0.64.0 – (not yet released) – **Public health, infection control and immunisation**
 - **New module (ADR 0081, guide H81, licence "publichealth")**, the first of the grouped releases.
 - **Notifiable diseases:** country starter lists (NZ, Australia, UK) with how fast each must be notified. Notifications get a number and a due time; overdue ones are marked. Record them as notified by phone (the person spoken to is required), email, online form or a notification file, then acknowledged or withdrawn with a reason. Test patients are never put in the file.

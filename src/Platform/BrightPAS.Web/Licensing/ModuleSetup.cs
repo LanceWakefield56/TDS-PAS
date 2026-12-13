@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -90,6 +90,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "empi" => await EmpiChecksAsync(ct),
         "analytics" => await AnalyticsChecksAsync(ct),
         "publichealth" => await PublicHealthChecksAsync(ct),
+        "services" => await ServicesChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -437,6 +438,26 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 ipc > 0, $"{ipc} user(s).", false, "Open users", "/admin/users", Permissions.UsersManage),
             new("vaccines", "Vaccines", "Vaccines given here, and the immunisation register files are sent to.",
                 vaccines > 0, $"{vaccines} vaccine(s); register {s.Register}.", true, "Open set-up", "/publichealth?tab=setup", Permissions.PhManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> ServicesChecksAsync(CancellationToken ct)
+    {
+        var supply = Svc<BrightPAS.Modules.Services.SupplyService>();
+        var stores = await supply.StoresAsync(ct);
+        var items = (await supply.ItemsAsync(ct)).Count(i => i.IsActive);
+        var staff = await UsersWithAsync(Permissions.SvcWork, ct);
+        var central = stores.Any(s => s.IsCentral && s.IsActive);
+        return
+        [
+            new("stores", "Stores", "The central store and each ward's supply cupboard.",
+                central && stores.Any(s => !s.IsCentral && s.IsActive), central ? $"{stores.Count(s => s.IsActive)} store(s)." : "No central store yet.", false, "Open set-up", "/services?tab=setup", Permissions.SvcManage),
+            new("items", "Items and par levels", "What is stocked (with barcodes) and how much each ward should hold; items can be loaded from a CSV file.",
+                items > 0, $"{items} item(s).", false, "Open set-up", "/services?tab=setup", Permissions.SvcManage),
+            new("staff", "Porters, cleaners, store and kitchen staff", "Give them the \"Support services\" role so they can take and finish jobs.",
+                staff > 0, $"{staff} user(s).", false, "Open users", "/admin/users", Permissions.UsersManage),
+            new("targets", "Response targets", "How quickly porter and cleaning jobs should start, and the ambulance handover target.",
+                true, "Set (defaults 30 / 60 / 30 minutes).", true, "Open set-up", "/services?tab=setup", Permissions.SvcManage),
         ];
     }
 

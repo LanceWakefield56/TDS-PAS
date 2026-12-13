@@ -704,6 +704,18 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.65.0 – Supply and support services (schema `svc`, licence "services")
+- **svc.Stores:** Code (unique), Name, IsCentral (one), IsActive.
+- **svc.Items:** Code (unique), Name, Unit, Gtin (GS1, check digit checked), UnitCost, IsActive.
+- **svc.Pars:** StoreId, ItemId (unique pair), Par, OnHand, CountedAt/By.
+- **svc.Requisitions:** Number (RQ-nnnnnn), StoreId, Status (Requested/Picked/Delivered/Cancelled), TopUp, RequestedAt/By, PickedAt/By, DeliveredAt/By, Note.
+- **svc.RequisitionLines:** RequisitionId, ItemId, Quantity, Supplied.
+- **svc.Jobs:** Number (PT-/CL-nnnnnn), Kind (Porter/Cleaning), PatientId, BedId (beds.Beds, no FK), From, To, Task, Detail, Priority, Status (Requested/Assigned/Started/Done/Cancelled), RequestedAt/By, AssignedTo/At, StartedAt, DoneAt, CancelReason.
+- **svc.Diets:** PatientId, Diet, FoodLevel (IDDSI 3–7), DrinkLevel (IDDSI 0–4), Allergies, Notes, Ward, Bed, OrderedAt/By, EndedAt/By (one current per patient).
+- **svc.Transports:** Number (TR-nnnnnn), PatientId, From, To, Mode, Needs, PickupAt, Status (Requested/Booked/Collected/Arrived/Cancelled), Provider, ProviderReference, Notes, timestamps, CancelReason.
+- **svc.Handovers:** PatientId (or PatientName), Service, Incident, ArrivedAt, HandedOverAt, Summary (ISBAR), ReceivedBy, RecordedBy.
+- **svc.Settings** (one row): PorterTargetMinutes 30, CleaningTargetMinutes 60, HandoverTargetMinutes 30, number counters, UpdatedAt/By.
+
 ## 0.64.0 – Public health, infection control and immunisation (schema `ph`, licence "publichealth")
 - **ph.Conditions:** Code (unique), Name, Urgency (Immediate/Within24Hours/Within7Days), Precaution (Standard/Contact/Droplet/Airborne), IsActive.
 - **ph.Notifications:** Number (PH-nnnnnn), PatientId, ConditionId, Certainty, OnsetDate, DiagnosedAt, DueBy, Notes, Status (Draft/Sent/Acknowledged/Withdrawn), CreatedAt/By, SentAt/By, SentHow, AuthorityReference, AcknowledgedAt, WithdrawnReason.

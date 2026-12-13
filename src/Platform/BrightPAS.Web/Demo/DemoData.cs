@@ -84,6 +84,7 @@ public static class DemoAccounts
         new("radiographer", "Kim Lee (Radiographer)", [DefaultRoles.Radiographer], "Radiology: day list, arrivals, examinations"),
         new("radiologist", "Dr Maya Singh (Radiologist)", [DefaultRoles.Radiologist], "Radiology: vetting and reports"),
         new("scientist", "Alex Morgan (Laboratory scientist)", [DefaultRoles.Scientist], "Laboratory: specimens, results, quality control, authorisation"),
+        new("support", "Sione Taufa (Support services)", [DefaultRoles.SupportServices], "Porter, cleaning, store and kitchen jobs"),
         new("contractor", "Pat Rivers (contract scrub nurse)", [DefaultRoles.TheatreStaff], "Contractor: My day, lists with initials only, own shifts"),
     ];
 }
@@ -170,6 +171,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await ClaimsAsync(ct);
         await RemindersAsync(ct);
         await PublicHealthAsync(ct);
+        await ServicesAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -1963,6 +1965,55 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         Must((await imm.RecordAsync(new(_patients[22].Id, vac["FLU"], 1, _today.AddDays(-2), "FLU-DEMO-01", _today.AddMonths(6), "Left arm", true, "Hana Ruawai RN", null), "nurse", ct)).Record, [], "flu");
         Must((await imm.RecordAsync(new(P(44).Id, vac["FLU"], 1, _today.AddDays(-1), "FLU-DEMO-01", _today.AddMonths(6), "Right arm", true, "Hana Ruawai RN", null), "nurse", ct)).Record, [], "flu");
         Must((await imm.RecordAsync(new(P(41).Id, vac["TDAP"], 1, _today.AddYears(-3), null, null, null, false, null, "From GP record"), "nurse", ct)).Record, [], "tdap history");
+    }
+
+    /// <summary>0.65.0: stores and par levels with a top-up requisition, porter and cleaning jobs, diet orders, transport and an ambulance arrival.</summary>
+    private async Task ServicesAsync(CancellationToken ct)
+    {
+        var supply = S<BrightPAS.Modules.Services.SupplyService>();
+        var jobs = S<BrightPAS.Modules.Services.JobService>();
+        var diets = S<BrightPAS.Modules.Services.DietService>();
+        var transport = S<BrightPAS.Modules.Services.TransportService>();
+        Must((await supply.SaveStoreAsync(new(null, "CENTRAL", "Central store", true, true), "admin", ct)).Store, [], "central store");
+        var surg = Must((await supply.SaveStoreAsync(new(null, "SURG", "Surgical ward cupboard", false, true), "admin", ct)).Store, [], "store");
+        var med = Must((await supply.SaveStoreAsync(new(null, "MED", "Medical ward cupboard", false, true), "admin", ct)).Store, [], "store");
+        var (added, _, ie) = await supply.ImportItemsAsync(string.Join('\n', BrightPAS.Modules.Services.SupplyService.ItemsHeader,
+            "GLV-M,Nitrile gloves medium,box of 100,9400000000016,9.50", "GLV-L,Nitrile gloves large,box of 100,9400000000023,9.50", "SYR-10,Syringe 10 mL,each,9400000000030,0.18",
+            "IVC-20,IV cannula 20G,each,9400000000047,2.40", "DRS-10,Adhesive dressing 10 x 10 cm,each,9400000000054,0.65", "SAL-10,Sodium chloride 0.9% 10 mL flush,each,,0.35",
+            "WIP-AL,Alcohol wipes,box of 200,,4.20", "PAD-IN,Incontinence pads,pack of 20,,12.80"), "admin", ct);
+        Ok(ie, "items");
+        if (added == 0) return;
+        var items = await supply.ItemsAsync(ct);
+        foreach (var (store, mult) in new[] { (surg, 1), (med, 2) })
+            foreach (var i in items) Ok(await supply.SetParAsync(new(store.Id, i.Id, i.Unit.StartsWith("each", StringComparison.Ordinal) ? 50 * mult : 4 * mult), "admin", ct), "par");
+        // Surgical ward counted and topped up; the central store has picked it. Medical ward counted with no top-up yet.
+        var (surgReq, se) = await supply.CountAsync(surg.Id, items.Select((i, n) => new BrightPAS.Modules.Services.CountLine(i.Id, n % 2 == 0 ? 10 : 2)).ToList(), true, "nurse", ct);
+        Ok(await supply.PickAsync(Must(surgReq, se, "top-up").Id, [], "support", ct), "pick");
+        Ok((await supply.CountAsync(med.Id, items.Select(i => new BrightPAS.Modules.Services.CountLine(i.Id, i.Unit.StartsWith("each", StringComparison.Ordinal) ? 40 : 3)).ToList(), false, "nurse", ct)).Errors, "count");
+        Must((await supply.RequestAsync(new(med.Id, [new(items.First(i => i.Code == "PAD-IN").Id, 6)], "Extra pads for bay 2"), "nurse", ct: ct)).Requisition, [], "requisition");
+
+        Ok(await jobs.SaveSettingsAsync(new(30, 60, 30), "admin", ct), "service targets");
+        var (j1, je1) = await jobs.RequestAsync(new(BrightPAS.Modules.Services.JobKind.Porter, P(43).Id, "Medical ward M1", "Radiology", "Wheelchair", "Chest X-ray", BrightPAS.Modules.Services.JobPriority.Routine), "nurse", ct: ct);
+        Must(j1, je1, "porter job");
+        var (j2, je2) = await jobs.RequestAsync(new(BrightPAS.Modules.Services.JobKind.Porter, null, "Surgical ward", "Laboratory", "Specimen", "Blood cultures x2", BrightPAS.Modules.Services.JobPriority.Urgent), "nurse", ct: ct);
+        Ok(await jobs.AssignAsync(Must(j2, je2, "porter job").Id, "Sione Taufa", "support", ct), "assign");
+        Ok(await jobs.StartAsync(j2!.Id, "support", ct), "start");
+        Ok((await jobs.DoneAsync(j2.Id, "support", ct)).Error, "done");
+        var (j3, je3) = await jobs.RequestAsync(new(BrightPAS.Modules.Services.JobKind.Cleaning, null, "Day surgery unit corridor", null, "Spill", "Water by the lift", BrightPAS.Modules.Services.JobPriority.Urgent), "nurse", ct: ct);
+        Ok(await jobs.StartAsync(Must(j3, je3, "cleaning job").Id, "support", ct), "start");
+        await S<BrightPAS.Web.Integration.BedCleaningLink>().SyncAsync("admin", ct);
+
+        Must((await diets.OrderAsync(new(P(43).Id, "Diabetic", null, null, null, "Snack at 21:00", "Medical ward", "M1"), "nurse", ct)).Diet, [], "diet");
+        Must((await diets.OrderAsync(new(P(44).Id, "Soft", 6, 2, null, "Speech-language therapist review pending", "Medical ward", "M2"), "nurse", ct)).Diet, [], "diet");
+        Must((await diets.OrderAsync(new(P(40).Id, "Vegetarian", null, null, "Peanuts", null, "Surgical ward", "S1"), "nurse", ct)).Diet, [], "diet");
+        Must((await diets.OrderAsync(new(P(41).Id, "Clear fluids", null, null, null, "Day 1 after surgery", "Surgical ward", "S2"), "nurse", ct)).Diet, [], "diet");
+
+        var tomorrow = NzTime.FromLocal(_today.AddDays(1), new TimeOnly(10, 0));
+        var (t1, te1) = await transport.RequestAsync(new(P(42).Id, "Surgical ward S3", "Home, Richmond", BrightPAS.Modules.Services.TransportMode.PatientTransport, "Wheelchair, Escort", tomorrow, "Lives alone; key safe."), "nurse", ct);
+        Ok(await transport.BookAsync(Must(t1, te1, "transport").Id, new("St John patient transport (demo)", "PT-DEMO-1"), "nurse", ct), "book");
+        Must((await transport.RequestAsync(new(P(44).Id, "Medical ward M2", "Regional hospital – CT", BrightPAS.Modules.Services.TransportMode.Ambulance, "Stretcher, Oxygen, Infection precautions", tomorrow.AddHours(3), null), "nurse", ct)).Transport, [], "transport");
+        var now = S<TimeProvider>().GetUtcNow();
+        Must((await transport.ArriveAsync(new(null, "Unknown man, about 60 (demo)", "St John (demo)", "INC-DEMO-2", now.AddMinutes(-20), "I: chest pain 1 h. S: STEMI ruled out on scene ECG. B: hypertension. A: obs stable, aspirin given. R: ED review."), "nurse", ct)).Handover, [], "handover");
     }
 
     /// <summary>0.63.0: a shared "Hospital overview" dashboard, a few targets and the last two weeks of figures worked out from the demo data.</summary>

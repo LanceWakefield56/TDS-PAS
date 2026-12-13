@@ -273,3 +273,9 @@ public sealed class PublicHealthMerge(BrightPAS.Modules.PublicHealth.PhDbContext
     public string Name => "Public health, infection control and immunisation";
     public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await BrightPAS.Modules.PublicHealth.PublicHealthService.MergeAsync(db, to, from, ct);
 }
+
+public sealed class ServicesMerge(BrightPAS.Modules.Services.SvcDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Supply and support services";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await BrightPAS.Modules.Services.TransportService.MergeAsync(db, to, from, ct);
+}

@@ -26,6 +26,7 @@
     <Project Path="src/Modules/BrightPAS.Modules.Empi/BrightPAS.Modules.Empi.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Analytics/BrightPAS.Modules.Analytics.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.PublicHealth/BrightPAS.Modules.PublicHealth.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Services/BrightPAS.Modules.Services.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Prescribing/BrightPAS.Modules.Prescribing.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Emr/BrightPAS.Modules.Emr.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Endoscopy/BrightPAS.Modules.Endoscopy.csproj" />

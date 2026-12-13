@@ -87,6 +87,7 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☑ DRG groupers and casemix: grouper versions per country, licensed DRG tables and rules (CSV), grouping coded episodes, same-day/short/long-stay weights, funding, official grouper export/results, casemix figures – 0.61.0 (ADR 0078)
 - ☑ Master patient index (EMPI): other systems' numbers, weighted matching, review list, automatic linking (off by default), duplicate scan into the merge check, cross-reference – 0.62.0 (ADR 0079)
 - ☑ Public health, infection control and immunisation: notifiable diseases with due times and files, organisms, isolation alerts, outbreaks, contact tracing from the bed history, immunisations with register files – 0.64.0 (ADR 0081)
+- ☑ Supply and support services: ward supplies with par levels and top-up requisitions, porter and cleaning jobs with response times (bed cleaning from the bed board), diet orders with IDDSI levels and the meal list, patient transport and ambulance handover – 0.65.0 (ADR 0082)
 - ☑ Analytics: daily figures across modules, trends, green/amber/red targets, personal and shared dashboards, CSV export – 0.63.0 (ADR 0080)
 - ☐ Consent: observers/tissue choices on the patient's home link; separate anaesthetic information sheet
 - ☐ Full build list, in order (clinical, IT, informatics, research and software gaps approved by Lance 7 Dec 2026): see docs/build-list.md
