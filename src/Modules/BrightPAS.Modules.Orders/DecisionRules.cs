@@ -105,7 +105,7 @@ public static class DecisionRules
                     var amber = (hr is > 90 and <= 130 ? 1 : 0) + (t is { } tt && (tt < 36 || tt >= 38) ? 1 : 0) + (rr is >= 21 and < 25 ? 1 : 0) + (sbp is > 90 and <= 100 ? 1 : 0);
                     if (!Yes("infection")) return new(qsofa, RiskLevel.Low, "Infection not suspected: sepsis unlikely. Screen again if that changes.", false);
                     if (red.Count > 0 || qsofa >= 2)
-                        return new(qsofa, RiskLevel.High, $"Sepsis red flag ({string.Join(", ", red.DefaultIfEmpty($"qSOFA {qsofa}"))}): senior review now and start the Sepsis Six within 1 hour.", true);
+                        return new(qsofa, RiskLevel.High, $"Sepsis red flag ({string.Join(", ", red.DefaultIfEmpty($"quick SOFA score {qsofa}"))}): senior review now and start the Sepsis Six within 1 hour.", true);
                     if (amber > 0 || qsofa == 1)
                         return new(qsofa, RiskLevel.Medium, "Amber: possible sepsis. Clinician review within 1 hour; repeat observations and check lactate.", true);
                     return new(qsofa, RiskLevel.Low, "No red or amber flags: treat the infection and keep observing.", false);

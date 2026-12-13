@@ -12,7 +12,7 @@ The rest of sections A–F, grouped by theme. Each release still gets full tests
 - **0.68 Multi-hospital (done 0.68.0, ADR 0085):** per-hospital time zone and currency, staff and list separation by hospital (A), usage and licence reports per site (C15).
 - **0.69 Orders and decision support (done 0.69.0, ADR 0086):** unified order entry, order sets and care pathways (B1), sepsis, VTE, falls and readmission alerts (B2).
 - **0.70 Medical specialties 1 (done 0.70.0, ADR 0087):** maternity, ICU, oncology, mental health (A).
-- **0.71 Medical specialties 2:** renal, blood bank, CSSD, cardiology and the smaller medical specialties (A).
+- **0.71 Medical specialties 2 (done 0.71.0, ADR 0088):** renal, blood bank, CSSD (already the Assets module), cardiology and the smaller medical specialties (A).
 - **0.72 Surgical and clinic packs:** gynaecology, general surgery, endoscopy, urology, orthopaedics, ENT, eye, plastics, vascular, paediatrics (A); dental and physiotherapy notes (F5).
 - **0.73 Apps and devices:** staff mobile app (B4), patient app and kiosk (B7), nurse call, RTLS and wearables (B13).
 - **0.74 Flow, community and care:** command centre (B8), home care and virtual wards (B11), end of life (B6), organ donation (F7), chaplaincy and volunteers (F8), feedback surveys (F9).

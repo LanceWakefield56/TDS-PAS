@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -96,6 +96,8 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "orders" => await OrdersChecksAsync(ct),
         "maternity" or "icu" or "mentalhealth" => SpecialtyChecks(moduleId),
         "oncology" => await OncologyChecksAsync(ct),
+        "renal" or "cardiology" or "medicine" => MedicineChecks(moduleId),
+        "bloodbank" => await BloodBankChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -491,6 +493,26 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         _ => [new("legal", "Legal statuses", "The list starts with NZ Mental Health Act statuses; other wording can be typed. Check review dates follow local law.",
             true, "Ready.", true, "Open mental health", "/mentalhealth", Permissions.MhWrite)],
     };
+
+    private static IReadOnlyList<SetupCheck> MedicineChecks(string module) => module switch
+    {
+        "renal" => [new("limits", "Session warnings", "Weight gain over 4%, finishing 1 kg from dry weight, URR under 65% and Kt/V under 1.2 are flagged. Check against your renal unit's targets.",
+            true, "Ready.", true, "Open dialysis", "/renal", Permissions.RenWrite)],
+        "cardiology" => [new("roles", "Who can record", "Doctors record procedures and devices; nurses and allied health can see them. Add cardiology permissions to physiologist roles as needed.",
+            true, "Ready.", true, "Open roles", "/admin/roles", Permissions.UsersManage)],
+        _ => [new("scores", "Scores", "CURB-65, ABCD², Child-Pugh, eGFR and Wells PE. Check the advice wording against local guidance.",
+            true, "Ready.", true, "Open scores", "/medscores", Permissions.MedScore)],
+    };
+
+    private async Task<IReadOnlyList<SetupCheck>> BloodBankChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Medicine.BloodBankService>().StockAsync(ct)).Count;
+        return
+        [
+            new("stock", "Blood stock", "Receive units from the blood service (unit number, product, group, expiry) so they can be issued. Only compatible units are offered.",
+                n > 0, $"{n} unit(s) in stock.", false, "Open blood stock", "/bloodbank?tab=stock", Permissions.BbLab),
+        ];
+    }
 
     private async Task<IReadOnlyList<SetupCheck>> OncologyChecksAsync(CancellationToken ct)
     {

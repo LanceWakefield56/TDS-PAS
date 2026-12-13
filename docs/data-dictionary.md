@@ -704,6 +704,17 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.71.0 – Medical specialties 2 (schemas `ren`, `bb`, `card`, `med`; licences "renal", "bloodbank", "cardiology", "medicine")
+- **ren.Patients:** PatientId (unique), Modality (Haemodialysis/Haemodiafiltration/Peritoneal), Access, DryWeightKg, Days (Mon,Wed,Fri), Shift, Chair, Notes, Status (Active/Transplanted/Stopped/Died), UpdatedAt/By.
+- **ren.Sessions:** RenalPatientId, Date (unique per patient), Chair, PreWeightKg, PostWeightKg, Minutes, PreSystolic, PostSystolic, PreUrea, PostUrea, Urr, KtV, Complications, Warnings, At, By.
+- **bb.Groups:** PatientId, BloodGroup (e.g. O Neg), AntibodiesFound, Antibodies, SampleAt, ValidUntil (+72 h), SpecialRequirements, At, By.
+- **bb.Units:** UnitNumber (unique), Product (RedCells/Plasma/Platelets/Cryoprecipitate), BloodGroup, Expires, Status (Available/Reserved/Issued/Transfused/Returned/Discarded), PatientId, Note, ReceivedAt/By.
+- **bb.Transfusions:** PatientId, UnitId, UnitNumber, Product, Indication, Status (Issued/Started/Completed/Stopped/Returned), IssuedAt/By, CheckedBy, SecondCheckBy, StartedAt, EndedAt, VolumeMl, Reaction, Note.
+- **bb.Observations:** TransfusionId, At, Stage (Before/15 minutes/Hourly/End), Temperature, Pulse, Systolic, RespRate, Warnings, By.
+- **card.Procedures:** PatientId, Kind (Ecg/Echo/ExerciseTest/Holter/Angiogram/Pci/Pacemaker/Icd/Cardioversion/Ablation), Date, Rhythm, Lvef, Findings, Operator, Warnings, At, By.
+- **card.Devices:** PatientId, Kind, Maker, Model, Serial, Implanted, MriConditional, CheckMonths, LastCheck, NextCheck, IsActive, Note, UpdatedAt/By.
+- **card.Scores / med.Scores:** PatientId, Kind, Answers (JSON), Score or Value, Result, Advice, At, By.
+
 ## 0.70.0 – Medical specialties 1 (schemas `mat`, `icu`, `onc`, `mh`; licences "maternity", "icu", "oncology", "mentalhealth")
 - **mat.Pregnancies:** PatientId, LastPeriod, DueDate, DatedByScan, Gravida, Parity, Carer, RiskFactors, Status (Antenatal/Delivered/Ended), EndReason, CreatedAt/By.
 - **mat.Visits:** PregnancyId, Date, GestationDays, Systolic, Diastolic, FundalHeightCm, FetalHeartRate, UrineProtein (0–4), ReducedMovements, Note, Warnings, At, By.

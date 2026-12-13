@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 0.71.0 – (not yet released) – **Medical specialties 2**
+- **Four new modules (ADR 0088, guide H88), each its own licence:** Renal dialysis, Blood bank and transfusion, Cardiology, General medicine scores.
+- **Renal dialysis:** dialysis patients (access, dry weight, days, chair), today's list, sessions with weights, blood pressure, URR and Kt/V, and warnings for weight gain, dry weight, low clearance and blood pressure.
+- **Blood bank:** group and screen (72 hours, flags a group that differs from an earlier sample), blood stock with expiry, only compatible units offered, two-person bedside check of the wristband and unit number before starting, observations with reaction signs, stop or return.
+- **Cardiology:** ECG, echo, angiogram, PCI, pacemaker and other tests with LVEF and AF warnings; implanted devices with checks due; CHA₂DS₂-VASc, HAS-BLED and HEART scores.
+- **Medicine scores:** CURB-65, ABCD², Child-Pugh, eGFR (CKD-EPI 2021) and Wells PE kept in the patient's record.
+- Sepsis advice says "quick SOFA score" in full.
+- CSSD was already covered by the Assets module. Demo data for all four. Tests: maths, services, web API with role checks. Robot: transfusion observations on screen; dialysis list, blood stock, device checks, CURB-65.
+
 ## 0.70.0 – (not yet released) – **Medical specialties 1**
 - **Four new modules (ADR 0087, guide H87), each its own licence:** Maternity, Intensive care, Oncology, Mental health.
 - **Maternity:** book a pregnancy (due date from the last period or a scan), antenatal visits that flag high blood pressure, possible pre-eclampsia, fetal heart and size concerns, births with blood loss, Apgar, weight and preterm warnings; caseload and births list.

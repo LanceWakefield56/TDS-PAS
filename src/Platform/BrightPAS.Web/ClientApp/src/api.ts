@@ -79,6 +79,7 @@ export const Perm = {
   RecView: 'records.view', RecScan: 'records.scan', RecDowntime: 'records.downtime', RecRetention: 'records.retention', RecManage: 'records.manage',
   DcmView: 'dicom.view', DcmUse: 'dicom.use', DcmManage: 'dicom.manage',
   OrdView: 'orders.view', OrdOrder: 'orders.order', OrdAssess: 'orders.assess', OrdManage: 'orders.manage',
+  RenView: 'renal.view', RenWrite: 'renal.write', BbView: 'bloodbank.view', BbLab: 'bloodbank.lab', BbTransfuse: 'bloodbank.transfuse', CardView: 'cardiology.view', CardWrite: 'cardiology.write', MedView: 'medicine.view', MedScore: 'medicine.score',
   MatView: 'maternity.view', MatWrite: 'maternity.write', IcuView: 'icu.view', IcuWrite: 'icu.write', OncView: 'oncology.view', OncPrescribe: 'oncology.prescribe', OncGive: 'oncology.give', OncManage: 'oncology.manage', MhView: 'mentalhealth.view', MhWrite: 'mentalhealth.write',
   SvcView: 'services.view', SvcRequest: 'services.request', SvcWork: 'services.work', SvcManage: 'services.manage',
   PhView: 'publichealth.view', PhNotify: 'publichealth.notify', PhInfection: 'publichealth.infection', PhImmunise: 'publichealth.immunise', PhManage: 'publichealth.manage',

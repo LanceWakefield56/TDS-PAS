@@ -218,6 +218,14 @@ EXEC [maintenance].[usp_EnsureForeignKey] N'FK_icu_Stays_Patient', N'[icu].[Stay
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_onc_Plans_Patient', N'[onc].[Plans]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_onc_Mdts_Patient', N'[onc].[Mdts]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_mh_Episodes_Patient', N'[mh].[Episodes]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ren_Patients_Patient', N'[ren].[Patients]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_bb_Groups_Patient', N'[bb].[Groups]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_bb_Units_Patient', N'[bb].[Units]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_bb_Transfusions_Patient', N'[bb].[Transfusions]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_card_Procedures_Patient', N'[card].[Procedures]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_card_Devices_Patient', N'[card].[Devices]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_card_Scores_Patient', N'[card].[Scores]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_med_Scores_Patient', N'[med].[Scores]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_CareServices_Site', N'[nursing].[CareServices]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Settings_Site', N'[nursing].[Settings]', N'SiteId', N'[core].[Sites]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_nursing_Handover_Site', N'[nursing].[Handover]', N'SiteId', N'[core].[Sites]';

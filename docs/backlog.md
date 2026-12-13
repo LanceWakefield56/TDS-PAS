@@ -93,6 +93,7 @@ Status: ☐ to do · ◐ in progress · ☑ done
 - ☑ Multi-hospital: time zone and currency per hospital, staff by hospital, lists separated by hospital, use and licence per hospital – 0.68.0 (ADR 0085)
 - ☑ Orders and decision support: order entry to LIS/RIS/pharmacy, order sets, care pathways with variances, VTE/falls/sepsis/readmission alerts – 0.69.0 (ADR 0086)
 - ☑ Medical specialties 1: maternity, intensive care (SOFA, fluids), oncology (BSA doses, second check, MDT), mental health (legal status, risk, HoNOS, leave) – 0.70.0 (ADR 0087)
+- ☑ Medical specialties 2: renal dialysis (URR, Kt/V), blood bank and transfusion (compatibility, two-person bedside check), cardiology (devices, CHA₂DS₂-VASc), medicine scores – 0.71.0 (ADR 0088)
 - ☑ Analytics: daily figures across modules, trends, green/amber/red targets, personal and shared dashboards, CSV export – 0.63.0 (ADR 0080)
 - ☐ Consent: observers/tissue choices on the patient's home link; separate anaesthetic information sheet
 - ☐ Full build list, in order (clinical, IT, informatics, research and software gaps approved by Lance 7 Dec 2026): see docs/build-list.md

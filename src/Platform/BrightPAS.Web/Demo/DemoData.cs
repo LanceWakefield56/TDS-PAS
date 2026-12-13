@@ -42,6 +42,7 @@ using Nur = BrightPAS.Modules.Nursing;
 
 using Ord = BrightPAS.Modules.Orders;
 using Spec = BrightPAS.Modules.Specialties;
+using Medi = BrightPAS.Modules.Medicine;
 namespace BrightPAS.Web.Demo;
 
 /// <summary>Sign-in details for the demonstration accounts (shown by Setup and on the sign-in page of a demo system).</summary>
@@ -179,6 +180,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await HospitalsAsync(ct);
         await OrdersAsync(ct);
         await SpecialtiesAsync(ct);
+        await MedicineAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -2069,6 +2071,65 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
             var ep2 = Got(await mh.OpenAsync(new(P(19).Id, _today.AddDays(-10), "Community mental health", "Voluntary", null, Spec.ObservationLevel.General, "Claire Bishop RN"), "nurse", ct), "MH episode 2");
             using (At(_today.AddDays(-1), 10))
                 Ok(await mh.LeaveAsync(ep2.Id, new(_clock.GetUtcNow(), _clock.GetUtcNow().AddHours(6), "Day leave with family; back by 4 pm."), "nurse", ct), "MH leave");
+        }
+    }
+
+    /// <summary>0.71.0: dialysis (every weekday has someone due), blood stock with one transfusion running, cardiology and medicine scores.</summary>
+    private async Task MedicineAsync(CancellationToken ct)
+    {
+        var ren = S<Medi.RenalService>();
+        Medi.RenPatient a, b;
+        using (At(_today.AddDays(-30), 9))
+        {
+            a = Got(await ren.SaveAsync(new(P(40).Id, Medi.DialysisModality.Haemodialysis, "Left arm fistula", 72.5m, "Mon,Wed,Fri", "Morning", "Chair 1", null, Medi.RenalStatus.Active), "nurse", ct), "renal A");
+            b = Got(await ren.SaveAsync(new(P(41).Id, Medi.DialysisModality.Haemodiafiltration, "Right tunnelled line", 64m, "Tue,Thu,Sat", "Afternoon", "Chair 2", "Line care per protocol.", Medi.RenalStatus.Active), "nurse", ct), "renal B");
+            Got(await ren.SaveAsync(new(P(42).Id, Medi.DialysisModality.Haemodialysis, "Left arm graft", 88m, "Sun,Wed", "Evening", "Chair 3", null, Medi.RenalStatus.Active), "nurse", ct), "renal C");
+        }
+        using (At(_today.AddDays(-4), 12))
+            Got(await ren.SessionAsync(a.Id, new(_today.AddDays(-4), null, 74.6m, 72.6m, 240, 152, 128, 24.5m, 7.8m, null), "nurse", ct), "dialysis session 1");
+        using (At(_today.AddDays(-2), 12))
+            Got(await ren.SessionAsync(a.Id, new(_today.AddDays(-2), null, 76.1m, 73.9m, 225, 184, 86, 26m, 10.9m, "Cramp in the last hour; saline given."), "nurse", ct), "dialysis session 2");
+        using (At(_today.AddDays(-1), 15))
+            Got(await ren.SessionAsync(b.Id, new(_today.AddDays(-1), null, 66.2m, 64.1m, 240, 138, 120, 21m, 6.1m, null), "nurse", ct), "dialysis session 3");
+
+        var bb = S<Medi.BloodBankService>();
+        var pt = P(43);
+        Medi.BbUnit issueMe;
+        using (At(_today, 7))
+        {
+            var exp = _today.AddDays(20);
+            issueMe = Got(await bb.ReceiveAsync(new("G0601 26 100001", Medi.BloodProduct.RedCells, "A Pos", exp), "scientist", ct), "unit 1");
+            Got(await bb.ReceiveAsync(new("G0601 26 100002", Medi.BloodProduct.RedCells, "O Neg", exp), "scientist", ct), "unit 2");
+            Got(await bb.ReceiveAsync(new("G0601 26 100003", Medi.BloodProduct.RedCells, "O Pos", _today.AddDays(2)), "scientist", ct), "unit 3");
+            Got(await bb.ReceiveAsync(new("G0601 26 100004", Medi.BloodProduct.RedCells, "B Neg", exp), "scientist", ct), "unit 4");
+            Got(await bb.ReceiveAsync(new("G0601 26 200001", Medi.BloodProduct.Plasma, "AB Pos", _today.AddDays(300)), "scientist", ct), "plasma");
+            Got(await bb.ReceiveAsync(new("G0601 26 300001", Medi.BloodProduct.Platelets, "A Pos", _today.AddDays(4)), "scientist", ct), "platelets");
+            Got(await bb.GroupAsync(new(pt.Id, "A Pos", false, null, _clock.GetUtcNow().AddHours(-1), null), "scientist", ct), "group and screen");
+            var t = Got(await bb.IssueAsync(new(pt.Id, issueMe.Id, "Symptomatic anaemia, Hb 68 g/L"), "scientist", ct), "issue");
+            using (At(_today, 8))
+            {
+                Ok(await bb.StartAsync(t.Id, new("nurse2", pt.Nhi ?? pt.Mrn, issueMe.UnitNumber), "nurse", ct), "bedside check");
+                Got(await bb.ObserveAsync(t.Id, new("Before", 36.8m, 82, 124, 16), "nurse", ct), "obs before");
+            }
+            using (At(_today, 8, 15))
+                Got(await bb.ObserveAsync(t.Id, new("15 minutes", 37.0m, 86, 122, 16), "nurse", ct), "obs 15 min");
+        }
+
+        var card = S<Medi.CardiologyService>();
+        var cp = P(44);
+        using (At(_today.AddDays(-3), 10))
+        {
+            Got(await card.ProcedureAsync(new(cp.Id, Medi.CardTestKind.Ecg, _today.AddDays(-3), "Atrial fibrillation, rate 96", null, "AF with controlled ventricular rate; no acute ST changes.", "Cardiac physiologist"), "slindqvist", ct), "ECG");
+            Got(await card.ProcedureAsync(new(cp.Id, Medi.CardTestKind.Echo, _today.AddDays(-3), null, 32, "Dilated left ventricle with global hypokinesis; moderate mitral regurgitation.", "Echo sonographer"), "slindqvist", ct), "echo");
+            Got(await card.DeviceAsync(new(null, P(45).Id, "Pacemaker", "Medtronic", "Azure XT DR", "PZX604512S", _today.AddMonths(-12).AddDays(10), true, 12, null, true, "Dual chamber for complete heart block."), "slindqvist", ct), "pacemaker");
+            Got(await card.ScoreAsync(new(cp.Id, "Cha2ds2Vasc", new() { ["chf"] = "true", ["hypertension"] = "true" }), "slindqvist", ct), "CHA2DS2-VASc");
+        }
+
+        var med = S<Medi.MedicineScoreService>();
+        using (At(_today.AddDays(-1), 16))
+        {
+            Got(await med.ScoreAsync(new(P(46).Id, "Curb65", new() { ["confusion"] = "false", ["urea"] = "8.4", ["resp"] = "28", ["systolic"] = "102", ["diastolic"] = "58" }), "hreid", ct), "CURB-65");
+            Got(await med.ScoreAsync(new(P(40).Id, "Egfr", new() { ["creatinine"] = "612" }), "nurse", ct), "eGFR");
         }
     }
 
