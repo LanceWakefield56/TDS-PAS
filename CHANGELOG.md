@@ -7,6 +7,7 @@
 - **Separate lists by hospital** (off by default): theatre lists and the ED board show only the hospitals a person works at; administrators see all.
 - **Use and licence report per hospital:** staff, sign-ins, theatres, theatre lists, bookings and ED visits, with licence use.
 - Demo: Richmond clinic as a second hospital and a closed Sydney example (Australia/Sydney, AUD).
+- Imaging study detail no longer repeats "BrightPAS" in brackets for pictures filed automatically.
 - Robot fixes: endoscopy tower test moved to port 11119 (11113 is the imaging DICOM node), DICOM echo check, records destruction waits for the approval.
 
 ## 0.67.0 – (not yet released) – **Full DICOM services**

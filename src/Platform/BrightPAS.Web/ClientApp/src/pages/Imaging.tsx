@@ -232,7 +232,7 @@ export function ImagingStudy() {
           <dl className="facts">
             <dt>{tx('In the images')}</dt><dd>{s.filePatientName ?? '—'}{tx(', ID')}{' '}{s.filePatientId ?? '—'}{s.fileBirthDate ? tx(', born {0}', formatDate(s.fileBirthDate)) : ''}{d.fileSex ? `, ${d.fileSex}` : ''}</dd>
             <dt>{tx('Episode')}</dt><dd>{s.episode ?? '—'}</dd>
-            <dt>{tx('Filed')}</dt><dd>{s.status === 'Filed' ? `${MATCH[s.matchedBy] ?? s.matchedBy}${d.filedAt ? `, ${nzDateTime(d.filedAt)}` : ''}${d.filedBy ? ` (${d.filedBy})` : ''}` : '—'}</dd>
+            <dt>{tx('Filed')}</dt><dd>{s.status === 'Filed' ? `${MATCH[s.matchedBy] ?? s.matchedBy}${d.filedAt ? `, ${nzDateTime(d.filedAt)}` : ''}${d.filedBy && !d.filedBy.startsWith('BrightPAS') ? ` (${d.filedBy})` : ''}` : '—'}</dd>
             <dt>{tx('Received')}</dt><dd>{SOURCE[s.source] ?? s.source}, {nzDateTime(s.receivedAt)} ({s.receivedBy})</dd>
             {d.institution && <><dt>{tx('From')}</dt><dd>{d.institution}</dd></>}
             {d.referringPhysician && <><dt>{tx('Referrer')}</dt><dd>{d.referringPhysician}</dd></>}
