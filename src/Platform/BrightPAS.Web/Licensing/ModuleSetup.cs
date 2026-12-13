@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -109,6 +109,10 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "exchange" => await ExchangeChecksAsync(ct),
         "terminology" => await TerminologyChecksAsync(ct),
         "openehr" => await OpenEhrChecksAsync(ct),
+        "reports" => ReportsChecks(),
+        "warehouse" => await WarehouseChecksAsync(ct),
+        "governance" => await GovernanceChecksAsync(ct),
+        "returns" => ReturnsChecks(),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -615,6 +619,38 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 s.Enabled, s.Enabled ? "Sending is on." : "Files only.", true, "Open openEHR", "/openehr?tab=settings", Permissions.EhrManage),
         ];
     }
+
+    private static IReadOnlyList<SetupCheck> ReportsChecks() =>
+    [
+        new("access", "Who sees patient details", "Only roles with \"See patient details in reports\" see names, numbers and dates of birth; everyone else gets counts and totals. Check the roles before go-live.",
+            true, "Check before go-live.", true, "Open roles", "/admin/roles", Permissions.UsersManage),
+    ];
+
+    private async Task<IReadOnlyList<SetupCheck>> WarehouseChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Insight.WarehouseService>().SettingsAsync(ct);
+        return
+        [
+            new("nightly", "Nightly load", "Switch the nightly load on so the warehouse stays up to date. Give BI tools a read-only database login for the dw schema.",
+                s.NightlyLoad, s.NightlyLoad ? $"Every night from {s.LoadHour}:00, last {s.DaysBack} days." : "Off: load by hand.", true, "Open data warehouse", "/warehouse", Permissions.DwManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> GovernanceChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Insight.GovernanceService>().CatalogueAsync(ct)).Count;
+        return
+        [
+            new("catalogue", "Data catalogue", "Record an owner, classification and how long it is kept for each dataset. Mark a dataset Restricted to need an approved access request.",
+                n > 0, $"{n} of {BrightPAS.Web.Integration.ReportDatasets.All.Count} dataset(s) recorded.", true, "Open data governance", "/governance", Permissions.GovManage),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> ReturnsChecks() =>
+    [
+        new("layout", "Official specification", "The layouts are demonstrations based on public specifications. Check each field against your state, commissioner or data program's current specification before sending.",
+            true, "Check before go-live.", true, "Open government returns", "/returns", Permissions.RetView),
+    ];
 
     private async Task<IReadOnlyList<SetupCheck>> PacksChecksAsync(CancellationToken ct)
     {

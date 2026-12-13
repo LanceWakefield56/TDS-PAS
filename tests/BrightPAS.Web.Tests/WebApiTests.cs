@@ -162,6 +162,14 @@ public sealed class PasWebFactory : WebApplicationFactory<Program>, IAsyncLifeti
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Interop.EhrDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Interop.EhrDbContext>().Also(o => Sql(o, "ehr")).Options))
             await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Insight.RptDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Insight.RptDbContext>().Also(o => Sql(o, "rpt")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Insight.DwDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Insight.DwDbContext>().Also(o => Sql(o, "dw")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Insight.GovDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Insight.GovDbContext>().Also(o => Sql(o, "gov")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Insight.RetDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Insight.RetDbContext>().Also(o => Sql(o, "ret")).Options))
+            await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Packs.PackDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Packs.PackDbContext>().Also(o => Sql(o, "pack")).Options))
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Prescribing.RxDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Prescribing.RxDbContext>().Also(o => Sql(o, "rx")).Options))

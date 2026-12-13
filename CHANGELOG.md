@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 0.76.0 – (not yet released) – **Reporting platform**
+- **Four new modules (ADR 0093, guide H93), each its own licence:** Report builder, Data warehouse and BI, Data governance, Government returns (other countries).
+- **Report builder:** pick a dataset (patients, theatre cases, admissions, ED attendances, invoices), columns and filters, or group by a column (dates by day, month or year) with counts, totals or averages; save and share reports; export to CSV or Excel. Names, numbers and dates of birth only for people allowed to see them.
+- **Data warehouse:** daily counts and money totals from every licensed module in one table, reloaded safely; nightly load (off by default); Power BI and Tableau connection files.
+- **Data governance:** a catalogue of datasets (classification, owner, retention, lawful basis); restricted datasets need an access request approved by someone else.
+- **Government returns:** admitted patient returns in Australian, UK and US layouts (demonstration layouts – check against the official specification), every field checked, downloaded and recorded when sent.
+- Demo data: three saved reports, a catalogue with restricted invoices (finance approved, quality waiting), 30 days in the warehouse, an Australian return. Tests: engine, services, web API with role checks. Robot: report built on screen, guards, warehouse load, return.
+
 ## 0.75.0 – (not yet released) – **Interoperability**
 - **Three new modules (ADR 0092, guide H92), each its own licence:** National record exchange, Terminology service, openEHR.
 - **Record exchange:** share a patient or discharge summary (FHIR document) – downloaded as a protected file, or sent to the national exchange once set up; patient opt-outs; summaries received from other providers are matched by NHI or national number and listed for a clinician to review.

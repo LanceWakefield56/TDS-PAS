@@ -704,6 +704,12 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.76.0 – Reporting platform (schemas `rpt`, `dw`, `gov`, `ret`; licences "reports", "warehouse", "governance", "returns")
+- **rpt.Reports:** Name, Dataset, Definition (JSON), Owner, Shared, CreatedAt, UpdatedAt. **C** · **rpt.Runs:** ReportId, Dataset, Rows, Exported, At, By. **C**
+- **dw.Settings** (one row): NightlyLoad (default off), DaysBack (7), LoadHour (2), LastLoadedFor. **C** · **dw.Facts:** Day, Dataset, Dimension, Member (unique together), Count, Amount (aggregates, no patient detail). **C** · **dw.Loads:** FromDay, ToDay, Facts, StartedAt, FinishedAt, By, Problems. **C**
+- **gov.Catalogue:** Dataset (key), Classification (Public/Internal/Confidential/Restricted), Owner, Steward, RetentionYears, LawfulBasis, Notes, UpdatedAt/By. **C** · **gov.Requests:** Dataset, RequestedBy, Purpose, Status (Pending/Approved/Declined/Withdrawn), RequestedAt, DecidedBy/At, ExpiresOn, Note. **C**
+- **ret.Returns:** Format (AU-APC/UK-APC/US-IP), FromDay, ToDay, Status (Draft/Ready/Submitted/Withdrawn), Records, ProblemCount, Problems, FileText (patient-level return file), CreatedAt/By, SubmittedAt/By, Reference. **R**
+
 ## 0.75.0 – Interoperability (schemas `xchg`, `term`, `ehr`; licences "exchange", "terminology", "openehr")
 - **xchg.Settings** (one row): Network (NzHie/AuMyHealthRecord/UkGpConnect/UsTefca/Other), Endpoint (https), Enabled (default off). **C** · **xchg.OptOuts:** PatientId (unique), Reason, At, By. **R**
 - **xchg.Shares:** PatientId, Kind (Summary/Discharge), Destination, Document (FHIR Bundle JSON), Status (Ready/Sent/Failed/Withdrawn), CreatedAt/By, SentAt, Error. **R**

@@ -7,7 +7,7 @@ import GoTo from './GoTo';
 import { tx } from '../i18n';
 import { DraftLanguageNote } from './LanguagePicker';
 
-const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services', 'records', 'dicom', 'orders', 'maternity', 'icu', 'oncology', 'mentalhealth', 'renal', 'bloodbank', 'cardiology', 'packs', 'staffapp', 'kiosk', 'nursecall', 'medicine', 'flow', 'community', 'endoflife', 'pastoral', 'exchange', 'terminology', 'openehr'];
+const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services', 'records', 'dicom', 'orders', 'maternity', 'icu', 'oncology', 'mentalhealth', 'renal', 'bloodbank', 'cardiology', 'packs', 'staffapp', 'kiosk', 'nursecall', 'medicine', 'flow', 'community', 'endoflife', 'pastoral', 'exchange', 'terminology', 'openehr', 'reports', 'warehouse', 'governance', 'returns'];
 
 export default function Shell() {
   const { me, signOut, can, mod } = useSession();
@@ -128,7 +128,7 @@ export default function Shell() {
             {mod('reporting') && (can(Perm.CodingCode) || can(Perm.CodingSubmit) || can(Perm.CodingManage)) && <NavLink to="/coding">{tx('Coding & reporting')}</NavLink>}
             {mod('drg') && [Perm.DrgView, Perm.DrgGroup, Perm.DrgManage].some(can) && <NavLink to="/drg">{tx('DRG and casemix')}</NavLink>}
           </Group>
-          <Group title={tx('Running TDS')} paths={['/roster', '/assets', '/stock', '/credentialing', '/quality', '/admin/identity', '/empi', '/analytics', '/publichealth', '/services', '/records', '/research', '/exchange', '/terminology', '/openehr']}>
+          <Group title={tx('Running TDS')} paths={['/roster', '/assets', '/stock', '/credentialing', '/quality', '/admin/identity', '/empi', '/analytics', '/publichealth', '/services', '/records', '/reports/builder', '/warehouse', '/governance', '/returns', '/research', '/exchange', '/terminology', '/openehr']}>
             {mod('quality') && can(Perm.QualityReport) && <NavLink to="/quality/report">{tx('Report an incident')}</NavLink>}
             {mod('quality') && can(Perm.QualityReport) && <NavLink to="/quality/mine">{tx('Policies & my reports')}</NavLink>}
             {mod('quality') && (can(Perm.QualityView) || can(Perm.QualityManage)) && <NavLink to="/quality" end>{tx('Quality')}</NavLink>}
@@ -144,6 +144,10 @@ export default function Shell() {
             {mod('records') && [Perm.RecView, Perm.RecScan, Perm.RecDowntime, Perm.RecRetention, Perm.RecManage].some(can) && <NavLink to="/records">{tx('Records & downtime')}</NavLink>}
             {mod('exchange') && [Perm.XchgView, Perm.XchgShare, Perm.XchgReceive, Perm.XchgManage].some(can) && <NavLink to="/exchange">{tx('Record exchange')}</NavLink>}
             {mod('terminology') && [Perm.TermView, Perm.TermManage].some(can) && <NavLink to="/terminology">{tx('Terminology')}</NavLink>}
+            {mod('reports') && [Perm.RptUse, Perm.RptManage].some(can) && <NavLink to="/reports/builder">{tx('Report builder')}</NavLink>}
+            {mod('warehouse') && [Perm.DwView, Perm.DwManage].some(can) && <NavLink to="/warehouse">{tx('Data warehouse')}</NavLink>}
+            {mod('governance') && [Perm.GovView, Perm.GovRequest, Perm.GovManage].some(can) && <NavLink to="/governance">{tx('Data governance')}</NavLink>}
+            {mod('returns') && [Perm.RetView, Perm.RetPrepare, Perm.RetSubmit].some(can) && <NavLink to="/returns">{tx('Government returns')}</NavLink>}
             {mod('openehr') && [Perm.EhrView, Perm.EhrCompose, Perm.EhrManage].some(can) && <NavLink to="/openehr">{tx('openEHR')}</NavLink>}
             {mod('reporting') && (can(Perm.ResearchBuild) || can(Perm.ResearchApprove)) && <NavLink to="/research">{tx('De-identified reports')}</NavLink>}
           </Group>

@@ -186,6 +186,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await AppsAsync(ct);
         await CareAsync(ct);
         await InteropAsync(ct);
+        await InsightAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -2194,6 +2195,48 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
             var seen = new[] { $"seen,ST-0101,Ward 2 office,{today.AddMinutes(90):O}", $"seen,EQ-2001,Recovery bay 3,{today.AddMinutes(95):O}", $"seen,EQ-2002,Ward 2 store,{today.AddMinutes(60):O}", $"seen,PT-3001,Room 4,{today.AddMinutes(100):O}" };
             var readings = new[] { $"reading,{P(55).Mrn},HeartRate,134,{today.AddMinutes(100):O},Wristband W-14", $"reading,{P(55).Mrn},SpO2,95,{today.AddMinutes(100):O},Wristband W-14", $"reading,{P(55).Mrn},Temperature,37.2,{today.AddMinutes(100):O},Wristband W-14" };
             Ok((await nc.ImportAsync(string.Join("\n", lines.Concat(seen).Concat(readings)), "integration", ct)).Errors, "nurse call import");
+        }
+    }
+
+    /// <summary>0.76.0: shared saved reports, a data catalogue with one restricted dataset (finance approved, quality waiting), the last 30 days
+    /// loaded into the warehouse (nightly load stays off) and an Australian return built for the last 30 days (test patients are left out).</summary>
+    private async Task InsightAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var today = NzTime.Today(_clock);
+        var data = S<BrightPAS.Modules.Insight.IReportData>();
+        var known = BrightPAS.Web.Integration.ReportDatasets.All;
+        var rpt = S<BrightPAS.Modules.Insight.ReportService>();
+        BrightPAS.Modules.Insight.DatasetInfo Ds(string id) => known.Single(d => d.Id == id);
+        using (DemoClock.At(now.AddDays(-3)))
+        {
+            Got(await rpt.SaveAsync(new(null, "Theatre cases by surgeon", true, new("theatre", GroupBy: "surgeon", SortBy: "count", Descending: true, Days: 90)), Ds("theatre"), "quality", false, ct), "report 1");
+            Got(await rpt.SaveAsync(new(null, "ED attendances by triage category", true, new("ed", GroupBy: "triage", Days: 30)), Ds("ed"), "quality", false, ct), "report 2");
+            Got(await rpt.SaveAsync(new(null, "Invoices by payer", false, new("invoices", GroupBy: "payer", Measure: "sum", MeasureColumn: "total", Days: 365)), Ds("invoices"), "finance", false, ct), "report 3");
+        }
+        var gov = S<BrightPAS.Modules.Insight.GovernanceService>();
+        using (DemoClock.At(now.AddDays(-2)))
+        {
+            Ok(await gov.SaveAsync(new("patients", BrightPAS.Modules.Insight.Classification.Confidential, "Privacy officer", "Health records manager", 10, "Health Information Privacy Code 2020, rule 11 (care of the patient)", "Names and NHIs only for staff caring for the patient."), known, "privacy", ct), "catalogue patients");
+            Ok(await gov.SaveAsync(new("admissions", BrightPAS.Modules.Insight.Classification.Confidential, "Director of nursing", null, 10, "Health care and statutory reporting", null), known, "privacy", ct), "catalogue admissions");
+            Ok(await gov.SaveAsync(new("invoices", BrightPAS.Modules.Insight.Classification.Restricted, "Finance manager", null, 7, "Tax Administration Act 1994 (7 years)", "Patient money matters: access by request."), known, "privacy", ct), "catalogue invoices");
+            var fin = Got(await gov.RequestAsync(new("invoices", "Month-end debtor and payer reports for the board."), known, "finance", ct), "request finance");
+            Ok(await gov.DecideAsync(fin.Id, new(true, today.AddYears(1), "Approved for month-end reporting."), "privacy", ct), "approve finance");
+            Got(await gov.RequestAsync(new("invoices", "Cost of complications for the quality committee."), known, "quality", ct), "request quality");
+        }
+        using (DemoClock.At(now.AddHours(-2)))
+        {
+            var r = await S<BrightPAS.Modules.Insight.WarehouseService>().LoadAsync(data, today.AddDays(-30), today, "integration", ct);
+            if (r.Problems.Count > 0) throw new InvalidOperationException("Demo data – warehouse: " + string.Join("; ", r.Problems));
+        }
+        if (data.Datasets.Any(d => d.Id == "admissions"))
+        {
+            var adm = Ds("admissions");
+            var di = adm.IndexOf("discharged");
+            var ti = adm.IndexOf("test");
+            var rows = (await data.LoadAsync("admissions", today.AddDays(-30), today, ct)).Where(r => r[di] is DateOnly d && d >= today.AddDays(-30) && r[ti] as string != "Yes").ToList();
+            using (DemoClock.At(now.AddHours(-1)))
+                Got(await S<BrightPAS.Modules.Insight.ReturnsService>().CreateAsync("AU-APC", today.AddDays(-30), today, adm, rows, "coder", ct), "return");
         }
     }
 

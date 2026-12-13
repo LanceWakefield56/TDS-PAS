@@ -100,6 +100,7 @@ import Packs from './pages/Packs';
 import { KioskAdmin, KioskScreen, NurseCall, StaffApp } from './pages/AppsPages';
 import { Community, EndOfLife, FlowCentre, Pastoral } from './pages/CarePages';
 import { Exchange, OpenEhr, Terminology } from './pages/InteropPages';
+import { Governance, ReportBuilder, Returns, Warehouse } from './pages/InsightPages';
 import Languages from './pages/Languages';
 import Regional from './pages/Regional';
 import Hospitals from './pages/Hospitals';
@@ -262,6 +263,10 @@ export default function App() {
           <Route path="/kiosk" element={allowed(mod('kiosk') && can(Perm.KioskManage), <KioskAdmin />)} />
           <Route path="/exchange" element={allowed(mod('exchange') && [Perm.XchgView, Perm.XchgShare, Perm.XchgReceive, Perm.XchgManage].some(can), <Exchange />)} />
           <Route path="/terminology" element={allowed(mod('terminology') && [Perm.TermView, Perm.TermManage].some(can), <Terminology />)} />
+          <Route path="/reports/builder" element={allowed(mod('reports') && [Perm.RptUse, Perm.RptManage].some(can), <ReportBuilder />)} />
+          <Route path="/warehouse" element={allowed(mod('warehouse') && [Perm.DwView, Perm.DwManage].some(can), <Warehouse />)} />
+          <Route path="/governance" element={allowed(mod('governance') && [Perm.GovView, Perm.GovRequest, Perm.GovManage].some(can), <Governance />)} />
+          <Route path="/returns" element={allowed(mod('returns') && [Perm.RetView, Perm.RetPrepare, Perm.RetSubmit].some(can), <Returns />)} />
           <Route path="/openehr" element={allowed(mod('openehr') && [Perm.EhrView, Perm.EhrCompose, Perm.EhrManage].some(can), <OpenEhr />)} />
           <Route path="/flow" element={allowed(mod('flow') && [Perm.FlowView, Perm.FlowManage].some(can), <FlowCentre />)} />
           <Route path="/community" element={allowed(mod('community') && [Perm.CommView, Perm.CommWrite].some(can), <Community />)} />

@@ -79,6 +79,10 @@ public static class ModuleTables
         new("exchange", ["75-exchange.sql"], ["xchg"], []),
         new("terminology", ["75-terminology.sql"], ["term"], []),
         new("openehr", ["75-openehr.sql"], ["ehr"], []),
+        new("reports", ["76-reports.sql"], ["rpt"], []),
+        new("warehouse", ["76-warehouse.sql"], ["dw"], []),
+        new("governance", ["76-governance.sql"], ["gov"], []),
+        new("returns", ["76-returns.sql"], ["ret"], []),
     ];
 
     public static ModuleTableSet? For(string moduleId) => All.FirstOrDefault(m => m.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));

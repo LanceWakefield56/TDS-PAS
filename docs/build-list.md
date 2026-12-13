@@ -17,7 +17,7 @@ The rest of sections A–F, grouped by theme. Each release still gets full tests
 - **0.73 Apps and devices (done 0.73.0, ADR 0090):** staff mobile app (B4), patient app and kiosk (B7), nurse call, RTLS and wearables (B13).
 - **0.74 Flow, community and care (done 0.74.0, ADR 0091):** command centre (B8), home care and virtual wards (B11), end of life (B6), organ donation (F7), chaplaincy and volunteers (F8), feedback surveys (F9).
 - **0.75 Interoperability (done 0.75.0, ADR 0092):** national record exchange (B3), terminology service (D1), openEHR (D11).
-- **0.76 Reporting platform:** government returns for other countries (D2), report builder (D3), data warehouse (D4), Power BI/Tableau (D7), data governance (D12).
+- **0.76 Reporting platform (done 0.76.0, ADR 0093):** government returns for other countries (D2), report builder (D3), data warehouse (D4), Power BI/Tableau (D7), data governance (D12).
 - **0.77 Quality and costing:** data quality scores (D5), clinical indicators and benchmarking (D6), patient-level costing (D8), registry submissions (D9).
 - **0.78 Research 1:** study register (E1), ethics and governance (E2), research consent (E3), eligible patient finding (E4), participant banner (E5), study visits and billing split (E6), data sovereignty (E13), publications (E14).
 - **0.79 Research 2:** adverse events (E7), trial medicines (E8), biobank (E9), research finance (E10), sponsor exports (E11), trusted research environment (E12), OMOP exports (D10).
