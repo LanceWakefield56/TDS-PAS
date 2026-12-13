@@ -704,6 +704,13 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
 - **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
 
+## 0.75.0 – Interoperability (schemas `xchg`, `term`, `ehr`; licences "exchange", "terminology", "openehr")
+- **xchg.Settings** (one row): Network (NzHie/AuMyHealthRecord/UkGpConnect/UsTefca/Other), Endpoint (https), Enabled (default off). **C** · **xchg.OptOuts:** PatientId (unique), Reason, At, By. **R**
+- **xchg.Shares:** PatientId, Kind (Summary/Discharge), Destination, Document (FHIR Bundle JSON), Status (Ready/Sent/Failed/Withdrawn), CreatedAt/By, SentAt, Error. **R**
+- **xchg.Received:** PatientId (when matched), MatchedBy (NHI/National number/Manual/None), Source, Document, Summary (plain lines), Status (New/Reviewed/Rejected), ReceivedAt/By, ReviewedAt/By, Note. **R**
+- **term.Systems:** Code (unique, e.g. SNOMED), Name, Uri, Version, IsDemo. **P** · **term.Concepts:** SystemId, Code (unique per system), Display, Parent (code), Active. **P** · **term.ValueSets:** Name (unique), Purpose. **P** · **term.Members:** ValueSetId, SystemId, Code. **P** · **term.Maps:** FromSystemId, FromCode, ToSystemId, ToCode, Relationship (Equivalent/Broader/Narrower/Related). **P**
+- **ehr.Settings** (one row): CdrUrl (https), Enabled (default off), SystemId. **C** · **ehr.Ehrs:** PatientId (unique), EhrId (unique). **R** · **ehr.Compositions:** PatientId, Template, Json (FLAT), Status (Ready/Sent/Failed), CreatedAt/By, SentAt, Uid, Error. **R**
+
 ## 0.74.0 – Flow, community and care (schemas `flow`, `comm`, `eol`, `pastoral`; licences "flow", "community", "endoflife", "pastoral")
 - **flow.Escalations:** Level (Normal/Busy/Pressure/Critical), Reason, Actions, At, By. The newest row is the current level. **I**
 - **comm.Enrolments:** PatientId, Kind (VirtualWard/HomeCare), Programme, StartedOn, EndedOn, Status (Active/Escalated/Discharged; one not discharged per patient), Plan, EscalationPlan, Lead. **R** · **comm.Contacts:** EnrolmentId, Kind (HomeVisit/Phone/Video), DueAt, DoneAt/By, Note. **R** · **comm.Readings:** EnrolmentId, Kind (HeartRate/SpO2/Temperature/RespRate/Systolic/Weight), Value, At, Warning, By. **R**

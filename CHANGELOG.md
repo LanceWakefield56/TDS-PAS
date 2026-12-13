@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 0.75.0 – (not yet released) – **Interoperability**
+- **Three new modules (ADR 0092, guide H92), each its own licence:** National record exchange, Terminology service, openEHR.
+- **Record exchange:** share a patient or discharge summary (FHIR document) – downloaded as a protected file, or sent to the national exchange once set up; patient opt-outs; summaries received from other providers are matched by NHI or national number and listed for a clinician to review.
+- **Terminology:** code systems, loading codes from files, search, look-up with broader and narrower codes, value sets, maps (e.g. local code to ICD-10), and checks.
+- **openEHR:** an EHR id per patient; allergy list and vital signs compositions (FLAT JSON) to download or send to your repository.
+- Demo data: a small demo code set (marked not official), a shared summary, two received summaries, an opt-out, two compositions. Tests: services, web API with role checks. Robot: summary and opt-out, received summaries, code check and translation on screen, openEHR composition.
+
 ## 0.74.0 – (not yet released) – **Flow, community and care**
 - **Four new modules (ADR 0091, guide H91), each its own licence:** Patient flow command centre, Home care and virtual wards, End of life (deaths and donation), Chaplaincy (volunteers and feedback).
 - **Command centre:** beds, ED, today's clinics and home care on one screen; BrightPAS suggests an escalation level (Normal, Busy, Pressure, Critical) and the duty manager sets it with a reason and actions.

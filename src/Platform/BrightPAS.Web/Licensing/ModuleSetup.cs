@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -106,6 +106,9 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "community" => CommunityChecks(),
         "endoflife" => EndOfLifeChecks(),
         "pastoral" => await PastoralChecksAsync(ct),
+        "exchange" => await ExchangeChecksAsync(ct),
+        "terminology" => await TerminologyChecksAsync(ct),
+        "openehr" => await OpenEhrChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -577,6 +580,39 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         [
             new("volunteers", "Volunteer register", "Add volunteers with their roles and safety check dates; shifts can't be logged once a check has expired.",
                 vols > 0, $"{vols} volunteer(s).", true, "Open volunteers", "/pastoral?tab=volunteers", Permissions.PastManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> ExchangeChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Interop.ExchangeService>().SettingsAsync(ct);
+        return
+        [
+            new("network", "Exchange connection", "Join your national exchange (conformance and agreements first), then set its address and switch sending on. Until then summaries are saved as files to send another way.",
+                s.Enabled, s.Enabled ? $"Sending to {BrightPAS.Modules.Interop.ExchangeService.NetworkName(s.Network)}." : "Files only.", true, "Open record exchange", "/exchange?tab=settings", Permissions.XchgManage),
+            new("optout", "Opt-out process", "Agree how staff record a patient's wish not to share; BrightPAS refuses to share for patients who opted out.",
+                true, "Check before go-live.", true, "Open record exchange", "/exchange", Permissions.XchgView),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> TerminologyChecksAsync(CancellationToken ct)
+    {
+        var systems = await Svc<BrightPAS.Modules.Interop.TerminologyService>().SystemsAsync(ct);
+        var real = systems.Count(x => !x.System.IsDemo && x.Concepts > 0);
+        return
+        [
+            new("releases", "Licensed code releases", "Load your licensed releases (SNOMED CT from your national release centre, ICD, LOINC) as code,display,parent,active files. BrightPAS ships no licensed content; demo codes are marked as demo.",
+                real > 0, $"{real} code system(s) loaded.", true, "Open terminology", "/terminology?tab=systems", Permissions.TermManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> OpenEhrChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Interop.OpenEhrService>().SettingsAsync(ct);
+        return
+        [
+            new("cdr", "Clinical data repository", "Set your openEHR repository address (REST API, FLAT format) and upload the two BrightPAS templates to it, then switch sending on. Until then compositions are saved as files.",
+                s.Enabled, s.Enabled ? "Sending is on." : "Files only.", true, "Open openEHR", "/openehr?tab=settings", Permissions.EhrManage),
         ];
     }
 

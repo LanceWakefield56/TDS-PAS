@@ -185,6 +185,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await PacksAsync(ct);
         await AppsAsync(ct);
         await CareAsync(ct);
+        await InteropAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -2193,6 +2194,45 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
             var seen = new[] { $"seen,ST-0101,Ward 2 office,{today.AddMinutes(90):O}", $"seen,EQ-2001,Recovery bay 3,{today.AddMinutes(95):O}", $"seen,EQ-2002,Ward 2 store,{today.AddMinutes(60):O}", $"seen,PT-3001,Room 4,{today.AddMinutes(100):O}" };
             var readings = new[] { $"reading,{P(55).Mrn},HeartRate,134,{today.AddMinutes(100):O},Wristband W-14", $"reading,{P(55).Mrn},SpO2,95,{today.AddMinutes(100):O},Wristband W-14", $"reading,{P(55).Mrn},Temperature,37.2,{today.AddMinutes(100):O},Wristband W-14" };
             Ok((await nc.ImportAsync(string.Join("\n", lines.Concat(seen).Concat(readings)), "integration", ct)).Errors, "nurse call import");
+        }
+    }
+
+    /// <summary>0.75.0: a small demonstration code set (marked as demo, not official) with maps and a value set; a shared summary,
+    /// received summaries (one matched by NHI, one not), an opt-out; openEHR compositions (sending stays off).</summary>
+    private async Task InteropAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var term = S<BrightPAS.Modules.Interop.TerminologyService>();
+        using (DemoClock.At(now.AddDays(-10)))
+        {
+            Got(await term.SaveSystemAsync(new(null, "LOCAL", "BrightPAS demo problem list", "urn:brightpas:demo:problems", "2026-12", true), "admin", ct), "local codes");
+            Got(await term.SaveSystemAsync(new(null, "ICD10", "ICD-10 (demo extract)", "http://hl7.org/fhir/sid/icd-10", "demo", true), "admin", ct), "icd codes");
+            Ok((await term.ImportConceptsAsync("LOCAL", "code,display,parent,active\nPROB,Problem,,1\nPROB-RESP,Respiratory problem,PROB,1\nPROB-ASTH,Asthma,PROB-RESP,1\nPROB-COPD,Chronic obstructive pulmonary disease,PROB-RESP,1\nPROB-DM2,Type 2 diabetes,PROB,1\nPROB-HTN,High blood pressure,PROB,1\nPROB-PEN,Penicillin allergy,PROB,1\nPROB-OLD,Chest trouble (old code),PROB-RESP,0", "admin", ct)).Errors, "local import");
+            Ok((await term.ImportConceptsAsync("ICD10", "J45,Asthma\nJ44,Other chronic obstructive pulmonary disease\nE11,Type 2 diabetes mellitus\nI10,Essential (primary) hypertension\nZ88.0,\"Personal history of allergy to penicillin\"", "admin", ct)).Errors, "icd import");
+            foreach (var (a, b) in new[] { ("PROB-ASTH", "J45"), ("PROB-COPD", "J44"), ("PROB-DM2", "E11"), ("PROB-HTN", "I10"), ("PROB-PEN", "Z88.0") })
+                Ok(await term.AddMapAsync(new("LOCAL", a, "ICD10", b, BrightPAS.Modules.Interop.MapRelationship.Equivalent), ct), "map");
+            Got(await term.SaveValueSetAsync(new(null, "Respiratory problems", "Problems that qualify for the respiratory virtual ward.", ["LOCAL|PROB-RESP"]), "admin", ct), "value set");
+        }
+
+        var x = S<BrightPAS.Modules.Interop.ExchangeService>();
+        using (DemoClock.At(now.AddHours(-6)))
+        {
+            Got(await S<BrightPAS.Web.Integration.InteropLinks>().CreateShareAsync(P(56).Id, BrightPAS.Modules.Interop.ShareKind.Summary, "nurse", ct), "share");
+            Ok(await x.SetOptOutAsync(P(60).Id, true, "Asked not to share their record with other providers.", "reception", ct), "opt out");
+            var nhi = P(57).Nhi is { } n ? $",\"identifier\":[{{\"system\":\"{BrightPAS.Modules.Interop.ExchangeService.NhiSystem}\",\"value\":\"{n}\"}}]" : "";
+            Got(await x.ReceiveAsync("{\"resourceType\":\"Bundle\",\"type\":\"document\",\"entry\":[{\"resource\":{\"resourceType\":\"Patient\"" + nhi + "}},"
+                + "{\"resource\":{\"resourceType\":\"AllergyIntolerance\",\"code\":{\"text\":\"Codeine\"},\"criticality\":\"low\"}},"
+                + "{\"resource\":{\"resourceType\":\"MedicationStatement\",\"medicationCodeableConcept\":{\"text\":\"Metformin 500 mg twice daily\"}}},"
+                + "{\"resource\":{\"resourceType\":\"Condition\",\"code\":{\"text\":\"Type 2 diabetes\"}}}]}", "Nelson Bays general practice", null, "reception", ct), "received 1");
+            Got(await x.ReceiveAsync("{\"resourceType\":\"Bundle\",\"type\":\"collection\",\"entry\":[{\"resource\":{\"resourceType\":\"Patient\",\"identifier\":[{\"system\":\"urn:other\",\"value\":\"UNKNOWN-1\"}]}},"
+                + "{\"resource\":{\"resourceType\":\"Condition\",\"code\":{\"coding\":[{\"display\":\"Hypertension\"}]}}}]}", "Christchurch Hospital discharge", null, "reception", ct), "received 2");
+        }
+
+        var ehr = S<BrightPAS.Modules.Interop.OpenEhrService>();
+        using (DemoClock.At(now.AddHours(-1)))
+        {
+            Got(await ehr.AllergyListAsync(P(58).Id, "hreid", ct), "openehr allergies");
+            Got(await S<BrightPAS.Web.Integration.InteropLinks>().VitalsAsync(P(56).Id, "nurse", ct), "openehr vitals");
         }
     }
 

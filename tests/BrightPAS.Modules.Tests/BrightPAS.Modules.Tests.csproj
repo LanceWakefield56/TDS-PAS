@@ -64,6 +64,7 @@
     <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Packs\BrightPAS.Modules.Packs.csproj" />
     <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Apps\BrightPAS.Modules.Apps.csproj" />
     <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Care\BrightPAS.Modules.Care.csproj" />
+    <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Interop\BrightPAS.Modules.Interop.csproj" />
     <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Orders\BrightPAS.Modules.Orders.csproj" />
     <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.Prescribing\BrightPAS.Modules.Prescribing.csproj" />
     <ProjectReference Include="..\..\src\Modules\BrightPAS.Modules.FollowUp\BrightPAS.Modules.FollowUp.csproj" />

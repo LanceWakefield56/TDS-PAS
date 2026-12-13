@@ -99,6 +99,7 @@ import { BloodBank, Cardiology, GeneralMedicine, Renal } from './pages/MedicineP
 import Packs from './pages/Packs';
 import { KioskAdmin, KioskScreen, NurseCall, StaffApp } from './pages/AppsPages';
 import { Community, EndOfLife, FlowCentre, Pastoral } from './pages/CarePages';
+import { Exchange, OpenEhr, Terminology } from './pages/InteropPages';
 import Languages from './pages/Languages';
 import Regional from './pages/Regional';
 import Hospitals from './pages/Hospitals';
@@ -259,6 +260,9 @@ export default function App() {
           <Route path="/packs" element={allowed(mod('packs') && [Perm.PacksView, Perm.PacksRecord, Perm.PacksManage].some(can), <Packs />)} />
           <Route path="/staffapp" element={allowed(mod('staffapp') && [Perm.StaffAppUse, Perm.StaffAppRota].some(can), <StaffApp />)} />
           <Route path="/kiosk" element={allowed(mod('kiosk') && can(Perm.KioskManage), <KioskAdmin />)} />
+          <Route path="/exchange" element={allowed(mod('exchange') && [Perm.XchgView, Perm.XchgShare, Perm.XchgReceive, Perm.XchgManage].some(can), <Exchange />)} />
+          <Route path="/terminology" element={allowed(mod('terminology') && [Perm.TermView, Perm.TermManage].some(can), <Terminology />)} />
+          <Route path="/openehr" element={allowed(mod('openehr') && [Perm.EhrView, Perm.EhrCompose, Perm.EhrManage].some(can), <OpenEhr />)} />
           <Route path="/flow" element={allowed(mod('flow') && [Perm.FlowView, Perm.FlowManage].some(can), <FlowCentre />)} />
           <Route path="/community" element={allowed(mod('community') && [Perm.CommView, Perm.CommWrite].some(can), <Community />)} />
           <Route path="/endoflife" element={allowed(mod('endoflife') && [Perm.EolView, Perm.EolWrite, Perm.EolMortuary].some(can), <EndOfLife />)} />
