@@ -419,7 +419,13 @@ public sealed class HelpdeskService(HdDbContext db, AuditWriter audit, TimeProvi
         var priority = e.Category == TicketCategory.Security && e.Priority < TicketPriority.High ? TicketPriority.High : e.Priority;
         var t = new Ticket
         {
-            Subject = e.Subject.Trim(), Details = e.Details?.Trim() ?? "", Category = e.Category, Priority = priority, RaisedBy = user, CreatedAt = now, DueAt = now + Target(priority),
+            Subject = e.Subject.Trim(),
+            Details = e.Details?.Trim() ?? "",
+            Category = e.Category,
+            Priority = priority,
+            RaisedBy = user,
+            CreatedAt = now,
+            DueAt = now + Target(priority),
             SupportInfo = e.SupportInfo is { Length: > 0 } si ? si[..Math.Min(si.Length, 500)] : null,
         };
         for (var attempt = 1; ; attempt++)

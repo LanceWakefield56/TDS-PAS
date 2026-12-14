@@ -75,6 +75,21 @@ ADR 0067. Id, Kind (Access/Correction/Deletion/Restriction/Complaint/Other), Pat
 ## core.ServerNodes, core.ClusterLeases, core.SharedCache (0.49.0)
 ADR 0066. ServerNodes: Name (PK, server name or Cluster:NodeName), Role (all/web), Version, StartedAt, LastSeenAt (heartbeat every 30 s; rows unseen for 7 days removed), RunsBackground. ClusterLeases: Name (PK, "background"), Holder (server name), ExpiresAt (90 s, renewed every 30 s). SharedCache: Key (PK, e.g. oidc-signin:<state>), Value (varbinary, ≤ 8000; sign-in hand-off state – no patient data), ExpiresAt (minutes). Setting patients.mrnPrefix (hospital number prefix, default TDS).
 
+## aw – Security awareness (0.79.0)
+ADR 0096. Completions (UserName, LessonKey, Score, Total, Passed, At); Campaigns (Name, Template, Audience, Status Draft/Sent/Closed, CreatedBy/At, SentAt) and Targets (CampaignId, UserName, Email, Token – the practice link, Code PR-XXXXXX, SentAt, OpenedAt, ReportedAt); Reports (Kind, Details, PracticeCode, IsPractice, ReportedBy, At, Status, Outcome, CheckedBy, TicketNumber); Alerts (UserName, Kind, Detail, Count, At, Status, ClosedBy, Note); Settings (one row: RefreshMonths, AlertsOn, ViewsPerHour, ExportsPerHour, FailedSignInsPerHour, LastScan).
+
+## lms – Training (0.79.0)
+Courses (Code unique, Title, Summary, Body, QuestionsJson, Roles comma list – blank = everyone, RefreshMonths – 0 = once, Active, UpdatedBy/At); Completions (CourseId, UserName, Score, Total, Passed, At).
+
+## hd – IT helpdesk (0.79.0)
+Tickets (Number HD-000001 unique, Subject, Details, Category, Priority, Status, RaisedBy, AssignedTo, CreatedAt, DueAt, ResolvedAt, Resolution, SupportInfo – browser and page); TicketNotes (TicketId, By, At, Text, Internal – IT only).
+
+## mig – Data migration (0.79.0)
+Batches (FileName, Status Checked/Imported/Undone, Rows, Ready, Duplicates, Errors, Imported, Problems, Content – cleared after import, CheckedBy/At, ImportedBy/At); Rows (BatchId, PatientId, Mrn, OldId) – what an undo removes.
+
+## erp – Finance, HR and payroll links (0.79.0)
+Settings (one row: System Oracle/Sap/Workday/Generic, Company, Currency, Receivables/Sales/Tax/Bank accounts, CostCentre, JournalSource, TimeCode); Exports (Kind Journal/Time, System, FromDay, ToDay, Lines, Total, FileName, CreatedBy/At).
+
 ## core.Settings – Galactica Vault (0.78.0)
 `vault.lastRun`, `vault.lastResult`, `vault.lastRows`, `vault.lastTables`, `vault.keyId` – written by Setup's nightly archive; shown on System health. The vault folder path is never stored in the database.
 

@@ -32,7 +32,11 @@ public static class AdoptionEndpoints
 
     private static object LessonView(Lesson l, string user) => new
     {
-        l.Key, l.Title, l.Minutes, l.Summary, l.Points,
+        l.Key,
+        l.Title,
+        l.Minutes,
+        l.Summary,
+        l.Points,
         questions = Quiz.ForPerson(l.Questions, $"{user}|{l.Key}").Select(q => new { q.Text, choices = q.Choices.Select(c => new { value = c.Value, text = c.Text }) }),
         passMark = Quiz.PassMark(l.Questions.Count),
     };
@@ -78,8 +82,18 @@ public static class AdoptionEndpoints
         aw.MapGet("/templates", () => Results.Ok(AwarenessContent.Templates.Select(t => new { t.Key, t.Name, t.Subject, t.Body, t.Clues }))).RequireAuthorization(Permissions.AwManage);
         aw.MapGet("/campaigns", async (AwarenessService svc) => Results.Ok((await svc.CampaignsAsync()).Select(c => new
         {
-            c.Id, c.Name, c.Template, c.Audience, status = c.Status.ToString(), c.CreatedAt, c.CreatedBy, c.SentAt,
-            people = c.Targets.Count, sent = c.Targets.Count(t => t.SentAt != null), opened = c.Targets.Count(t => t.OpenedAt != null), reported = c.Targets.Count(t => t.ReportedAt != null),
+            c.Id,
+            c.Name,
+            c.Template,
+            c.Audience,
+            status = c.Status.ToString(),
+            c.CreatedAt,
+            c.CreatedBy,
+            c.SentAt,
+            people = c.Targets.Count,
+            sent = c.Targets.Count(t => t.SentAt != null),
+            opened = c.Targets.Count(t => t.OpenedAt != null),
+            reported = c.Targets.Count(t => t.ReportedAt != null),
         }))).RequireAuthorization(Permissions.AwManage);
         aw.MapPost("/campaigns", async (CampaignBody b, ClaimsPrincipal u, AwarenessService svc, AdoptionLinks links) =>
         {
@@ -137,8 +151,13 @@ public static class AdoptionEndpoints
             var qs = Quiz.Parse(c.QuestionsJson);
             return Results.Ok(new
             {
-                c.Id, c.Code, c.Title, c.Summary, paragraphs = c.Body.Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-                questions = Quiz.ForPerson(qs, $"{Me(u)}|{c.Id}").Select(q => new { q.Text, choices = q.Choices.Select(x => new { value = x.Value, text = x.Text }) }), passMark = Quiz.PassMark(qs.Count),
+                c.Id,
+                c.Code,
+                c.Title,
+                c.Summary,
+                paragraphs = c.Body.Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                questions = Quiz.ForPerson(qs, $"{Me(u)}|{c.Id}").Select(q => new { q.Text, choices = q.Choices.Select(x => new { value = x.Value, text = x.Text }) }),
+                passMark = Quiz.PassMark(qs.Count),
             });
         }).RequireAuthorization(Permissions.LmsLearn);
         lms.MapPost("/courses/{id:guid}", async (Guid id, AnswersBody b, ClaimsPrincipal u, TrainingService svc) =>
@@ -148,7 +167,17 @@ public static class AdoptionEndpoints
         }).RequireAuthorization(Permissions.LmsLearn);
         lms.MapGet("/admin/courses", async (TrainingService svc) => Results.Ok((await svc.CoursesAsync(false)).Select(c => new
         {
-            c.Id, c.Code, c.Title, c.Summary, c.Body, questions = Quiz.Parse(c.QuestionsJson), c.Roles, c.RefreshMonths, c.Active, c.UpdatedAt, c.UpdatedBy,
+            c.Id,
+            c.Code,
+            c.Title,
+            c.Summary,
+            c.Body,
+            questions = Quiz.Parse(c.QuestionsJson),
+            c.Roles,
+            c.RefreshMonths,
+            c.Active,
+            c.UpdatedAt,
+            c.UpdatedBy,
         }))).RequireAuthorization(Permissions.LmsManage);
         lms.MapPost("/admin/courses", async (CourseEdit b, ClaimsPrincipal u, TrainingService svc) => Done(await svc.SaveAsync(b, Me(u)))).RequireAuthorization(Permissions.LmsManage);
         lms.MapPost("/admin/starter", async (ClaimsPrincipal u, TrainingService svc) => Results.Ok(new { added = await svc.StarterAsync(Me(u)) })).RequireAuthorization(Permissions.LmsManage);
@@ -162,7 +191,17 @@ public static class AdoptionEndpoints
             var everyone = all == true && Can(u, Permissions.HdWork);
             return Results.Ok((await svc.ListAsync(everyone ? null : Me(u), open ?? false)).Select(t => new
             {
-                t.Id, t.Number, t.Subject, category = t.Category.ToString(), priority = t.Priority.ToString(), status = t.Status.ToString(), t.RaisedBy, t.AssignedTo, t.CreatedAt, t.DueAt, t.ResolvedAt,
+                t.Id,
+                t.Number,
+                t.Subject,
+                category = t.Category.ToString(),
+                priority = t.Priority.ToString(),
+                status = t.Status.ToString(),
+                t.RaisedBy,
+                t.AssignedTo,
+                t.CreatedAt,
+                t.DueAt,
+                t.ResolvedAt,
             }));
         }).RequireAuthorization(hdAny);
         hd.MapPost("/tickets", async (TicketEdit b, ClaimsPrincipal u, HelpdeskService svc) =>
@@ -177,8 +216,20 @@ public static class AdoptionEndpoints
             if (t is null || (!work && !string.Equals(t.RaisedBy, Me(u), StringComparison.OrdinalIgnoreCase))) return Results.NotFound();
             return Results.Ok(new
             {
-                t.Id, t.Number, t.Subject, t.Details, category = t.Category.ToString(), priority = t.Priority.ToString(), status = t.Status.ToString(), t.RaisedBy, t.AssignedTo,
-                t.CreatedAt, t.DueAt, t.ResolvedAt, t.Resolution, supportInfo = work ? t.SupportInfo : null,
+                t.Id,
+                t.Number,
+                t.Subject,
+                t.Details,
+                category = t.Category.ToString(),
+                priority = t.Priority.ToString(),
+                status = t.Status.ToString(),
+                t.RaisedBy,
+                t.AssignedTo,
+                t.CreatedAt,
+                t.DueAt,
+                t.ResolvedAt,
+                t.Resolution,
+                supportInfo = work ? t.SupportInfo : null,
                 notes = t.Notes.Where(n => work || !n.Internal).Select(n => new { n.By, n.At, n.Text, n.Internal }),
             });
         }).RequireAuthorization(hdAny);
@@ -197,8 +248,21 @@ public static class AdoptionEndpoints
         var mig = app.MapGroup("/api/migration").RequireModule(MigrationModule.Id).RequireAuthorization(Permissions.MigRun);
         mig.MapGet("/batches", async (MigrationService svc) => Results.Ok((await svc.BatchesAsync()).Select(b => new
         {
-            b.Id, b.FileName, status = b.Status.ToString(), b.Rows, b.Ready, b.Duplicates, b.Errors, b.Imported, problems = b.Problems.Split('\n', StringSplitOptions.RemoveEmptyEntries),
-            b.CreatedAt, b.CreatedBy, b.ImportedAt, b.ImportedBy, b.UndoneAt, b.UndoneBy,
+            b.Id,
+            b.FileName,
+            status = b.Status.ToString(),
+            b.Rows,
+            b.Ready,
+            b.Duplicates,
+            b.Errors,
+            b.Imported,
+            problems = b.Problems.Split('\n', StringSplitOptions.RemoveEmptyEntries),
+            b.CreatedAt,
+            b.CreatedBy,
+            b.ImportedAt,
+            b.ImportedBy,
+            b.UndoneAt,
+            b.UndoneBy,
         })));
         mig.MapGet("/template", () => Results.File(SecureExportService.Utf8Bom(MigrationService.Template), "text/csv", "patients-template.csv"));
         mig.MapPost("/check", async (CheckBody b, ClaimsPrincipal u, MigrationService svc) =>

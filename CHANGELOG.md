@@ -1,5 +1,15 @@
 ﻿# Changelog
 
+## 0.79.0 – (not yet released) – **People-proofing, service and adoption**
+- **SQL Server on a private port (ADR 0096, guide H96):** Setup moves a local SQL Server off 1433 to an uncommon port, forces encryption, turns SQL Browser off and lets only the BrightPAS server through the firewall (Setup menu 16, `--sql-port`). System health checks it.
+- **Harder attack tests:** code guessing locks accounts, forged session cookies refused, protected exports and vault capsules resist password guessing; attack robot checks forged sessions and closed SQL ports.
+- **Security awareness (licence "awareness"):** 7 short lessons with quizzes, practice phishing emails, "Report something suspicious" for everyone, unusual-activity alerts, a warning before leaving BrightPAS by a link, reminders when lessons are due.
+- **Training (licence "training"):** courses by role with quizzes and refresh dates, starter courses, who-has-done-what.
+- **IT helpdesk (licence "helpdesk"):** tickets with targets; suspicious reports become high-priority security tickets.
+- **Data migration (licence "migration"):** check an old-system patient file, import, undo within 30 days.
+- **Finance, HR and payroll links (licence "erp"):** journal and worked-hours files for Oracle, SAP, Workday or CSV.
+- Demo data: lessons done and overdue, a practice email opened by one person and reported by another, a phone-scam report, an alert, starter courses, three tickets, a checked migration file. Tests: AdoptionTests, AdoptionWebTests, AttackTests.BruteForce, installer and vault tests; robot area "Security awareness, training, helpdesk, migration and finance links".
+
 ## 0.78.0 – (not yet released) – **Security hardening and test robots**
 - **Attack tests (ADR 0095, guide H95), run every build:** every role tried against everything above it; every endpoint fuzzed with hostile input (no crashes, leaks or slow answers); password guessing, sprays, session cookies, sign-out, headers, request floods; one hospital trying to see another's patients; no way from the website to the Galactica Vault.
 - **Attack robot for installed servers** (`--only attack`) and **GUI flows robot** (`--only flows`: menus, tabs, pop-ups, Back, focus).

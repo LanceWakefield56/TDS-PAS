@@ -161,8 +161,14 @@ public sealed class MigrationService(MigDbContext db, PatientsDbContext patients
         var b = new MigBatch
         {
             FileName = Path.GetFileName(fileName ?? "patients.csv") is { Length: > 0 and <= 260 } f ? f : "patients.csv",
-            Rows = total, Ready = rows.Count - dup.Count, Duplicates = dup.Count, Errors = total - rows.Count, Problems = string.Join("\n", problems),
-            Content = rows.Count - dup.Count > 0 ? text : null, CreatedAt = clock.GetUtcNow(), CreatedBy = user,
+            Rows = total,
+            Ready = rows.Count - dup.Count,
+            Duplicates = dup.Count,
+            Errors = total - rows.Count,
+            Problems = string.Join("\n", problems),
+            Content = rows.Count - dup.Count > 0 ? text : null,
+            CreatedAt = clock.GetUtcNow(),
+            CreatedBy = user,
         };
         db.Batches.Add(b);
         await db.SaveChangesAsync(ct);
@@ -173,8 +179,22 @@ public sealed class MigrationService(MigDbContext db, PatientsDbContext patients
     public Task<List<MigBatch>> BatchesAsync(CancellationToken ct = default) =>
         db.Batches.AsNoTracking().OrderByDescending(b => b.CreatedAt).Take(50).Select(b => new MigBatch
         {
-            Id = b.Id, Kind = b.Kind, FileName = b.FileName, Status = b.Status, Rows = b.Rows, Ready = b.Ready, Duplicates = b.Duplicates, Errors = b.Errors, Imported = b.Imported,
-            Problems = b.Problems, CreatedAt = b.CreatedAt, CreatedBy = b.CreatedBy, ImportedAt = b.ImportedAt, ImportedBy = b.ImportedBy, UndoneAt = b.UndoneAt, UndoneBy = b.UndoneBy,
+            Id = b.Id,
+            Kind = b.Kind,
+            FileName = b.FileName,
+            Status = b.Status,
+            Rows = b.Rows,
+            Ready = b.Ready,
+            Duplicates = b.Duplicates,
+            Errors = b.Errors,
+            Imported = b.Imported,
+            Problems = b.Problems,
+            CreatedAt = b.CreatedAt,
+            CreatedBy = b.CreatedBy,
+            ImportedAt = b.ImportedAt,
+            ImportedBy = b.ImportedBy,
+            UndoneAt = b.UndoneAt,
+            UndoneBy = b.UndoneBy,
         }).ToListAsync(ct);
 
     /// <summary>Imports the ready rows of a checked batch; duplicates and rows with problems are skipped. Needs a second person when the policy says so (caller).</summary>
