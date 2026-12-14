@@ -635,6 +635,9 @@ public static class DefaultRoles
         [Permissions.QualityReport, Permissions.PatientView, Permissions.PatientEdit, Permissions.PatientAlertsManage, Permissions.BreakGlass,
          Permissions.LabsView, Permissions.LabsAcknowledge, Permissions.TheatreView, Permissions.TheatreDetails];
 
+    /// <summary>Permissions every role gets (except kiosk devices): tasks, security lessons, training and asking IT for help. Declared before Definitions so it is set first.</summary>
+    public static readonly string[] Everyone = [Permissions.TasksWork, Permissions.AwLearn, Permissions.LmsLearn, Permissions.HdRaise];
+
     public static readonly IReadOnlyDictionary<string, (string Description, string[] Permissions)> Definitions = WithTasks(
         new Dictionary<string, (string, string[])>
         {
@@ -690,7 +693,6 @@ public static class DefaultRoles
 
     // 0.35.0: every role can see and do the tasks for its role (except the kiosk device, 0.73.0).
     /// <summary>0.79.0: every staff role (not kiosks) does the security lessons and training, and can raise helpdesk tickets.</summary>
-    public static readonly string[] Everyone = [Permissions.TasksWork, Permissions.AwLearn, Permissions.LmsLearn, Permissions.HdRaise];
 
     private static Dictionary<string, (string, string[])> WithTasks(Dictionary<string, (string, string[])> d) =>
         d.ToDictionary(kv => kv.Key, kv => (kv.Value.Item1, kv.Key == KioskDevice ? kv.Value.Item2 : [.. kv.Value.Item2, .. Everyone.Where(p => !kv.Value.Item2.Contains(p))]));

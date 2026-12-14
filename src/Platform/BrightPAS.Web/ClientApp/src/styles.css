@@ -1001,3 +1001,7 @@ tr.short td { background: var(--danger-bg); }
 /* 0.73.0 patient kiosk screen: large, plain, centred */
 .kiosk { max-width: 40rem; margin: 2rem auto; font-size: 1.4rem; }
 .kiosk input, .kiosk .btn { font-size: 1.4rem; padding: 0.8rem 1.2rem; }
+
+/* 0.79 security awareness */
+.quiz-wrong { border-inline-start: 6px solid var(--danger); padding-inline-start: .6rem; }
+.report-btn { white-space: nowrap; }

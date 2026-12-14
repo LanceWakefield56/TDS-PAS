@@ -101,6 +101,7 @@ import { KioskAdmin, KioskScreen, NurseCall, StaffApp } from './pages/AppsPages'
 import { Community, EndOfLife, FlowCentre, Pastoral } from './pages/CarePages';
 import { Exchange, OpenEhr, Terminology } from './pages/InteropPages';
 import { Governance, ReportBuilder, Returns, Warehouse } from './pages/InsightPages';
+import { Awareness, Erp, Helpdesk, Migration, Practice, Training } from './pages/AdoptionPages';
 import { Benchmarking, Costing, DataQuality, PopulationHealth, Registries } from './pages/PerformancePages';
 import Languages from './pages/Languages';
 import Regional from './pages/Regional';
@@ -264,6 +265,12 @@ export default function App() {
           <Route path="/kiosk" element={allowed(mod('kiosk') && can(Perm.KioskManage), <KioskAdmin />)} />
           <Route path="/exchange" element={allowed(mod('exchange') && [Perm.XchgView, Perm.XchgShare, Perm.XchgReceive, Perm.XchgManage].some(can), <Exchange />)} />
           <Route path="/terminology" element={allowed(mod('terminology') && [Perm.TermView, Perm.TermManage].some(can), <Terminology />)} />
+          <Route path="/awareness" element={allowed(mod('awareness') && [Perm.AwLearn, Perm.AwManage].some(can), <Awareness />)} />
+          <Route path="/practice/:token" element={allowed(mod('awareness') && can(Perm.AwLearn), <Practice />)} />
+          <Route path="/training" element={allowed(mod('training') && [Perm.LmsLearn, Perm.LmsManage].some(can), <Training />)} />
+          <Route path="/helpdesk" element={allowed(mod('helpdesk') && [Perm.HdRaise, Perm.HdWork].some(can), <Helpdesk />)} />
+          <Route path="/migration" element={allowed(mod('migration') && can(Perm.MigRun), <Migration />)} />
+          <Route path="/erp" element={allowed(mod('erp') && [Perm.ErpExport, Perm.ErpManage].some(can), <Erp />)} />
           <Route path="/dataquality" element={allowed(mod('dataquality') && [Perm.DqView, Perm.DqManage].some(can), <DataQuality />)} />
           <Route path="/benchmarking" element={allowed(mod('benchmarking') && [Perm.BenchView, Perm.BenchManage].some(can), <Benchmarking />)} />
           <Route path="/costing" element={allowed(mod('costing') && [Perm.CostView, Perm.CostManage].some(can), <Costing />)} />

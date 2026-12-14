@@ -180,6 +180,16 @@ public sealed class PasWebFactory : WebApplicationFactory<Program>, IAsyncLifeti
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Performance.PopDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Performance.PopDbContext>().Also(o => Sql(o, "pop")).Options))
             await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Adoption.AwDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Adoption.AwDbContext>().Also(o => Sql(o, "aw")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Adoption.LmsDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Adoption.LmsDbContext>().Also(o => Sql(o, "lms")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Adoption.HdDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Adoption.HdDbContext>().Also(o => Sql(o, "hd")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Adoption.MigDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Adoption.MigDbContext>().Also(o => Sql(o, "mig")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Adoption.ErpDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Adoption.ErpDbContext>().Also(o => Sql(o, "erp")).Options))
+            await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Packs.PackDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Packs.PackDbContext>().Also(o => Sql(o, "pack")).Options))
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Prescribing.RxDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Prescribing.RxDbContext>().Also(o => Sql(o, "rx")).Options))

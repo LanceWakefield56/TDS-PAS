@@ -6,8 +6,9 @@ import DisplayMenu from './DisplayMenu';
 import GoTo from './GoTo';
 import { tx } from '../i18n';
 import { DraftLanguageNote } from './LanguagePicker';
+import { AwarenessDue, LinkGuard, ReportSuspicious } from '../pages/AdoptionPages';
 
-const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services', 'records', 'dicom', 'orders', 'maternity', 'icu', 'oncology', 'mentalhealth', 'renal', 'bloodbank', 'cardiology', 'packs', 'staffapp', 'kiosk', 'nursecall', 'medicine', 'flow', 'community', 'endoflife', 'pastoral', 'exchange', 'terminology', 'openehr', 'reports', 'warehouse', 'governance', 'returns', 'dataquality', 'benchmarking', 'costing', 'registries', 'pophealth'];
+const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services', 'records', 'dicom', 'orders', 'maternity', 'icu', 'oncology', 'mentalhealth', 'renal', 'bloodbank', 'cardiology', 'packs', 'staffapp', 'kiosk', 'nursecall', 'medicine', 'flow', 'community', 'endoflife', 'pastoral', 'exchange', 'terminology', 'openehr', 'reports', 'warehouse', 'governance', 'returns', 'dataquality', 'benchmarking', 'costing', 'registries', 'pophealth', 'awareness', 'training', 'helpdesk', 'migration', 'erp'];
 
 export default function Shell() {
   const { me, signOut, can, mod } = useSession();
@@ -31,6 +32,7 @@ export default function Shell() {
         </div>
         <div className="user">
           <div className="top-tools"><GoTo /><DisplayMenu /></div>
+          {mod('awareness') && can(Perm.AwLearn) && <ReportSuspicious small />}
           <span className="user-name">{me?.displayName}</span>
           <span className="user-role">{me?.roles.join(', ')}</span>
           <NavLink to="/accessibility" className="btn btn-light btn-small">{tx('Accessibility')}</NavLink>
@@ -45,6 +47,8 @@ export default function Shell() {
         <div className="demo-bar" role="status"><strong>{tx('DEMONSTRATION SYSTEM')}</strong>{' '}{tx('– every patient, staff member and number here is invented. Never enter real patient information.')}</div>
       )}
       <DraftLanguageNote />
+      <AwarenessDue />
+      <LinkGuard />
       {showLicence && (
         <div className={`licence-bar ${lic.health === 'Valid' || lic.health === 'ExpiringSoon' ? '' : 'warn'}`} role="status">
           {lic.testBuild && <strong>{tx('Test build – licence keys switched off, all modules available. Not for real patient data.')}{' '}</strong>}
@@ -145,6 +149,13 @@ export default function Shell() {
             {mod('publichealth') && [Perm.PhView, Perm.PhNotify, Perm.PhInfection, Perm.PhImmunise, Perm.PhManage].some(can) && <NavLink to="/publichealth">{tx('Public health & infection')}</NavLink>}
             {mod('services') && [Perm.SvcView, Perm.SvcRequest, Perm.SvcWork, Perm.SvcManage].some(can) && <NavLink to="/services">{tx('Support services')}</NavLink>}
             {mod('records') && [Perm.RecView, Perm.RecScan, Perm.RecDowntime, Perm.RecRetention, Perm.RecManage].some(can) && <NavLink to="/records">{tx('Records & downtime')}</NavLink>}
+          </Group>
+          <Group title={tx('Staff and support')} paths={['/awareness', '/training', '/helpdesk', '/migration', '/erp']}>
+            {mod('awareness') && [Perm.AwLearn, Perm.AwManage].some(can) && <NavLink to="/awareness">{tx('Security awareness')}</NavLink>}
+            {mod('training') && [Perm.LmsLearn, Perm.LmsManage].some(can) && <NavLink to="/training">{tx('Training')}</NavLink>}
+            {mod('helpdesk') && [Perm.HdRaise, Perm.HdWork].some(can) && <NavLink to="/helpdesk">{tx('IT helpdesk')}</NavLink>}
+            {mod('migration') && can(Perm.MigRun) && <NavLink to="/migration">{tx('Data migration')}</NavLink>}
+            {mod('erp') && [Perm.ErpExport, Perm.ErpManage].some(can) && <NavLink to="/erp">{tx('Finance & payroll links')}</NavLink>}
           </Group>
           <Group title={tx('Data and reporting')} paths={['/analytics', '/dataquality', '/benchmarking', '/costing', '/registries', '/pophealth', '/reports/builder', '/warehouse', '/governance', '/returns', '/research', '/exchange', '/terminology', '/openehr']}>
             {mod('analytics') && [Perm.AnalyticsView, Perm.AnalyticsManage].some(can) && <NavLink to="/analytics">{tx('Analytics')}</NavLink>}
