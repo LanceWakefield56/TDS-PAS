@@ -95,11 +95,12 @@ public static class ModuleEndpoints
             return Results.Ok(sessions.Select(p.Apply));
         }).RequireAuthorization(Permissions.TheatreView);
         // 0.40.0: one booking, for the calendar / My day detail panel. Opening it is logged as a view of the patient (when details are shown).
-        g.MapGet("/bookings/{id:guid}", async (Guid id, ClaimsPrincipal u, HttpContext http, TheatreService svc, BrightPAS.Core.Data.PasDbContext core, BrightPAS.Core.Audit.AuditWriter audit) =>
+        g.MapGet("/bookings/{id:guid}", async (Guid id, ClaimsPrincipal u, HttpContext http, TheatreService svc, BrightPAS.Core.Data.PasDbContext core, BrightPAS.Core.Audit.AuditWriter audit, HospitalService hospitals) =>
         {
             var found = await svc.BookingWithSessionAsync(id);
             if (found is null) return Results.NotFound();
             var (session, booking) = found.Value;
+            if (await hospitals.AllowedLocationsAsync(u) is { } allowed && !allowed.Contains(session.LocationId)) return Results.NotFound(); // 0.78.0: not another hospital's booking
             var p = await ListPrivacy.ForAsync(u, core);
             var full = p.FullFor(session);
             if (full) await audit.WriteAsync(Me(u), "View", "TheatreBooking", id.ToString(), booking.PatientId.ToString(), workstation: AuthEndpoints.Workstation(http));

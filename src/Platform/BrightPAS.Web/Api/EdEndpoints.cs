@@ -45,7 +45,9 @@ public static class EdEndpoints
             return start > end || end.DayNumber - start.DayNumber > 366 ? Results.BadRequest(new { errors = new[] { "Choose a period of up to a year." } }) : Results.Ok(await svc.StatsAsync(start, end));
         }).RequireAuthorization(Permissions.EdAny);
         g.MapGet("/patient/{patientId:guid}", async (Guid patientId, EdService svc) => Results.Ok(await svc.ForPatientAsync(patientId))).RequireAuthorization(Permissions.EdAny);
-        g.MapGet("/{id:guid}", async (Guid id, EdService svc) => await svc.GetAsync(id) is { } a ? Results.Ok(a) : Results.NotFound()).RequireAuthorization(Permissions.EdAny);
+        g.MapGet("/{id:guid}", async (Guid id, ClaimsPrincipal u, EdService svc, HospitalService hospitals) =>
+            await svc.GetAsync(id) is { } a && (a.SiteId is not { } s || await hospitals.AllowedSitesAsync(u) is not { } allowed || allowed.Contains(s)) // 0.78.0: not another hospital's visit
+                ? Results.Ok(a) : Results.NotFound()).RequireAuthorization(Permissions.EdAny);
 
         g.MapPost("/arrive", async (ArriveInput r, ClaimsPrincipal u, EdService svc) =>
         {

@@ -198,6 +198,7 @@ public sealed class PasWebFactory : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting("ConnectionStrings:Pas", ConnectionString);
         builder.UseSetting("Licensing:MachineId", "test-machine");
         builder.UseSetting("Licensing:Enforce", "true"); // licence enforcement is tested; test builds run with it off
+        builder.UseSetting("Security:ApiRequestsPerMinute", "0"); // tests fire thousands of requests a minute; AttackTests checks the flood limit on its own
         builder.UseSetting("Security:TotpReplayProtection", "false"); // tests sign the same account in many times within one 30-second window
     }
 

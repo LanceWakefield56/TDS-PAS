@@ -220,9 +220,20 @@ if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddBackgroun
 builder.Services.AddPasAuthentication(builder.Environment);
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
+var apiPerMinute = builder.Configuration.GetValue("Security:ApiRequestsPerMinute", 1500);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // 0.78.0 (ADR 0095): flood protection for the whole API – per signed-in session (a hospital's staff share one internet address),
+    // otherwise per address. Generous for people; a script hammering the server is slowed to a stop. 0 turns it off.
+    if (apiPerMinute > 0)
+        o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
+        {
+            if (!ctx.Request.Path.StartsWithSegments("/api")) return RateLimitPartition.GetNoLimiter("static");
+            var session = ctx.Request.Cookies["__Host-brightpas"] ?? ctx.Request.Cookies["brightpas"];
+            var key = session is { Length: > 20 } ? "s:" + session[^20..] : "a:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+            return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions { PermitLimit = apiPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
+        });
     // Sign-in and set-up: per client IP (security test 0.26.0 – a single shared window let one attacker block every user's sign-in).
     // Per-account guessing is stopped separately by lockout after 5 failures.
     o.AddPolicy("setup", ctx => RateLimitPartition.GetFixedWindowLimiter("setup:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
