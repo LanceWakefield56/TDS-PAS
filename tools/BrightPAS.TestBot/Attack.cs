@@ -26,9 +26,11 @@ public sealed class Attack(Bot bot)
         {
             await HeadersAndFilesAsync(anon);
             await AnonymousAsync(anon);
-            await ThrottleAsync(anon);
-            await HostileInputAsync(anon, accounts);
             await RolesAsync(accounts);
+            await HostileInputAsync(anon, accounts);
+            // Last: these trip the sign-in throttle for the robot's own address, so wait for it to reset afterwards.
+            await ThrottleAsync(anon);
+            await Task.Delay(TimeSpan.FromSeconds(65));
         }
         finally { await anon.DisposeAsync(); }
     }
@@ -120,11 +122,6 @@ public sealed class Attack(Bot bot)
     private async Task HostileInputAsync(IAPIRequestContext anon, IReadOnlyList<DemoAccount> accounts)
     {
         var problems = new List<string>();
-        foreach (var n in Nasty)
-        {
-            var r = await anon.PostAsync(U("/api/auth/login"), new() { Headers = Csrf, DataObject = new { userName = n, password = n } });
-            if (r.Status >= 500) problems.Add($"sign-in with {Short(n)} -> {r.Status}");
-        }
         var who = accounts.FirstOrDefault(a => a.UserName == "reception") ?? accounts[0];
         await using var s = await bot.SignInAsync(who.UserName);
         foreach (var n in Nasty)
@@ -136,6 +133,11 @@ public sealed class Attack(Bot bot)
                 else if (body.Contains(" at BrightPAS.", StringComparison.Ordinal) || body.Contains("SqlException", StringComparison.Ordinal)) problems.Add($"{path}{Short(n)} leaked internals");
                 else if ((r.Headers.GetValueOrDefault("content-type") ?? "").Contains("html", StringComparison.Ordinal) && body.Contains("<script>alert('pas-xss')", StringComparison.Ordinal)) problems.Add($"{path} reflected a script");
             }
+        foreach (var n in Nasty)
+        {
+            var r = await anon.PostAsync(U("/api/auth/login"), new() { Headers = Csrf, DataObject = new { userName = n, password = n } });
+            if (r.Status >= 500) problems.Add($"sign-in with {Short(n)} -> {r.Status}");
+        }
         Add("/api", "Hostile input (injection, script, path tricks, huge values) handled safely", problems.Count == 0, problems.Count == 0 ? $"{Nasty.Length * 6} hostile requests: no crash, leak or reflected script." : string.Join("; ", problems.Take(10)));
     }
 
