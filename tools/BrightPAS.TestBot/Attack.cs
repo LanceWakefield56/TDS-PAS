@@ -26,12 +26,12 @@ public sealed class Attack(Bot bot)
         {
             await HeadersAndFilesAsync(anon);
             await AnonymousAsync(anon);
-            await ForgedSessionsAsync(anon);
             await DatabasePortsAsync();
             await RolesAsync(accounts);
             await HostileInputAsync(anon, accounts);
-            // Last: these trip the sign-in throttle for the robot's own address, so wait for it to reset afterwards.
+            // Last: these trip the sign-in throttle for the robot's own address (forged sessions count as failed sign-ins), so wait for it to reset afterwards.
             await ThrottleAsync(anon);
+            await ForgedSessionsAsync(anon);
             await Task.Delay(TimeSpan.FromSeconds(65));
         }
         finally { await anon.DisposeAsync(); }
