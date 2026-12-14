@@ -3,7 +3,7 @@
 Built in this order, one release at a time, each with full tests and the robot. NZ keeps working exactly as now; new gates default off.
 Release numbers are a guide and move as work is done.
 
-## Grouped release plan (Lance agreed 12 Dec 2026: fewer, larger releases; reordered 14 Dec 2026: go-live essentials first, research last)
+## Grouped release plan (Lance agreed 12 Dec 2026: fewer, larger releases; reordered by Lance 14 Dec 2026: service, patient engagement and AI first, then resilience, security, deployment; research last)
 The rest of sections A–F, grouped by theme. Each release still gets full tests, the robot and a full source bundle.
 - **0.64 Public health and infection (done 0.64.0, ADR 0081):** notifiable diseases and public health reporting (A), infection control and outbreaks (B5), immunisation records and registers (B10).
 - **0.65 Supply and support services (done 0.65.0, ADR 0082):** supply chain (A), porters, cleaning, meals and diet orders (B9), patient transport and ambulance handover (F6).
@@ -11,12 +11,12 @@ The rest of sections A–F, grouped by theme. Each release still gets full tests
 - **0.67 Full DICOM services (done 0.67.0, ADR 0084)** (A): C-STORE/FIND/MOVE/GET/ECHO, worklist, MPPS, DICOMweb, SR, de-identify, TLS.
 - **0.68 Multi-hospital (done 0.68.0, ADR 0085):** per-hospital time zone and currency, staff and list separation by hospital (A), usage and licence reports per site (C15).
 - **0.69 Orders and decision support (done 0.69.0, ADR 0086):** unified order entry, order sets and care pathways (B1), sepsis, VTE, falls and readmission alerts (B2).
-- **0.78 Resilience:** disaster recovery (C1), upgrades without downtime (C2), monitoring (C3), test and training copies (C7), critical systems recovery order (the business chooses which systems are critical so those come back first after a cyber attack or outage; recovery runbook follows that order).
-- **0.79 Security and access:** passkeys, smart cards, SCIM (C4), access reviews (C5), signed installers and scanning (C6), key vault (C10).
-- **0.80 Deployment:** hosted multi-customer version (C8), silent install and admin tool (C9), Citrix and printers (C13), Linux and Kubernetes (C14).
-- **0.81 Service and adoption:** support tools (C12), helpdesk (F3), training (F2), data migration (F1), translated manuals (F4); links to finance, HR and payroll systems – Oracle, SAP, Workday – alongside Xero (Lance 14 Dec).
-- **0.82 Patient engagement and certification (Lance 14 Dec, Oracle Health gaps):** e-signature on any form, patient contact centre (call-centre screens, web chat, reminder campaigns), US ONC certification readiness.
-- **0.83 AI and devices (added by Lance 14 Dec, Oracle Health gaps):** AI assistants (draft orders and notes, summarise a patient's history, answer questions about the record – clinicians decide), smart infusion pump orders, and alarm routing to nurses' phones. Insurer software and device/pharma tools are left out.
+- **0.78 Service and adoption:** support tools (C12), helpdesk (F3), training (F2), data migration (F1), translated manuals (F4); links to finance, HR and payroll systems – Oracle, SAP, Workday – alongside Xero (Lance 14 Dec).
+- **0.79 Patient engagement and certification (Lance 14 Dec, Oracle Health gaps):** e-signature on any form, patient contact centre (call-centre screens, web chat, reminder campaigns), US ONC certification readiness.
+- **0.80 AI and devices (added by Lance 14 Dec, Oracle Health gaps):** AI assistants (draft orders and notes, summarise a patient's history, answer questions about the record – clinicians decide), smart infusion pump orders, and alarm routing to nurses' phones. Insurer software and device/pharma tools are left out.
+- **0.81 Resilience:** disaster recovery (C1), upgrades without downtime (C2), monitoring (C3), test and training copies (C7), critical systems recovery order (the business chooses which systems are critical so those come back first after a cyber attack or outage; recovery runbook follows that order).
+- **0.82 Security and access:** passkeys, smart cards, SCIM (C4), access reviews (C5), signed installers and scanning (C6), key vault (C10).
+- **0.83 Deployment:** hosted multi-customer version (C8), silent install and admin tool (C9), Citrix and printers (C13), Linux and Kubernetes (C14).
 - **0.84 Research 1:** study register (E1), ethics and governance (E2), research consent (E3), eligible patient finding (E4), participant banner (E5), study visits and billing split (E6), data sovereignty (E13), publications (E14).
 - **0.85 Research 2:** adverse events (E7), trial medicines (E8), biobank (E9), research finance (E10), sponsor exports (E11), trusted research environment (E12), OMOP exports (D10).
 
