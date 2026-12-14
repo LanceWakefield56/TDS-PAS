@@ -18,13 +18,14 @@ The rest of sections A–F, grouped by theme. Each release still gets full tests
 - **0.74 Flow, community and care (done 0.74.0, ADR 0091):** command centre (B8), home care and virtual wards (B11), end of life (B6), organ donation (F7), chaplaincy and volunteers (F8), feedback surveys (F9).
 - **0.75 Interoperability (done 0.75.0, ADR 0092):** national record exchange (B3), terminology service (D1), openEHR (D11).
 - **0.76 Reporting platform (done 0.76.0, ADR 0093):** government returns for other countries (D2), report builder (D3), data warehouse (D4), Power BI/Tableau (D7), data governance (D12).
-- **0.77 Quality and costing:** data quality scores (D5), clinical indicators and benchmarking (D6), patient-level costing (D8), registry submissions (D9).
+- **0.77 Quality and costing (done 0.77.0, ADR 0094):** data quality scores (D5), clinical indicators and benchmarking (D6), patient-level costing (D8), registry submissions (D9); population health – overdue screening and follow-up, risk score, social needs, outreach lists (Lance 14 Dec, Oracle Health gap); electronic public health reporting – lab results drafted as notifications, sent as HL7 v2 or FHIR case reports (Lance 14 Dec).
 - **0.78 Research 1:** study register (E1), ethics and governance (E2), research consent (E3), eligible patient finding (E4), participant banner (E5), study visits and billing split (E6), data sovereignty (E13), publications (E14).
 - **0.79 Research 2:** adverse events (E7), trial medicines (E8), biobank (E9), research finance (E10), sponsor exports (E11), trusted research environment (E12), OMOP exports (D10).
 - **0.80 Resilience:** disaster recovery (C1), upgrades without downtime (C2), monitoring (C3), test and training copies (C7), critical systems recovery order (the business chooses which systems are critical so those come back first after a cyber attack or outage; recovery runbook follows that order).
 - **0.81 Security and access:** passkeys, smart cards, SCIM (C4), access reviews (C5), signed installers and scanning (C6), key vault (C10).
-- **0.82 Deployment:** hosted multi-customer version (C8), silent install and admin tool (C9), Citrix and printers (C13), Linux and Kubernetes (C14).
-- **0.83 Service and adoption:** support tools (C12), helpdesk (F3), training (F2), data migration (F1), translated manuals (F4).
+- **0.82 Deployment:** hosted multi-customer version (C8), silent install and admin tool (C9), Citrix and printers (C13), Linux and Kubernetes (C14); links to finance, HR and payroll systems – Oracle, SAP, Workday – alongside Xero (Lance 14 Dec).
+- **0.83 Service and adoption:** support tools (C12), helpdesk (F3), training (F2), data migration (F1), translated manuals (F4); e-signature on any form, patient contact centre (call-centre screens, web chat, reminder campaigns), US ONC certification readiness (Lance 14 Dec).
+- **0.84 AI and devices (added by Lance 14 Dec, Oracle Health gaps):** AI assistants (draft orders and notes, summarise a patient's history, answer questions about the record – clinicians decide), smart infusion pump orders, and alarm routing to nurses' phones. Insurer software and device/pharma tools are left out.
 
 ## A. Global plan modules already approved (6 Dec 2026)
 ED (done 0.54.0, ADR 0071); bed management / ADT (done 0.55.0, ADR 0072); outpatients and telehealth (done 0.56.0, ADR 0073); pharmacy (done 0.57.0, ADR 0074); radiology (RIS) (done 0.58.0, ADR 0075); laboratory (LIS) (done 0.59.0, ADR 0076); revenue cycle per country (done 0.60.0, ADR 0077); DRG

@@ -172,4 +172,47 @@ public sealed class PublicHealthTests
         Assert.Equal("NIR-777", (await imm.RecordsAsync("all", real.Id)).Single(x => x.Id == flu.Id).RegisterReference);
         Assert.Equal(2, (await imm.RecordsAsync("all", real.Id)).Count);
     }
+    [Fact]
+    public async Task Lab_results_draft_notifications_once_and_send_as_hl7_or_fhir()
+    {
+        await using var h = new ModulesHost();
+        var real = await h.PatientAsync("Clarke", "Barbara", nhi: null, dob: new DateOnly(1960, 2, 3));
+        await using var scope = h.Scope();
+        var ph = scope.ServiceProvider.GetRequiredService<PublicHealthService>();
+        var eph = scope.ServiceProvider.GetRequiredService<ElectronicReportingService>();
+        await ph.LoadStarterAsync("NZ", "admin");
+        var cond = await ph.ConditionsAsync();
+        Assert.Equal(["SALM"], ElectronicReportingService.Match(cond, "Faeces culture", "Salmonella enteritidis isolated").Select(c => c.Code));
+        Assert.Equal(["TYPHOID"], ElectronicReportingService.Match(cond, "Blood culture", "Salmonella Typhi").Select(c => c.Code));
+        Assert.Empty(ElectronicReportingService.Match(cond, "Faeces culture", "No Salmonella, Shigella or Campylobacter isolated"));
+        Assert.Empty(ElectronicReportingService.Match(cond, "Full blood count", "Normal"));
+
+        var at = h.Clock.GetUtcNow().AddHours(-3);
+        LabFinding[] found = [new(real.Id, "LB000001/FCUL", "Faeces culture", "Campylobacter jejuni isolated", at), new(real.Id, "LB000002/FBC", "Full blood count", "Normal", at)];
+        Assert.Equal(1, await eph.FromLabsAsync(found, "system"));
+        Assert.Equal(0, await eph.FromLabsAsync(found, "system")); // same result never twice
+        var n = (await ph.NotificationsAsync("open")).Single();
+        Assert.Equal(("CAMPY", "Confirmed", "Lab"), (n.ConditionCode, n.Certainty, n.Source));
+        Assert.Equal(at, n.DiagnosedAt);
+        Assert.NotNull((await ph.SettingsAsync()).LabsScannedAt);
+
+        var (hl7, ext, count) = await eph.SendAsync("HL7v2", "TDS", "nurse");
+        Assert.Equal(("hl7", 1), (ext, count));
+        Assert.StartsWith("MSH|^~\\&|BrightPAS|TDS|", hl7, StringComparison.Ordinal);
+        Assert.Contains("|CLARKE", hl7.ToUpperInvariant(), StringComparison.Ordinal);
+        Assert.Contains("OBX|1|CWE|CAMPY^Campylobacteriosis^L||Confirmed", hl7, StringComparison.Ordinal);
+        Assert.Equal("Electronic", (await ph.NotificationsAsync("all")).Single().SentHow);
+        Assert.Equal(0, (await eph.SendAsync("FHIR", "TDS", "nurse")).Count);
+
+        await eph.FromLabsAsync([new(real.Id, "LB000003/RESP", "Respiratory PCR", "Bordetella pertussis DETECTED", at)], "system");
+        var (json, ext2, _) = await eph.SendAsync("FHIR", "TDS", "nurse");
+        Assert.Equal("json", ext2);
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var res = doc.RootElement.GetProperty("entry").EnumerateArray().Select(e => e.GetProperty("resource").GetProperty("resourceType").GetString()).ToList();
+        Assert.Equal(["Patient", "Condition"], res);
+
+        Assert.Single(await ph.SaveSettingsAsync(new("MOH", null, null, "NIR", true, true, "XML"), "admin"));
+        Assert.Empty(await ph.SaveSettingsAsync(new("MOH", null, null, "NIR", true, true, "fhir"), "admin"));
+        Assert.Equal(("FHIR", true), ((await ph.SettingsAsync()).ElectronicFormat, (await ph.SettingsAsync()).AutoFromLabs));
+    }
 }

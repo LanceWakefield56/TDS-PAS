@@ -187,6 +187,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await CareAsync(ct);
         await InteropAsync(ct);
         await InsightAsync(ct);
+        await PerformanceAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -2195,6 +2196,69 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
             var seen = new[] { $"seen,ST-0101,Ward 2 office,{today.AddMinutes(90):O}", $"seen,EQ-2001,Recovery bay 3,{today.AddMinutes(95):O}", $"seen,EQ-2002,Ward 2 store,{today.AddMinutes(60):O}", $"seen,PT-3001,Room 4,{today.AddMinutes(100):O}" };
             var readings = new[] { $"reading,{P(55).Mrn},HeartRate,134,{today.AddMinutes(100):O},Wristband W-14", $"reading,{P(55).Mrn},SpO2,95,{today.AddMinutes(100):O},Wristband W-14", $"reading,{P(55).Mrn},Temperature,37.2,{today.AddMinutes(100):O},Wristband W-14" };
             Ok((await nc.ImportAsync(string.Join("\n", lines.Concat(seen).Concat(readings)), "integration", ct)).Errors, "nurse call import");
+        }
+    }
+
+    /// <summary>0.77.0: a data quality run, demo peer figures (marked demo), cost rates and a costing run for the last 30 days, and registry cases
+    /// found for the last 60 days with one hernia case answered (sending stays with the quality manager).</summary>
+    private async Task PerformanceAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var today = NzTime.Today(_clock);
+        using (DemoClock.At(now.AddHours(-3)))
+            await S<BrightPAS.Modules.Performance.DataQualityService>().RunAsync(S<BrightPAS.Modules.Insight.IReportData>(), today.AddDays(-30), today, "quality", ct);
+        var links = S<BrightPAS.Web.Integration.PerformanceLinks>();
+        var keys = links.Indicators.Select(i => i.Key).ToList();
+        var from = today.AddDays(-90).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var to = today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        using (DemoClock.At(now.AddDays(-1)))
+        {
+            var r = await S<BrightPAS.Modules.Performance.BenchmarkService>().ImportAsync(
+                $"dosc,Demo peer day-surgery units,{from},{to},2.5,lower,Demo figures – not real\nssc,Demo peer day-surgery units,{from},{to},98,higher,Demo figures – not real\n"
+                + $"transfer,Demo peer day-surgery units,{from},{to},0.8,lower,Demo figures – not real\ncir,Demo national endoscopy,{from},{to},95,higher,Demo figures – not real", keys, "quality", true, ct);
+            Ok(r.Errors, "benchmarks");
+        }
+        var cost = S<BrightPAS.Modules.Performance.CostingService>();
+        using (DemoClock.At(now.AddDays(-2)))
+        {
+            foreach (var (code, name, driver, rate, pool) in new[]
+            {
+                ("THMIN", "Theatre minute (staff and room)", BrightPAS.Modules.Performance.CostDriver.TheatreMinute, 28m, "Theatre"),
+                ("THCASE", "Theatre case (consumables, sterile services)", BrightPAS.Modules.Performance.CostDriver.TheatreCase, 420m, "Theatre"),
+                ("BEDDAY", "Ward bed-day", BrightPAS.Modules.Performance.CostDriver.BedDay, 1150m, "Wards"),
+                ("ADMIT", "Admission (admin, pharmacy, cleaning)", BrightPAS.Modules.Performance.CostDriver.Admission, 260m, "Wards"),
+                ("EDVISIT", "ED attendance", BrightPAS.Modules.Performance.CostDriver.EdAttendance, 380m, "Emergency"),
+                ("EDHOUR", "ED hour", BrightPAS.Modules.Performance.CostDriver.EdHour, 95m, "Emergency"),
+            })
+                Ok(await cost.SaveRateAsync(new(null, code, name, driver, rate, pool, true), "finance", ct), "cost rate");
+        }
+        using (DemoClock.At(now.AddHours(-2)))
+            await cost.RunAsync(today.AddDays(-30), today, await links.CostEventsAsync(today.AddDays(-30), today, ct), "finance", ct);
+        var reg = S<BrightPAS.Modules.Performance.RegistryService>();
+        using (DemoClock.At(now.AddHours(-1)))
+        {
+            await reg.FindAsync(await links.RegistryCasesAsync(today.AddDays(-60), today, ct), "nurse", ct);
+            var hl = await reg.ListAsync("HERNIA", ct);
+            if (hl.Count > 0)
+                Got(await reg.SaveAsync(hl[0].Id, new() { ["type"] = "Inguinal", ["approach"] = "Laparoscopic", ["mesh"] = "Yes", ["recurrent"] = "No" }, "nurse", ct), "registry answers");
+        }
+        // Population health: starter programmes, two social needs and an outreach list for bowel screening.
+        var pop = S<BrightPAS.Modules.Performance.PopulationHealthService>();
+        var popLinks = S<BrightPAS.Web.Integration.PopulationLinks>();
+        using (DemoClock.At(now.AddMinutes(-50)))
+        {
+            await pop.LoadStarterAsync("quality", ct);
+            Ok((await pop.AddNeedAsync(P(3).Id, "Transport", "No car; lives 40 km away – needs help getting to appointments.", "nurse", ct)).Error, "social need");
+            var (housing, e) = await pop.AddNeedAsync(P(8).Id, "Housing", "Cold, damp rental.", "nurse", ct);
+            Ok(e, "social need");
+            Ok(await pop.UpdateNeedAsync(housing!.Id, BrightPAS.Modules.Performance.NeedStatus.Referred, "Healthy Homes programme", null, "nurse", ct), "social need referral");
+            var due = await pop.OverdueAsync("BOWEL", await popLinks.PeopleAsync(ct), await popLinks.EventsAsync(ct), 0, ct);
+            if (due.Count > 0)
+            {
+                var (list, le) = await pop.CreateListAsync("Bowel screening – overdue", "BOWEL", due.Take(15).Select(r => (r.PatientId, $"BOWEL due {r.Due:dd/MM/yyyy}")).ToList(), "nurse", ct);
+                Ok(le, "outreach list");
+                Ok(await pop.UpdateItemAsync(list!.Items[0].Id, BrightPAS.Modules.Performance.OutreachStatus.Booked, "Booked for screening kit.", "nurse", ct), "outreach contact");
+            }
         }
     }
 

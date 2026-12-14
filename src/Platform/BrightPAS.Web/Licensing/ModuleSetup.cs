@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -113,6 +113,11 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "warehouse" => await WarehouseChecksAsync(ct),
         "governance" => await GovernanceChecksAsync(ct),
         "returns" => ReturnsChecks(),
+        "dataquality" => DataQualityChecks(),
+        "benchmarking" => await BenchmarkingChecksAsync(ct),
+        "costing" => await CostingChecksAsync(ct),
+        "registries" => RegistryChecks(),
+        "pophealth" => await PopulationChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -645,6 +650,50 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 n > 0, $"{n} of {BrightPAS.Web.Integration.ReportDatasets.All.Count} dataset(s) recorded.", true, "Open data governance", "/governance", Permissions.GovManage),
         ];
     }
+
+    private static IReadOnlyList<SetupCheck> DataQualityChecks() =>
+    [
+        new("owners", "Who fixes what", "Agree who fixes each kind of problem (front desk, coders, finance) and run the checks each month.",
+            true, "Check before go-live.", true, "Open data quality", "/dataquality", Permissions.DqView),
+    ];
+
+    private async Task<IReadOnlyList<SetupCheck>> BenchmarkingChecksAsync(CancellationToken ct)
+    {
+        var real = (await Svc<BrightPAS.Modules.Performance.BenchmarkService>().ListAsync(ct)).Count(b => !b.IsDemo);
+        return
+        [
+            new("figures", "Peer figures", "Load peer or national figures (from your network, national reports or a benchmarking club) as a file. Demo figures are marked as such.",
+                real > 0, $"{real} figure(s) loaded.", true, "Open benchmarking", "/benchmarking", Permissions.BenchManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> CostingChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Performance.CostingService>().RatesAsync(ct)).Count(r => r.Active);
+        return
+        [
+            new("rates", "Cost rates", "Enter your rates from the general ledger (cost per theatre minute, per case, per bed-day, per ED visit and hour). Review them each year.",
+                n > 0, $"{n} active rate(s).", true, "Open costing", "/costing?tab=rates", Permissions.CostManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> PopulationChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Performance.PopulationHealthService>().ProgrammesAsync(ct)).Count(p => p.IsActive);
+        return
+        [
+            new("programmes", "Screening and follow-up programmes", "Load the starter programmes or add your own, then check the ages, intervals and \"done\" words against your country's current national programmes.",
+                n > 0, $"{n} active programme(s).", true, "Open population health", "/pophealth?tab=programmes", Permissions.PopManage),
+            new("risk", "Risk score", "The risk score is a simple count to sort lists (age, admissions, ED visits, social needs, overdue programmes). It is not a validated clinical score.",
+                true, "Read before use.", true, "Open population health", "/pophealth?tab=risk", Permissions.PopView),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> RegistryChecks() =>
+    [
+        new("dictionary", "Registry data dictionaries", "The question sets are demonstrations. Match each to the registry's current data dictionary and agree how patients can opt out.",
+            true, "Check before go-live.", true, "Open registries", "/registries", Permissions.RegView),
+    ];
 
     private static IReadOnlyList<SetupCheck> ReturnsChecks() =>
     [

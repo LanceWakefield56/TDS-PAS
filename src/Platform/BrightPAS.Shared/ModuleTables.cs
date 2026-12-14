@@ -83,6 +83,11 @@ public static class ModuleTables
         new("warehouse", ["76-warehouse.sql"], ["dw"], []),
         new("governance", ["76-governance.sql"], ["gov"], []),
         new("returns", ["76-returns.sql"], ["ret"], []),
+        new("dataquality", ["77-dataquality.sql"], ["dq"], []),
+        new("benchmarking", ["77-benchmarking.sql"], ["bench"], []),
+        new("costing", ["77-costing.sql"], ["cost"], []),
+        new("registries", ["77-registries.sql"], ["reg"], []),
+        new("pophealth", ["77-pophealth.sql"], ["pop"], []),
     ];
 
     public static ModuleTableSet? For(string moduleId) => All.FirstOrDefault(m => m.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));

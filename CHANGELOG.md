@@ -1,5 +1,15 @@
 ﻿# Changelog
 
+## 0.77.0 – (not yet released) – **Quality, costing and population health**
+- **Five new modules (ADR 0094, guide H94), each its own licence:** Data quality, Benchmarking, Patient-level costing, Registry submissions, Population health.
+- **Data quality:** every licensed dataset checked for missing, wrong and contradictory values; a score per check, dataset and run, with the records to fix.
+- **Benchmarking:** peer and national figures loaded from files, shown beside our own indicator figures for the same period as better, similar or worse.
+- **Costing:** cost rates per theatre minute, case, bed-day, admission, ED visit and hour; each case costed line by line and compared with its invoice.
+- **Registries:** joint replacement, hernia and colonoscopy cases found from theatre lists, questions answered and checked, opt-outs left out, ready cases sent as a file.
+- **Population health:** screening, follow-up and vaccine programmes (starter set: bowel, cervical, breast, flu 65+, colonoscopy after polyp removal) with overdue lists; a simple, explained risk score; social needs tracked to referral; outreach lists with contact results, downloaded without test patients.
+- **Electronic public health reporting:** lab results looked through for notifiable organisms and drafted as notifications (by hand, or hourly when switched on – off by default); drafts sent as HL7 v2 lab reports or a FHIR bundle.
+- Demo data: a data quality run, demo peer figures, six cost rates and a costing run, registry cases with one answered, starter programmes, two social needs and a bowel screening outreach list. Tests: services and web API with role checks. Robot: scores, comparison, costing, registry batch, overdue and outreach lists, lab check and electronic sending.
+
 ## 0.76.0 – (not yet released) – **Reporting platform**
 - **Four new modules (ADR 0093, guide H93), each its own licence:** Report builder, Data warehouse and BI, Data governance, Government returns (other countries).
 - **Report builder:** pick a dataset (patients, theatre cases, admissions, ED attendances, invoices), columns and filters, or group by a column (dates by day, month or year) with counts, totals or averages; save and share reports; export to CSV or Excel. Names, numbers and dates of birth only for people allowed to see them.

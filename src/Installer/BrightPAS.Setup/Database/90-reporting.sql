@@ -240,6 +240,11 @@ EXEC [maintenance].[usp_EnsureForeignKey] N'FK_eol_Deaths_Patient', N'[eol].[Dea
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_eol_Donations_Patient', N'[eol].[Donations]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_pastoral_Requests_Patient', N'[pastoral].[Requests]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_pastoral_Feedback_Patient', N'[pastoral].[Feedback]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_cost_Results_Patient', N'[cost].[Results]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_reg_Submissions_Patient', N'[reg].[Submissions]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_pop_Needs_Patient', N'[pop].[Needs]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_pop_Done_Patient', N'[pop].[Done]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_pop_Items_Patient', N'[pop].[Items]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_xchg_OptOuts_Patient', N'[xchg].[OptOuts]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_xchg_Shares_Patient', N'[xchg].[Shares]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_xchg_Received_Patient', N'[xchg].[Received]', N'PatientId', N'[patients].[Patients]';

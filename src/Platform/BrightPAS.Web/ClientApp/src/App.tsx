@@ -101,6 +101,7 @@ import { KioskAdmin, KioskScreen, NurseCall, StaffApp } from './pages/AppsPages'
 import { Community, EndOfLife, FlowCentre, Pastoral } from './pages/CarePages';
 import { Exchange, OpenEhr, Terminology } from './pages/InteropPages';
 import { Governance, ReportBuilder, Returns, Warehouse } from './pages/InsightPages';
+import { Benchmarking, Costing, DataQuality, PopulationHealth, Registries } from './pages/PerformancePages';
 import Languages from './pages/Languages';
 import Regional from './pages/Regional';
 import Hospitals from './pages/Hospitals';
@@ -263,6 +264,11 @@ export default function App() {
           <Route path="/kiosk" element={allowed(mod('kiosk') && can(Perm.KioskManage), <KioskAdmin />)} />
           <Route path="/exchange" element={allowed(mod('exchange') && [Perm.XchgView, Perm.XchgShare, Perm.XchgReceive, Perm.XchgManage].some(can), <Exchange />)} />
           <Route path="/terminology" element={allowed(mod('terminology') && [Perm.TermView, Perm.TermManage].some(can), <Terminology />)} />
+          <Route path="/dataquality" element={allowed(mod('dataquality') && [Perm.DqView, Perm.DqManage].some(can), <DataQuality />)} />
+          <Route path="/benchmarking" element={allowed(mod('benchmarking') && [Perm.BenchView, Perm.BenchManage].some(can), <Benchmarking />)} />
+          <Route path="/costing" element={allowed(mod('costing') && [Perm.CostView, Perm.CostManage].some(can), <Costing />)} />
+          <Route path="/pophealth" element={allowed(mod('pophealth') && [Perm.PopView, Perm.PopManage, Perm.PopOutreach].some(can), <PopulationHealth />)} />
+          <Route path="/registries" element={allowed(mod('registries') && [Perm.RegView, Perm.RegRecord, Perm.RegSend].some(can), <Registries />)} />
           <Route path="/reports/builder" element={allowed(mod('reports') && [Perm.RptUse, Perm.RptManage].some(can), <ReportBuilder />)} />
           <Route path="/warehouse" element={allowed(mod('warehouse') && [Perm.DwView, Perm.DwManage].some(can), <Warehouse />)} />
           <Route path="/governance" element={allowed(mod('governance') && [Perm.GovView, Perm.GovRequest, Perm.GovManage].some(can), <Governance />)} />

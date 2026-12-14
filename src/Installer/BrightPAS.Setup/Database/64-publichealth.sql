@@ -322,3 +322,74 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [ph].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214013736_ElectronicReporting'
+)
+BEGIN
+    ALTER TABLE [ph].[Settings] ADD [AutoFromLabs] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [ph].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214013736_ElectronicReporting'
+)
+BEGIN
+    ALTER TABLE [ph].[Settings] ADD [ElectronicFormat] nvarchar(10) NOT NULL DEFAULT N'HL7v2';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [ph].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214013736_ElectronicReporting'
+)
+BEGIN
+    ALTER TABLE [ph].[Settings] ADD [LabsScannedAt] datetimeoffset NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [ph].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214013736_ElectronicReporting'
+)
+BEGIN
+    ALTER TABLE [ph].[Notifications] ADD [Source] nvarchar(12) NOT NULL DEFAULT N'Clinician';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [ph].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214013736_ElectronicReporting'
+)
+BEGIN
+    ALTER TABLE [ph].[Notifications] ADD [SourceRef] nvarchar(120) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [ph].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214013736_ElectronicReporting'
+)
+BEGIN
+    EXEC(N'UPDATE [ph].[Settings] SET [AutoFromLabs] = CAST(0 AS bit), [ElectronicFormat] = N''HL7v2'', [LabsScannedAt] = NULL
+    WHERE [Id] = 1;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [ph].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214013736_ElectronicReporting'
+)
+BEGIN
+    CREATE INDEX [IX_Notifications_SourceRef] ON [ph].[Notifications] ([SourceRef]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [ph].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214013736_ElectronicReporting'
+)
+BEGIN
+    INSERT INTO [ph].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261214013736_ElectronicReporting', N'10.0.16');
+END;
+
+COMMIT;
+GO
+

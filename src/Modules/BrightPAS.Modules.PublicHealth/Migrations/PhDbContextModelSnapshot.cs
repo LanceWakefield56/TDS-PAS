@@ -394,6 +394,17 @@ namespace BrightPAS.Modules.PublicHealth.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)")
+                        .HasDefaultValue("Clinician");
+
+                    b.Property<string>("SourceRef")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(14)
@@ -411,6 +422,8 @@ namespace BrightPAS.Modules.PublicHealth.Migrations
                         .IsUnique();
 
                     b.HasIndex("PatientId");
+
+                    b.HasIndex("SourceRef");
 
                     b.HasIndex("Status");
 
@@ -434,8 +447,21 @@ namespace BrightPAS.Modules.PublicHealth.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<bool>("AutoFromLabs")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ElectronicFormat")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasDefaultValue("HL7v2");
+
                     b.Property<bool>("IsolationAlerts")
                         .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("LabsScannedAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<int>("LastNumber")
                         .HasColumnType("int");
@@ -460,6 +486,8 @@ namespace BrightPAS.Modules.PublicHealth.Migrations
                         new
                         {
                             Id = 1,
+                            AutoFromLabs = false,
+                            ElectronicFormat = "HL7v2",
                             IsolationAlerts = true,
                             LastNumber = 0,
                             Register = "NIR"

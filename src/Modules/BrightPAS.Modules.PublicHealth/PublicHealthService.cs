@@ -7,14 +7,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.PublicHealth;
 
-public sealed record PhSettingsInput(string? Authority, string? AuthorityPhone, string? AuthorityEmail, string? Register, bool IsolationAlerts);
+public sealed record PhSettingsInput(string? Authority, string? AuthorityPhone, string? AuthorityEmail, string? Register, bool IsolationAlerts,
+    bool AutoFromLabs = false, string? ElectronicFormat = null);
 public sealed record ConditionInput(Guid? Id, string Code, string Name, Urgency Urgency, Precaution Precaution, bool IsActive);
 public sealed record NotificationInput(Guid PatientId, Guid ConditionId, string? Certainty, DateOnly? OnsetDate, string? Notes);
 public sealed record SentInput(string? How, string? Reference);
 public sealed record PatientBrief(Guid Id, string Mrn, string Name, string? Nhi, DateOnly DateOfBirth, bool IsTest);
 public sealed record NotificationRow(Guid Id, string Number, PatientBrief? Patient, string ConditionCode, string Condition, string Urgency, string Certainty, DateOnly? OnsetDate,
     DateTimeOffset DiagnosedAt, DateTimeOffset DueBy, bool Overdue, string Status, string? Notes, string CreatedBy, DateTimeOffset? SentAt, string? SentHow, string? AuthorityReference,
-    DateTimeOffset? AcknowledgedAt, string? WithdrawnReason);
+    DateTimeOffset? AcknowledgedAt, string? WithdrawnReason, string Source = "Clinician");
 
 /// <summary>Shared look-ups for the public health services.</summary>
 internal static class Ph
@@ -52,7 +53,7 @@ internal static class Ph
 public sealed class PublicHealthService(PhDbContext db, PatientsDbContext patients, AuditWriter audit, TimeProvider clock)
 {
     public static readonly string[] Certainties = ["Suspected", "Probable", "Confirmed"];
-    public static readonly string[] SentWays = ["File", "Phone", "Email", "Online form"];
+    public static readonly string[] SentWays = ["File", "Phone", "Email", "Online form", "Electronic"];
     public const string FileHeader = "number,condition_code,condition,certainty,onset,diagnosed,family_name,given_names,date_of_birth,sex,nhi,address,phone,notes";
 
     // ------------------------------------------------------------------ settings
@@ -72,12 +73,15 @@ public sealed class PublicHealthService(PhDbContext db, PatientsDbContext patien
         if (r.AuthorityEmail is { Length: > 0 } e && !e.Contains('@', StringComparison.Ordinal)) errors.Add("Check the authority's email address.");
         var reg = (r.Register ?? "").Trim();
         if (reg.Length is 0 or > 20) errors.Add("Give the immunisation register's short name (e.g. NIR, AIR, NIMS).");
+        var fmt = ElectronicReportingService.Formats.FirstOrDefault(x => string.Equals(x, r.ElectronicFormat ?? "HL7v2", StringComparison.OrdinalIgnoreCase));
+        if (fmt is null) errors.Add("Pick the electronic format: HL7v2 or FHIR.");
         if (errors.Count > 0) return errors;
         var s = await SettingsAsync(ct);
+        s.AutoFromLabs = r.AutoFromLabs; s.ElectronicFormat = fmt!;
         s.Authority = r.Authority?.Trim(); s.AuthorityPhone = r.AuthorityPhone?.Trim(); s.AuthorityEmail = r.AuthorityEmail?.Trim(); s.Register = reg; s.IsolationAlerts = r.IsolationAlerts;
         s.UpdatedAt = clock.GetUtcNow(); s.UpdatedBy = user;
         await db.SaveChangesAsync(ct);
-        await audit.WriteAsync(user, "Settings", "PhSettings", "1", reason: $"register {reg}; isolation alerts {(r.IsolationAlerts ? "on" : "off")}", ct: ct);
+        await audit.WriteAsync(user, "Settings", "PhSettings", "1", reason: $"register {reg}; isolation alerts {(r.IsolationAlerts ? "on" : "off")}; labs {(r.AutoFromLabs ? "on" : "off")}; {fmt}", ct: ct);
         return [];
     }
 
@@ -246,7 +250,7 @@ public sealed class PublicHealthService(PhDbContext db, PatientsDbContext patien
         var pats = await Ph.PatientsAsync(patients, rows.Select(r => r.PatientId), ct);
         return rows.Select(n => new NotificationRow(n.Id, n.Number, pats.GetValueOrDefault(n.PatientId), cond[n.ConditionId].Code, cond[n.ConditionId].Name, cond[n.ConditionId].Urgency.ToString(),
             n.Certainty, n.OnsetDate, n.DiagnosedAt, n.DueBy, n.Status == NotificationStatus.Draft && n.DueBy < now, n.Status.ToString(), n.Notes, n.CreatedBy, n.SentAt, n.SentHow,
-            n.AuthorityReference, n.AcknowledgedAt, n.WithdrawnReason)).ToList();
+            n.AuthorityReference, n.AcknowledgedAt, n.WithdrawnReason, n.Source)).ToList();
     }
 
     /// <summary>Writes the draft notifications as a CSV for the health authority and marks them sent by file. Test patients are never included.</summary>

@@ -26,6 +26,8 @@ public static class PublicHealthEndpoints
     public sealed record CorrectBody(string? Batch, DateOnly? GivenOn, string? Site);
     public sealed record FileBody(bool IncludeRejected, ExportOptions? Export);
     public sealed record ExportBody(ExportOptions? Export);
+    public sealed record ScanBody(int Days);
+    public sealed record ElectronicBody(string? Format, ExportOptions? Export);
 
     public static void MapPublicHealthEndpoints(this IEndpointRouteBuilder app)
     {
@@ -39,7 +41,8 @@ public static class PublicHealthEndpoints
             var s = await ph.SettingsAsync();
             return Results.Ok(new
             {
-                settings = new { s.Authority, s.AuthorityPhone, s.AuthorityEmail, s.Register, s.IsolationAlerts },
+                settings = new { s.Authority, s.AuthorityPhone, s.AuthorityEmail, s.Register, s.IsolationAlerts, s.AutoFromLabs, s.ElectronicFormat, s.LabsScannedAt },
+                formats = ElectronicReportingService.Formats,
                 conditions = await ph.ConditionsAsync(),
                 vaccines = await imm.VaccinesAsync(),
                 certainties = PublicHealthService.Certainties,
@@ -69,6 +72,20 @@ public static class PublicHealthEndpoints
         }).RequireAuthorization(notify);
 
         // Infection control
+        // 0.77.0: electronic reporting – draft from lab results, send as HL7 v2 or FHIR
+        g.MapPost("/notifications/from-labs", async (ScanBody r, ClaimsPrincipal u, ElectronicReportingService svc, PopulationLinks links, TimeProvider clock) =>
+        {
+            if (r.Days is < 1 or > 90) return Results.BadRequest(new { errors = new[] { "Look back 1 to 90 days." } });
+            return Results.Ok(new { added = await svc.FromLabsAsync(await links.LabFindingsAsync(clock.GetUtcNow().AddDays(-r.Days)), Me(u)) });
+        }).RequireAuthorization(notify);
+        g.MapPost("/notifications/electronic", async (ElectronicBody r, ClaimsPrincipal u, ElectronicReportingService svc, TimeProvider clock, SecureExportService export) =>
+        {
+            var (text, ext, count) = await svc.SendAsync(r.Format, "BRIGHTPAS", Me(u));
+            if (count == 0) return Results.BadRequest(new { errors = new[] { "There are no notifications waiting to be sent." } });
+            var name = $"case-reports-{NzTime.Today(clock):yyyyMMdd}";
+            return await export.ExportAsync(r.Export, name, [new($"{name}.{ext}", Encoding.UTF8.GetBytes(text))], Me(u), "PublicHealthElectronic");
+        }).RequireAuthorization(notify);
+
         g.MapGet("/infections", async (string? view, Guid? patientId, InfectionService svc) => Results.Ok(await svc.InfectionsAsync(view ?? "active", patientId))).RequireAuthorization(Permissions.PhAny);
         g.MapGet("/infections/stats", async (InfectionService svc) => Results.Ok(await svc.StatsAsync())).RequireAuthorization(Permissions.PhAny);
         g.MapPost("/infections", async (InfectionInput r, ClaimsPrincipal u, InfectionService svc) =>

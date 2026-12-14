@@ -9,10 +9,10 @@ import { orgZone, tx, uiLocale } from '../i18n';
 
 type Condition = { id: string; code: string; name: string; urgency: string; precaution: string; isActive: boolean };
 type Vaccine = { id: string; code: string; name: string; protects: string; doses: number; isActive: boolean };
-type Settings = { authority: string | null; authorityPhone: string | null; authorityEmail: string | null; register: string; isolationAlerts: boolean };
-type Meta = { settings: Settings; conditions: Condition[]; vaccines: Vaccine[]; certainties: string[]; sentWays: string[]; organisms: string[]; sites: string[]; contactTracing: boolean };
+type Settings = { authority: string | null; authorityPhone: string | null; authorityEmail: string | null; register: string; isolationAlerts: boolean; autoFromLabs: boolean; electronicFormat: string; labsScannedAt?: string | null };
+type Meta = { settings: Settings; formats: string[]; conditions: Condition[]; vaccines: Vaccine[]; certainties: string[]; sentWays: string[]; organisms: string[]; sites: string[]; contactTracing: boolean };
 type Brief = { id: string; mrn: string; name: string; nhi: string | null; dateOfBirth: string; isTest: boolean };
-type Notification = { id: string; number: string; patient: Brief | null; conditionCode: string; condition: string; urgency: string; certainty: string; onsetDate: string | null; diagnosedAt: string; dueBy: string; overdue: boolean; status: string; notes: string | null; sentAt: string | null; sentHow: string | null; authorityReference: string | null; withdrawnReason: string | null };
+type Notification = { id: string; number: string; patient: Brief | null; conditionCode: string; condition: string; urgency: string; certainty: string; onsetDate: string | null; diagnosedAt: string; dueBy: string; overdue: boolean; status: string; notes: string | null; sentAt: string | null; sentHow: string | null; authorityReference: string | null; withdrawnReason: string | null; source: string };
 type Infection = { id: string; patient: Brief | null; organism: string; kind: string; hospitalAcquired: boolean; site: string | null; ward: string | null; detectedAt: string; precaution: string; isolated: boolean; isolationFrom: string | null; clearedAt: string | null; clearedReason: string | null; outbreakId: string | null; outbreak: string | null; contacts: number };
 type Outbreak = { id: string; name: string; organism: string; wards: string | null; actions: string | null; declaredAt: string; declaredBy: string; closedAt: string | null; cases: number; isolated: number };
 type Contact = { id: string; infectionId: string; patient: Brief | null; where: string; from: string; to: string; status: string };
@@ -60,6 +60,7 @@ function Notifications({ meta }: { meta: Meta }) {
   const [adding, setAdding] = useState(false);
   const [acting, setActing] = useState<{ n: Notification; what: 'sent' | 'acknowledge' | 'withdraw' } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const load = useCallback(() => { api<Notification[]>(`/api/publichealth/notifications?view=${view}`).then(setRows).catch((e) => setError(errText(e))); }, [view]);
   useEffect(load, [load]);
   return (
@@ -69,17 +70,20 @@ function Notifications({ meta }: { meta: Meta }) {
           <label>{tx('Show')}<select aria-label={tx('Show')} value={view} onChange={(e) => setView(e.target.value)}><option value="open">{tx('Not yet acknowledged')}</option><option value="overdue">{tx('Overdue')}</option><option value="all">{tx('All')}</option></select></label>
           {canNotify && <button className="btn" onClick={() => setAdding(true)}>{tx('Notify a disease')}</button>}
           {canNotify && <ExportButton label={tx('Make notification file')} path="/api/publichealth/notifications/file" body={{}} />}
+          {canNotify && <button className="btn btn-light" onClick={async () => { setError(null); setInfo(null); try { const r = await api<{ added: number }>('/api/publichealth/notifications/from-labs', { method: 'POST', body: { days: 7 } }); setInfo(tx('{0} drafted from lab results.', String(r.added))); load(); } catch (e) { setError(errText(e)); } }}>{tx('Check lab results')}</button>}
+          {canNotify && <ExportButton label={tx('Send electronically')} path="/api/publichealth/notifications/electronic" body={{ format: meta.settings.electronicFormat }} />}
         </div>
       </div>
       {meta.settings.authority && <p className="small muted">{tx('Notify to')}: {meta.settings.authority}{meta.settings.authorityPhone ? ` · ${meta.settings.authorityPhone}` : ''}{meta.settings.authorityEmail ? ` · ${meta.settings.authorityEmail}` : ''}</p>}
       {error && <div className="error" role="alert">{error}</div>}
+      {info && <p className="ok">{info}</p>}
       {rows && (rows.length === 0 ? <p className="muted">{tx('No notifications.')}</p> : (
         <div className="table-scroll" tabIndex={0} role="region" aria-label={tx('Notifications')}>
           <table className="results">
             <thead><tr><th>{tx('Number')}</th><th>{tx('Patient')}</th><th>{tx('Condition')}</th><th>{tx('Due')}</th><th>{tx('Status')}</th><th>{tx('Actions')}</th></tr></thead>
             <tbody>{rows.map((n) => <tr key={n.id}>
               <td>{n.number}</td><td><Who p={n.patient} /></td>
-              <td>{n.condition} <span className="small muted">({tx(n.certainty)})</span></td>
+              <td>{n.condition} <span className="small muted">({tx(n.certainty)})</span>{n.source === 'Lab' && <span className="badge">{tx('from lab')}</span>}</td>
               <td>{when(n.dueBy)} <span className="small muted">{tx(urgencyLabel[n.urgency] ?? n.urgency)}</span>{n.overdue && <span className="badge warn">{tx('overdue')}</span>}</td>
               <td>{tx(n.status)}{n.sentHow ? ` (${tx(n.sentHow)})` : ''}{n.authorityReference ? <span className="small muted"> {n.authorityReference}</span> : null}{n.withdrawnReason ? <span className="small muted"> {n.withdrawnReason}</span> : null}</td>
               <td className="actions">{canNotify && <>
@@ -449,6 +453,8 @@ function Setup({ meta, onSaved }: { meta: Meta; onSaved: () => void }) {
           <label>{tx('Immunisation register')}<input value={s.register} onChange={(e) => setS((x) => ({ ...x, register: e.target.value }))} maxLength={20} /></label>
         </div>
         <label className="check"><input type="checkbox" checked={s.isolationAlerts} onChange={(e) => setS((x) => ({ ...x, isolationAlerts: e.target.checked }))} /> {tx('Show an alert on the patient while in isolation')}</label>
+        <label className="check"><input type="checkbox" checked={s.autoFromLabs} onChange={(e) => setS((x) => ({ ...x, autoFromLabs: e.target.checked }))} /> {tx('Look through new lab results every hour and draft a notification for any notifiable organism')}</label>
+        <label>{tx('Electronic report format')}<select aria-label={tx('Electronic report format')} value={s.electronicFormat} onChange={(e) => setS((x) => ({ ...x, electronicFormat: e.target.value }))}>{meta.formats.map((f) => <option key={f} value={f}>{f === 'HL7v2' ? tx('HL7 v2 lab report (ORU^R01)') : tx('FHIR R4 bundle')}</option>)}</select></label>
         <div className="row"><button className="btn" onClick={() => run(async () => { await api('/api/publichealth/settings', { method: 'PUT', body: s }); return tx('Saved.'); })}>{tx('Save public health settings')}</button></div>
       </section>
       <section className="card stack">

@@ -36,6 +36,7 @@
     <Project Path="src/Modules/BrightPAS.Modules.Care/BrightPAS.Modules.Care.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Interop/BrightPAS.Modules.Interop.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Insight/BrightPAS.Modules.Insight.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Performance/BrightPAS.Modules.Performance.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Orders/BrightPAS.Modules.Orders.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Prescribing/BrightPAS.Modules.Prescribing.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Emr/BrightPAS.Modules.Emr.csproj" />

@@ -170,6 +170,16 @@ public sealed class PasWebFactory : WebApplicationFactory<Program>, IAsyncLifeti
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Insight.RetDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Insight.RetDbContext>().Also(o => Sql(o, "ret")).Options))
             await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Performance.DqDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Performance.DqDbContext>().Also(o => Sql(o, "dq")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Performance.BenchDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Performance.BenchDbContext>().Also(o => Sql(o, "bench")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Performance.CostDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Performance.CostDbContext>().Also(o => Sql(o, "cost")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Performance.RegDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Performance.RegDbContext>().Also(o => Sql(o, "reg")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Performance.PopDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Performance.PopDbContext>().Also(o => Sql(o, "pop")).Options))
+            await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Packs.PackDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Packs.PackDbContext>().Also(o => Sql(o, "pack")).Options))
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Prescribing.RxDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Prescribing.RxDbContext>().Also(o => Sql(o, "rx")).Options))

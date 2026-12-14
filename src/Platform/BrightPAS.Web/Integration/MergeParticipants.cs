@@ -292,3 +292,9 @@ public sealed class RecordsMerge(BrightPAS.Modules.Records.RecDbContext db) : IP
         return n;
     }
 }
+
+public sealed class PopulationMerge(BrightPAS.Modules.Performance.PopDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Population health";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await BrightPAS.Modules.Performance.PopulationHealthService.MergeAsync(db, to, from, ct);
+}

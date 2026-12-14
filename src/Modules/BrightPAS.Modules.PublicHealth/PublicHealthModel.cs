@@ -25,6 +25,7 @@ public sealed class PublicHealthModule : IPasModule
         services.AddScoped<PublicHealthService>();
         services.AddScoped<InfectionService>();
         services.AddScoped<ImmunisationService>();
+        services.AddScoped<ElectronicReportingService>();
     }
 }
 
@@ -70,6 +71,10 @@ public sealed class PhNotification
     public string? AuthorityReference { get; set; }
     public DateTimeOffset? AcknowledgedAt { get; set; }
     public string? WithdrawnReason { get; set; }
+    /// <summary>0.77.0: where the notification came from: Clinician (typed in) or Lab (found in a lab result).</summary>
+    public string Source { get; set; } = "Clinician";
+    /// <summary>0.77.0: the lab result it came from (lab number / accession and test), so the same result is never notified twice.</summary>
+    public string? SourceRef { get; set; }
 }
 
 /// <summary>An organism found in a patient (alert organism or infection).</summary>
@@ -167,6 +172,12 @@ public sealed class PhSettings
     public string Register { get; set; } = "NIR";
     /// <summary>Raise a patient alert when isolation starts (on by default).</summary>
     public bool IsolationAlerts { get; set; } = true;
+    /// <summary>0.77.0: look through new lab results every hour and draft a notification for any notifiable organism found (off by default).</summary>
+    public bool AutoFromLabs { get; set; }
+    /// <summary>0.77.0: electronic report format: HL7v2 (ORU^R01 lab report) or FHIR (R4 bundle).</summary>
+    public string ElectronicFormat { get; set; } = "HL7v2";
+    /// <summary>0.77.0: last time lab results were looked through.</summary>
+    public DateTimeOffset? LabsScannedAt { get; set; }
     public int LastNumber { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
@@ -216,6 +227,9 @@ public sealed class PhDbContext(DbContextOptions<PhDbContext> options) : DbConte
             e.Property(x => x.SentHow).HasMaxLength(20);
             e.Property(x => x.AuthorityReference).HasMaxLength(60);
             e.Property(x => x.WithdrawnReason).HasMaxLength(300);
+            e.Property(x => x.Source).HasMaxLength(12).HasDefaultValue("Clinician");
+            e.Property(x => x.SourceRef).HasMaxLength(120);
+            e.HasIndex(x => x.SourceRef);
         });
         b.Entity<IcInfection>(e =>
         {
@@ -276,6 +290,7 @@ public sealed class PhDbContext(DbContextOptions<PhDbContext> options) : DbConte
             e.Property(x => x.AuthorityPhone).HasMaxLength(40);
             e.Property(x => x.AuthorityEmail).HasMaxLength(200);
             e.Property(x => x.Register).HasMaxLength(20);
+            e.Property(x => x.ElectronicFormat).HasMaxLength(10).HasDefaultValue("HL7v2");
             e.Property(x => x.UpdatedBy).HasMaxLength(100);
             e.HasData(new PhSettings { Id = 1 });
         });
