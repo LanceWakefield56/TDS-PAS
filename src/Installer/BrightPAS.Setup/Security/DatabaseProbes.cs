@@ -85,6 +85,14 @@ public sealed class DatabaseProbes(SecurityTestOptions o, SecurityReport r, IIns
             """, ct);
         if (refused == 0) r.Pass(Db, "Website account cannot back up or change the database", "Backups, restores, table changes and audit-trail changes are explicitly refused for the website's account.");
         else r.Fail(Db, "Website account cannot back up or change the database", $"{refused} website account(s) are not explicitly refused.", "Run Setup → 13 (Lock down the database).");
+        // 0.79.0 (ADR 0096): private port and encrypted connections.
+        var (port, encrypted) = (await Scalar<int?>(conn, "SELECT CAST(local_tcp_port AS int) FROM sys.dm_exec_connections WHERE session_id = @@SPID", ct),
+                                 await Scalar<string?>(conn, "SELECT CAST(encrypt_option AS nvarchar(10)) FROM sys.dm_exec_connections WHERE session_id = @@SPID", ct));
+        if (port is null) r.Pass(Db, "SQL Server on a private port", "Connected without TCP (shared memory on this server).");
+        else if (port == 1433) r.Warn(Db, "SQL Server on a private port", "SQL Server uses the well-known port 1433, which attackers scan first.", "Run Setup → 16 (Move SQL Server to a private port).");
+        else r.Pass(Db, "SQL Server on a private port", $"SQL Server uses private port {port}.");
+        if (string.Equals(encrypted, "TRUE", StringComparison.OrdinalIgnoreCase)) r.Pass(Db, "Database connections encrypted", "This connection is encrypted.");
+        else r.Fail(Db, "Database connections encrypted", "This connection to SQL Server is not encrypted.", "Run Setup → 16: it forces encryption on SQL Server.");
     }
 
     private async Task CheckPrincipalsAsync(SqlConnection conn, CancellationToken ct)

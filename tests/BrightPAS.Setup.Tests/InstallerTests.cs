@@ -51,10 +51,11 @@ public class InstallerTests
         var runner = new FakeRunner();
         var ctx = new InstallContext(new InstallOptions { SqlServer = "PAS-SQL", WhatIf = true, DemoData = true }, new WindowsProbe(), runner, new InstallLog(null, false, console: false), TimeProvider.System);
         var records = await Installer.RunAsync(Installer.PlatformSteps(), ctx);
-        Assert.Equal(16, records.Count);
+        Assert.Equal(17, records.Count);
         Assert.Empty(runner.Scripts);
-        // SQL Server is on another server (PAS-SQL), so the SQL Server Express step has nothing to do.
-        Assert.All(records.Skip(1).Where(r => r.Step is not (InstallSqlServerStep or VcRedistStep)), r => Assert.Equal(StepOutcome.WhatIf, r.Result.Outcome));
+        // SQL Server is on another server (PAS-SQL), so the SQL Server Express and private port steps have nothing to do.
+        Assert.Equal(StepOutcome.Skipped, records.Single(r => r.Step is SqlPrivatePortStep).Result.Outcome);
+        Assert.All(records.Skip(1).Where(r => r.Step is not (InstallSqlServerStep or VcRedistStep or SqlPrivatePortStep)), r => Assert.Equal(StepOutcome.WhatIf, r.Result.Outcome));
         Assert.Equal(StepOutcome.Skipped, records.Single(r => r.Step is InstallSqlServerStep).Result.Outcome);
     }
 
@@ -78,12 +79,13 @@ public class InstallerTests
     {
         var runner = new FakeRunner();
         var ctx = new InstallContext(new InstallOptions { SqlServer = "PAS-SQL", SkipIis = true }, new WindowsProbe(), runner, new InstallLog(null, false, console: false), TimeProvider.System);
-        var steps = Installer.PlatformSteps().Take(5);
+        var steps = Installer.PlatformSteps().Take(6);
         var records = await Installer.RunAsync(steps, ctx);
         Assert.Equal(StepOutcome.Skipped, records[1].Result.Outcome);
         Assert.Equal(StepOutcome.Skipped, records[2].Result.Outcome); // SQL Server is remote
-        Assert.Equal(StepOutcome.Done, records[3].Result.Outcome);
-        Assert.Equal(StepOutcome.Skipped, records[4].Result.Outcome);
+        Assert.Equal(StepOutcome.Skipped, records[3].Result.Outcome); // private port: SQL Server is remote
+        Assert.Equal(StepOutcome.Done, records[4].Result.Outcome);
+        Assert.Equal(StepOutcome.Skipped, records[5].Result.Outcome);
         Assert.True(ctx.RebootRequired);
     }
 
@@ -205,6 +207,71 @@ public class InstallerTests
         Assert.Equal("PAS-SQL,14330", b.DataSource);
         Assert.Equal(SqlConnectionEncryptOption.Mandatory, b.Encrypt);
         Assert.False(b.TrustServerCertificate);
+    }
+
+    [Fact]
+    public void Private_sql_port_is_uncommon_and_the_script_locks_it_down()
+    {
+        for (var i = 0; i < 500; i++)
+        {
+            var p = SqlPrivatePort.PickPort();
+            Assert.InRange(p, SqlPrivatePort.Low, SqlPrivatePort.High);
+            Assert.Null(SqlPrivatePort.Problem(p));
+        }
+        Assert.NotNull(SqlPrivatePort.Problem(1433));
+        Assert.NotNull(SqlPrivatePort.Problem(50000));
+        Assert.Equal("localhost,31877", SqlPrivatePort.WithPort(@"localhost\SQLEXPRESS", 31877));
+        Assert.Equal("db01,31877", SqlPrivatePort.WithPort("db01:1433", 31877));
+        var script = SqlPrivatePort.Script("SQLEXPRESS", 31877, ["10.0.0.5", "x'; Remove-Item C:\\ -Recurse; '"]);
+        Assert.Contains("TcpPort -Value \"$port\"", script);
+        Assert.Contains("$port = 31877", script);
+        Assert.Contains("ForceEncryption -Value 1", script);
+        Assert.Contains("Set-Service SQLBrowser -StartupType Disabled", script);
+        Assert.Contains("-LocalPort 1433,1434 -Action Block", script);
+        Assert.Contains("'x''; Remove-Item", script); // addresses are quoted, never run
+        Assert.Contains("MSSQL`$$instance", script);
+    }
+
+    [Fact]
+    public async Task Private_sql_port_step_moves_a_local_sql_server_and_updates_the_connection()
+    {
+        var runner = new FakeRunner();
+        var ctx = new InstallContext(new InstallOptions { SqlServer = "localhost", SqlPrivatePort = 0 }, new WindowsProbe(), runner, new InstallLog(null, false, console: false), TimeProvider.System);
+        var r = await new SqlPrivatePortStep().RunAsync(ctx, CancellationToken.None);
+        Assert.Equal(StepOutcome.Done, r.Outcome);
+        var port = InstallOptions.SplitHost(ctx.Options.SqlServer).Port;
+        Assert.InRange(port, SqlPrivatePort.Low, SqlPrivatePort.High);
+        Assert.Contains($"$port = {port}", runner.Scripts.Single());
+        Assert.Contains($",{port}", ctx.Options.ConnectionString());
+        // Run again: already private, nothing changes.
+        Assert.Equal(StepOutcome.AlreadyDone, (await new SqlPrivatePortStep().RunAsync(ctx, CancellationToken.None)).Outcome);
+        // Not asked and SQL Server not installed by Setup: kept.
+        var keep = new InstallContext(new InstallOptions { SqlServer = "localhost" }, new WindowsProbe(), runner, new InstallLog(null, false, console: false), TimeProvider.System);
+        Assert.Equal(StepOutcome.Skipped, (await new SqlPrivatePortStep().RunAsync(keep, CancellationToken.None)).Outcome);
+        // Express installed by Setup in this run: always private.
+        keep.InstalledSqlExpress = true;
+        Assert.Equal(StepOutcome.Done, (await new SqlPrivatePortStep().RunAsync(keep, CancellationToken.None)).Outcome);
+        // A failed script changes nothing.
+        var bad = new InstallContext(new InstallOptions { SqlServer = "localhost", SqlPrivatePort = 0 }, new WindowsProbe(), new FakeRunner(1), new InstallLog(null, false, console: false), TimeProvider.System);
+        Assert.Equal(StepOutcome.Failed, (await new SqlPrivatePortStep().RunAsync(bad, CancellationToken.None)).Outcome);
+        Assert.Equal("localhost", bad.Options.SqlServer);
+    }
+
+    [Fact]
+    public void Website_settings_follow_the_new_sql_port()
+    {
+        var dir = Directory.CreateTempSubdirectory("pas-port").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "appsettings.Production.json"), """{"ConnectionStrings":{"Pas":"Data Source=localhost\\SQLEXPRESS;Initial Catalog=BrightPAS;Integrated Security=True;Encrypt=False"},"Https":{"Port":443}}""");
+            Assert.True(SqlPrivatePort.UpdateWebSettings(dir, 31877));
+            var cs = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "appsettings.Production.json")))!["ConnectionStrings"]!["Pas"]!.GetValue<string>();
+            var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+            Assert.Equal("localhost,31877", b.DataSource);
+            Assert.Equal(Microsoft.Data.SqlClient.SqlConnectionEncryptOption.Mandatory, b.Encrypt);
+            Assert.False(SqlPrivatePort.UpdateWebSettings(Path.Combine(dir, "none"), 31877));
+        }
+        finally { Directory.Delete(dir, true); }
     }
 }
 

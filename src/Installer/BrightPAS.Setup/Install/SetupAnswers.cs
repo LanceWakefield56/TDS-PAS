@@ -233,6 +233,7 @@ public sealed class SqlFirewallStep(IReadOnlyList<string> appServers) : IInstall
     public async Task<StepResult> RunAsync(InstallContext c, CancellationToken ct)
     {
         if (appServers.Count == 0) return StepResult.Skip("No app server addresses given – firewall unchanged.");
+        if (InstallOptions.SplitHost(c.Options.SqlServer).Port != 1433) return StepResult.Already("SQL Server is on a private port; its firewall rule was set when the port was moved.");
         if (appServers.Any(a => !System.Net.IPAddress.TryParse(a, out _))) return StepResult.Fail("App server addresses must be IP addresses.");
         if (!c.Probe.IsWindows) return StepResult.Skip("Not running on Windows.");
         if (c.Options.WhatIf) return StepResult.Planned($"Would allow TCP 1433 from {string.Join(", ", appServers)} only.");

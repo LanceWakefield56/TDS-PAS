@@ -160,6 +160,7 @@ public sealed class InstallSqlServerStep : IInstallStep
         var port = InstallOptions.SplitHost(c.Options.SqlServer).Port;
         for (var i = 0; i < 24; i++)
         {
+            c.InstalledSqlExpress = true;
             if (Answers(c, TimeSpan.FromSeconds(5))) return StepResult.Done($"SQL Server Express installed (instance {instance}) and answering on port {port}.");
             await Task.Delay(TimeSpan.FromSeconds(5), c.Clock, ct);
         }

@@ -26,6 +26,8 @@ public sealed class Attack(Bot bot)
         {
             await HeadersAndFilesAsync(anon);
             await AnonymousAsync(anon);
+            await ForgedSessionsAsync(anon);
+            await DatabasePortsAsync();
             await RolesAsync(accounts);
             await HostileInputAsync(anon, accounts);
             // Last: these trip the sign-in throttle for the robot's own address, so wait for it to reset afterwards.
@@ -33,6 +35,34 @@ public sealed class Attack(Bot bot)
             await Task.Delay(TimeSpan.FromSeconds(65));
         }
         finally { await anon.DisposeAsync(); }
+    }
+
+    /// <summary>0.79: 200 made-up session cookies of different sizes – none may get in or crash the server.</summary>
+    private async Task ForgedSessionsAsync(IAPIRequestContext c)
+    {
+        var problems = new List<string>();
+        for (var i = 0; i < 200; i++)
+        {
+            var forged = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16 << (i % 4))).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+            var r = await c.GetAsync(U(i % 2 == 0 ? "/api/me" : "/api/patients?search=a"), new() { Headers = new Dictionary<string, string> { ["Cookie"] = $"__Host-brightpas={forged}", ["X-BrightPAS-Request"] = "1" } });
+            if (r.Status is not (401 or 403 or 400)) problems.Add($"{(int)r.Status}");
+        }
+        Add("/api/me", "Forged session cookies (200 tries) never get in", problems.Count == 0, problems.Count == 0 ? "All 200 refused." : "Answers: " + string.Join(", ", problems.Distinct()));
+    }
+
+    /// <summary>0.79: SQL Server must not answer on its well-known ports from the outside (Setup › 16 moves it to a private port).</summary>
+    private async Task DatabasePortsAsync()
+    {
+        var host = new Uri(bot.O.Url).Host;
+        foreach (var port in new[] { 1433, 1434 })
+        {
+            using var tcp = new System.Net.Sockets.TcpClient();
+            var open = false;
+            try { open = await tcp.ConnectAsync(host, port).WaitAsync(TimeSpan.FromSeconds(3)).ContinueWith(t => t.IsCompletedSuccessfully, TaskScheduler.Default); }
+            catch (Exception ex) when (ex is System.Net.Sockets.SocketException or TimeoutException) { }
+            Add($"{host}:{port}", $"SQL Server's well-known port {port} is closed", !open,
+                open ? $"Port {port} answers. On a real server run Setup › 16 to move SQL Server to a private port." : "Closed.", warnOnly: true);
+        }
     }
 
     private void Add(string where, string check, bool ok, string detail, bool warnOnly = false) =>

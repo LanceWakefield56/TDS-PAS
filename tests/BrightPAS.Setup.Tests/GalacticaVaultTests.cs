@@ -62,6 +62,18 @@ public class GalacticaVaultTests
             Assert.False(File.Exists(Path.Combine(outDir, "core.KeyEscrow.csv")));
             Assert.True(File.Exists(Path.Combine(outDir, "index.html")));
 
+            // Decryption attack: one byte changed inside the sealed data – the capsule refuses to open rather than give wrong data.
+            var bent = Path.Combine(Path.GetTempPath(), "gv-bent-" + Guid.NewGuid().ToString("N")[..8] + ".gvault");
+            var bentBytes = await File.ReadAllBytesAsync(capsules[1]);
+            bentBytes[^40] ^= 0x01;
+            await File.WriteAllBytesAsync(bent, bentBytes);
+            try { Assert.Equal(StepOutcome.Failed, (await GalacticaVault.RestoreAsync(bent, priv, "correct horse battery staple vault", Path.Combine(folder, "bent"))).Outcome); }
+            finally { File.Delete(bent); }
+            // Brute force: the private key's passphrase is stretched (PBKDF2, 600,000 rounds), so guessing is slow.
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var guess in new[] { "password", "Galactica", "vault" })
+                Assert.Equal(StepOutcome.Failed, (await GalacticaVault.RestoreAsync(capsules[1], priv, guess, Path.Combine(folder, "g"))).Outcome);
+            Assert.True(sw.ElapsedMilliseconds > 150, $"Three passphrase guesses took only {sw.ElapsedMilliseconds} ms.");
             // A different vault key cannot open it.
             var (_, otherPriv) = GalacticaVault.CreateKeys("another vault passphrase here");
             Assert.Equal(StepOutcome.Failed, (await GalacticaVault.RestoreAsync(capsules[1], otherPriv, "another vault passphrase here", Path.Combine(folder, "x"))).Outcome);

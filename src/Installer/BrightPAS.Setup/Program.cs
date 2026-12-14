@@ -13,6 +13,7 @@ using BrightPAS.Setup.Support;
 //                            [--app-windows-login DOMAIN\ACCOUNT$] [--sms-provider Modica|GenericHttp|TestOutbox|Off]
 //                            [--email-provider Smtp|TestOutbox|Off] [--demo-data]   (demo/training: fills a NEW database with invented data)
 //                            [--install-sql-express] (no SQL Server here: install Microsoft SQL Server Express, accepting its licence terms)
+//                            [--sql-port auto|keep|<port>] (0.79: move SQL Server on this machine to a private port; Express installed by Setup: auto)
 //                            [--offline] (never download; missing installers must be next to Setup.exe, IIS feature files in an 'sxs' folder)
 //   Setup.exe security-test  [--url https://server/] [--sql-server NAME] [--database BrightPAS] [--no-rate-limit-tests]
 //   Setup.exe diagnostics    (collects logs and settings into one zip file to send for help)
@@ -61,7 +62,8 @@ if (command is null && interactive)
     Console.WriteLine("13. Lock down the database (SQL Server security settings – safe to run again)");
     Console.WriteLine("14. Galactica Vault: set up the hidden, sealed copy of the data");
     Console.WriteLine("15. Galactica Vault: check it / open a capsule after an attack");
-    Console.Write("\nType 1 to 15 and press Enter: ");
+    Console.WriteLine("16. Move SQL Server to a private port (encrypted, SQL Browser off)");
+    Console.Write("\nType 1 to 16 and press Enter: ");
     var choice = Console.ReadLine()?.Trim();
     command = choice switch
     {
@@ -77,6 +79,7 @@ if (command is null && interactive)
         "12" => "gateway-off",
         "13" => "lockdown-database",
         "14" => "vault-setup",
+        "16" => "sql-port",
         "15" => Ui.YesNo("Open a capsule (restore)? Answer no just to check the vault.", false) ? "vault-restore" : "vault-verify",
         _ => "check"
     };
@@ -93,6 +96,7 @@ using var log = new InstallLog(InstallLog.DefaultPath(command switch
     "restore-test" => "RestoreTest",
     "encrypt-database" => "Encryption",
     "lockdown-database" => "Lockdown",
+    "sql-port" => "SqlPort",
     "vault-setup" or "vault" or "vault-verify" or "vault-restore" => "Vault",
     "restore-keys" => "KeyRecovery",
     "gateway-package" or "gateway-install" or "gateway-off" => "Gateway",
@@ -121,6 +125,7 @@ try
         "vault" => await RunVaultAsync(),
         "vault-verify" => RunVaultVerify(),
         "vault-restore" => await RunVaultRestoreAsync(),
+        "sql-port" => await RunSqlPortAsync(),
         "lockdown-database" => Report(await new DatabaseLockdown(AskDatabase(cli.Install), log).LockdownAsync(cli.Web.AppWindowsLogin ?? cli.Web.AppSqlLogin)),
         "restore-keys" => await RunRestoreKeysAsync(),
         "gateway-package" => await RunGatewayPackageAsync(),
@@ -477,19 +482,53 @@ async Task OfferEncryptionAsync()
     catch (Microsoft.Data.SqlClient.SqlException ex) { log.Warn($"Could not check database encryption: {ex.Message}"); }
 }
 
+async Task<int> RunSqlPortAsync()
+{
+    // 0.79.0 (ADR 0096): move an existing SQL Server on this machine to a private port, then point the website at it.
+    var o = AskDatabase(cli.Install);
+    if (!o.IsLocalSqlServer()) { Ui.Colour(ConsoleColor.Red, "Run this on the SQL Server itself."); return 2; }
+    var port = cli.Install.SqlPrivatePort is > 0 and var chosen ? chosen : 0;
+    if (interactive)
+    {
+        var typed = Ui.Ask($"Port to use ({SqlPrivatePort.Low}–{SqlPrivatePort.High}), or press Enter for a random uncommon one", null)?.Trim();
+        if (!string.IsNullOrEmpty(typed) && int.TryParse(typed, System.Globalization.CultureInfo.InvariantCulture, out var t)) port = t;
+    }
+    var servers = new List<string>();
+    if (interactive)
+    {
+        var list = Ui.Ask("IP addresses of other BrightPAS servers that connect to this SQL Server (comma-separated; blank = only this server)", null);
+        if (!string.IsNullOrWhiteSpace(list)) servers.AddRange(list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+    }
+    if (interactive && !Ui.YesNo("SQL Server will restart and other programs using it need the new port. Continue?", false)) { log.Info("Cancelled. Nothing was changed."); return 0; }
+    var context = new InstallContext(o with { SqlPrivatePort = port, SqlServer = SqlPrivatePort.WithPort(o.SqlServer, 1433) }, SystemProbeBase.Create(), new ProcessRunner(), log, TimeProvider.System, cli.Web);
+    var records = await Installer.RunAsync([new SqlPrivatePortStep(servers)], context);
+    if (records.Any(r => r.Result.Outcome == StepOutcome.Failed)) return 2;
+    var newPort = InstallOptions.SplitHost(context.Options.SqlServer).Port;
+    if (SqlPrivatePort.UpdateWebSettings(cli.Web.InstallDir, newPort))
+    {
+        var r = await new ProcessRunner().RunPowerShellAsync($"Import-Module WebAdministration; Restart-WebAppPool -Name '{cli.Web.AppPoolName.Replace("'", "''", StringComparison.Ordinal)}'", CancellationToken.None);
+        log.Info(r.ExitCode == 0 ? "The website now connects on the new port (app pool restarted)." : "The website settings were updated – restart the BrightPAS app pool in IIS.");
+    }
+    else log.Info("No BrightPAS website on this server – on each app server run Setup again with SQL Server name <this server>," + newPort + ".");
+    Ui.Colour(ConsoleColor.Green, $"SQL Server's private port is {newPort}. Write it in the site's records.");
+    return 0;
+}
+
 async Task<int> RunSqlRoleAsync(SetupAnswers a)
 {
     var o = cli.Install with { SqlServer = cli.Install.SqlServer ?? "localhost" };
     if (interactive && !o.TrustServerCertificate) o = o with { TrustServerCertificate = Ui.YesNo("Is SQL Server using its own self-signed certificate (normal for a new install)?", true) };
+    if (interactive && o.SqlPrivatePort is null && InstallOptions.SplitHost(o.SqlServer).Port == 1433 && Ui.YesNo("Move SQL Server off port 1433 to a private port, with encryption forced and SQL Browser off (recommended)?", true)) o = o with { SqlPrivatePort = 0 };
     if (interactive && !o.WhatIf && !Ui.YesNo("\nReady. This creates or upgrades the BrightPAS database on this SQL Server. Continue?", false)) { log.Info("Cancelled by the user. Nothing was changed."); return 0; }
     var probe = SystemProbeBase.Create();
     LogProbe(log, probe, o.Drive);
     var context = new InstallContext(o, probe, new ProcessRunner(), log, TimeProvider.System, cli.Web);
-    var records = await Installer.RunAsync([new CreateDatabaseStep(), new ApplySchemaStep(), new BootstrapCodeStep(), new SqlFirewallStep(a.AppServerAddresses), new SaveSiteAnswersStep(a)], context);
+    var records = await Installer.RunAsync([new CreateDatabaseStep(), new ApplySchemaStep(), new BootstrapCodeStep(), new SqlPrivatePortStep(a.AppServerAddresses), new SqlFirewallStep(a.AppServerAddresses), new SaveSiteAnswersStep(a)], context);
     if (context.BootstrapCode is not null) log.AddSecret(context.BootstrapCode.Replace("-", string.Empty));
     if (records.Any(r => r.Result.Outcome == StepOutcome.Failed)) { Ui.Colour(ConsoleColor.Red, "STOPPED – read the red message above, fix it and run Setup again."); return 2; }
     if (o.WhatIf) { Ui.Colour(ConsoleColor.Cyan, "PREVIEW COMPLETE – nothing was changed."); return 0; }
     Ui.Colour(ConsoleColor.Green, "SQL SERVER READY for BrightPAS.");
+    if (InstallOptions.SplitHost(context.Options.SqlServer).Port is var sp && sp != 1433) Ui.Colour(ConsoleColor.Yellow, $"SQL Server's private port is {sp}. On each app server give the SQL Server name as <this server's name>,{sp}. Keep the port in the site's records.");
     if (context.BootstrapCode is not null) { Console.WriteLine("\nOne-time code for the first administrator (valid 7 days) – write it down:"); Ui.Colour(ConsoleColor.Yellow, $"\n        {context.BootstrapCode}\n"); }
     Console.WriteLine("Next: run Setup on the app server with the answer file for that server (role: app, sqlServer: this server's name).");
     if (a.BackupFolder is not null)
@@ -540,6 +579,14 @@ async Task<int> RunPlatformInstallAsync()
             Console.WriteLine(o.Offline ? "(from the SQLEXPR or SSEI installer next to Setup.exe)." : "(downloaded from Microsoft, about 300 MB). Express suits a sandbox or small site (10 GB per database).");
             Console.WriteLine("By answering yes you accept Microsoft's SQL Server Express licence terms (published at microsoft.com/sql-server).");
             o = o with { InstallSqlExpress = Ui.YesNo("Install SQL Server Express?", true) };
+            // A SQL Server that Setup installs itself always goes on a private port (Lance, 0.79).
+            if (o.InstallSqlExpress && o.SqlPrivatePort is null) o = o with { SqlPrivatePort = 0 };
+        }
+        else if (o.SqlPrivatePort is null && o.IsLocalSqlServer() && InstallOptions.SplitHost(o.SqlServer).Port == 1433)
+        {
+            Console.WriteLine("\nSQL Server uses the well-known port 1433, which attackers scan first. Setup can move it to an uncommon port,");
+            Console.WriteLine("force encrypted connections and switch SQL Browser off. SQL Server restarts; other programs using this SQL Server need the new port.");
+            if (Ui.YesNo("Move SQL Server to a private port (recommended)?", true)) o = o with { SqlPrivatePort = 0 };
         }
         o = o with { Database = Ui.Ask("Database name", o.DemoData && o.Database == "BrightPAS" ? "BrightPAS_Demo" : o.Database) ?? o.Database };
         if (o.SqlUser is null && !Ui.YesNo("Connect to SQL Server with your Windows account (recommended)?", true))
@@ -833,6 +880,7 @@ internal static class CliParser
                 case "--ignore-prerequisites": o = o with { IgnorePrerequisites = true }; break;
                 case "--demo-data": o = o with { DemoData = true }; break;
                 case "--install-sql-express": o = o with { InstallSqlExpress = true }; break;
+                case "--sql-port": { var v = Next(); o = o with { SqlPrivatePort = v.Equals("auto", StringComparison.OrdinalIgnoreCase) ? 0 : v.Equals("keep", StringComparison.OrdinalIgnoreCase) ? null : int.Parse(v, System.Globalization.CultureInfo.InvariantCulture) }; break; }
                 case "--offline": o = o with { Offline = true }; break;
                 case "--drive": o = o with { Drive = Next() }; break;
                 case "--web-package": w = w with { PackagePath = Next() }; break;

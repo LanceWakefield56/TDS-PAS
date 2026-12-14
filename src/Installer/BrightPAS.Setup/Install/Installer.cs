@@ -7,7 +7,7 @@ public static class Installer
 {
     public static IReadOnlyList<IInstallStep> PlatformSteps() =>
     [
-        new CheckPrerequisitesStep(), new InstallIisStep(), new InstallSqlServerStep(), new HardenTlsStep(), new HardenIisStep(),
+        new CheckPrerequisitesStep(), new InstallIisStep(), new InstallSqlServerStep(), new SqlPrivatePortStep(), new HardenTlsStep(), new HardenIisStep(),
         new CreateDatabaseStep(), new ApplySchemaStep(), new BootstrapCodeStep(), new RequestDemoDataStep(),
         new HostingBundleStep(), new VcRedistStep(), new AppDatabaseLoginStep(), new DeployWebFilesStep(), new ConfigureIisSiteStep(), new WebHealthCheckStep(), new WaitForDemoDataStep()
     ];
