@@ -405,6 +405,9 @@ export function Migration() {
 
 // ---------------- Finance, HR and payroll links ----------------
 
+const systems: [string, string][] = [['Oracle', 'Oracle Fusion'], ['Sap', 'SAP S/4HANA'], ['Workday', 'Workday'], ['Generic', 'Other (plain CSV)']];
+const erpLabels: [string, string][] = [['company', 'Company / business unit code'], ['currency', 'Currency'], ['receivablesAccount', 'Receivables account'], ['salesAccount', 'Sales account'], ['taxAccount', 'Tax (GST) account'], ['bankAccount', 'Bank account'], ['costCentre', 'Cost centre'], ['journalSource', 'Journal source'], ['timeCode', 'Time type code']];
+
 export function Erp() {
   const { can } = useSession();
   const manage = can(Perm.ErpManage);
@@ -415,8 +418,8 @@ export function Erp() {
   const [to, setTo] = useState(isoToday());
   const settingsForm = (x: any): Form => ({
     title: tx('Finance and payroll settings'), button: 'Save',
-    fields: [{ k: 'system', label: 'System', type: 'select', options: [['Oracle', 'Oracle Fusion'], ['Sap', 'SAP S/4HANA'], ['Workday', 'Workday'], ['Generic', 'Other (plain CSV)']], initial: x.system },
-      ...(['company', 'currency', 'receivablesAccount', 'salesAccount', 'taxAccount', 'bankAccount', 'costCentre', 'journalSource', 'timeCode'] as const).map((k) => ({ k, label: ({ company: 'Company / business unit code', currency: 'Currency', receivablesAccount: 'Receivables account', salesAccount: 'Sales account', taxAccount: 'Tax (GST) account', bankAccount: 'Bank account', costCentre: 'Cost centre', journalSource: 'Journal source', timeCode: 'Time type code' } as Record<string, string>)[k], initial: x[k] ?? '' }))],
+    fields: [{ k: 'system', label: 'System', type: 'select', options: systems, initial: x.system },
+      ...erpLabels.map(([k, label]) => ({ k, label, initial: x[k] ?? '' }))],
     send: (v) => api('/api/erp/settings', { method: 'PUT', body: v }),
   });
   return (
@@ -424,7 +427,7 @@ export function Erp() {
       <div className="page-head"><h1>{tx('Finance, HR and payroll links')}</h1><p className="muted">{tx('Journal files for the general ledger and worked-hours files for payroll, laid out for Oracle, SAP or Workday. Xero stays on its own link.')}</p></div>
       {f.head}{f.note}
       {f.current === 'files' && <section className="card stack">
-        {s.data && <p>{tx('Files are made for {0}.', s.data.system)} {s.data.company && `(${s.data.company})`}</p>}
+        {s.data && <p>{tx('Files are made for {0}.', systems.find(([k]) => k === s.data.system)?.[1] ?? s.data.system)} {s.data.company && `(${s.data.company})`}</p>}
         <div className="row"><label>{tx('From')}<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label><label>{tx('To')}<input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label></div>
         <div className="row"><ExportButton label={tx('Download journal (invoices and payments)')} path="/api/erp/journal" body={{ from, to }} />
           <ExportButton label={tx('Download worked hours for payroll')} path="/api/erp/time" body={{ from, to }} /></div>
@@ -434,7 +437,9 @@ export function Erp() {
       </section>}
       {f.current === 'settings' && s.data && <section className="card stack">
         <Table label="Finance settings" heads={['Setting', 'Value']}>
-          {Object.entries(s.data).filter(([k]) => k !== 'id').map(([k, v]) => <tr key={k}><td>{k}</td><td>{String(v ?? '–')}</td></tr>)}
+          <tr><td>{tx('System')}</td><td>{tx(systems.find(([k]) => k === s.data.system)?.[1] ?? s.data.system)}</td></tr>
+          {erpLabels.map(([k, label]) => <tr key={k}><td>{tx(label)}</td><td>{s.data[k] || '–'}</td></tr>)}
+          <tr><td>{tx('Last changed')}</td><td>{nzDateTime(s.data.updatedAt)}</td></tr>
         </Table>
         {manage && <div className="row"><button className="btn" onClick={() => f.setForm(settingsForm(s.data))}>{tx('Change settings')}</button></div>}
       </section>}
