@@ -5,13 +5,15 @@ import { useSession } from '../App';
 import ExportButton from '../components/ExportButton';
 import Modal from '../components/Modal';
 import { day, Field, Form, post, Table, useFrame, useLoad } from '../components/SpecKit';
-import { tx } from '../i18n';
+import { orgZone, tx } from '../i18n';
 
 // Security awareness, training, helpdesk, data migration and finance/HR links (0.79.0, ADR 0096).
 
 const isoToday = () => new Date().toISOString().slice(0, 10);
 const isoDaysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 const pill = (ok: boolean, yes: string, no: string) => <span className={`pill ${ok ? 'green' : 'red'}`}>{tx(ok ? yes : no)}</span>;
+/** A timestamp shown as the organisation's local date. */
+const dayOf = (iso: string | null | undefined) => (iso ? day(new Intl.DateTimeFormat('en-CA', { timeZone: orgZone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))) : '–');
 const opt = (xs: string[]): [string, string][] => xs.map((x) => [x, x]);
 
 type QuizQuestion = { text: string; choices: { value: number; text: string }[] };
@@ -188,13 +190,13 @@ export function Awareness() {
       {f.current === 'mine' && <>
         <div className="row"><ReportSuspicious /></div>
         {mine.data && <Table label="My security lessons" heads={['Lesson', 'Minutes', 'Passed', 'Due', '']}>
-          {mine.data.lessons.map((l: any) => <tr key={l.key}><td>{tx(l.title)}<div className="small muted">{tx(l.summary)}</div></td><td>{l.minutes}</td><td>{l.passed ? day(l.passed) : '–'}</td>
-            <td>{l.overdue ? <span className="pill red">{tx(l.passed ? 'Due again' : 'To do')}</span> : day(l.due)}</td>
+          {mine.data.lessons.map((l: any) => <tr key={l.key}><td>{tx(l.title)}<div className="small muted">{tx(l.summary)}</div></td><td>{l.minutes}</td><td>{l.passed ? dayOf(l.passed) : '–'}</td>
+            <td>{l.overdue ? <span className="pill red">{tx(l.passed ? 'Due again' : 'To do')}</span> : dayOf(l.due)}</td>
             <td><button className="btn btn-light btn-small" onClick={() => setLesson(l.key)}>{tx(l.overdue ? 'Start' : 'Do again')}</button></td></tr>)}
         </Table>}
       </>}
       {f.current === 'progress' && progress.data && <Table label="Security lessons by person" heads={['Person', 'Lessons done', 'Overdue', 'Last done', 'Practice emails opened', 'Reported']}>
-        {progress.data.map((p: any) => <tr key={p.userName}><td>{p.displayName}</td><td>{p.done} / {p.total}</td><td>{p.overdue ? <span className="pill red">{p.overdue}</span> : pill(true, 'None', '')}</td><td>{day(p.last)}</td><td>{p.practiceOpened}</td><td>{p.practiceReported}</td></tr>)}
+        {progress.data.map((p: any) => <tr key={p.userName}><td>{p.displayName}</td><td>{p.done} / {p.total}</td><td>{p.overdue ? <span className="pill red">{p.overdue}</span> : pill(true, 'None', '')}</td><td>{dayOf(p.last)}</td><td>{p.practiceOpened}</td><td>{p.practiceReported}</td></tr>)}
       </Table>}
       {f.current === 'practice' && <>
         <p>{tx('Practice emails look like real scams. Anyone who clicks sees how to spot it next time – nobody is named and shamed. Download the list to send through your own email system, or send them from BrightPAS.')}</p>
@@ -280,8 +282,8 @@ export function Training() {
       {f.head}{f.note}
       {msg && <div className="notice" role="status">{msg}</div>}
       {f.current === 'mine' && mine.data && (mine.data.courses.length === 0 ? <p>{tx('No courses for you yet.')}</p> : <Table label="My courses" heads={['Course', 'Passed', 'Due', '']}>
-        {mine.data.courses.map((c: any) => <tr key={c.id}><td>{c.title}<div className="small muted">{c.summary}</div></td><td>{c.passed ? day(c.passed) : '–'}</td>
-          <td>{c.overdue ? <span className="pill red">{tx(c.passed ? 'Due again' : 'To do')}</span> : day(c.due)}</td>
+        {mine.data.courses.map((c: any) => <tr key={c.id}><td>{c.title}<div className="small muted">{c.summary}</div></td><td>{c.passed ? dayOf(c.passed) : '–'}</td>
+          <td>{c.overdue ? <span className="pill red">{tx(c.passed ? 'Due again' : 'To do')}</span> : dayOf(c.due)}</td>
           <td><button className="btn btn-light btn-small" onClick={() => setOpen(c.id)}>{tx(c.overdue ? 'Start' : 'Do again')}</button></td></tr>)}
       </Table>)}
       {f.current === 'courses' && <>
