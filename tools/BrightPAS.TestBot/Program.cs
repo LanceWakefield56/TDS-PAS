@@ -90,6 +90,11 @@ try
         var flows = new Flows(bot, crawler);
         foreach (var a in demo.Accounts) await flows.RunAccountAsync(a);
     }
+    if (o.Wants("attack"))
+    {
+        Console.WriteLine("Attack robot:");
+        await new Attack(bot).RunAsync(demo.Accounts);
+    }
     if (o.Full && o.Wants("sizes"))
     {
         Console.WriteLine("Tablet and phone sizes:");

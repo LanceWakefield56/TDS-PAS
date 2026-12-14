@@ -141,7 +141,11 @@ public static partial class PasLogging
         {
             case null: return null;
             case KeyNotFoundException k: return (StatusCodes.Status404NotFound, k.Message.Length is > 0 and < 80 && !k.Message.Contains("key", StringComparison.Ordinal) ? k.Message : "Not found.");
-            case BadHttpRequestException: case System.Text.Json.JsonException: case FormatException: case OverflowException: case ArgumentException:
+            case BadHttpRequestException:
+            case System.Text.Json.JsonException:
+            case FormatException:
+            case OverflowException:
+            case ArgumentException:
                 return (StatusCodes.Status400BadRequest, Check);
             case Microsoft.EntityFrameworkCore.DbUpdateException { InnerException: Microsoft.Data.SqlClient.SqlException sql }:
                 return sql.Number switch

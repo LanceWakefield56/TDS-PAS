@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 0.78.0 – (not yet released) – **Security hardening and test robots**
+- **Attack tests (ADR 0095, guide H95), run every build:** every role tried against everything above it; every endpoint fuzzed with hostile input (no crashes, leaks or slow answers); password guessing, sprays, session cookies, sign-out, headers, request floods; one hospital trying to see another's patients; no way from the website to the Galactica Vault.
+- **Attack robot for installed servers** (`--only attack`) and **GUI flows robot** (`--only flows`: menus, tabs, pop-ups, Back, focus).
+- **Hardening found by the robots:** bad input answers politely (400/404/409) instead of crashing; API flood limit; record-level hospital checks for ED visits and theatre bookings; menus regrouped; "Open patient" hidden without permission.
+- **SQL Server lockdown by Setup:** risky features off, server audit, least-privilege website account (no backup, schema changes or audit deletes), sa disabled when safe; TDE offered after install; encrypted backups.
+- **Galactica Vault:** nightly write-once encrypted copy of patient, finance and key data in its own format, own keys on a USB vault card, hash-chained, unreachable from the website; verify and restore from Setup.
+- **Tamper checks:** signed list of program files checked at start and on System health; screens minified without source maps.
+
 ## 0.77.0 – (not yet released) – **Quality, costing and population health**
 - **Five new modules (ADR 0094, guide H94), each its own licence:** Data quality, Benchmarking, Patient-level costing, Registry submissions, Population health.
 - **Data quality:** every licensed dataset checked for missing, wrong and contradictory values; a score per check, dataset and run, with the records to fix.

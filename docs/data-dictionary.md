@@ -75,6 +75,9 @@ ADR 0067. Id, Kind (Access/Correction/Deletion/Restriction/Complaint/Other), Pat
 ## core.ServerNodes, core.ClusterLeases, core.SharedCache (0.49.0)
 ADR 0066. ServerNodes: Name (PK, server name or Cluster:NodeName), Role (all/web), Version, StartedAt, LastSeenAt (heartbeat every 30 s; rows unseen for 7 days removed), RunsBackground. ClusterLeases: Name (PK, "background"), Holder (server name), ExpiresAt (90 s, renewed every 30 s). SharedCache: Key (PK, e.g. oidc-signin:<state>), Value (varbinary, ≤ 8000; sign-in hand-off state – no patient data), ExpiresAt (minutes). Setting patients.mrnPrefix (hospital number prefix, default TDS).
 
+## core.Settings – Galactica Vault (0.78.0)
+`vault.lastRun`, `vault.lastResult`, `vault.lastRows`, `vault.lastTables`, `vault.keyId` – written by Setup's nightly archive; shown on System health. The vault folder path is never stored in the database.
+
 ## core.Settings – single sign-on, audit copy, data residency (0.48.0)
 0.48.0 (ADR 0065) – no new tables. auth.oidc.enabled, auth.oidc.button, auth.oidc.issuer, auth.oidc.clientId, auth.oidc.clientSecret (**Restricted:** encrypted with the data protection key), auth.oidc.publicUrl, auth.oidc.trustMfa, auth.oidc.scopes; audit.forward.mode (off/file/syslog), audit.forward.folder, audit.forward.host, audit.forward.port, audit.forward.tls, audit.forward.lastSequence (last audit Sequence sent), audit.forward.lastSentAt, audit.forward.lastError; residency.strict (on/off, default off). Users signed in with single sign-on get an AspNetUserLogins row with provider "OIDC" and key "<issuer>|<sub>".
 
