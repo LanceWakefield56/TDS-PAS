@@ -9,6 +9,7 @@ namespace BrightPAS.Licensing;
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(LicenceDocument))]
 [JsonSerializable(typeof(ActivationToken))]
+[JsonSerializable(typeof(IntegrityManifest))]
 internal sealed partial class LicenceJson : JsonSerializerContext;
 
 /// <summary>
@@ -24,6 +25,15 @@ public static class LicenceCodec
 {
     public const string LicenceLabel = "BRIGHTPAS LICENCE";
     public const string ActivationLabel = "BRIGHTPAS ACTIVATION";
+    public const string IntegrityLabel = "BRIGHTPAS INTEGRITY";
+
+    /// <summary>0.78.0: signs the release's list of program files (see <see cref="IntegrityManifest"/>).</summary>
+    public static string SignIntegrity(IntegrityManifest m, ECDsa privateKey) =>
+        Wrap(IntegrityLabel, JsonSerializer.SerializeToUtf8Bytes(m, LicenceJson.Default.IntegrityManifest), privateKey,
+            $"# BrightPAS {m.Version} program files ({m.Files.Count}) – signed by the vendor. Do not edit.\n");
+
+    public static VerifyResult<IntegrityManifest> VerifyIntegrity(string text, IReadOnlyList<TrustedKey> keys) =>
+        Verify(text, IntegrityLabel, keys, b => JsonSerializer.Deserialize(b, LicenceJson.Default.IntegrityManifest));
     private const string Brand = "BRIGHTPAS";
     private const string LegacyBrand = "BRIGHT" + "HMS";
 

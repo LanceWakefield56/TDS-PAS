@@ -222,6 +222,14 @@ public sealed class SystemHealthService(SettingsService settings, PasDbContext d
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
         items.AddRange(PatientGatewayService.Health(await PatientGatewayService.ReadAsync(settings, ct), now)); // 0.42: certificate expiry 60 days ahead
         items.Add(new(Other, "Version", "info", $"BrightPAS {typeof(SystemHealthService).Assembly.GetName().Version?.ToString(3)} on {Environment.MachineName}.", null));
+        // 0.78.0 (ADR 0095): the program files are the ones BrightPAS shipped (signed list), so nothing planted or patched is running.
+        var integrity = ProgramIntegrity.Result(env.ContentRootPath);
+        items.Add(integrity.Status switch
+        {
+            "ok" => new("Security", "Program files unchanged", "ok", integrity.Detail, null),
+            "unsigned" => new("Security", "Program files unchanged", "warn", integrity.Detail, "Development or test build – live servers must run a signed release from Setup."),
+            _ => new("Security", "Program files unchanged", "fail", integrity.Detail, "Treat as a security incident: a program file was changed, removed or added. Re-install the release with Setup and tell IT security."),
+        });
         return items;
     }
 }
@@ -246,5 +254,35 @@ public static class SystemHealthEndpoints
             var (pem, fp) = await svc.SetUpAsync(r.Passphrase, u.Identity?.Name ?? "?");
             return Results.Ok(new { fingerprint = fp, fileName = $"BrightPAS-recovery-key-{fp}-{clock.GetUtcNow():yyyyMMdd}.pem", privateKey = pem });
         });
+    }
+}
+
+/// <summary>0.78.0: checks the program folder against the vendor-signed list of files (integrity.sig), at most once an hour.</summary>
+public static class ProgramIntegrity
+{
+    private static (DateTimeOffset At, string Status, string Detail)? _last;
+    private static readonly Lock Gate = new();
+
+    public static (string Status, string Detail) Result(string folder, bool force = false)
+    {
+        lock (Gate)
+        {
+            if (!force && _last is { } l && DateTimeOffset.UtcNow - l.At < TimeSpan.FromHours(1)) return (l.Status, l.Detail);
+            var (status, detail) = Check(folder);
+            _last = (DateTimeOffset.UtcNow, status, detail);
+            return (status, detail);
+        }
+    }
+
+    private static (string, string) Check(string folder)
+    {
+        var sig = Path.Combine(folder, BrightPAS.Licensing.IntegrityManifest.FileName);
+        if (!File.Exists(sig)) return ("unsigned", "This copy has no signed list of program files.");
+        var v = BrightPAS.Licensing.LicenceCodec.VerifyIntegrity(File.ReadAllText(sig), BrightPAS.Licensing.VendorKeys.BuiltIn());
+        if (v.Value is null) return ("fail", "The signed list of program files is not genuine: " + v.Error);
+        var problems = v.Value.Check(folder);
+        return problems.Count == 0
+            ? ("ok", $"All {v.Value.Files.Count} program files match release {v.Value.Version} (signed by {v.Key!.Name}).")
+            : ("fail", $"{problems.Count} program file(s) differ from release {v.Value.Version}: {string.Join(", ", problems.Take(8))}{(problems.Count > 8 ? " …" : "")}");
     }
 }

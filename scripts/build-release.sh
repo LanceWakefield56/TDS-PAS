@@ -23,13 +23,17 @@ echo "== UI"
 echo "== Web application"
 PUB=$(mktemp -d)
 dotnet publish src/Platform/BrightPAS.Web -c Release -o "$PUB" --nologo -v q
-rm -f "$PUB"/appsettings.Development.json "$PUB"/*.pdb
+rm -f "$PUB"/appsettings.Development.json "$PUB"/*.pdb "$PUB"/BrightPAS.*.xml
+# 0.78.0: sign the list of program files (production key when present, else the development key) – BrightPAS checks it at start-up.
+SIGNKEY="${BRIGHTPAS_SIGNING_KEY:-licensing/dev/vendor-private-key.DEVELOPMENT-ONLY.pem}"
+dotnet run --project tools/BrightPAS.LicenceManager -c Release -- sign-integrity --folder "$PUB" --key "$SIGNKEY" --version "$VERSION"
 (cd "$PUB" && zip -qr "$OUT/BrightPAS-Web-$VERSION.zip" .)
 
 echo "== Patient gateway package (0.42, DMZ server)"
 GPUB=$(mktemp -d)
 dotnet publish src/Gateway/BrightPAS.Gateway -c Release -o "$GPUB" --nologo -v q
 rm -f "$GPUB"/*.pdb
+dotnet run --project tools/BrightPAS.LicenceManager -c Release -- sign-integrity --folder "$GPUB" --key "$SIGNKEY" --version "$VERSION"
 (cd "$GPUB" && zip -qr "$OUT/BrightPAS-Gateway-$VERSION.zip" .)
 rm -rf "$GPUB"
 rm -rf "$PUB"

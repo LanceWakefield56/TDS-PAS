@@ -288,6 +288,9 @@ using (var scope = app.Services.CreateScope())
     await scope.ServiceProvider.GetRequiredService<BrightPAS.Web.Licensing.LicensingService>().RefreshAsync(heartbeat: true);
 }
 
+// 0.78.0 (ADR 0095): check this copy's program files against the vendor-signed list before taking requests.
+if (BrightPAS.Web.Security.ProgramIntegrity.Result(app.Environment.ContentRootPath, force: true) is { Status: "fail" } badFiles)
+    app.Logger.LogCritical("PROGRAM FILES CHANGED – possible tampering: {Detail}", badFiles.Detail);
 app.UsePasErrorHandling();
 app.UseHttpsOnly(builder.Configuration.GetValue("Https:Port", 443));
 app.UsePatientGateway(); // 0.42: the gateway port answers the gateway only, and only patient addresses
