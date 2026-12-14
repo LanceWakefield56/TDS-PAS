@@ -1,7 +1,7 @@
 import { api, nzDateTime, Perm } from '../api';
 import { useSession } from '../App';
 import PatientPicker from '../components/PatientPicker';
-import { day, Form, num, post, Table, useFrame, useLoad, usePatient, warn, when } from '../components/SpecKit';
+import { day, Form, num, post, Table, useFrame, useLoad, usePatient, warn, when, OpenPatient } from '../components/SpecKit';
 import { tx } from '../i18n';
 
 // Medical specialties 1 (0.70.0, ADR 0087): maternity, intensive care, oncology and mental health. BrightPAS suggests; clinicians decide.
@@ -32,7 +32,7 @@ function MatCaseload({ tick, onOpen }: { tick: number; onOpen: (id: string) => v
     <section className="card stack">
       {data.length === 0 ? <p>{tx('No women in antenatal care.')}</p> : (
         <Table label="Antenatal caseload" heads={['Patient', 'Due', 'Gestation', 'G/P', 'Carer', 'Last visit', 'Warning signs', 'Actions']}>
-          {data.map((p) => <tr key={p.id}><td>{p.patient}</td><td>{day(p.dueDate)}</td><td>{p.gestation}</td><td>G{p.gravida} P{p.parity}</td><td>{p.carer ?? '–'}</td><td>{day(p.lastVisit)}</td><td>{warn(p.warnings)}</td><td><button className="btn btn-light btn-small" onClick={() => onOpen(p.patientId)}>{tx('Open patient')}</button></td></tr>)}
+          {data.map((p) => <tr key={p.id}><td>{p.patient}</td><td>{day(p.dueDate)}</td><td>{p.gestation}</td><td>G{p.gravida} P{p.parity}</td><td>{p.carer ?? '–'}</td><td>{day(p.lastVisit)}</td><td>{warn(p.warnings)}</td><td><OpenPatient id={p.patientId} onOpen={onOpen} /></td></tr>)}
         </Table>
       )}
     </section>
@@ -126,7 +126,7 @@ function IcuBoard({ tick, onOpen }: { tick: number; onOpen: (id: string) => void
         <Table label="ICU board" heads={['Bed', 'Patient', 'Reason', 'Admitted', 'SOFA', 'Ventilated', 'Balance today (ml)', 'Actions']}>
           {data.map((s) => <tr key={s.id}><td>{s.bed}</td><td>{s.patient}</td><td>{s.reason}</td><td>{nzDateTime(s.admittedAt)}</td>
             <td>{s.sofa ?? '–'}{s.previous != null && s.sofa != null && s.sofa > s.previous && <span className="pill amber">{tx('rising')}</span>}</td><td>{s.ventilated ? tx('Yes') : '–'}</td><td>{s.balanceToday}</td>
-            <td><button className="btn btn-light btn-small" onClick={() => onOpen(s.patientId)}>{tx('Open patient')}</button></td></tr>)}
+            <td><OpenPatient id={s.patientId} onOpen={onOpen} /></td></tr>)}
         </Table>
       )}
     </section>
@@ -196,7 +196,7 @@ function OncDue({ tick, onOpen }: { tick: number; onOpen: (id: string) => void }
     <section className="card stack">
       {data.length === 0 ? <p>{tx('No active plans.')}</p> : (
         <Table label="Cycles due" heads={['Patient', 'Regimen', 'Cycle', 'Due', 'Checked', 'Actions']}>
-          {data.map((x) => <tr key={x.planId}><td>{x.patient}</td><td>{x.regimen}</td><td>{x.cycle} / {x.of}</td><td>{day(x.due)}</td><td>{x.approved ? tx('Yes') : <span className="pill amber">{tx('Needs second check')}</span>}</td><td><button className="btn btn-light btn-small" onClick={() => onOpen(x.patientId)}>{tx('Open patient')}</button></td></tr>)}
+          {data.map((x) => <tr key={x.planId}><td>{x.patient}</td><td>{x.regimen}</td><td>{x.cycle} / {x.of}</td><td>{day(x.due)}</td><td>{x.approved ? tx('Yes') : <span className="pill amber">{tx('Needs second check')}</span>}</td><td><OpenPatient id={x.patientId} onOpen={onOpen} /></td></tr>)}
         </Table>
       )}
     </section>
@@ -263,7 +263,7 @@ function OncMdts({ tick, onOpen }: { tick: number; onOpen: (id: string) => void 
     <section className="card stack">
       {data.length === 0 ? <p>{tx('No MDT discussions.')}</p> : (
         <Table label="MDT meetings" heads={['Date', 'Patient', 'Tumour', 'Question', 'Outcome', 'Actions']}>
-          {data.map((m) => <tr key={m.id}><td>{day(m.date)}</td><td>{m.patient}</td><td>{m.tumour}</td><td>{m.question}</td><td>{m.outcome ?? <span className="pill amber">{tx('Awaiting')}</span>}</td><td><button className="btn btn-light btn-small" onClick={() => onOpen(m.patientId)}>{tx('Open patient')}</button></td></tr>)}
+          {data.map((m) => <tr key={m.id}><td>{day(m.date)}</td><td>{m.patient}</td><td>{m.tumour}</td><td>{m.question}</td><td>{m.outcome ?? <span className="pill amber">{tx('Awaiting')}</span>}</td><td><OpenPatient id={m.patientId} onOpen={onOpen} /></td></tr>)}
         </Table>
       )}
     </section>
@@ -319,7 +319,7 @@ function MhCaseload({ tick, onOpen }: { tick: number; onOpen: (id: string) => vo
       {data.length === 0 ? <p>{tx('No open episodes.')}</p> : (
         <Table label="Mental health caseload" heads={['Patient', 'Team', 'Legal status', 'Observation', 'Key worker', 'Due', 'Actions']}>
           {data.map((e) => <tr key={e.id}><td>{e.patient}{e.onLeave && <span className="pill">{tx('On leave')}</span>}</td><td>{e.team}</td><td>{e.legalStatus}{e.legalReviewDue && <div className="small muted">{tx('Review')} {day(e.legalReviewDue)}</div>}</td><td>{tx(e.observation)}</td><td>{e.keyWorker ?? '–'}</td>
-            <td>{e.due.length === 0 ? '–' : e.due.map((d: string) => <span key={d} className="pill amber">{tx(d)}</span>)}</td><td><button className="btn btn-light btn-small" onClick={() => onOpen(e.patientId)}>{tx('Open patient')}</button></td></tr>)}
+            <td>{e.due.length === 0 ? '–' : e.due.map((d: string) => <span key={d} className="pill amber">{tx(d)}</span>)}</td><td><OpenPatient id={e.patientId} onOpen={onOpen} /></td></tr>)}
         </Table>
       )}
     </section>

@@ -40,7 +40,7 @@ public sealed class Options
           --out <folder>         where the report goes (default .\TestBot-results-<date>)
           --depth quick|full     quick = open every page as every account; full (default) = also tabs, buttons,
                                  forms, screen checks, phone/tablet sizes and the virtual devices
-          --only <areas>         comma list: signin,pages,buttons,forms,screens,permissions,devices,sizes
+          --only <areas>         comma list: signin,pages,buttons,forms,screens,permissions,devices,sizes,flows
           --skip <areas>         comma list of areas to leave out
           --no-simulators        do not start the virtual printers, phones, email, HealthLink and lab
           --no-trust             do not trust the virtual SMS company's certificate (SMS vendor test is skipped)

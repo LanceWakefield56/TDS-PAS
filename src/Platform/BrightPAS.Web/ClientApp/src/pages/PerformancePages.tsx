@@ -69,7 +69,7 @@ export function Benchmarking() {
       </Table>)}
       {f.current === 'load' && d.data && <section className="card stack">
         <p>{tx('One line per figure: indicator, peer group, from, to (yyyy-mm-dd), value (per 100), better (lower or higher), source. The whole file is refused if any line is wrong.')}</p>
-        <p className="small">{tx('Indicators:')} {d.data.indicators.map((i: any) => `${i.key} (${tx(i.name)})`).join(', ')}</p>
+        <p className="small">{tx('Indicators:')} {d.data.indicators.map((i: any) => `${tx(i.name)} – ${i.key}`).join(', ')}</p>
         {manage ? <>
           <label>{tx('Figures')}<textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} /></label>
           <div className="row"><button className="btn" disabled={!text.trim()} onClick={() => load(text)}>{tx('Load figures')}</button>

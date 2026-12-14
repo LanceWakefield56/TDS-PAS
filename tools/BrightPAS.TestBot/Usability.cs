@@ -46,7 +46,7 @@ public static class Usability
           const iso = t.match(/\b20\d\d-[01]\d-[0-3]\d(T[0-2]\d:\d\d)?/);
           if (iso) out.push({ level: 'Warn', what: 'Computer-style date (yyyy-mm-dd) instead of an NZ date like 13 Nov 2026', text: t.substr(Math.max(0, iso.index - 60), 160) });
           const enumLike = t.match(/(?<![\w.@\/-])[a-z]+[A-Z][a-zA-Z]+(?![\w.@\/-])/);
-          if (enumLike && !/iPhone|iPad|HealthLink|DYMO|eMR|mmHg|SpO2|EtCO2|kPa|MyPortal|LabelWriter|PDFs?|JavaScript|SaferSleep|TeamUp|BrightPAS|McAfee|McKenzie|McDonald|MacKenzie|eGFR|HbA1c/.test(enumLike[0]))
+          if (enumLike && !/iPhone|iPad|HealthLink|DYMO|eMR|mmHg|SpO2|EtCO2|kPa|MyPortal|LabelWriter|PDFs?|JavaScript|SaferSleep|TeamUp|BrightPAS|McAfee|McKenzie|McDonald|MacKenzie|eGFR|HbA1c|openEHR|mSv|eHealth/.test(enumLike[0]))
             out.push({ level: 'Warn', what: 'Code-style word shown to staff (looks like an internal name)', text: enumLike[0] });
           return out;
         }
@@ -159,5 +159,22 @@ public static class Usability
             .Where(w => !Small.Contains(w)).Select(w => w.TrimEnd('s'));
         var wa = W(a).ToHashSet();
         return W(b).Any(wa.Contains);
+    }
+
+    private static readonly (System.Text.RegularExpressions.Regex Re, string Why)[] TechWords =
+    [
+        (new(@"\b(error|status|code)\s*:?\s*[45]\d\d\b|^[45]\d\d\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase), "shows an error number"), (new(@"Bad Request|Internal Server Error|Unprocessable", System.Text.RegularExpressions.RegexOptions.IgnoreCase), "shows a web error name"),
+        (new(@"One or more validation errors|The \w+ field is required|is not valid JSON|JSON|\$\.\w+", System.Text.RegularExpressions.RegexOptions.IgnoreCase), "shows a programmer's message"),
+        (new(@"\b(null|undefined|NaN)\b"), "shows a computer word"), (new(@"Exception|stack trace|System\.", System.Text.RegularExpressions.RegexOptions.IgnoreCase), "shows a crash message"),
+        (new(@"^Failed to fetch$|NetworkError|TypeError", System.Text.RegularExpressions.RegexOptions.IgnoreCase), "shows a browser error"),
+    ];
+
+    /// <summary>Why an error message shown to staff is not plain English, or null when it reads well.</summary>
+    public static string? TechnicalError(string message)
+    {
+        var m = message.Trim();
+        if (m.Length == 0) return null;
+        foreach (var (re, why) in TechWords) if (re.IsMatch(m)) return why;
+        return null;
     }
 }

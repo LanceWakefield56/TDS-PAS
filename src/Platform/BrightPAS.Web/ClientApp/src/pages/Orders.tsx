@@ -1,3 +1,4 @@
+import { OpenPatient } from '../components/SpecKit';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { api, errText, nzDateTime, PatientSummary, Perm } from '../api';
@@ -68,7 +69,7 @@ function AlertsTab({ onOpen }: { onOpen: (id: string) => void }) {
                 <tr key={a.id}>
                   <td>{a.patient}</td><td>{tx(KINDS[a.kind] ?? a.kind)}</td><td><span className={levelClass(a.level)}>{tx(a.level)}</span></td><td>{a.message}</td><td>{nzDateTime(a.raisedAt)}</td>
                   <td className="row">
-                    <button className="btn btn-light btn-small" onClick={() => onOpen(a.patientId)}>{tx('Open patient')}</button>
+                    <OpenPatient id={a.patientId} onOpen={onOpen} />
                     {can(Perm.OrdAssess) && <button className="btn btn-small" onClick={() => setAck(a)}>{tx('Acknowledge')}</button>}
                   </td>
                 </tr>
@@ -110,7 +111,7 @@ function DueTab({ onOpen }: { onOpen: (id: string) => void }) {
         <div className="table-scroll" tabIndex={0} role="region" aria-label={tx('Due assessments')}>
           <table className="results">
             <thead><tr><th>{tx('Patient')}</th><th>{tx('VTE')}</th><th>{tx('Falls')}</th><th>{tx('Actions')}</th></tr></thead>
-            <tbody>{d.patients.map((p: any) => <tr key={p.patientId}><td>{p.patient}</td><td>{cell(p.vte)}</td><td>{cell(p.falls)}</td><td><button className="btn btn-light btn-small" onClick={() => onOpen(p.patientId)}>{tx('Open patient')}</button></td></tr>)}</tbody>
+            <tbody>{d.patients.map((p: any) => <tr key={p.patientId}><td>{p.patient}</td><td>{cell(p.vte)}</td><td>{cell(p.falls)}</td><td><OpenPatient id={p.patientId} onOpen={onOpen} /></td></tr>)}</tbody>
           </table>
         </div>
       )}
@@ -131,7 +132,7 @@ function OpenTab({ onOpen }: { onOpen: (id: string) => void }) {
         <div className="table-scroll" tabIndex={0} role="region" aria-label={tx('Waiting orders')}>
           <table className="results">
             <thead><tr><th>{tx('Order')}</th><th>{tx('Patient')}</th><th>{tx('What')}</th><th>{tx('Priority')}</th><th>{tx('Ordered')}</th><th>{tx('Actions')}</th></tr></thead>
-            <tbody>{rows.map((o) => <tr key={o.id}><td>{o.number}</td><td>{o.patient}</td><td>{o.text}{o.detail && <div className="small muted">{o.detail}</div>}{o.sendNote && <div className="small muted">{o.sendNote}</div>}</td><td>{tx(o.priority)}</td><td>{nzDateTime(o.orderedAt)} {o.orderedBy}</td><td><button className="btn btn-light btn-small" onClick={() => onOpen(o.patientId)}>{tx('Open patient')}</button></td></tr>)}</tbody>
+            <tbody>{rows.map((o) => <tr key={o.id}><td>{o.number}</td><td>{o.patient}</td><td>{o.text}{o.detail && <div className="small muted">{o.detail}</div>}{o.sendNote && <div className="small muted">{o.sendNote}</div>}</td><td>{tx(o.priority)}</td><td>{nzDateTime(o.orderedAt)} {o.orderedBy}</td><td><OpenPatient id={o.patientId} onOpen={onOpen} /></td></tr>)}</tbody>
           </table>
         </div>
       )}

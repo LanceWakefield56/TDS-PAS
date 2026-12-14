@@ -76,9 +76,11 @@ public sealed partial class Crawler(Bot bot)
         if (perms.Contains("patient.view") && await FirstPatientAsync(s) is { } pid) queue.Enqueue(($"/patients/{pid}", null));
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var visited = 0;
-        while (queue.Count > 0 && visited < (deep ? 45 : 30))
+        while (queue.Count > 0)
         {
             var (path, label) = queue.Dequeue();
+            // Every menu page is always visited; the cap only limits extra record pages found on them.
+            if (label is null && visited >= (deep ? 45 : 30)) continue;
             var pat = Pattern(path);
             if (!seen.Add(pat)) continue;
             visited++;
@@ -106,7 +108,7 @@ public sealed partial class Crawler(Bot bot)
         return null;
     }
 
-    private async Task Settle(IPage p, int ms = 600)
+    internal static async Task Settle(IPage p, int ms = 600)
     {
         try { await p.WaitForLoadStateAsync(LoadState.NetworkIdle, new() { Timeout = 8000 }); } catch (TimeoutException) { }
         await p.WaitForTimeoutAsync(ms);
@@ -150,7 +152,7 @@ public sealed partial class Crawler(Bot bot)
     private bool _untrustedCertReported;
 
     /// <summary>Failed server calls, script errors and error messages shown on the page since <paramref name="mark"/>.</summary>
-    private async Task<List<(Outcome Outcome, string Detail)>> ProblemsAsync(Session s, int mark, bool menuPage)
+    internal async Task<List<(Outcome Outcome, string Detail)>> ProblemsAsync(Session s, int mark, bool menuPage)
     {
         var list = new List<(Outcome, string)>();
         foreach (var i in await s.IssuesSinceAsync(mark))
@@ -314,6 +316,8 @@ public sealed partial class Crawler(Bot bot)
             R.Add("forms", s.Account, where, $"Fill in and press \"{save}\"", Outcome.Fail, "The server refused the form but the screen did not say why. " + string.Join(" ", issues.Select(i => $"{i.Status} {i.Path} {i.Detail}")) + " | " + detail, shot);
         else if (issues.Any(i => i.Status == 403))
             R.Add("forms", s.Account, where, $"Fill in and press \"{save}\"", Outcome.Fail, "The screen offered this form but the server refused it (403 – no permission). " + detail, shot);
+        else if (shown.Count > 0 && shown.Select(Usability.TechnicalError).FirstOrDefault(x => x is not null) is { } tech)
+            R.Add("forms", s.Account, where, $"Fill in and press \"{save}\"", Outcome.Warn, $"The message is not plain English ({tech}): {string.Join(" ", shown)}", shot);
         else if (shown.Count > 0)
             R.Add("forms", s.Account, where, $"Fill in and press \"{save}\"", Outcome.Pass, $"Checked the entry and explained: {string.Join(" ", shown)} | {detail}", shot);
         else

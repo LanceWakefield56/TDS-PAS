@@ -84,6 +84,12 @@ try
         // Wrong password and wrong code must be refused politely.
         await SignInRefusalsAsync(bot, demo);
     }
+    if (o.Wants("flows"))
+    {
+        Console.WriteLine("Menus, tabs, pop-ups and flows:");
+        var flows = new Flows(bot, crawler);
+        foreach (var a in demo.Accounts) await flows.RunAccountAsync(a);
+    }
     if (o.Full && o.Wants("sizes"))
     {
         Console.WriteLine("Tablet and phone sizes:");

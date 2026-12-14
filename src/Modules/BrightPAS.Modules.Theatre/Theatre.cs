@@ -541,7 +541,7 @@ public sealed class TheatreService(TheatreDbContext db, PasDbContext core, Patie
     public async Task<string?> ReorderAsync(Guid sessionId, IReadOnlyList<Guid> bookingIds, string user, CancellationToken ct = default)
     {
         var bookings = await db.Bookings.Where(b => b.SessionId == sessionId).ToListAsync(ct);
-        if (bookingIds.Count == 0 || bookingIds.Any(id => bookings.All(b => b.Id != id))) return "The list order does not match the bookings on this list.";
+        if (bookingIds is null || bookingIds.Count == 0 || bookingIds.Any(id => bookings.All(b => b.Id != id))) return "The list order does not match the bookings on this list.";
         var order = 1;
         foreach (var id in bookingIds) bookings.Single(b => b.Id == id).Order = order++;
         foreach (var b in bookings.Where(b => !bookingIds.Contains(b.Id)).OrderBy(b => b.Order)) b.Order = order++;

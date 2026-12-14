@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { api, errText, formatDate, PatientSummary, todayIso } from '../api';
+import { api, errText, formatDate, PatientSummary, todayIso, Perm } from '../api';
 import Modal from './Modal';
 import { tx } from '../i18n';
+import { useSession } from '../App';
 
 // Shared pieces for the specialty pages (0.70.0 and 0.71.0): a field-list pop-up form, tabs frame, patient loading and tables.
 
@@ -78,3 +79,10 @@ export function Table({ label, heads, children }: { label: string; heads: string
 export const warn = (w: string | null | undefined) => (w ? <span className="pill amber">{w}</span> : '–');
 export const post = (url: string, body: unknown) => api(url, { body });
 
+
+/** 0.78.0: "Open patient" only for staff who may open patient records (the GUI robot found the button gave "no access" otherwise). */
+export function OpenPatient({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
+  const { can } = useSession();
+  if (!can(Perm.PatientView)) return null;
+  return <button className="btn btn-light btn-small" onClick={() => onOpen(id)}>{tx('Open patient')}</button>;
+}

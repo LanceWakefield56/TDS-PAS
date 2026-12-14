@@ -275,6 +275,7 @@ public sealed class OncologyService(OncDbContext db, PatientsDbContext patients,
     {
         var e = new List<string>();
         var name = r.Name?.Trim() ?? "";
+        if (r.Drugs is null || r.Drugs.Any(d => d is null)) return (null, ["A regimen has 1 to 12 drugs."]);
         if (name.Length is 0 or > 100) e.Add("Give the regimen a name.");
         if (r.Cycles is < 1 or > 52) e.Add("Cycles are 1 to 52.");
         if (r.IntervalDays is < 1 or > 90) e.Add("The cycle length is 1 to 90 days.");

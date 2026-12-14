@@ -40,6 +40,7 @@ public sealed class OrderService(OrdDbContext db, PatientsDbContext patients, Au
     {
         var e = new List<string>();
         var name = r.Name?.Trim() ?? "";
+        if (r.Items is null || r.Items.Any(i => i is null)) return (null, ["Add at least one order to the set."]);
         if (name.Length is 0 or > 150) e.Add("Give the order set a name (up to 150 characters).");
         if (r.Items.Count == 0) e.Add("Add at least one order to the set.");
         if (r.Items.Count > 60) e.Add("An order set holds up to 60 orders.");
@@ -74,6 +75,7 @@ public sealed class OrderService(OrdDbContext db, PatientsDbContext patients, Au
     {
         var e = new List<string>();
         if (!await patients.Patients.AnyAsync(p => p.Id == r.PatientId, ct)) e.Add("Patient not found.");
+        if (r.Lines is null || r.Lines.Any(l => l is null)) return ([], ["Choose at least one order."]);
         if (r.Lines.Count == 0) e.Add("Choose at least one order.");
         if (r.Lines.Count > 60) e.Add("Up to 60 orders at a time.");
         e.AddRange(r.Lines.Select((l, n) => LineProblem(l.Kind, l.Code, l.Text) is { } p ? $"Order {n + 1}: {p}" : Enum.IsDefined(l.Priority) ? null : $"Order {n + 1}: choose a priority.").OfType<string>());
@@ -146,6 +148,7 @@ public sealed class OrderService(OrdDbContext db, PatientsDbContext patients, Au
     {
         var e = new List<string>();
         var name = r.Name?.Trim() ?? "";
+        if (r.Steps is null || r.Steps.Any(s => s is null)) return (null, ["A pathway has 1 to 100 steps."]);
         if (name.Length is 0 or > 150) e.Add("Give the pathway a name (up to 150 characters).");
         if (r.Steps.Count is 0 or > 100) e.Add("A pathway has 1 to 100 steps.");
         if (r.Steps.Any(s => s.Day is < 0 or > 365)) e.Add("Steps are on day 0 to 365.");

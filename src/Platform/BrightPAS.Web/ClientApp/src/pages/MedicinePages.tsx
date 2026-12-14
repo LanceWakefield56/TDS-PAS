@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, errText, nzDateTime, Perm } from '../api';
 import { useSession } from '../App';
 import PatientPicker from '../components/PatientPicker';
-import { day, Form, num, post, Table, useFrame, useLoad, usePatient, warn } from '../components/SpecKit';
+import { day, Form, num, post, Table, useFrame, useLoad, usePatient, warn, OpenPatient } from '../components/SpecKit';
 import { tx } from '../i18n';
 
 // Medical specialties 2 (0.71.0, ADR 0088): renal dialysis, blood bank and transfusion, cardiology, general medicine scores.
@@ -40,7 +40,7 @@ function RenDay({ tick, onOpen }: { tick: number; onOpen: (id: string) => void }
         <Table label="Today’s dialysis" heads={['Shift', 'Chair', 'Patient', 'Type', 'Dry weight (kg)', 'Session', 'Warning signs', 'Actions']}>
           {data.patients.map((p: any) => <tr key={p.id}><td>{p.shift ?? '–'}</td><td>{p.chair ?? '–'}</td><td>{p.patient}</td><td>{tx(p.modality)}</td><td>{p.dryWeightKg}</td>
             <td>{p.session ? `${tx('Done')} · URR ${p.session.urr ?? '–'}% · Kt/V ${p.session.ktV ?? '–'}` : <span className="pill">{tx('Due')}</span>}</td><td>{warn(p.session?.warnings)}</td>
-            <td><button className="btn btn-light btn-small" onClick={() => onOpen(p.patientId)}>{tx('Open patient')}</button></td></tr>)}
+            <td><OpenPatient id={p.patientId} onOpen={onOpen} /></td></tr>)}
         </Table>
       )}
     </section>
@@ -56,7 +56,7 @@ function RenAll({ tick, onOpen }: { tick: number; onOpen: (id: string) => void }
       {data.length === 0 ? <p>{tx('No dialysis patients.')}</p> : (
         <Table label="Dialysis patients" heads={['Patient', 'Type', 'Access', 'Days', 'Shift', 'Chair', 'Status', 'Actions']}>
           {data.map((p) => <tr key={p.id}><td>{p.patient}</td><td>{tx(p.modality)}</td><td>{p.access}</td><td>{p.days || '–'}</td><td>{p.shift ?? '–'}</td><td>{p.chair ?? '–'}</td><td>{tx(p.status)}</td>
-            <td><button className="btn btn-light btn-small" onClick={() => onOpen(p.patientId)}>{tx('Open patient')}</button></td></tr>)}
+            <td><OpenPatient id={p.patientId} onOpen={onOpen} /></td></tr>)}
         </Table>
       )}
     </section>
@@ -265,7 +265,7 @@ function CardRecent({ tick, onOpen }: { tick: number; onOpen: (id: string) => vo
       {data.length === 0 ? <p>{tx('No tests recorded.')}</p> : (
         <Table label="Recent tests" heads={['Date', 'Patient', 'Test', 'LVEF', 'Findings', 'Warning signs', 'Actions']}>
           {data.map(({ procedure: p, patient }) => <tr key={p.id}><td>{day(p.date)}</td><td>{patient}</td><td>{tx(KIND_NAMES[p.kind] ?? p.kind)}</td><td>{p.lvef ?? '–'}</td><td>{p.findings}</td><td>{warn(p.warnings)}</td>
-            <td><button className="btn btn-light btn-small" onClick={() => onOpen(p.patientId)}>{tx('Open patient')}</button></td></tr>)}
+            <td><OpenPatient id={p.patientId} onOpen={onOpen} /></td></tr>)}
         </Table>
       )}
     </section>
@@ -285,7 +285,7 @@ function CardDevicesDue({ tick, onOpen, setForm }: { tick: number; onOpen: (id: 
       {data.length === 0 ? <p>{tx('No device checks due.')}</p> : (
         <Table label="Device checks due" heads={['Due', 'Patient', 'Device', 'Serial', 'MRI conditional', 'Actions']}>
           {data.map(({ device: d, patient }) => <tr key={d.id}><td>{day(d.nextCheck)}</td><td>{patient}</td><td>{d.kind} · {d.maker} {d.model}</td><td>{d.serial}</td><td>{yesNo(d.mriConditional)}</td>
-            <td className="row"><button className="btn btn-light btn-small" onClick={() => onOpen(d.patientId)}>{tx('Open patient')}</button>{can(Perm.CardWrite) && <button className="btn btn-light btn-small" onClick={() => setForm(checkedForm(d))}>{tx('Device checked')}</button>}</td></tr>)}
+            <td className="row"><OpenPatient id={d.patientId} onOpen={onOpen} />{can(Perm.CardWrite) && <button className="btn btn-light btn-small" onClick={() => setForm(checkedForm(d))}>{tx('Device checked')}</button>}</td></tr>)}
         </Table>
       )}
     </section>
