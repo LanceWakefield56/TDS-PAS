@@ -44,7 +44,8 @@ public sealed partial class Scenarios
     {
         var fin = await As("finance");
         var today = DateTime.UtcNow.Date;
-        var run = await fin.PostAsync("/api/costing/runs", new { from = today.AddDays(-30).ToString("yyyy-MM-dd"), to = today.ToString("yyyy-MM-dd") });
+        // NZ is up to 13 hours ahead of UTC: include tomorrow's UTC date so today's NZ cases count.
+        var run = await fin.PostAsync("/api/costing/runs", new { from = today.AddDays(-30).ToString("yyyy-MM-dd"), to = today.AddDays(1).ToString("yyyy-MM-dd") });
         if (run.Status != 200 || run.Json is not { } j) return (Outcome.Fail, $"Costing was refused ({run.Status}): {run.Text}");
         if (j.GetProperty("events").GetInt32() == 0) return (Outcome.Fail, "No events were costed.");
         var page = fin.Page;
