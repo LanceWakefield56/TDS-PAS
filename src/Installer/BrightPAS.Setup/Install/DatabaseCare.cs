@@ -110,6 +110,12 @@ public sealed class DatabaseCare(InstallOptions o, IInstallLog log, TimeProvider
             var stamp = clock.GetUtcNow().ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture);
             var file = Join(b.Folder, $"{Db}_{(b.Kind == BackupKind.Full ? "FULL" : "LOG")}_{stamp}Z.{(b.Kind == BackupKind.Full ? "bak" : "trn")}");
             var with = "CHECKSUM, INIT, STATS = 25" + (express ? "" : ", COMPRESSION");
+            // 0.78.0: every backup is encrypted. With TDE on, the backup is already encrypted; otherwise (not Express) it is encrypted with
+            // the BrightPAS certificate, so a stolen backup file is useless without the certificate and its password.
+            var tdeOn = await ScalarAsync<bool>(master, $"SELECT is_encrypted FROM sys.databases WHERE name = {L(Db)}", ct);
+            var certExists = await ScalarAsync<int>(master, $"SELECT COUNT(*) FROM sys.certificates WHERE name = {L(CertificateName)}", ct) > 0;
+            if (!express && !tdeOn && certExists) with += $", ENCRYPTION (ALGORITHM = AES_256, SERVER CERTIFICATE = {Q(CertificateName)})";
+            else if (!tdeOn) log.Warn("This backup is not encrypted: switch on database encryption (Setup → 8) so backups are encrypted too.");
             var verb = b.Kind == BackupKind.Full ? "DATABASE" : "LOG";
             log.Info($"{kindKey} backup of {Db} to {file}…");
             await ExecAsync(master, $"BACKUP {verb} {Q(Db)} TO DISK = {L(file)} WITH {with}", ct);

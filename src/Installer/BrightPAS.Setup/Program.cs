@@ -58,7 +58,8 @@ if (command is null && interactive)
     Console.WriteLine("10. Patient gateway: make the gateway package (on the main BrightPAS server)");
     Console.WriteLine("11. Patient gateway: install THIS server as the gateway (DMZ server)");
     Console.WriteLine("12. Patient gateway: switch off (back to a single server)");
-    Console.Write("\nType 1 to 12 and press Enter: ");
+    Console.WriteLine("13. Lock down the database (SQL Server security settings – safe to run again)");
+    Console.Write("\nType 1 to 13 and press Enter: ");
     var choice = Console.ReadLine()?.Trim();
     command = choice switch
     {
@@ -72,6 +73,7 @@ if (command is null && interactive)
         "10" => "gateway-package",
         "11" => "gateway-install",
         "12" => "gateway-off",
+        "13" => "lockdown-database",
         _ => "check"
     };
     if (choice == "3") cli = cli with { Install = cli.Install with { WhatIf = true } };
@@ -86,6 +88,7 @@ using var log = new InstallLog(InstallLog.DefaultPath(command switch
     "backup" or "backup-setup" => "Backup",
     "restore-test" => "RestoreTest",
     "encrypt-database" => "Encryption",
+    "lockdown-database" => "Lockdown",
     "restore-keys" => "KeyRecovery",
     "gateway-package" or "gateway-install" or "gateway-off" => "Gateway",
     _ => "Check"
@@ -109,6 +112,7 @@ try
         "backup-setup" => await RunBackupSetupAsync(),
         "restore-test" => await RunRestoreTestAsync(),
         "encrypt-database" => await RunEncryptAsync(),
+        "lockdown-database" => Report(await new DatabaseLockdown(AskDatabase(cli.Install), log).LockdownAsync(cli.Web.AppWindowsLogin ?? cli.Web.AppSqlLogin)),
         "restore-keys" => await RunRestoreKeysAsync(),
         "gateway-package" => await RunGatewayPackageAsync(),
         "gateway-install" => await RunGatewayInstallAsync(),
@@ -316,7 +320,29 @@ async Task<int> RunInstallAsync()
     }
     var exit = await RunPlatformInstallAsync();
     if (exit == 0 && answers is not null && !cli.Install.WhatIf) exit = await AfterInstallAsync(answers);
+    if (exit == 0 && !cli.Install.WhatIf) await OfferEncryptionAsync();
     return exit;
+}
+
+// 0.78.0 (ADR 0095): encryption at rest is offered straight after install (it was a separate menu choice). Unattended installs switch it
+// on when a certificate folder and BRIGHTPAS_CERT_PASSWORD are given. Express has no TDE.
+async Task OfferEncryptionAsync()
+{
+    try
+    {
+        var care = new DatabaseCare(cli.Install, log, TimeProvider.System);
+        if (await care.IsExpressAsync()) { log.Info("SQL Server Express has no database encryption (TDE); use Standard or Enterprise for live patient data."); return; }
+        await using (var c = new Microsoft.Data.SqlClient.SqlConnection(cli.Install.ConnectionString()))
+        {
+            await c.OpenAsync();
+            if (await new Microsoft.Data.SqlClient.SqlCommand("SELECT is_encrypted FROM sys.databases WHERE name = DB_NAME()", c).ExecuteScalarAsync() is true) return;
+        }
+        var unattended = cli.CertificateFolder is not null && Environment.GetEnvironmentVariable("BRIGHTPAS_CERT_PASSWORD") is { Length: > 0 };
+        if (unattended || (interactive && Ui.YesNo("\nSwitch on database encryption (TDE) now? Recommended: the database files and every backup are then encrypted.", true)))
+            await RunEncryptAsync();
+        else log.Warn("Database encryption (TDE) is off. Switch it on before live use: Setup → 8.");
+    }
+    catch (Microsoft.Data.SqlClient.SqlException ex) { log.Warn($"Could not check database encryption: {ex.Message}"); }
 }
 
 async Task<int> RunSqlRoleAsync(SetupAnswers a)
@@ -632,7 +658,7 @@ internal static class CliParser
             string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value.");
             switch (a)
             {
-                case "check" or "install" or "security-test" or "diagnostics" or "backup" or "backup-setup" or "restore-test" or "encrypt-database" or "restore-keys"
+                case "check" or "install" or "security-test" or "diagnostics" or "backup" or "backup-setup" or "restore-test" or "encrypt-database" or "lockdown-database" or "restore-keys"
                     or "gateway-package" or "gateway-install" or "gateway-off":
                     command = a; break;
                 case "--answers": answers = Next(); break;

@@ -60,10 +60,31 @@ public sealed class DatabaseProbes(SecurityTestOptions o, SecurityReport r, IIns
             else r.Pass(Db, "Database backups", $"Last full backup {lastFull:dd MMM yyyy HH:mm}.");
 
             await CheckPrincipalsAsync(conn, ct);
+            await CheckLockdownAsync(conn, ct);
             await CheckAuditAsync(conn, ct);
             await CheckApplicationAsync(conn, ct);
             await CheckLicenceAsync(conn, ct);
         }
+    }
+
+    /// <summary>0.78.0: everything Setup's database lock-down does (ADR 0095), checked again.</summary>
+    private async Task CheckLockdownAsync(SqlConnection conn, CancellationToken ct)
+    {
+        foreach (var (name, sql, fix) in DatabaseLockdown.Checks)
+        {
+            int? ok;
+            try { ok = await Scalar<int?>(conn, sql, ct); }
+            catch (SqlException ex) { r.Warn(Db, name, $"Could not check: {ex.Message}", fix); continue; }
+            if (ok == 1) r.Pass(Db, name, "Locked down.");
+            else r.Fail(Db, name, "Not locked down.", fix);
+        }
+        var refused = await Scalar<int>(conn, """
+            SELECT COUNT(*) FROM sys.database_principals u
+            WHERE (u.name LIKE 'IIS APPPOOL\%' OR u.name LIKE 'brightpas[_]app%')
+              AND NOT EXISTS (SELECT 1 FROM sys.database_permissions p WHERE p.grantee_principal_id = u.principal_id AND p.state = 'D' AND p.permission_name = 'BACKUP DATABASE')
+            """, ct);
+        if (refused == 0) r.Pass(Db, "Website account cannot back up or change the database", "Backups, restores, table changes and audit-trail changes are explicitly refused for the website's account.");
+        else r.Fail(Db, "Website account cannot back up or change the database", $"{refused} website account(s) are not explicitly refused.", "Run Setup → 13 (Lock down the database).");
     }
 
     private async Task CheckPrincipalsAsync(SqlConnection conn, CancellationToken ct)

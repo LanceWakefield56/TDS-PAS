@@ -272,7 +272,10 @@ public sealed class AppDatabaseLoginStep : IInstallStep
             EXEC sp_addrolemember 'db_datawriter', @l;
             """, ct, ("@l", login), ("@q", Quote(login)));
         c.Log.Debug($"Database user [{login}] has db_datareader + db_datawriter only (no schema rights).");
-        return StepResult.Done($"Database login [{login}] ready (read/write data only).");
+        // 0.78.0: lock SQL Server down on every install and upgrade (ADR 0095).
+        var locked = await new DatabaseLockdown(c.Options, c.Log).LockdownAsync(login, ct);
+        c.Log.Info(locked.Message);
+        return StepResult.Done($"Database login [{login}] ready (read/write data only). {locked.Message}");
     }
 
     private static string Quote(string name) => "[" + name.Replace("]", "]]") + "]";
