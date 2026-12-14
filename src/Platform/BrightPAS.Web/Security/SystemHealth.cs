@@ -147,6 +147,14 @@ public sealed class SystemHealthService(SettingsService settings, PasDbContext d
         else if (now - restore > TimeSpan.FromDays(8)) items.Add(new(Backups, "Restore test", "warn", $"Last passed {Ago(restore.Value)}.", "Check the 'BrightPAS\\Restore test' scheduled task (every Sunday)."));
         else items.Add(new(Backups, "Restore test", "ok", $"Passed {Ago(restore.Value)}. {restoreDetail}", null));
 
+        // 0.78.0 (ADR 0095): the Galactica Vault – only whether it is working; where it is stays known to administrators alone.
+        var vault = When(await settings.GetAsync("vault.lastRun", ct));
+        var vaultResult = await settings.GetAsync("vault.lastResult", ct);
+        if (vault is null) items.Add(new(Backups, "Galactica Vault", "warn", "The sealed last-resort copy of the data is not set up.", "On the server run BrightPAS-Setup.exe → 14 (Galactica Vault). It survives even if the servers and backups are encrypted by ransomware."));
+        else if (vaultResult != "ok") items.Add(new(Backups, "Galactica Vault", "fail", $"The last capsule failed {Ago(vault.Value)}: {vaultResult}", "Check the 'BrightPAS\\Nightly archive' scheduled task and the Setup vault log."));
+        else if (now - vault > TimeSpan.FromHours(26)) items.Add(new(Backups, "Galactica Vault", "warn", $"Last capsule {Ago(vault.Value)}.", "Check the 'BrightPAS\\Nightly archive' scheduled task."));
+        else items.Add(new(Backups, "Galactica Vault", "ok", $"Last sealed capsule {Ago(vault.Value)}: {await settings.GetAsync("vault.lastTables", ct)} tables, {await settings.GetAsync("vault.lastRows", ct)} rows. Only the private key in the safe can open it.", null));
+
         const string Enc = "Encryption";
         bool? tde = null;
         if (db.Database.IsSqlServer())

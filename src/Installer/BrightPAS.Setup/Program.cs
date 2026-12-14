@@ -59,7 +59,9 @@ if (command is null && interactive)
     Console.WriteLine("11. Patient gateway: install THIS server as the gateway (DMZ server)");
     Console.WriteLine("12. Patient gateway: switch off (back to a single server)");
     Console.WriteLine("13. Lock down the database (SQL Server security settings – safe to run again)");
-    Console.Write("\nType 1 to 13 and press Enter: ");
+    Console.WriteLine("14. Galactica Vault: set up the hidden, sealed copy of the data");
+    Console.WriteLine("15. Galactica Vault: check it / open a capsule after an attack");
+    Console.Write("\nType 1 to 15 and press Enter: ");
     var choice = Console.ReadLine()?.Trim();
     command = choice switch
     {
@@ -74,6 +76,8 @@ if (command is null && interactive)
         "11" => "gateway-install",
         "12" => "gateway-off",
         "13" => "lockdown-database",
+        "14" => "vault-setup",
+        "15" => Ui.YesNo("Open a capsule (restore)? Answer no just to check the vault.", false) ? "vault-restore" : "vault-verify",
         _ => "check"
     };
     if (choice == "3") cli = cli with { Install = cli.Install with { WhatIf = true } };
@@ -89,6 +93,7 @@ using var log = new InstallLog(InstallLog.DefaultPath(command switch
     "restore-test" => "RestoreTest",
     "encrypt-database" => "Encryption",
     "lockdown-database" => "Lockdown",
+    "vault-setup" or "vault" or "vault-verify" or "vault-restore" => "Vault",
     "restore-keys" => "KeyRecovery",
     "gateway-package" or "gateway-install" or "gateway-off" => "Gateway",
     _ => "Check"
@@ -112,6 +117,10 @@ try
         "backup-setup" => await RunBackupSetupAsync(),
         "restore-test" => await RunRestoreTestAsync(),
         "encrypt-database" => await RunEncryptAsync(),
+        "vault-setup" => await RunVaultSetupAsync(),
+        "vault" => await RunVaultAsync(),
+        "vault-verify" => RunVaultVerify(),
+        "vault-restore" => await RunVaultRestoreAsync(),
         "lockdown-database" => Report(await new DatabaseLockdown(AskDatabase(cli.Install), log).LockdownAsync(cli.Web.AppWindowsLogin ?? cli.Web.AppSqlLogin)),
         "restore-keys" => await RunRestoreKeysAsync(),
         "gateway-package" => await RunGatewayPackageAsync(),
@@ -278,6 +287,129 @@ int RunCheck()
     Ui.PrintReport(report);
     foreach (var o in report.Outcomes) log.Debug($"[{CheckReport.Label(o.Result.Status)}] {o.Check.Category} | {o.Check.Name} | {o.Result.Detail}{(o.Result.Fix is null ? "" : " | Fix: " + o.Result.Fix)}");
     return report.ExitCode;
+}
+
+// ---------------------------------------------------------------- 0.78.0 Galactica Vault (ADR 0095)
+
+string VaultPublicKeyPath() => Path.Combine(OperatingSystem.IsWindows() ? Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData) : AppContext.BaseDirectory, "BrightPAS", "vault", "vault-public.pem");
+
+async Task<int> RunVaultSetupAsync()
+{
+    var o = AskDatabase(cli.Install);
+    Console.WriteLine("""
+
+        GALACTICA VAULT
+        A sealed copy of BrightPAS's data, kept where an attacker would not look and cannot open. Every night a new capsule is added.
+        The live servers can ADD capsules but can never OPEN or change them: only the vault's private key can, and that key goes on a
+        USB stick in the safe – never on a server. Choose a vault folder only administrators know: best a NAS share with snapshots or
+        write-once (WORM) storage, or a disk that is unplugged and rotated. Do not call it "backup" or "BrightPAS".
+        """);
+    var folder = cli.VaultFolder ?? (interactive ? Ui.Ask(@"Vault folder (e.g. \\nas\archive$\fin-2019)", null) : null);
+    if (string.IsNullOrWhiteSpace(folder)) { Ui.Colour(ConsoleColor.Red, "Choose the vault folder (--vault-folder)."); return 2; }
+    var keyOut = cli.KeysFolder ?? (interactive ? Ui.Ask("Where to save the PRIVATE key (a USB stick, e.g. E:\\)", null) : null);
+    if (string.IsNullOrWhiteSpace(keyOut)) { Ui.Colour(ConsoleColor.Red, "Choose where to save the private key (--keys-folder), e.g. a USB stick."); return 2; }
+    var pass = Environment.GetEnvironmentVariable("BRIGHTPAS_VAULT_PASSPHRASE");
+    if (pass is null && interactive)
+    {
+        pass = Ui.Secret("Vault passphrase (at least 16 characters – write it down for the safe)");
+        if (Ui.Secret("Type it again") != pass) { Ui.Colour(ConsoleColor.Red, "The passphrases do not match."); return 2; }
+    }
+    if (string.IsNullOrEmpty(pass) || pass.Length < 16) { Ui.Colour(ConsoleColor.Red, "The vault passphrase must be at least 16 characters (BRIGHTPAS_VAULT_PASSPHRASE)."); return 2; }
+    log.AddSecret(pass);
+    var pubPath = VaultPublicKeyPath();
+    if (File.Exists(pubPath) && interactive && !Ui.YesNo("A vault key already exists on this server. Make a NEW key (old capsules still need the old key)?", false))
+        log.Info("Keeping the existing vault key.");
+    else
+    {
+        var (pub, priv) = GalacticaVault.CreateKeys(pass);
+        Directory.CreateDirectory(keyOut);
+        var id = GalacticaVault.KeyId(pub);
+        var keyFile = Path.Combine(keyOut, $"galactica-vault-private-{id}.pem");
+        await File.WriteAllTextAsync(keyFile, priv);
+        await File.WriteAllTextAsync(Path.Combine(keyOut, $"galactica-vault-card-{id}.txt"), $"""
+            GALACTICA VAULT – KEEP WITH THE PRIVATE KEY, IN THE SAFE
+            Key id:          {id}
+            Made:            {DateTimeOffset.UtcNow:yyyy-MM-dd HH:mm} UTC on {Environment.MachineName}
+            Vault folder:    {folder}
+            Database:        {o.Database} on {o.SqlServer}
+            Private key:     {Path.GetFileName(keyFile)} (this USB stick) – protected by the vault passphrase (kept separately)
+
+            To check the vault (no key needed):     BrightPAS-Setup.exe vault-verify --vault-folder "{folder}"
+            To open a capsule after an attack, on any clean Windows PC:
+              BrightPAS-Setup.exe vault-restore --capsule "<folder>\GV-<date>.gvault" --vault-key "<this USB>\{Path.GetFileName(keyFile)}" --out "C:\Restored"
+              then open C:\Restored\index.html – every table as CSV (Excel) and JSON. No database or BrightPAS needed.
+            Keep two copies of this USB stick in different places. Never copy the private key onto a server.
+            """);
+        Directory.CreateDirectory(Path.GetDirectoryName(pubPath)!);
+        await File.WriteAllTextAsync(pubPath, pub);
+        Ui.Colour(ConsoleColor.Green, $"\nPrivate key and vault card saved to {keyOut}. Take the USB stick out now and put it in the safe.");
+    }
+    try
+    {
+        Directory.CreateDirectory(folder);
+        if (OperatingSystem.IsWindows())
+        {
+            File.SetAttributes(folder, File.GetAttributes(folder) | FileAttributes.Hidden | FileAttributes.System);
+            // SYSTEM (the nightly task) may add files but not delete or rename them; administrators keep full control.
+            var r = await new ProcessRunner().RunAsync("icacls.exe", $"\"{folder}\" /inheritance:r /grant:r \"*S-1-5-18:(OI)(CI)(RX,WD,AD,WA,WEA)\" \"*S-1-5-32-544:(OI)(CI)F\"", CancellationToken.None);
+            if (r.ExitCode != 0) log.Warn($"Could not set the vault folder's permissions: {r.Output}");
+        }
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.Warn($"Vault folder: {ex.Message}"); }
+
+    if (OperatingSystem.IsWindows())
+    {
+        var tools = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "BrightPAS", "Tools");
+        Directory.CreateDirectory(tools);
+        var exe = Path.Combine(tools, "BrightPAS-Setup.exe");
+        if (!string.Equals(Environment.ProcessPath, exe, StringComparison.OrdinalIgnoreCase)) File.Copy(Environment.ProcessPath!, exe, overwrite: true);
+        await using (var c = new Microsoft.Data.SqlClient.SqlConnection(o.ConnectionString()))
+        {
+            await c.OpenAsync();
+            await new Microsoft.Data.SqlClient.SqlCommand("""
+                IF SUSER_ID(N'NT AUTHORITY\SYSTEM') IS NOT NULL AND DATABASE_PRINCIPAL_ID(N'NT AUTHORITY\SYSTEM') IS NULL CREATE USER [NT AUTHORITY\SYSTEM] FOR LOGIN [NT AUTHORITY\SYSTEM];
+                IF DATABASE_PRINCIPAL_ID(N'NT AUTHORITY\SYSTEM') IS NOT NULL ALTER ROLE [db_datareader] ADD MEMBER [NT AUTHORITY\SYSTEM];
+                """, c).ExecuteNonQueryAsync();
+        }
+        var args = $"/Create /F /RU SYSTEM /RL HIGHEST /SC DAILY /ST 02:40 /TN \"BrightPAS\\Nightly archive\" /TR \"\\\"{exe}\\\" vault --sql-server \\\"{o.SqlServer}\\\" --database \\\"{o.Database}\\\"{(o.TrustServerCertificate ? " --trust-server-certificate" : "")} --vault-folder \\\"{folder}\\\" --quiet\"";
+        var t = await new ProcessRunner().RunAsync("schtasks.exe", args, CancellationToken.None);
+        if (t.ExitCode == 0) log.Info("Scheduled: a new vault capsule every night at 02:40 (task 'BrightPAS\\Nightly archive').");
+        else log.Error($"Could not schedule the vault: {t.Output}");
+    }
+    else log.Warn("Not Windows: schedule 'vault' from cron instead.");
+    return Report(await new GalacticaVault(o, log, TimeProvider.System).WriteCapsuleAsync(folder, await File.ReadAllTextAsync(pubPath)));
+}
+
+async Task<int> RunVaultAsync()
+{
+    var pub = VaultPublicKeyPath();
+    if (!File.Exists(pub)) { log.Error("The vault is not set up on this server (Setup → 14)."); return 2; }
+    if (string.IsNullOrWhiteSpace(cli.VaultFolder)) { log.Error("Give the vault folder (--vault-folder)."); return 2; }
+    if (OperatingSystem.IsWindows() && cli.VaultFolder.StartsWith(@"\\", StringComparison.Ordinal) && NasCredential.Connect(cli.VaultFolder) is { } nas) log.Warn($"NAS sign-in: {nas}.");
+    return Report(await new GalacticaVault(cli.Install, log, TimeProvider.System).WriteCapsuleAsync(cli.VaultFolder, await File.ReadAllTextAsync(pub)));
+}
+
+int RunVaultVerify()
+{
+    var folder = cli.VaultFolder ?? (interactive ? Ui.Ask("Vault folder", null) : null);
+    if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) { Ui.Colour(ConsoleColor.Red, "Vault folder not found (--vault-folder)."); return 2; }
+    var (ok, problems, count) = GalacticaVault.Verify(folder);
+    if (ok) { Ui.Colour(ConsoleColor.Green, $"Galactica Vault intact: {count} capsule(s), none changed, missing or added from outside."); log.Info($"Vault verified: {count} capsules intact."); return 0; }
+    foreach (var p in problems) { Ui.Colour(ConsoleColor.Red, "  " + p); log.Error("Vault: " + p); }
+    Ui.Colour(ConsoleColor.Red, "Treat this as a security incident: keep the earlier copies (USB / NAS snapshots) safe and tell the Privacy Officer.");
+    return 1;
+}
+
+async Task<int> RunVaultRestoreAsync()
+{
+    var capsule = cli.Capsule ?? (interactive ? Ui.Ask("Capsule file (GV-….gvault)", null) : null);
+    var key = cli.VaultKey ?? (interactive ? Ui.Ask("Private key file (from the USB stick)", null) : null);
+    var outDir = cli.OutFolder ?? (interactive ? Ui.Ask("Folder for the restored files", @"C:\GalacticaRestore") : null);
+    if (capsule is null || key is null || outDir is null || !File.Exists(capsule) || !File.Exists(key)) { Ui.Colour(ConsoleColor.Red, "Give --capsule, --vault-key and --out (files must exist)."); return 2; }
+    var pass = Environment.GetEnvironmentVariable("BRIGHTPAS_VAULT_PASSPHRASE") ?? (interactive ? Ui.Secret("Vault passphrase") : null);
+    if (string.IsNullOrEmpty(pass)) { Ui.Colour(ConsoleColor.Red, "The vault passphrase is needed."); return 2; }
+    log.AddSecret(pass);
+    return Report(await GalacticaVault.RestoreAsync(capsule, await File.ReadAllTextAsync(key), pass, outDir));
 }
 
 async Task<int> RunInstallAsync()
@@ -638,6 +770,11 @@ internal sealed record Cli(string? Command, InstallOptions Install, WebDeployOpt
     public string? AnswersFile { get; init; }
     public string? SaveAnswersFile { get; init; }
     public string? CopyUser { get; init; }
+    /// <summary>0.78.0 Galactica Vault: the vault folder, the private key file (restore only), the capsule to open and where to put it.</summary>
+    public string? VaultFolder { get; init; }
+    public string? VaultKey { get; init; }
+    public string? Capsule { get; init; }
+    public string? OutFolder { get; init; }
 }
 
 internal static class CliParser
@@ -645,7 +782,7 @@ internal static class CliParser
     public static Cli Parse(string[] args)
     {
         var gw = new GatewayOptions();
-        string? answers = null, saveAnswers = null, copyUser = null;
+        string? answers = null, saveAnswers = null, copyUser = null, vaultFolder = null, vaultKey = null, capsule = null, outFolder = null;
         string? command = null, url = null;
         var o = new InstallOptions();
         var w = new WebDeployOptions();
@@ -658,7 +795,7 @@ internal static class CliParser
             string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value.");
             switch (a)
             {
-                case "check" or "install" or "security-test" or "diagnostics" or "backup" or "backup-setup" or "restore-test" or "encrypt-database" or "lockdown-database" or "restore-keys"
+                case "check" or "install" or "security-test" or "diagnostics" or "backup" or "backup-setup" or "restore-test" or "encrypt-database" or "lockdown-database" or "restore-keys" or "vault-setup" or "vault" or "vault-verify" or "vault-restore"
                     or "gateway-package" or "gateway-install" or "gateway-off":
                     command = a; break;
                 case "--answers": answers = Next(); break;
@@ -674,6 +811,10 @@ internal static class CliParser
                 case "--gateway-zip": gw = gw with { GatewayZip = Next() }; break;
                 case "--patients-url": gw = gw with { PatientsUrl = Next() }; break;
                 case "--copy-user": copyUser = Next(); break;
+                case "--vault-folder": vaultFolder = Next(); break;
+                case "--vault-key": vaultKey = Next(); break;
+                case "--capsule": capsule = Next(); break;
+                case "--out": outFolder = Next(); break;
                 case "--recovery-key": recoveryKey = Next(); break;
                 case "--keys-folder": keysFolder = Next(); break;
                 case "--backup-folder": bk = bk with { Folder = Next() }; break;
@@ -712,7 +853,7 @@ internal static class CliParser
         var pw = Environment.GetEnvironmentVariable("BRIGHTPAS_SQL_PASSWORD");
         if (o.SqlUser is not null && pw is not null) o = o with { SqlPassword = pw };
         return new Cli(command, o, w, quiet, verbose, url, noRate, bk, certFolder, recoveryKey, keysFolder)
-        { Gateway = gw, AnswersFile = answers, SaveAnswersFile = saveAnswers, CopyUser = copyUser };
+        { Gateway = gw, AnswersFile = answers, SaveAnswersFile = saveAnswers, CopyUser = copyUser, VaultFolder = vaultFolder, VaultKey = vaultKey, Capsule = capsule, OutFolder = outFolder };
     }
 }
 

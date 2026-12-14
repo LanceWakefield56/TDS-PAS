@@ -174,4 +174,15 @@ public partial class AttackTests
             await admin.PutAsJsonAsync("/api/admin/hospitals/separate", new { separate = false });
         }
     }
+
+    /// <summary>0.78.0: the Galactica Vault is out of the attacker's reach – the website has no address that leads to it and cannot read it.</summary>
+    [SqlServerFact]
+    public void The_website_has_no_way_into_the_Galactica_Vault()
+    {
+        var routes = Endpoints().Select(Route).Where(r => r.Contains("vault", StringComparison.OrdinalIgnoreCase) || r.Contains("gvault", StringComparison.OrdinalIgnoreCase) || r.Contains("capsule", StringComparison.OrdinalIgnoreCase)).ToList();
+        Assert.True(routes.Count == 0, "Web addresses that could reach the vault: " + string.Join(", ", routes));
+        // The web application does not even contain the vault code (it lives only in Setup, run by a scheduled task).
+        Assert.Null(typeof(Program).Assembly.GetReferencedAssemblies().FirstOrDefault(a => a.Name?.Contains("Setup", StringComparison.OrdinalIgnoreCase) == true));
+        Assert.DoesNotContain(AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name?.StartsWith("BrightPAS.Web", StringComparison.Ordinal) == true).SelectMany(a => a.GetTypes()), t => t.Name.Contains("GalacticaVault", StringComparison.Ordinal));
+    }
 }
