@@ -45,7 +45,7 @@ public sealed partial class Scenarios
         try { await Assertions.Expect(dlg.Locator("[role=status]")).ToContainTextAsync("HD-", new() { Timeout = 15000 }); }
         catch (PlaywrightException) { return (Outcome.Fail, "No ticket number shown after reporting."); }
         var text = await dlg.Locator("[role=status]").InnerTextAsync();
-        await dlg.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+        await page.Keyboard.PressAsync("Escape");
         var all = await (await As("admin")).GetAsync("/api/helpdesk/tickets?all=true&open=true");
         return all.Text.Contains("Suspicious phone reported", StringComparison.Ordinal) ? (Outcome.Pass, text.Trim()) : (Outcome.Fail, "IT cannot see the security ticket.");
     }

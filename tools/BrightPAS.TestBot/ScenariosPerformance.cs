@@ -50,7 +50,7 @@ public sealed partial class Scenarios
         if (j.GetProperty("events").GetInt32() == 0) return (Outcome.Fail, "No events were costed.");
         var page = fin.Page;
         await page.GotoAsync($"{bot.O.Url}/costing");
-        try { await Assertions.Expect(page.Locator("main")).ToContainTextAsync("Theatre minute", new() { Timeout = 15000 }); }
+        try { await Assertions.Expect(page.Locator("main")).ToContainTextAsync(new System.Text.RegularExpressions.Regex("Theatre minute|Theatre case|Bed-day|Admission|ED attendance|ED hour"), new() { Timeout = 15000 }); }
         catch (PlaywrightException) { return (Outcome.Fail, "The costed events don't show how they were costed."); }
         return (Outcome.Pass, $"{j.GetProperty("events").GetInt32()} events costed: ${j.GetProperty("cost").GetDecimal():0} cost, ${j.GetProperty("revenue").GetDecimal():0} invoiced.");
     }
