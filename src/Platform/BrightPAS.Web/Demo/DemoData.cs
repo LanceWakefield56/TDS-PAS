@@ -188,6 +188,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await InteropAsync(ct);
         await InsightAsync(ct);
         await PerformanceAsync(ct);
+        await AdoptionAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -2201,6 +2202,65 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
 
     /// <summary>0.77.0: a data quality run, demo peer figures (marked demo), cost rates and a costing run for the last 30 days, and registry cases
     /// found for the last 60 days with one hernia case answered (sending stays with the quality manager).</summary>
+    /// <summary>0.79.0: security lessons done by some staff, a practice phishing run, a report, an alert, starter courses, helpdesk tickets, a checked migration file and finance codes.</summary>
+    private async Task AdoptionAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var aw = S<BrightPAS.Modules.Adoption.AwarenessService>();
+        int[] Right(BrightPAS.Modules.Adoption.Lesson l) => [.. l.Questions.Select(q => q.Answer)];
+        foreach (var (user, done, daysAgo) in new[] { ("admin", 7, 20), ("privacy", 7, 40), ("reception", 3, 10), ("nurse", 5, 400), ("finance", 7, 5) })
+            foreach (var l in BrightPAS.Modules.Adoption.AwarenessContent.Lessons.Take(done))
+                using (DemoClock.At(now.AddDays(-daysAgo)))
+                    Ok((await aw.SubmitAsync(user, l.Key, Right(l), ct)).Error, "security lesson");
+        var links = S<BrightPAS.Web.Integration.AdoptionLinks>();
+        var staff = (await links.StaffAsync(null, ct)).Where(s => s.UserName is "reception" or "nurse" or "finance" or "scientist" or "pharmacist").ToList();
+        BrightPAS.Modules.Adoption.AwCampaign? run;
+        using (DemoClock.At(now.AddDays(-6)))
+        {
+            var (c, e) = await aw.CreateCampaignAsync("November practice – parcel delivery", "parcel", "Demo staff", staff, "privacy", ct);
+            Ok(e, "practice phishing");
+            run = c!;
+            await aw.MarkSentAsync(run.Id, [.. run.Targets.Select(t => t.Id)], "privacy", ct);
+        }
+        var nurseT = run.Targets.Single(t => t.UserName == "nurse");
+        using (DemoClock.At(now.AddDays(-6).AddHours(2))) await aw.OpenedAsync(nurseT.Token, "nurse", ct);
+        var finT = run.Targets.Single(t => t.UserName == "finance");
+        using (DemoClock.At(now.AddDays(-6).AddHours(1)))
+            Ok((await aw.ReportAsync(new(BrightPAS.Modules.Adoption.ReportKind.Email, "Parcel email asking for a delivery fee.", finT.Code), "finance", ct)).Error, "practice report");
+        using (DemoClock.At(now.AddDays(-2)))
+            Ok((await aw.ReportAsync(new(BrightPAS.Modules.Adoption.ReportKind.Phone, "Caller said they were from IT and asked for my sign-in code. I hung up.", null), "reception", ct)).Error, "suspicious call");
+        using (DemoClock.At(now.AddHours(-5)))
+            await aw.AddAlertsAsync([new("scientist", "Many records opened", "212 patient records opened in an hour (alert level 150). Demo alert.", 212)], ct);
+
+        var lms = S<BrightPAS.Modules.Adoption.TrainingService>();
+        using (DemoClock.At(now.AddDays(-30))) await lms.StarterAsync("quality", ct);
+        var courses = await lms.CoursesAsync(true, ct);
+        foreach (var (user, n) in new[] { ("admin", 3), ("reception", 2), ("nurse", 1) })
+            foreach (var c in courses.Take(n))
+                using (DemoClock.At(now.AddDays(-12)))
+                    Ok((await lms.SubmitAsync(c.Id, user, [.. BrightPAS.Modules.Adoption.Quiz.Parse(c.QuestionsJson).Select(q => q.Answer)], ct)).Error, "course");
+
+        var hd = S<BrightPAS.Modules.Adoption.HelpdeskService>();
+        using (DemoClock.At(now.AddDays(-3)))
+        {
+            var (t1, e1) = await hd.RaiseAsync(new("Label printer in pre-op prints blank labels", "Started this morning; other printers fine.", BrightPAS.Modules.Adoption.TicketCategory.Fault, BrightPAS.Modules.Adoption.TicketPriority.High, "BrightPAS demo, /patients"), "nurse", ct);
+            Ok(e1, "ticket");
+            Ok(await hd.NoteAsync(t1!.Id, "New ribbon fitted – please try again.", false, "admin", ct), "ticket note");
+            Ok(await hd.UpdateAsync(t1.Id, new(BrightPAS.Modules.Adoption.TicketStatus.Resolved, BrightPAS.Modules.Adoption.TicketPriority.High, "admin", "Ribbon replaced."), "admin", ct), "ticket resolved");
+        }
+        using (DemoClock.At(now.AddHours(-20)))
+            Ok((await hd.RaiseAsync(new("How do I add a second insurer to an invoice?", null, BrightPAS.Modules.Adoption.TicketCategory.Question, BrightPAS.Modules.Adoption.TicketPriority.Normal, null), "finance", ct)).Error, "ticket");
+        using (DemoClock.At(now.AddHours(-1)))
+            Ok((await hd.RaiseAsync(new("New starter needs a sign-in", "Sam Brown starts Monday in reception.", BrightPAS.Modules.Adoption.TicketCategory.Access, BrightPAS.Modules.Adoption.TicketPriority.Normal, null), "reception", ct)).Error, "ticket");
+
+        var csv = BrightPAS.Modules.Adoption.MigrationService.Template
+            + $"Demo-Migrate,Alice,1975-03-14,F,,021 555 0101,,,,,,Nelson,7010,OLD-001\r\nDemo-Migrate,Bruno,1982-11-02,M,,,,,,,,Richmond,7020,OLD-002\r\nDemo-Migrate,Carla,not a date,F,,,,,,,,,,OLD-003\r\n";
+        using (DemoClock.At(now.AddDays(-1)))
+            Ok((await S<BrightPAS.Modules.Adoption.MigrationService>().CheckAsync("old-system-patients.csv", csv, "admin", ct)).Error, "migration check");
+
+        Ok(await S<BrightPAS.Modules.Adoption.ErpService>().SaveSettingsAsync(new(BrightPAS.Modules.Adoption.ErpSystem.Generic, "TDS", "NZD", "1200", "4000", "2200", "1000", "THEATRE", "BrightPAS", "Regular"), "finance", ct), "finance codes");
+    }
+
     private async Task PerformanceAsync(CancellationToken ct)
     {
         var now = _clock.GetUtcNow();

@@ -212,7 +212,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [opd].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261208153707_InitialOutpatients', N'10.0.14');
+    VALUES (N'20261208153707_InitialOutpatients', N'10.0.16');
 END;
 
 COMMIT;

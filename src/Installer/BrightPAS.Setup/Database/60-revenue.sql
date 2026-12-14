@@ -274,7 +274,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [rcm].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261209010350_InitialRevenue', N'10.0.14');
+    VALUES (N'20261209010350_InitialRevenue', N'10.0.16');
 END;
 
 COMMIT;

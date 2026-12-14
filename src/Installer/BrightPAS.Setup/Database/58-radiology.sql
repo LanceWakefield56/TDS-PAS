@@ -211,7 +211,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [ris].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261208205634_InitialRadiology', N'10.0.14');
+    VALUES (N'20261208205634_InitialRadiology', N'10.0.16');
 END;
 
 COMMIT;

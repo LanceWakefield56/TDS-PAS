@@ -298,3 +298,11 @@ public sealed class PopulationMerge(BrightPAS.Modules.Performance.PopDbContext d
     public string Name => "Population health";
     public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await BrightPAS.Modules.Performance.PopulationHealthService.MergeAsync(db, to, from, ct);
 }
+
+/// <summary>0.79.0: data migration rows follow the surviving patient (a merged patient can then never be removed by undoing an import).</summary>
+public sealed class MigrationMerge(BrightPAS.Modules.Adoption.MigDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Data migration";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Rows.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}

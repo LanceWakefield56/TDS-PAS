@@ -245,7 +245,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [reminders].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261107050316_InitialReminders', N'10.0.14');
+    VALUES (N'20261107050316_InitialReminders', N'10.0.16');
 END;
 
 COMMIT;
@@ -298,7 +298,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [reminders].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261108040638_IndexesIntegrity', N'10.0.14');
+    VALUES (N'20261108040638_IndexesIntegrity', N'10.0.16');
 END;
 
 COMMIT;
@@ -341,7 +341,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [reminders].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261111032244_TestMessagesWithoutPatient', N'10.0.14');
+    VALUES (N'20261111032244_TestMessagesWithoutPatient', N'10.0.16');
 END;
 
 COMMIT;
@@ -458,7 +458,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [reminders].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261123175821_SendSafety', N'10.0.14');
+    VALUES (N'20261123175821_SendSafety', N'10.0.16');
 END;
 
 COMMIT;

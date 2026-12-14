@@ -118,6 +118,11 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "costing" => await CostingChecksAsync(ct),
         "registries" => RegistryChecks(),
         "pophealth" => await PopulationChecksAsync(ct),
+        "awareness" => await AwarenessChecksAsync(ct),
+        "training" => await TrainingChecksAsync(ct),
+        "helpdesk" => HelpdeskChecks(),
+        "migration" => MigrationChecks(),
+        "erp" => await ErpChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -675,6 +680,45 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
             new("rates", "Cost rates", "Enter your rates from the general ledger (cost per theatre minute, per case, per bed-day, per ED visit and hour). Review them each year.",
                 n > 0, $"{n} active rate(s).", true, "Open costing", "/costing?tab=rates", Permissions.CostManage),
         ];
+    }
+
+    // 0.79.0 (ADR 0096)
+    private async Task<IReadOnlyList<SetupCheck>> AwarenessChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Adoption.AwarenessService>();
+        var s = await svc.SettingsAsync(ct);
+        var campaigns = (await svc.CampaignsAsync(ct)).Count;
+        return
+        [
+            new("lessons", "Security lessons for every staff member", "Every role does seven short lessons (fake emails, dodgy links, phone scams, USB sticks, passwords, tailgating, reporting) and refreshes them every year. Tell staff on day one.",
+                true, $"Refreshed every {s.RefreshMonths} months.", true, "Open security awareness", "/awareness", Permissions.AwLearn),
+            new("alerts", "Unusual-activity alerts", "Alerts when someone opens many records, downloads a lot or keeps failing to sign in. Check the alert levels suit your hospital, and decide who looks at them.",
+                s.AlertsOn, s.AlertsOn ? "On." : "Off.", true, "Open security awareness", "/awareness?tab=alerts", Permissions.AwManage),
+            new("practice", "Practice phishing emails", "Agree with your managers and staff representatives before the first practice email. Results are for coaching, not blame.",
+                campaigns > 0, $"{campaigns} practice run(s).", false, "Open security awareness", "/awareness?tab=practice", Permissions.AwManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> TrainingChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Adoption.TrainingService>().CoursesAsync(true, ct)).Count;
+        return [new("courses", "Courses", "Load the starter courses (using BrightPAS safely, patient privacy, downtime) and adapt them to your own policies, or write your own.",
+            n > 0, $"{n} active course(s).", true, "Open training", "/training?tab=courses", Permissions.LmsManage)];
+    }
+
+    private static IReadOnlyList<SetupCheck> HelpdeskChecks() =>
+        [new("team", "Support team", "Give the support team the \"Work on helpdesk tickets\" permission (Administration › Roles). Response targets: urgent 2 h, high 8 h, normal 24 h, low 72 h.",
+            true, "Read before use.", true, "Open helpdesk", "/helpdesk", Permissions.HdWork)];
+
+    private static IReadOnlyList<SetupCheck> MigrationChecks() =>
+        [new("plan", "Migration plan", "Download the template, fill it from the old system, and check the file first. Import into a test copy before the live system; you can undo a batch within 30 days.",
+            true, "Read before use.", true, "Open data migration", "/migration", Permissions.MigRun)];
+
+    private async Task<IReadOnlyList<SetupCheck>> ErpChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Adoption.ErpService>().SettingsAsync(ct);
+        return [new("system", "Finance system and account codes", "Choose Oracle, SAP or Workday and enter your company and account codes. Load the first file into a test company and check it against your system's import template.",
+            s.UpdatedAt is not null, s.UpdatedAt is null ? "Not set yet." : $"{s.System}.", true, "Open finance links", "/erp", Permissions.ErpManage)];
     }
 
     private async Task<IReadOnlyList<SetupCheck>> PopulationChecksAsync(CancellationToken ct)

@@ -157,7 +157,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [patients].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261102053131_InitialPatients', N'10.0.14');
+    VALUES (N'20261102053131_InitialPatients', N'10.0.16');
 END;
 
 COMMIT;
@@ -346,7 +346,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [patients].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261107222718_DocumentsIdentityLabels', N'10.0.14');
+    VALUES (N'20261107222718_DocumentsIdentityLabels', N'10.0.16');
 END;
 
 COMMIT;
@@ -455,7 +455,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [patients].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261108040605_IndexesIntegrity', N'10.0.14');
+    VALUES (N'20261108040605_IndexesIntegrity', N'10.0.16');
 END;
 
 COMMIT;
@@ -484,7 +484,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [patients].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261108041151_DymoPrinters', N'10.0.14');
+    VALUES (N'20261108041151_DymoPrinters', N'10.0.16');
 END;
 
 COMMIT;
@@ -532,7 +532,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [patients].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261109074653_DocumentText', N'10.0.14');
+    VALUES (N'20261109074653_DocumentText', N'10.0.16');
 END;
 
 COMMIT;
@@ -561,7 +561,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [patients].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261206223359_NationalId045', N'10.0.14');
+    VALUES (N'20261206223359_NationalId045', N'10.0.16');
 END;
 
 COMMIT;
@@ -582,7 +582,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [patients].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261206225610_PatientLanguage046', N'10.0.14');
+    VALUES (N'20261206225610_PatientLanguage046', N'10.0.16');
 END;
 
 COMMIT;

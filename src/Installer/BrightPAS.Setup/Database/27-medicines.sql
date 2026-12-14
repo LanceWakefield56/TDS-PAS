@@ -697,7 +697,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [meds].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261125063029_InitialMedicines', N'10.0.14');
+    VALUES (N'20261125063029_InitialMedicines', N'10.0.16');
 END;
 
 COMMIT;

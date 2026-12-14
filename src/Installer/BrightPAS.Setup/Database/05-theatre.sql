@@ -96,7 +96,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [theatre].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261106112514_InitialTheatre', N'10.0.14');
+    VALUES (N'20261106112514_InitialTheatre', N'10.0.16');
 END;
 
 COMMIT;
@@ -133,7 +133,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [theatre].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261107202547_SessionTemplates', N'10.0.14');
+    VALUES (N'20261107202547_SessionTemplates', N'10.0.16');
 END;
 
 COMMIT;
@@ -275,7 +275,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [theatre].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261107210617_BookingDetailsAppointments', N'10.0.14');
+    VALUES (N'20261107210617_BookingDetailsAppointments', N'10.0.16');
 END;
 
 COMMIT;
@@ -359,7 +359,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [theatre].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261108040609_IndexesIntegrity', N'10.0.14');
+    VALUES (N'20261108040609_IndexesIntegrity', N'10.0.16');
 END;
 
 COMMIT;
@@ -551,7 +551,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [theatre].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261109071501_ClinicianIds', N'10.0.14');
+    VALUES (N'20261109071501_ClinicianIds', N'10.0.16');
 END;
 
 COMMIT;

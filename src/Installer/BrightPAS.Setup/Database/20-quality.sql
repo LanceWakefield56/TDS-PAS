@@ -517,7 +517,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [quality].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261116013721_InitialQuality', N'10.0.14');
+    VALUES (N'20261116013721_InitialQuality', N'10.0.16');
 END;
 
 COMMIT;

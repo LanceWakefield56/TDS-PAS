@@ -292,7 +292,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [rx].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261128062217_InitialPrescribing', N'10.0.14');
+    VALUES (N'20261128062217_InitialPrescribing', N'10.0.16');
 END;
 
 COMMIT;

@@ -173,7 +173,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [letters].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261107202553_InitialLetters', N'10.0.14');
+    VALUES (N'20261107202553_InitialLetters', N'10.0.16');
 END;
 
 COMMIT;
@@ -218,7 +218,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [letters].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261108040626_IndexesIntegrity', N'10.0.14');
+    VALUES (N'20261108040626_IndexesIntegrity', N'10.0.16');
 END;
 
 COMMIT;
@@ -246,7 +246,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [letters].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261114041953_LetterAttachments', N'10.0.14');
+    VALUES (N'20261114041953_LetterAttachments', N'10.0.16');
 END;
 
 COMMIT;
@@ -299,7 +299,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [letters].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261123175751_SendSafety', N'10.0.14');
+    VALUES (N'20261123175751_SendSafety', N'10.0.16');
 END;
 
 COMMIT;

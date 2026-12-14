@@ -289,7 +289,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [consent].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261125222538_InitialConsent', N'10.0.14');
+    VALUES (N'20261125222538_InitialConsent', N'10.0.16');
 END;
 
 COMMIT;
@@ -432,7 +432,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [consent].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261207054858_AdmissionConfirm053', N'10.0.14');
+    VALUES (N'20261207054858_AdmissionConfirm053', N'10.0.16');
 END;
 
 COMMIT;

@@ -944,7 +944,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [assets].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261113104718_InitialAssets', N'10.0.14');
+    VALUES (N'20261113104718_InitialAssets', N'10.0.16');
 END;
 
 COMMIT;

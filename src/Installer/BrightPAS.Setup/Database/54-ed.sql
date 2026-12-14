@@ -129,7 +129,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [ed].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261207211416_InitialEd', N'10.0.14');
+    VALUES (N'20261207211416_InitialEd', N'10.0.16');
 END;
 
 COMMIT;

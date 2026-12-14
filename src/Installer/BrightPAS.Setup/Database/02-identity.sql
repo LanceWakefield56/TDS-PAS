@@ -235,7 +235,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [identity].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261102052650_InitialIdentity', N'10.0.14');
+    VALUES (N'20261102052650_InitialIdentity', N'10.0.16');
 END;
 
 COMMIT;
@@ -256,7 +256,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [identity].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261108040601_IndexesIntegrity', N'10.0.14');
+    VALUES (N'20261108040601_IndexesIntegrity', N'10.0.16');
 END;
 
 COMMIT;

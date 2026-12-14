@@ -628,7 +628,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [msg].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261109180651_InitialMessaging', N'10.0.14');
+    VALUES (N'20261109180651_InitialMessaging', N'10.0.16');
 END;
 
 COMMIT;
@@ -840,7 +840,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [msg].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261128112253_WorkflowAndTls', N'10.0.14');
+    VALUES (N'20261128112253_WorkflowAndTls', N'10.0.16');
 END;
 
 COMMIT;
@@ -917,7 +917,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [msg].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261207031825_BatchJobs052', N'10.0.14');
+    VALUES (N'20261207031825_BatchJobs052', N'10.0.16');
 END;
 
 COMMIT;

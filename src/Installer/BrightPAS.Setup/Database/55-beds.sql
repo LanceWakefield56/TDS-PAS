@@ -256,7 +256,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [beds].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261208033602_InitialBeds', N'10.0.14');
+    VALUES (N'20261208033602_InitialBeds', N'10.0.16');
 END;
 
 COMMIT;
