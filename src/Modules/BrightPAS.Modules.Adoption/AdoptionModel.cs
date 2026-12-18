@@ -25,11 +25,12 @@ public sealed class TrainingModule : IPasModule
 {
     public const string Id = "training";
     public ModuleManifest Manifest { get; } = new(Id, "Staff training", typeof(TrainingModule).Assembly.GetName().Version ?? new Version(0, 0), LmsDbContext.Schema, [],
-        "Courses with quizzes, required by role and refreshed on a schedule; who has done what and who is overdue.");
+        "Courses with quizzes, in-screen tutorials (guided, watch-me and practice), learning paths by role, ability tests with certificates, and a manager view.");
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddDbContext<LmsDbContext>((sp, o) => sp.GetRequiredService<PasDatabaseOptions>().Configure(o, LmsDbContext.Schema));
         services.AddScoped<TrainingService>();
+        services.AddScoped<TrainingSuiteService>();
     }
 }
 
@@ -233,6 +234,9 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options) : DbCon
     public const string Schema = "lms";
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<CourseCompletion> Completions => Set<CourseCompletion>();
+    public DbSet<TutorialRun> Runs => Set<TutorialRun>();
+    public DbSet<AbilityAttempt> Attempts => Set<AbilityAttempt>();
+    public DbSet<LmsSettings> SuiteSettings => Set<LmsSettings>();
     protected override void ConfigureConventions(ModelConfigurationBuilder c) => AdoptDb.Conventions(Database, c);
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -243,6 +247,17 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options) : DbCon
             e.Property(x => x.Roles).HasMaxLength(1000); e.Property(x => x.UpdatedBy).HasMaxLength(100);
         });
         b.Entity<CourseCompletion>(e => { e.ToTable("Completions"); e.HasIndex(x => new { x.UserName, x.CourseId, x.At }); e.Property(x => x.UserName).HasMaxLength(100); });
+        b.Entity<TutorialRun>(e =>
+        {
+            e.ToTable("TutorialRuns"); e.HasIndex(x => new { x.UserName, x.TutorialKey }); e.HasIndex(x => x.AttemptId);
+            e.Property(x => x.UserName).HasMaxLength(100); e.Property(x => x.TutorialKey).HasMaxLength(40); e.Property(x => x.Mode).HasConversion<string>().HasMaxLength(20);
+        });
+        b.Entity<AbilityAttempt>(e =>
+        {
+            e.ToTable("AbilityAttempts"); e.HasIndex(x => new { x.UserName, x.TestKey }); e.HasIndex(x => x.CertificateNo).IsUnique().HasFilter("[CertificateNo] IS NOT NULL");
+            e.Property(x => x.UserName).HasMaxLength(100); e.Property(x => x.DisplayName).HasMaxLength(200); e.Property(x => x.TestKey).HasMaxLength(40); e.Property(x => x.TestTitle).HasMaxLength(200); e.Property(x => x.CertificateNo).HasMaxLength(20);
+        });
+        b.Entity<LmsSettings>(e => { e.ToTable("Settings"); e.Property(x => x.Id).ValueGeneratedNever(); e.Property(x => x.UpdatedBy).HasMaxLength(100); });
     }
 }
 

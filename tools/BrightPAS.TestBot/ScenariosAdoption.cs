@@ -70,7 +70,7 @@ public sealed partial class Scenarios
         var mine = await n.GetAsync("/api/training/courses");
         if (mine.Status != 200 || mine.Json is not { } j) return (Outcome.Fail, $"Courses refused ({mine.Status}).");
         var page = n.Page;
-        await page.GotoAsync($"{bot.O.Url}/training");
+        await page.GotoAsync($"{bot.O.Url}/training?tab=mine");
         try { await Assertions.Expect(page.Locator("main")).ToContainTextAsync("BrightPAS", new() { Timeout = 15000 }); }
         catch (PlaywrightException) { return (Outcome.Fail, "The training screen shows no courses."); }
         return (Outcome.Pass, $"{j.GetProperty("courses").GetArrayLength()} courses, {j.GetProperty("overdue").GetInt32()} to do.");

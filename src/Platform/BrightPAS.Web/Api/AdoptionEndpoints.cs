@@ -7,6 +7,8 @@ using BrightPAS.Modules.Reminders;
 using BrightPAS.Web.Integration;
 using BrightPAS.Web.Licensing;
 using BrightPAS.Web.Security;
+using BrightPAS.Web.Pdf;
+using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Web.Api;
 
@@ -182,6 +184,85 @@ public static class AdoptionEndpoints
         lms.MapPost("/admin/courses", async (CourseEdit b, ClaimsPrincipal u, TrainingService svc) => Done(await svc.SaveAsync(b, Me(u)))).RequireAuthorization(Permissions.LmsManage);
         lms.MapPost("/admin/starter", async (ClaimsPrincipal u, TrainingService svc) => Results.Ok(new { added = await svc.StarterAsync(Me(u)) })).RequireAuthorization(Permissions.LmsManage);
         lms.MapGet("/admin/matrix", async (TrainingService svc, AdoptionLinks links) => Results.Ok(await svc.MatrixAsync(await links.StaffAsync()))).RequireAuthorization(Permissions.LmsManage);
+
+        // ---------- Training suite (0.80.0, ADR 0097) ----------
+        lms.MapGet("/tutorials", async (ClaimsPrincipal u, AdoptionLinks links) =>
+        {
+            var roles = await links.RolesOfAsync(Me(u));
+            return Results.Ok(TrainingCatalogue.Tutorials.Where(t => t.Module.Length == 0 || links.Licensed(t.Module))
+                .Select(t => new { t.Key, t.Title, t.Summary, t.Minutes, steps = t.Steps.Count, forMe = TrainingCatalogue.For(t.Roles, roles) }).OrderByDescending(t => t.forMe));
+        }).RequireAuthorization(Permissions.LmsLearn);
+        lms.MapGet("/tutorials/{key}", async (string key, AdoptionLinks links) =>
+        {
+            if (TrainingCatalogue.Tutorial(key) is not { } t || (t.Module.Length > 0 && !links.Licensed(t.Module))) return Results.NotFound();
+            var pp = await links.PracticePatientAsync();
+            return Results.Ok(new { t.Key, t.Title, t.Summary, t.Steps, practice = pp is { } x ? new { name = x.Name, nhi = x.Nhi } : null });
+        }).RequireAuthorization(Permissions.LmsLearn);
+        lms.MapPost("/tutorials/{key}/runs", async (string key, RunEdit b, ClaimsPrincipal u, TrainingSuiteService svc) => Done(await svc.RecordRunAsync(Me(u), key, b))).RequireAuthorization(Permissions.LmsLearn);
+        lms.MapGet("/path", async (ClaimsPrincipal u, TrainingService courses, TrainingSuiteService svc, AdoptionLinks links) =>
+        {
+            var roles = await links.RolesOfAsync(Me(u));
+            return Results.Ok(await svc.PathAsync(Me(u), roles, links.Licensed, await courses.MineAsync(Me(u), roles)));
+        }).RequireAuthorization(Permissions.LmsLearn);
+        lms.MapGet("/tests", async (ClaimsPrincipal u, TrainingSuiteService svc, AdoptionLinks links) =>
+        {
+            var roles = await links.RolesOfAsync(Me(u));
+            var certs = await svc.CertificatesAsync(Me(u));
+            return Results.Ok(TrainingCatalogue.Tests.Where(t => TrainingCatalogue.For(t.Roles, roles)).Select(t => new
+            {
+                t.Key,
+                t.Title,
+                t.Summary,
+                t.PassPercent,
+                tasks = TrainingCatalogue.TasksOf(t, links.Licensed).Select(k => TrainingCatalogue.Tutorial(k)!.Title),
+                questions = t.Questions.Count,
+                passed = certs.FirstOrDefault(c => c.TestKey == t.Key)?.FinishedAt,
+            }));
+        }).RequireAuthorization(Permissions.LmsLearn);
+        lms.MapPost("/tests/{key}/start", async (string key, ClaimsPrincipal u, TrainingSuiteService svc, AdoptionLinks links) =>
+        {
+            var (a, tasks, e) = await svc.StartTestAsync(Me(u), u.FindFirst(PasClaimsFactory.DisplayNameClaim)?.Value ?? Me(u), key, await links.RolesOfAsync(Me(u)), links.Licensed);
+            if (a is null) return Results.BadRequest(new { errors = new[] { e } });
+            var t = TrainingCatalogue.Test(key)!;
+            return Results.Ok(new
+            {
+                attemptId = a.Id,
+                t.Title,
+                t.PassPercent,
+                tasks = tasks.Select(k => new { key = k, title = TrainingCatalogue.Tutorial(k)!.Title, summary = TrainingCatalogue.Tutorial(k)!.Summary }),
+                questions = Quiz.ForPerson(t.Questions, $"{Me(u)}|{a.Id}").Select(q => new { q.Text, choices = q.Choices.Select(x => new { value = x.Value, text = x.Text }) }),
+            });
+        }).RequireAuthorization(Permissions.LmsLearn);
+        lms.MapGet("/attempts/{id:guid}/tasks", async (Guid id, ClaimsPrincipal u, TrainingSuiteService svc, LmsDbContext db) =>
+        {
+            var a = await svc.AttemptAsync(id);
+            if (a is null || !string.Equals(a.UserName, Me(u), StringComparison.OrdinalIgnoreCase)) return Results.NotFound();
+            return Results.Ok(await db.Runs.AsNoTracking().Where(r => r.AttemptId == id && r.Completed).Select(r => r.TutorialKey).Distinct().ToListAsync());
+        }).RequireAuthorization(Permissions.LmsLearn);
+        lms.MapPost("/attempts/{id:guid}/finish", async (Guid id, AnswersBody b, ClaimsPrincipal u, TrainingSuiteService svc, AdoptionLinks links) =>
+        {
+            var (a, wrong, missed, e) = await svc.FinishTestAsync(id, Me(u), b.Answers, links.Licensed);
+            if (a is null) return Results.BadRequest(new { errors = new[] { e } });
+            return Results.Ok(new { a.Percent, a.Passed, a.QuizScore, a.QuizTotal, a.TasksDone, a.TasksTotal, a.CertificateNo, certificateId = a.Passed ? a.Id : (Guid?)null, wrong, missed = missed.Select(k => TrainingCatalogue.Tutorial(k)!.Title) });
+        }).RequireAuthorization(Permissions.LmsLearn);
+        lms.MapGet("/certificates", async (ClaimsPrincipal u, TrainingSuiteService svc) =>
+            Results.Ok((await svc.CertificatesAsync(Me(u))).Select(a => new { a.Id, a.TestTitle, a.CertificateNo, a.Percent, a.FinishedAt, a.ValidUntil }))).RequireAuthorization(Permissions.LmsLearn);
+        lms.MapPost("/certificates/{id:guid}/pdf", async (Guid id, DownloadBody b, ClaimsPrincipal u, TrainingSuiteService svc, BrightPAS.Core.Organisation.OrganisationService org, SecureExportService export) =>
+        {
+            var a = await svc.AttemptAsync(id);
+            if (a is not { Passed: true } || (!string.Equals(a.UserName, Me(u), StringComparison.OrdinalIgnoreCase) && !Can(u, Permissions.LmsManage))) return Results.NotFound();
+            var site = await org.MainSiteAsync();
+            return await export.ExportPdfAsync((b.Export ?? new(true, null)) with { Format = "pdf" }, $"BrightPAS-certificate-{a.CertificateNo}", pw => CertificatePdf.Render(a, site?.Org.Name ?? "BrightPAS", pw), Me(u), "TrainingCertificate", a.Id.ToString());
+        }).RequireAuthorization(Permissions.LmsLearn);
+        lms.MapGet("/admin/team", async (TrainingService courses, TrainingSuiteService svc, AdoptionLinks links) =>
+        {
+            var staff = await links.StaffAsync();
+            var all = new Dictionary<string, IReadOnlyList<CourseStatus>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var p in staff) all[p.UserName] = await courses.MineAsync(p.UserName, p.Roles);
+            return Results.Ok(new { team = await svc.TeamAsync(staff, links.Licensed, p => all[p.UserName]), recent = await svc.AttemptsAsync(30) });
+        }).RequireAuthorization(Permissions.LmsManage);
+        lms.MapGet("/admin/suite-settings", async (TrainingSuiteService svc) => Results.Ok(await svc.SettingsAsync())).RequireAuthorization(Permissions.LmsManage);
+        lms.MapPut("/admin/suite-settings", async (LmsSettingsEdit b, ClaimsPrincipal u, TrainingSuiteService svc) => Done(await svc.SaveSettingsAsync(b, Me(u)))).RequireAuthorization(Permissions.LmsManage);
 
         // ---------- Helpdesk ----------
         var hd = app.MapGroup("/api/helpdesk").RequireModule(HelpdeskModule.Id);

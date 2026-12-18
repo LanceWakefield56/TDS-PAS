@@ -7,6 +7,7 @@ import GoTo from './GoTo';
 import { tx } from '../i18n';
 import { DraftLanguageNote } from './LanguagePicker';
 import { AwarenessDue, LinkGuard, ReportSuspicious } from '../pages/AdoptionPages';
+import Tour from './Tour';
 
 const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services', 'records', 'dicom', 'orders', 'maternity', 'icu', 'oncology', 'mentalhealth', 'renal', 'bloodbank', 'cardiology', 'packs', 'staffapp', 'kiosk', 'nursecall', 'medicine', 'flow', 'community', 'endoflife', 'pastoral', 'exchange', 'terminology', 'openehr', 'reports', 'warehouse', 'governance', 'returns', 'dataquality', 'benchmarking', 'costing', 'registries', 'pophealth', 'awareness', 'training', 'helpdesk', 'migration', 'erp', 'labrequests', 'selfbook'];
 
@@ -49,6 +50,7 @@ export default function Shell() {
       <DraftLanguageNote />
       <AwarenessDue />
       <LinkGuard />
+      {mod('training') && <Tour />}
       {showLicence && (
         <div className={`licence-bar ${lic.health === 'Valid' || lic.health === 'ExpiringSoon' ? '' : 'warn'}`} role="status">
           {lic.testBuild && <strong>{tx('Test build – licence keys switched off, all modules available. Not for real patient data.')}{' '}</strong>}

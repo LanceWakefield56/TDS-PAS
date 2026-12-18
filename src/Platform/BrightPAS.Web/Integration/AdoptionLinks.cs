@@ -30,6 +30,16 @@ public sealed class AdoptionLinks(PasIdentityDbContext identity, LicenceCache li
     public async Task<IReadOnlyList<string>> RolesOfAsync(string userName, CancellationToken ct = default) =>
         await (from u in identity.Users where u.UserName == userName join ur in identity.UserRoles on u.Id equals ur.UserId join r in identity.Roles on ur.RoleId equals r.Id select r.Name!).ToListAsync(ct);
 
+    public bool Licensed(string module) => licence.Status.AccessTo(module) != ModuleAccess.None;
+
+    /// <summary>The practice patient for tutorials: the first test patient (NHI starting Z) – never a real patient.</summary>
+    public async Task<(string Name, string Nhi)?> PracticePatientAsync(CancellationToken ct = default)
+    {
+        var db = sp.GetRequiredService<BrightPAS.Modules.Patients.PatientsDbContext>();
+        var p = await db.Patients.AsNoTracking().Where(x => x.IsTestPatient && x.MergedIntoId == null && x.Nhi != null).OrderBy(x => x.FamilyName).ThenBy(x => x.GivenNames).Select(x => new { x.FamilyName, x.GivenNames, x.Nhi }).FirstOrDefaultAsync(ct);
+        return p is null ? null : ($"{p.FamilyName}, {p.GivenNames}", p.Nhi!);
+    }
+
     /// <summary>Issued invoices (net and tax) and payments received in the period – billing licence only.</summary>
     public async Task<(IReadOnlyList<(DateOnly Day, decimal Net, decimal Tax)> Invoices, IReadOnlyList<(DateOnly Day, decimal Amount)> Payments)?> MoneyAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
     {

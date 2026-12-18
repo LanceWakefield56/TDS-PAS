@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { api, errText, fileToText, nzDateTime, Perm } from '../api';
 import { useSession } from '../App';
 import ExportButton from '../components/ExportButton';
 import Modal from '../components/Modal';
+import { startTour } from '../components/Tour';
 import { day, Field, Form, post, Table, useFrame, useLoad } from '../components/SpecKit';
 import { orgZone, tx } from '../i18n';
 
@@ -267,8 +268,10 @@ function CourseModal({ course, onClose, onSaved }: { course: any | null; onClose
 export function Training() {
   const { can } = useSession();
   const manage = can(Perm.LmsManage);
-  const f = useFrame('mine', [['mine', 'My training'], ...(manage ? [['courses', 'Courses'], ['matrix', 'Who has done what']] as [string, string][] : [])]);
+  const f = useFrame('path', [['path', 'My learning path'], ['tutorials', 'Tutorials'], ['tests', 'Ability tests'], ['mine', 'My courses'], ['certs', 'My certificates'],
+    ...(manage ? [['team', 'Team progress'], ['courses', 'Courses'], ['matrix', 'Who has done what'], ['suite', 'Test settings']] as [string, string][] : [])]);
   const [tick, setTick] = useState(0);
+  useEffect(() => { const on = () => setTick((n) => n + 1); window.addEventListener('bp-tour-done', on); return () => window.removeEventListener('bp-tour-done', on); }, []);
   const t = f.tick + tick;
   const mine = useLoad<any>(f.current === 'mine' ? '/api/training/courses' : null, t);
   const courses = useLoad<any[]>(f.current === 'courses' ? '/api/training/admin/courses' : null, t);
@@ -278,9 +281,15 @@ export function Training() {
   const [msg, setMsg] = useState<string | null>(null);
   return (
     <div className="stack-lg">
-      <div className="page-head"><h1>{tx('Training')}</h1><p className="muted">{tx('Short courses with a few questions at the end. Your manager sees what is done and what is due.')}</p></div>
+      <div className="page-head"><h1>{tx('Training')}</h1><p className="muted">{tx('Learn BrightPAS on the real screens: watch a demo, do it yourself with hints, practise on the practice patient, then pass an ability test for a certificate. Your manager sees what is done and what is due.')}</p></div>
       {f.head}{f.note}
       {msg && <div className="notice" role="status">{msg}</div>}
+      {f.current === 'path' && <LearningPath tick={t} onCourse={setOpen} />}
+      {f.current === 'tutorials' && <Tutorials />}
+      {f.current === 'tests' && <AbilityTests tick={t} />}
+      {f.current === 'certs' && <Certificates tick={t} />}
+      {f.current === 'team' && <TeamProgress tick={t} />}
+      {f.current === 'suite' && <SuiteSettings />}
       {f.current === 'mine' && mine.data && (mine.data.courses.length === 0 ? <p>{tx('No courses for you yet.')}</p> : <Table label="My courses" heads={['Course', 'Passed', 'Due', '']}>
         {mine.data.courses.map((c: any) => <tr key={c.id}><td>{c.title}<div className="small muted">{c.summary}</div></td><td>{c.passed ? dayOf(c.passed) : '–'}</td>
           <td>{c.overdue ? <span className="pill red">{tx(c.passed ? 'Due again' : 'To do')}</span> : dayOf(c.due)}</td>
@@ -302,6 +311,149 @@ export function Training() {
       {f.modal}
     </div>
   );
+}
+
+// ---------------- Training suite (0.80.0, ADR 0097) ----------------
+
+const kindLabel: Record<string, string> = { demo: 'Watch', tutorial: 'Do it yourself', course: 'Course', test: 'Ability test' };
+
+function TourButtons({ k }: { k: string }) {
+  return <span className="row">
+    <button className="btn btn-light btn-small" onClick={() => startTour(k, 'Watch')}>{tx('Show me')}</button>
+    <button className="btn btn-small" onClick={() => startTour(k, 'Guided')}>{tx('Guide me')}</button>
+    <button className="btn btn-light btn-small" onClick={() => startTour(k, 'Practice')}>{tx('Practice')}</button>
+  </span>;
+}
+
+function LearningPath({ tick, onCourse }: { tick: number; onCourse: (id: string) => void }) {
+  const path = useLoad<any[]>('/api/training/path', tick);
+  const [, setParams] = useSearchParams();
+  if (!path.data) return null;
+  const done = path.data.filter((i) => i.done).length;
+  return <>
+    <p>{tx('{0} of {1} done. Work down the list – each step builds on the one before.', String(done), String(path.data.length))}</p>
+    <Table label="My learning path" heads={['', 'Step', 'Type', '']}>
+      {path.data.map((i, n) => <tr key={i.kind + i.key}><td>{n + 1}</td><td>{tx(i.title)}</td><td>{tx(kindLabel[i.kind] ?? i.kind)}</td>
+        <td>{i.done ? pill(true, 'Done', '') : i.kind === 'demo' ? <button className="btn btn-light btn-small" onClick={() => startTour(i.key, 'Watch')}>{tx('Show me')}</button>
+          : i.kind === 'tutorial' ? <TourButtons k={i.key} />
+          : i.kind === 'course' ? <button className="btn btn-light btn-small" onClick={() => onCourse(i.courseId)}>{tx('Start')}</button>
+          : <button className="btn btn-light btn-small" onClick={() => setParams({ tab: 'tests' })}>{tx('Go to the test')}</button>}</td></tr>)}
+    </Table>
+  </>;
+}
+
+function Tutorials() {
+  const list = useLoad<any[]>('/api/training/tutorials', 0);
+  return <>
+    <p className="muted">{tx('Show me plays a demo on the real screens. Guide me highlights each thing for you to do. Practice is the same, on the practice patient. Tutorials never save, send or book anything.')}</p>
+    {list.data && <Table label="Tutorials" heads={['Tutorial', 'Minutes', 'For your role', '']}>
+      {list.data.map((t) => <tr key={t.key}><td>{tx(t.title)}<div className="small muted">{tx(t.summary)}</div></td><td>{t.minutes}</td><td>{t.forMe ? pill(true, 'Yes', '') : '–'}</td><td><TourButtons k={t.key} /></td></tr>)}
+    </Table>}
+  </>;
+}
+
+type Attempt = { attemptId: string; title: string; passPercent: number; tasks: { key: string; title: string; summary: string }[]; questions: QuizQuestion[] };
+const TEST_STORE = 'bp.test';
+
+function AbilityTests({ tick }: { tick: number }) {
+  const list = useLoad<any[]>('/api/training/tests', tick);
+  const [attempt, setAttempt] = useState<Attempt | null>(() => { try { return JSON.parse(sessionStorage.getItem(TEST_STORE) ?? 'null'); } catch { return null; } });
+  const [error, setError] = useState<string | null>(null);
+  const start = async (key: string) => {
+    setError(null);
+    try { const a = await post(`/api/training/tests/${key}/start`, {}) as Attempt; sessionStorage.setItem(TEST_STORE, JSON.stringify(a)); setAttempt(a); } catch (e) { setError(errText(e)); }
+  };
+  const close = () => { sessionStorage.removeItem(TEST_STORE); setAttempt(null); };
+  if (attempt) return <TestRunner a={attempt} tick={tick} onClose={close} />;
+  return <>
+    <p className="muted">{tx('An ability test has hands-on tasks, done on the real screens with no hints, and a short quiz. Pass to get a certificate.')}</p>
+    {error && <div className="error" role="alert">{error}</div>}
+    {list.data && (list.data.length === 0 ? <p>{tx('No ability tests for your role yet.')}</p> : <Table label="Ability tests" heads={['Test', 'Tasks', 'Questions', 'Pass mark', 'Passed', '']}>
+      {list.data.map((t) => <tr key={t.key}><td>{tx(t.title)}<div className="small muted">{tx(t.summary)}</div></td><td>{t.tasks.map((x: string) => tx(x)).join(', ')}</td><td>{t.questions}</td><td>{t.passPercent}%</td>
+        <td>{t.passed ? dayOf(t.passed) : '–'}</td><td><button className="btn btn-small" onClick={() => start(t.key)}>{tx(t.passed ? 'Take again' : 'Start test')}</button></td></tr>)}
+    </Table>)}
+  </>;
+}
+
+function TestRunner({ a, tick, onClose }: { a: Attempt; tick: number; onClose: () => void }) {
+  const done = useLoad<string[]>(`/api/training/attempts/${a.attemptId}/tasks`, tick);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [result, setResult] = useState<any | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const finish = async () => {
+    setError(null);
+    try { setResult(await post(`/api/training/attempts/${a.attemptId}/finish`, { answers: a.questions.map((_, i) => answers[i] ?? -1) })); sessionStorage.removeItem(TEST_STORE); } catch (e) { setError(errText(e)); }
+  };
+  if (result) return <div className="stack">
+    <h2>{tx(a.title)}</h2>
+    {result.passed
+      ? <div className="notice" role="status">{tx('Passed – {0}%. Certificate {1}.', String(result.percent), result.certificateNo)}</div>
+      : <div className="error" role="alert">{tx('{0}% – not yet a pass. Tasks done {1} of {2}, questions right {3} of {4}.', String(result.percent), String(result.tasksDone), String(result.tasksTotal), String(result.quizScore), String(result.quizTotal))}{result.missed.length > 0 && <> {tx('Tasks to finish: {0}', result.missed.join(', '))}</>}</div>}
+    <div className="row">
+      {result.passed && <ExportButton label={tx('Download certificate (PDF)')} path={`/api/training/certificates/${result.certificateId}/pdf`} body={{}} formats={['pdf']} />}
+      <button className="btn btn-light" onClick={onClose}>{tx('Back to ability tests')}</button>
+    </div>
+  </div>;
+  return <div className="stack">
+    <h2>{tx(a.title)}</h2>
+    <p>{tx('Part 1 – hands-on tasks. Press Do this task: BrightPAS takes you to the screen and you do it yourself, with no hints.')}</p>
+    <Table label="Hands-on tasks" heads={['Task', 'Done', '']}>
+      {a.tasks.map((k) => { const ok = done.data?.includes(k.key); return <tr key={k.key}><td>{tx(k.title)}<div className="small muted">{tx(k.summary)}</div></td><td>{ok ? pill(true, 'Done', '') : '–'}</td>
+        <td><button className="btn btn-light btn-small" onClick={() => startTour(k.key, 'Test', a.attemptId)}>{tx(ok ? 'Do again' : 'Do this task')}</button></td></tr>; })}
+    </Table>
+    <h2>{tx('Part 2 – questions')}</h2>
+    {a.questions.map((q, i) => <fieldset key={q.text}>
+      <legend>{i + 1}. {tx(q.text)}</legend>
+      {q.choices.map((c) => <label key={c.value} className="check"><input type="radio" name={`t${i}`} checked={answers[i] === c.value} onChange={() => setAnswers((x) => ({ ...x, [i]: c.value }))} />{tx(c.text)}</label>)}
+    </fieldset>)}
+    <p className="small muted">{tx('Pass mark {0}%, with every task done.', String(a.passPercent))}</p>
+    {error && <div className="error" role="alert">{error}</div>}
+    <div className="row"><button className="btn" disabled={a.questions.some((_, i) => answers[i] === undefined)} onClick={finish}>{tx('Finish the test')}</button>
+      <button className="btn btn-light" onClick={onClose}>{tx('Leave for now')}</button></div>
+  </div>;
+}
+
+function Certificates({ tick }: { tick: number }) {
+  const list = useLoad<any[]>('/api/training/certificates', tick);
+  if (!list.data) return null;
+  return list.data.length === 0 ? <p>{tx('No certificates yet – pass an ability test to get one.')}</p> : <Table label="My certificates" heads={['Certificate', 'Test', 'Score', 'Passed', 'Valid until', '']}>
+    {list.data.map((c) => <tr key={c.id}><td>{c.certificateNo}</td><td>{tx(c.testTitle)}</td><td>{c.percent}%</td><td>{dayOf(c.finishedAt)}</td><td>{c.validUntil ? dayOf(c.validUntil) : tx('No expiry')}</td>
+      <td><ExportButton label={tx('Download (PDF)')} path={`/api/training/certificates/${c.id}/pdf`} body={{}} formats={['pdf']} className="btn btn-light btn-small" /></td></tr>)}
+  </Table>;
+}
+
+function TeamProgress({ tick }: { tick: number }) {
+  const team = useLoad<any>('/api/training/admin/team', tick);
+  if (!team.data) return null;
+  return <>
+    <Table label="Team progress" heads={['Person', 'Roles', 'Learning path', 'Certificates', 'Tests not passed', 'Last activity']}>
+      {team.data.team.map((p: any) => <tr key={p.userName}><td>{p.displayName}</td><td className="small">{p.roles}</td>
+        <td>{p.done} / {p.total} {p.done >= p.total && p.total > 0 ? pill(true, 'Complete', '') : ''}</td>
+        <td>{p.passed.length ? p.passed.map((c: any) => `${tx(c.testTitle)} (${c.certificateNo})`).join(', ') : '–'}</td><td>{p.failed || '–'}</td><td>{p.last ? nzDateTime(p.last) : '–'}</td></tr>)}
+    </Table>
+    <h2>{tx('Recent ability tests')}</h2>
+    {team.data.recent.length === 0 ? <p>{tx('None yet.')}</p> : <Table label="Recent ability tests" heads={['When', 'Person', 'Test', 'Score', 'Result', 'Certificate']}>
+      {team.data.recent.map((a: any) => <tr key={a.id}><td>{nzDateTime(a.finishedAt)}</td><td>{a.displayName}</td><td>{tx(a.testTitle)}</td><td>{a.percent}%</td><td>{pill(a.passed, 'Passed', 'Not yet')}</td>
+        <td>{a.certificateNo ? <ExportButton label={a.certificateNo} path={`/api/training/certificates/${a.id}/pdf`} body={{}} formats={['pdf']} className="btn btn-link" /> : '–'}</td></tr>)}
+    </Table>}
+  </>;
+}
+
+function SuiteSettings() {
+  const s = useLoad<any>('/api/training/admin/suite-settings', 0);
+  const [form, setForm] = useState<any | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { if (s.data) setForm({ retakeWaitHours: s.data.retakeWaitHours, certificateMonths: s.data.certificateMonths }); }, [s.data]);
+  if (!form) return null;
+  const save = async () => { setError(null); setNote(null); try { await api('/api/training/admin/suite-settings', { method: 'PUT', body: form }); setNote(tx('Saved.')); } catch (e) { setError(errText(e)); } };
+  return <div className="stack">
+    <label>{tx('Hours to wait before a failed test can be taken again (0 = straight away)')}<input type="number" min={0} max={720} value={form.retakeWaitHours} onChange={(e) => setForm({ ...form, retakeWaitHours: Number(e.target.value) })} /></label>
+    <label>{tx('Months a certificate lasts (0 = no expiry)')}<input type="number" min={0} max={120} value={form.certificateMonths} onChange={(e) => setForm({ ...form, certificateMonths: Number(e.target.value) })} /></label>
+    {note && <div className="notice" role="status">{note}</div>}
+    {error && <div className="error" role="alert">{error}</div>}
+    <div className="row"><button className="btn" onClick={save}>{tx('Save settings')}</button></div>
+  </div>;
 }
 
 // ---------------- Helpdesk ----------------

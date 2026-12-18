@@ -2314,6 +2314,25 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
                 using (DemoClock.At(now.AddDays(-12)))
                     Ok((await lms.SubmitAsync(c.Id, user, [.. BrightPAS.Modules.Adoption.Quiz.Parse(c.QuestionsJson).Select(q => q.Answer)], ct)).Error, "course");
 
+        // 0.80.0 training suite: tutorials done, a passed ability test with a certificate (reception) and one not yet passed (nurse).
+        var suite = S<BrightPAS.Modules.Adoption.TrainingSuiteService>();
+        var adoptLinks = S<BrightPAS.Web.Integration.AdoptionLinks>();
+        foreach (var (user, key, mode) in new[] { ("reception", "getting-around", BrightPAS.Modules.Adoption.TutorialMode.Watch), ("reception", "getting-around", BrightPAS.Modules.Adoption.TutorialMode.Guided), ("reception", "find-patient", BrightPAS.Modules.Adoption.TutorialMode.Practice), ("nurse", "getting-around", BrightPAS.Modules.Adoption.TutorialMode.Watch), ("nurse", "find-patient", BrightPAS.Modules.Adoption.TutorialMode.Guided) })
+            using (DemoClock.At(now.AddDays(-9)))
+                Ok(await suite.RecordRunAsync(user, key, new(mode, BrightPAS.Modules.Adoption.TrainingCatalogue.Tutorial(key)!.Steps.Count, null), ct), "tutorial run");
+        foreach (var (user, test, pass) in new[] { ("reception", "FRONT-DESK", true), ("nurse", "BASICS", false) })
+        {
+            var def = BrightPAS.Modules.Adoption.TrainingCatalogue.Test(test)!;
+            using (DemoClock.At(now.AddDays(-8)))
+            {
+                var (att, tasks, err) = await suite.StartTestAsync(user, user == "reception" ? "Kiri Walker" : "Hana Ruawai RN", test, await adoptLinks.RolesOfAsync(user, ct), adoptLinks.Licensed, ct);
+                Ok(err, "ability test start");
+                foreach (var k in tasks.Take(pass ? tasks.Count : 1))
+                    Ok(await suite.RecordRunAsync(user, k, new(BrightPAS.Modules.Adoption.TutorialMode.Test, BrightPAS.Modules.Adoption.TrainingCatalogue.Tutorial(k)!.Steps.Count, att!.Id), ct), "test task");
+                Ok((await suite.FinishTestAsync(att!.Id, user, [.. def.Questions.Select(q => pass ? q.Answer : 0)], adoptLinks.Licensed, ct)).Error, "ability test finish");
+            }
+        }
+
         var hd = S<BrightPAS.Modules.Adoption.HelpdeskService>();
         using (DemoClock.At(now.AddDays(-3)))
         {
