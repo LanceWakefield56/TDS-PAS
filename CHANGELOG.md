@@ -1,5 +1,15 @@
 ﻿# Changelog
 
+## 0.81.0 – (not yet released) – **Patient engagement**
+- **E-signature (licence "esign", ADR 0098, guide H98):** send any document in the record for signing, in person on a signature pad or by a portal link (date of birth check, lock-out after 5 wrong tries); signers in order; a signed copy with a signing certificate page is added to the record.
+- **Contact centre (licence "contact"):** call log with call-backs, web chat from the patient portal, SMS/email campaigns sent through the Reminders queue (preferences and STOP opt-outs respected).
+- **Proxy access (licence "proxy", needs the portal):** family, carers, parents and attorneys get their own portal link with chosen parts, evidence, an end date and revoke; every use audited.
+- **Medical certificates (licence "medcerts"):** six kinds, PDF with number, optional release to the portal, void with a reason.
+- **Record requests (licence "recordreq"):** third-party requests with authority, due date, fee, documents and withheld pages, a second-person check and a password-protected release pack.
+- **US certification readiness** page (Administration): a self-check, not certification.
+- Build list: the old 0.81 was split – equity, funding and workplace (G1, G2, G3, G8, G13, G15) is now 0.82; later releases move on by one (research is 0.87–0.88).
+- Demo data: signed and waiting signing requests, calls, chats, a draft campaign, a proxy, two certificates and a record request. Tests: EngagementTests, EngagementWebTests. Robot: "Patient engagement" (screens, e-sign by link, proxy, certificate, contact centre, record request).
+
 ## 0.80.0 – (not yet released) – **Blood tests, booking and the training suite**
 - **Lab requests (licence "labrequests", ADR 0097, guide H97):** NZ-style request forms with a barcode (NHI, HPI, ACC/funding, copies to the GP), tube labels for the label printer, custom request sheets from CSV, electronic orders as HL7 files or into the own lab, results matched back by request number, copies to print, release to the patient portal, standing orders with a recall list.
 - **Laboratory (LIS):** reference ranges by age and sex, delta checks and test panels.

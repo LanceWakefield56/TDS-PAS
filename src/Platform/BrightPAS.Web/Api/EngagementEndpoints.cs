@@ -129,8 +129,21 @@ public static class EngagementEndpoints
             var r = await svc.GetAsync(id);
             if (r is null) return Results.NotFound();
             var signers = await svc.SignersAsync(id);
-            return Results.Ok(new { r.Id, r.Number, r.PatientId, r.DocumentId, r.Title, status = r.Status.ToString(), r.DocumentSha256, r.SignedDocumentId, r.CreatedAt, r.CreatedBy, r.CancelReason,
-                signers = signers.Select(s => new { s.Id, s.Order, s.Name, role = s.Role.ToString(), via = s.Via.ToString(), s.SignedAt, s.TypedName, s.RecordedBy, linkExpires = s.TokenHash is null ? null : s.TokenExpiresAt }) });
+            return Results.Ok(new
+            {
+                r.Id,
+                r.Number,
+                r.PatientId,
+                r.DocumentId,
+                r.Title,
+                status = r.Status.ToString(),
+                r.DocumentSha256,
+                r.SignedDocumentId,
+                r.CreatedAt,
+                r.CreatedBy,
+                r.CancelReason,
+                signers = signers.Select(s => new { s.Id, s.Order, s.Name, role = s.Role.ToString(), via = s.Via.ToString(), s.SignedAt, s.TypedName, s.RecordedBy, linkExpires = s.TokenHash is null ? null : s.TokenExpiresAt })
+            });
         }).RequireAuthorization(Permissions.EsgAny);
         g.MapPost("/requests", async (SignRequestEdit e, ClaimsPrincipal u, HttpContext http, ESignService svc) =>
         {
@@ -179,8 +192,25 @@ public static class EngagementEndpoints
         {
             var list = await svc.CallsAsync(callBacks == true, day);
             var names = await NamesAsync(patients, list.Where(c => c.PatientId is not null).Select(c => c.PatientId!.Value));
-            return Results.Ok(list.Select(c => new { c.Id, c.Number, direction = c.Direction.ToString(), c.PatientId, patient = c.PatientId is { } pid ? names.GetValueOrDefault(pid).Name : null, c.CallerName, c.Phone,
-                reason = c.Reason.ToString(), c.Notes, status = c.Status.ToString(), c.CallBackBy, c.AssignedTo, c.Seconds, c.At, c.TakenBy, c.Outcome }));
+            return Results.Ok(list.Select(c => new
+            {
+                c.Id,
+                c.Number,
+                direction = c.Direction.ToString(),
+                c.PatientId,
+                patient = c.PatientId is { } pid ? names.GetValueOrDefault(pid).Name : null,
+                c.CallerName,
+                c.Phone,
+                reason = c.Reason.ToString(),
+                c.Notes,
+                status = c.Status.ToString(),
+                c.CallBackBy,
+                c.AssignedTo,
+                c.Seconds,
+                c.At,
+                c.TakenBy,
+                c.Outcome
+            }));
         }).RequireAuthorization(Permissions.CcAny);
         g.MapPost("/calls", async (CallEdit e, ClaimsPrincipal u, ContactCentreService svc) =>
         {
@@ -262,8 +292,26 @@ public static class EngagementEndpoints
         {
             var list = await svc.ListAsync(patientId);
             var names = await NamesAsync(patients, list.Select(x => x.PatientId));
-            return Results.Ok(list.Select(x => new { x.Id, x.PatientId, patient = names.GetValueOrDefault(x.PatientId).Name, x.Name, x.Relationship, x.Mobile, x.Email, authority = x.Authority.ToString(), x.Evidence,
-                scopes = x.Scopes.Split(',', StringSplitOptions.RemoveEmptyEntries), x.ExpiresOn, status = x.Status.ToString(), x.CreatedAt, x.CreatedBy, x.LastUsedAt, x.Uses, x.RevokeReason }));
+            return Results.Ok(list.Select(x => new
+            {
+                x.Id,
+                x.PatientId,
+                patient = names.GetValueOrDefault(x.PatientId).Name,
+                x.Name,
+                x.Relationship,
+                x.Mobile,
+                x.Email,
+                authority = x.Authority.ToString(),
+                x.Evidence,
+                scopes = x.Scopes.Split(',', StringSplitOptions.RemoveEmptyEntries),
+                x.ExpiresOn,
+                status = x.Status.ToString(),
+                x.CreatedAt,
+                x.CreatedBy,
+                x.LastUsedAt,
+                x.Uses,
+                x.RevokeReason
+            }));
         }).RequireAuthorization(Permissions.PrxAny);
         g.MapGet("/scopes", () => Results.Ok(ProxyScopes.All)).RequireAuthorization(Permissions.PrxAny);
         g.MapPost("/grants", async (ProxyEdit e, ClaimsPrincipal u, HttpContext http, ProxyService svc) =>
@@ -287,8 +335,28 @@ public static class EngagementEndpoints
         {
             var list = await svc.ListAsync(patientId);
             var names = await NamesAsync(patients, list.Select(x => x.PatientId));
-            return Results.Ok(list.Select(c => new { c.Id, c.Number, c.PatientId, patient = names.GetValueOrDefault(c.PatientId).Name, kind = c.Kind.ToString(), kindText = MedCertService.KindText(c.Kind),
-                c.From, c.To, c.Reason, c.ShowReason, c.Restrictions, c.CaringFor, c.ClinicianName, c.Registration, c.SharedToPortal, c.IssuedAt, c.IssuedBy, c.VoidedAt, c.VoidReason }));
+            return Results.Ok(list.Select(c => new
+            {
+                c.Id,
+                c.Number,
+                c.PatientId,
+                patient = names.GetValueOrDefault(c.PatientId).Name,
+                kind = c.Kind.ToString(),
+                kindText = MedCertService.KindText(c.Kind),
+                c.From,
+                c.To,
+                c.Reason,
+                c.ShowReason,
+                c.Restrictions,
+                c.CaringFor,
+                c.ClinicianName,
+                c.Registration,
+                c.SharedToPortal,
+                c.IssuedAt,
+                c.IssuedBy,
+                c.VoidedAt,
+                c.VoidReason
+            }));
         }).RequireAuthorization(Permissions.McAny);
         g.MapPost("/certificates", async (CertEdit e, ClaimsPrincipal u, MedCertService svc) =>
         {
@@ -315,8 +383,26 @@ public static class EngagementEndpoints
             var list = await svc.ListAsync(all != true);
             var names = await NamesAsync(patients, list.Select(x => x.PatientId));
             var today = BrightPAS.Core.NzTime.Today(clock);
-            return Results.Ok(list.Select(r => new { r.Id, r.Number, r.PatientId, patient = names.GetValueOrDefault(r.PatientId).Name, requesterType = r.RequesterType.ToString(), r.RequesterName, r.Organisation,
-                authority = r.Authority.ToString(), r.ReceivedOn, r.DueOn, overdue = r.Status < RecordRequestStatus.Released && r.DueOn < today, status = r.Status.ToString(), r.Fee, r.FeePaid, r.CreatedBy, r.CheckedBy, r.ReleasedAt }));
+            return Results.Ok(list.Select(r => new
+            {
+                r.Id,
+                r.Number,
+                r.PatientId,
+                patient = names.GetValueOrDefault(r.PatientId).Name,
+                requesterType = r.RequesterType.ToString(),
+                r.RequesterName,
+                r.Organisation,
+                authority = r.Authority.ToString(),
+                r.ReceivedOn,
+                r.DueOn,
+                overdue = r.Status < RecordRequestStatus.Released && r.DueOn < today,
+                status = r.Status.ToString(),
+                r.Fee,
+                r.FeePaid,
+                r.CreatedBy,
+                r.CheckedBy,
+                r.ReleasedAt
+            }));
         }).RequireAuthorization(Permissions.RrAny);
         g.MapGet("/requests/{id:guid}", async (Guid id, RecordRequestService svc, DocumentService docs) =>
         {
@@ -326,8 +412,30 @@ public static class EngagementEndpoints
             var all = await docs.ListAsync(r.PatientId);
             return Results.Ok(new
             {
-                request = new { r.Id, r.Number, r.PatientId, requesterType = r.RequesterType.ToString(), r.RequesterName, r.Organisation, r.Contact, authority = r.Authority.ToString(), r.AuthorityRef, r.Scope,
-                    r.ReceivedOn, r.DueOn, status = r.Status.ToString(), r.Fee, r.FeePaid, r.PaidOn, r.RefusalReason, r.CreatedBy, r.CheckedBy, r.ReleasedAt, r.ReleasedBy },
+                request = new
+                {
+                    r.Id,
+                    r.Number,
+                    r.PatientId,
+                    requesterType = r.RequesterType.ToString(),
+                    r.RequesterName,
+                    r.Organisation,
+                    r.Contact,
+                    authority = r.Authority.ToString(),
+                    r.AuthorityRef,
+                    r.Scope,
+                    r.ReceivedOn,
+                    r.DueOn,
+                    status = r.Status.ToString(),
+                    r.Fee,
+                    r.FeePaid,
+                    r.PaidOn,
+                    r.RefusalReason,
+                    r.CreatedBy,
+                    r.CheckedBy,
+                    r.ReleasedAt,
+                    r.ReleasedBy
+                },
                 documents = all.Select(d => new { d.Id, d.Title, d.Category, d.ContentType, d.UploadedAt, chosen = items.FirstOrDefault(i => i.DocumentId == d.Id) is { } i ? new { i.Include, i.WithholdPages, i.WithholdReason } : null }),
             });
         }).RequireAuthorization(Permissions.RrAny);

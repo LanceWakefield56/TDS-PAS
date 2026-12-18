@@ -115,8 +115,17 @@ public class EngagementWebTests(PasWebFactory factory) : IClassFixture<PasWebFac
         Assert.Equal(HttpStatusCode.BadRequest, (await anon.PostAsJsonAsync($"/api/my/{proxyToken}/chat", new { dateOfBirth = "1970-04-02", text = "Hello" })).StatusCode); // no messages area
 
         // ---- medical certificates: doctors issue, nurses only see; the PDF is protected.
-        var cert = new { patientId = pid, kind = "UnfitForWork", from = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(13)).ToString("yyyy-MM-dd"), to = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(13).AddDays(3)).ToString("yyyy-MM-dd"),
-            reason = "Surgery", showReason = false, registration = "12345", shareToPortal = true };
+        var cert = new
+        {
+            patientId = pid,
+            kind = "UnfitForWork",
+            from = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(13)).ToString("yyyy-MM-dd"),
+            to = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(13).AddDays(3)).ToString("yyyy-MM-dd"),
+            reason = "Surgery",
+            showReason = false,
+            registration = "12345",
+            shareToPortal = true
+        };
         Assert.Equal(HttpStatusCode.Forbidden, (await nurse.PostAsJsonAsync("/api/medcerts/certificates", cert)).StatusCode);
         var issued = await surgeon.PostAsJsonAsync("/api/medcerts/certificates", cert);
         Assert.Equal(HttpStatusCode.OK, issued.StatusCode);

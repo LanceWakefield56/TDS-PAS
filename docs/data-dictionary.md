@@ -81,6 +81,21 @@ ADR 0096. Completions (UserName, LessonKey, Score, Total, Passed, At); Campaigns
 ## lms – Training (0.79.0)
 Courses (Code unique, Title, Summary, Body, QuestionsJson, Roles comma list – blank = everyone, RefreshMonths – 0 = once, Active, UpdatedBy/At); Completions (CourseId, UserName, Score, Total, Passed, At). 0.80.0 (ADR 0097): TutorialRuns (UserName, TutorialKey, Mode Watch/Guided/Practice/Test, StepsDone, StepsTotal, Completed, AttemptId, At); AbilityAttempts (UserName, DisplayName, TestKey, TestTitle, StartedAt, FinishedAt, QuizScore/Total, TasksDone/Total, Percent, Passed, CertificateNo CERT-000001 unique, ValidUntil); Settings (one row: RetakeWaitHours, CertificateMonths, UpdatedBy/At). Tutorials and tests themselves are defined in code (TrainingSuite.cs).
 
+## esg – E-signature (0.81.0)
+ADR 0098. SignRequests (Number ES000001, PatientId, DocumentId, Title, Status Waiting/Signed/Cancelled, SignedDocumentId, CreatedAt/By, CompletedAt, CancelReason); Signers (RequestId, Order, Name, Role Patient/Staff/Witness/Interpreter/Guardian, Via InPerson/Portal, TokenHash, TokenExpiresAt – 14 days, SignedAt, TypedName, Workstation, RecordedBy, FailedAttempts, LockedUntil).
+
+## cc – Contact centre (0.81.0)
+ADR 0098. Calls (Number, Direction, PatientId, CallerName, Phone, Reason Booking/Results/Billing/Clinical/Prescription/Complaint/General, Notes, Outcome, Status Open/CallBack/Done, CallBackBy, AssignedTo, Seconds, At, TakenBy, ClosedAt/By); ChatThreads (PatientId, StartedBy, Topic, Status Waiting/Open/Closed, AssignedTo, StartedAt, LastAt, ClosedAt); ChatMessages (ThreadId, FromPatient, By, Text, At); Campaigns (Name, Channel Sms/Email, Message, Audience, Status Draft/Sent, Targets, Sent, Skipped, CreatedAt/By, SentAt/By); CampaignTargets (CampaignId, PatientId, To, Status, At).
+
+## prx – Proxy portal access (0.81.0)
+ADR 0098. Grants (PatientId, Name, Relationship, Mobile, Email, Authority PatientConsent/Parent/EnduringPowerOfAttorney/WelfareGuardian/Other, Evidence, Scopes – appointments,results,messages,forms,billing,documents, ExpiresOn – at most 12 months, TokenHash, FailedAttempts, LockedUntil, LastUsedAt, Uses, Status Active/Revoked, CreatedAt/By, RevokedAt/By, RevokeReason).
+
+## mc – Medical certificates (0.81.0)
+ADR 0098. Certificates (Number, PatientId, Kind UnfitForWork/LightDuties/FitToReturn/UnfitForStudy/CarersLeave/FitToFly, From, To, Reason, ShowReason, Restrictions, CaringFor, ClinicianName, Registration, SharedToPortal, IssuedAt/By, VoidedAt/By, VoidReason).
+
+## rr – Record requests (0.81.0)
+ADR 0098. Requests (Number, PatientId, RequesterType Lawyer/Police/Insurer/Acc/Coroner/OtherProvider/Employer/Other, RequesterName, Organisation, Contact, Authority PatientConsent/Warrant/Statutory/CourtOrder/Other, AuthorityRef, Scope, ReceivedOn, DueOn, Status Received/Checking/AwaitingFee/Ready/Released/Refused/Withdrawn, Fee, FeePaid, PaidOn, RefusalReason, ReleasedAt/By, CreatedAt/By, CheckedBy); Items (RequestId, DocumentId, Title, Include, WithholdPages, WithholdReason).
+
 ## lreq – Lab requests (0.80.0)
 ADR 0097. Destinations (Code, Name, Kind Print/Hl7File/OwnLab, Folder, ReceivingApp, ReceivingFacility, IsActive); Sheets (Code, Name, DestinationId, ItemsJson – section/code/name/tube per test, ImportedFrom, IsActive, UpdatedBy/At); Requests (Number RQ000001 – also the barcode and HL7 placer number, PatientId, DestinationId, SheetId, TestsJson, Priority, Fasting, Funding Public/Private/Acc/Insurer/Overseas, AccClaim, InsurerRef, ClinicalNotes, RequesterName, RequesterHpi, CopiesJson (up to 5), Status, CreatedBy/At, SentAt, SentFile, StandingOrderId, CancelReason); StandingOrders (Number, PatientId, TestsJson, DestinationId, EveryDays, Remaining, NextDue, EndsOn, Reason, requester, Active, CreatedBy/At, LastMade); Copies (RequestId, ReportId, ToName, ToHpi, ToEdi, Status, CreatedAt, SentAt, FileName); Releases (ReportId, PatientId, ReleasedBy/At, Note – what the patient sees in the portal); Settings (one row: NextNumber, Facility, DefaultDestinationId, MakeDaysAhead, CopiesFolder). **Restricted:** patient clinical information.
 

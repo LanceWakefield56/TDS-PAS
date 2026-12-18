@@ -201,9 +201,21 @@ public sealed class ContactCentreService(CcDbContext db, PatientsDbContext patie
             var now = clock.GetUtcNow();
             var call = new Call
             {
-                Number = Eng.Num("CL", c.Next++), Direction = e.Direction, PatientId = e.PatientId, CallerName = name, Phone = Eng.Trim(e.Phone, 30), Reason = e.Reason,
-                Notes = e.Notes?.Trim() ?? "", Status = e.CallBack ? CallStatus.CallBack : CallStatus.Done, CallBackBy = e.CallBack ? e.CallBackBy ?? now.AddHours(4) : null,
-                AssignedTo = Eng.Trim(e.AssignedTo, 100), Seconds = e.Seconds, At = now, TakenBy = user, ClosedAt = e.CallBack ? null : now, ClosedBy = e.CallBack ? null : user,
+                Number = Eng.Num("CL", c.Next++),
+                Direction = e.Direction,
+                PatientId = e.PatientId,
+                CallerName = name,
+                Phone = Eng.Trim(e.Phone, 30),
+                Reason = e.Reason,
+                Notes = e.Notes?.Trim() ?? "",
+                Status = e.CallBack ? CallStatus.CallBack : CallStatus.Done,
+                CallBackBy = e.CallBack ? e.CallBackBy ?? now.AddHours(4) : null,
+                AssignedTo = Eng.Trim(e.AssignedTo, 100),
+                Seconds = e.Seconds,
+                At = now,
+                TakenBy = user,
+                ClosedAt = e.CallBack ? null : now,
+                ClosedBy = e.CallBack ? null : user,
             };
             db.Calls.Add(call);
             await db.SaveChangesAsync(ct);
@@ -401,8 +413,19 @@ public sealed class ProxyService(PrxDbContext db, PatientsDbContext patients, Au
         var token = Eng.Token();
         var g = new ProxyGrant
         {
-            PatientId = e.PatientId, Name = e.Name!.Trim(), Relationship = e.Relationship!.Trim(), Mobile = Eng.Trim(e.Mobile, 30), Email = Eng.Trim(e.Email, 200), Authority = e.Authority,
-            Evidence = e.Evidence!.Trim(), Scopes = string.Join(',', scopes), ExpiresOn = expires, Status = ProxyStatus.Active, TokenHash = Eng.Hash(token), CreatedAt = clock.GetUtcNow(), CreatedBy = user,
+            PatientId = e.PatientId,
+            Name = e.Name!.Trim(),
+            Relationship = e.Relationship!.Trim(),
+            Mobile = Eng.Trim(e.Mobile, 30),
+            Email = Eng.Trim(e.Email, 200),
+            Authority = e.Authority,
+            Evidence = e.Evidence!.Trim(),
+            Scopes = string.Join(',', scopes),
+            ExpiresOn = expires,
+            Status = ProxyStatus.Active,
+            TokenHash = Eng.Hash(token),
+            CreatedAt = clock.GetUtcNow(),
+            CreatedBy = user,
         };
         db.Grants.Add(g);
         await db.SaveChangesAsync(ct);
@@ -498,9 +521,20 @@ public sealed class MedCertService(McDbContext db, PatientsDbContext patients, A
             var c = await db.Counter.SingleAsync(ct);
             var cert = new MedCertificate
             {
-                Number = Eng.Num("MC", c.Next++), PatientId = e.PatientId, Kind = e.Kind, From = e.From, To = e.To, Reason = e.Reason!.Trim(), ShowReason = e.ShowReason,
-                Restrictions = Eng.Trim(e.Restrictions, 500), CaringFor = Eng.Trim(e.CaringFor, 150), ClinicianName = e.ClinicianName!.Trim(), Registration = e.Registration!.Trim(),
-                SharedToPortal = e.ShareToPortal, IssuedAt = clock.GetUtcNow(), IssuedBy = user,
+                Number = Eng.Num("MC", c.Next++),
+                PatientId = e.PatientId,
+                Kind = e.Kind,
+                From = e.From,
+                To = e.To,
+                Reason = e.Reason!.Trim(),
+                ShowReason = e.ShowReason,
+                Restrictions = Eng.Trim(e.Restrictions, 500),
+                CaringFor = Eng.Trim(e.CaringFor, 150),
+                ClinicianName = e.ClinicianName!.Trim(),
+                Registration = e.Registration!.Trim(),
+                SharedToPortal = e.ShareToPortal,
+                IssuedAt = clock.GetUtcNow(),
+                IssuedBy = user,
             };
             db.Certificates.Add(cert);
             await db.SaveChangesAsync(ct);
@@ -562,10 +596,21 @@ public sealed class RecordRequestService(RrDbContext db, PatientsDbContext patie
             var c = await db.Counter.SingleAsync(ct);
             var r = new RecordRequest
             {
-                Number = Eng.Num("RR", c.Next++), PatientId = e.PatientId, RequesterType = e.RequesterType, RequesterName = e.RequesterName!.Trim(), Organisation = Eng.Trim(e.Organisation, 150),
-                Contact = Eng.Trim(e.Contact, 200), Authority = e.Authority, AuthorityRef = Eng.Trim(e.AuthorityRef, 100), Scope = e.Scope!.Trim(), ReceivedOn = received,
-                DueOn = PrivacyDeadlines.Due(Regional.CountryCode, received), Status = e.Fee > 0 ? RecordRequestStatus.AwaitingFee : RecordRequestStatus.Received, Fee = e.Fee,
-                CreatedAt = clock.GetUtcNow(), CreatedBy = user,
+                Number = Eng.Num("RR", c.Next++),
+                PatientId = e.PatientId,
+                RequesterType = e.RequesterType,
+                RequesterName = e.RequesterName!.Trim(),
+                Organisation = Eng.Trim(e.Organisation, 150),
+                Contact = Eng.Trim(e.Contact, 200),
+                Authority = e.Authority,
+                AuthorityRef = Eng.Trim(e.AuthorityRef, 100),
+                Scope = e.Scope!.Trim(),
+                ReceivedOn = received,
+                DueOn = PrivacyDeadlines.Due(Regional.CountryCode, received),
+                Status = e.Fee > 0 ? RecordRequestStatus.AwaitingFee : RecordRequestStatus.Received,
+                Fee = e.Fee,
+                CreatedAt = clock.GetUtcNow(),
+                CreatedBy = user,
             };
             db.Requests.Add(r);
             await db.SaveChangesAsync(ct);

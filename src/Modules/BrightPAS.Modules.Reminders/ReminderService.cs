@@ -550,9 +550,19 @@ public sealed class ReminderService(
         var now = clock.GetUtcNow();
         var m = new OutboundMessage
         {
-            PatientId = p.Id, Kind = MessageKind.Campaign, Channel = channel, Address = address ?? "(none)", Subject = channel == Channel.Email ? subject ?? s.ClinicName : null, Body = body,
-            Status = suppressed is null ? MessageStatus.Queued : MessageStatus.Suppressed, LastError = suppressed, NextAttemptAt = now.AddSeconds(HoldFor(s, MessageKind.Campaign, user)),
-            RequiresRelease = NeedsRelease(s, MessageKind.Campaign, user), DedupeKey = dedupe, CreatedAt = now, CreatedBy = user,
+            PatientId = p.Id,
+            Kind = MessageKind.Campaign,
+            Channel = channel,
+            Address = address ?? "(none)",
+            Subject = channel == Channel.Email ? subject ?? s.ClinicName : null,
+            Body = body,
+            Status = suppressed is null ? MessageStatus.Queued : MessageStatus.Suppressed,
+            LastError = suppressed,
+            NextAttemptAt = now.AddSeconds(HoldFor(s, MessageKind.Campaign, user)),
+            RequiresRelease = NeedsRelease(s, MessageKind.Campaign, user),
+            DedupeKey = dedupe,
+            CreatedAt = now,
+            CreatedBy = user,
         };
         db.Messages.Add(m);
         await db.SaveChangesAsync(ct);
