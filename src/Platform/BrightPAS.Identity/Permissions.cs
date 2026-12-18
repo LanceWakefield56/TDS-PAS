@@ -1,4 +1,4 @@
-﻿namespace BrightPAS.Identity;
+namespace BrightPAS.Identity;
 
 /// <summary>
 /// Fine-grained permissions, stored as role claims of type <see cref="ClaimType"/>.

@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 0.83.0 – (not yet released) – **AI and devices**
+- **AI assistant (licence "aiassist", ADR 0100, guide H100):** summarise a record, answer a question, draft a note or match orders, with the record items each answer rests on; built-in (no AI), on-site or cloud (de-identified) engines; the asker accepts, edits or rejects; usage report.
+- **Smart pumps (licence "pumps"):** drug library with soft and hard limits, infusion orders worked out to a rate, second check past a soft limit, HL7 programming message or file, pump events checked against the order (a different rate raises an alarm).
+- **Alarm routing (licence "alarms"):** rules by source, ward and alarm type; first, second and third person with escalation; My alarms, ward board and report; nurse calls and pump alarms flow in.
+- **Dispensing cabinets (licence "cabinets"):** pockets, removals, witnessed controlled-drug waste, overrides and count differences reviewed by pharmacy, refill list, cabinet files in and patient list out.
+- Build list: the old 0.83 was split – clinical safety (G4, G6, G7, G10) is now 0.84; later releases move on by one (research is 0.88–0.89).
+- Demo data, tests (SmartTests, SmartWebTests) and robot area "AI and devices" (5 steps).
+
 ## 0.82.0 – (not yet released) – **Equity, funding and workplace**
 - **Funding eligibility (licence "eligibility", ADR 0099, guide H99):** eligibility checks following the NZ Eligibility Direction (visa expiry needed and tracked), checks running out soon, non-resident accounts with insurer guarantee, deposit, invoice and payment, and "cleared to book".
 - **Equity (licence "equity"):** whānau contacts, iwi/hapū/marae, ethnicity reviews, prioritised ethnicity (HISO 10001 order), data quality checks and an equity report of did-not-attend rates by group.

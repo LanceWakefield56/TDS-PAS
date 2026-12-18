@@ -272,9 +272,18 @@ public sealed partial class AiAssistantService(AiaDbContext db, PatientsDbContex
             var c = await db.Counter.SingleAsync(ct);
             var req = new AssistRequest
             {
-                Number = Sm.Num("AI", c.Next++), PatientId = a.PatientId, Kind = a.Kind, Question = Sm.Trim(a.Question, 1000), Answer = answer,
+                Number = Sm.Num("AI", c.Next++),
+                PatientId = a.PatientId,
+                Kind = a.Kind,
+                Question = Sm.Trim(a.Question, 1000),
+                Answer = answer,
                 Sources = sources.Count == 0 ? null : string.Join('\n', sources.Select(f => $"{f.N}|{f.Kind}|{(f.Date is { } d ? d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "")}|{f.Text.Replace('\n', ' ')}")),
-                Unsupported = unsupported, Engine = engineName, Mode = s.Mode, DeIdentified = deid, At = clock.GetUtcNow(), By = user,
+                Unsupported = unsupported,
+                Engine = engineName,
+                Mode = s.Mode,
+                DeIdentified = deid,
+                At = clock.GetUtcNow(),
+                By = user,
             };
             db.Requests.Add(req);
             await db.SaveChangesAsync(ct);
@@ -335,8 +344,12 @@ public sealed class PumpService(PumpDbContext db, PatientsDbContext patients, IA
 {
     public static string UnitText(DoseUnit u) => u switch
     {
-        DoseUnit.MlPerHour => "mL/h", DoseUnit.McgPerKgPerMin => "mcg/kg/min", DoseUnit.MgPerHour => "mg/h", DoseUnit.UnitsPerHour => "units/h",
-        DoseUnit.McgPerMin => "mcg/min", _ => "mg/kg/h",
+        DoseUnit.MlPerHour => "mL/h",
+        DoseUnit.McgPerKgPerMin => "mcg/kg/min",
+        DoseUnit.MgPerHour => "mg/h",
+        DoseUnit.UnitsPerHour => "units/h",
+        DoseUnit.McgPerMin => "mcg/min",
+        _ => "mg/kg/h",
     };
 
     public static bool NeedsWeight(DoseUnit u) => u is DoseUnit.McgPerKgPerMin or DoseUnit.MgPerKgPerHour;
@@ -451,10 +464,22 @@ public sealed class PumpService(PumpDbContext db, PatientsDbContext patients, IA
             var c = await db.Counter.SingleAsync(ct);
             var o = new PumpOrder
             {
-                Number = Sm.Num("PO", c.Next++), PatientId = e.PatientId, DrugId = d.Id, Drug = d.Drug, ConcentrationText = d.ConcentrationText, Dose = e.Dose, Unit = d.Unit,
-                WeightKg = NeedsWeight(d.Unit) ? e.WeightKg : null, RateMlPerHour = check.Rate!.Value, VolumeMl = e.VolumeMl, Ward = e.Ward.Trim(),
-                LimitWarning = check.Warning, OverrideReason = check.Warning is null ? null : Sm.Trim(e.OverrideReason, 500), CheckedBy = check.Warning is null ? Sm.Trim(e.CheckedBy, 100) : e.CheckedBy!.Trim(),
-                OrderedAt = clock.GetUtcNow(), OrderedBy = user,
+                Number = Sm.Num("PO", c.Next++),
+                PatientId = e.PatientId,
+                DrugId = d.Id,
+                Drug = d.Drug,
+                ConcentrationText = d.ConcentrationText,
+                Dose = e.Dose,
+                Unit = d.Unit,
+                WeightKg = NeedsWeight(d.Unit) ? e.WeightKg : null,
+                RateMlPerHour = check.Rate!.Value,
+                VolumeMl = e.VolumeMl,
+                Ward = e.Ward.Trim(),
+                LimitWarning = check.Warning,
+                OverrideReason = check.Warning is null ? null : Sm.Trim(e.OverrideReason, 500),
+                CheckedBy = check.Warning is null ? Sm.Trim(e.CheckedBy, 100) : e.CheckedBy!.Trim(),
+                OrderedAt = clock.GetUtcNow(),
+                OrderedBy = user,
             };
             db.Orders.Add(o);
             await db.SaveChangesAsync(ct);
@@ -615,9 +640,21 @@ public sealed class AlarmService(AlmDbContext db, AuditWriter audit, TimeProvide
             var to = rule is null ? null : Target(rule, 1);
             var al = new Alarm
             {
-                Number = Sm.Num("AL", c.Next++), Source = a.Source, Type = a.Type.Trim()[..Math.Min(a.Type.Trim().Length, 200)], Ward = a.Ward.Trim(), Bed = Sm.Trim(a.Bed, 20), PatientId = a.PatientId,
-                Device = Sm.Trim(a.Device, 100), Message = Sm.Trim(a.Message, 500), Priority = a.Priority is { } p && (rule is null || p < rule.Priority) ? p : rule?.Priority ?? a.Priority ?? AlarmPriority.Medium,
-                RuleId = rule?.Id, Level = to is null ? 0 : 1, SentTo = to, Status = to is null ? AlarmStatus.NoRoute : AlarmStatus.Sent, RaisedAt = now, LevelAt = now,
+                Number = Sm.Num("AL", c.Next++),
+                Source = a.Source,
+                Type = a.Type.Trim()[..Math.Min(a.Type.Trim().Length, 200)],
+                Ward = a.Ward.Trim(),
+                Bed = Sm.Trim(a.Bed, 20),
+                PatientId = a.PatientId,
+                Device = Sm.Trim(a.Device, 100),
+                Message = Sm.Trim(a.Message, 500),
+                Priority = a.Priority is { } p && (rule is null || p < rule.Priority) ? p : rule?.Priority ?? a.Priority ?? AlarmPriority.Medium,
+                RuleId = rule?.Id,
+                Level = to is null ? 0 : 1,
+                SentTo = to,
+                Status = to is null ? AlarmStatus.NoRoute : AlarmStatus.Sent,
+                RaisedAt = now,
+                LevelAt = now,
             };
             db.Alarms.Add(al);
             if (to is not null) db.Deliveries.Add(new AlarmDelivery { AlarmId = al.Id, Level = 1, To = to, At = now });
@@ -792,9 +829,17 @@ public sealed class CabinetService(AdcDbContext db, PatientsDbContext patients, 
         if (errors.Count > 0) return (null, errors);
         var tx = new CabinetTransaction
         {
-            CabinetId = p.CabinetId, PocketId = p.Id, Action = u.Action, Quantity = u.Action == CabinetAction.Count ? 0 : u.Quantity, PatientId = u.PatientId,
-            Override = u.Action == CabinetAction.Remove && u.Override, OverrideReason = u.Override ? Sm.Trim(u.OverrideReason, 500) : null, Witness = Sm.Trim(u.Witness, 100),
-            ExternalRef = Sm.Trim(externalRef, 100), At = at ?? clock.GetUtcNow(), By = user,
+            CabinetId = p.CabinetId,
+            PocketId = p.Id,
+            Action = u.Action,
+            Quantity = u.Action == CabinetAction.Count ? 0 : u.Quantity,
+            PatientId = u.PatientId,
+            Override = u.Action == CabinetAction.Remove && u.Override,
+            OverrideReason = u.Override ? Sm.Trim(u.OverrideReason, 500) : null,
+            Witness = Sm.Trim(u.Witness, 100),
+            ExternalRef = Sm.Trim(externalRef, 100),
+            At = at ?? clock.GetUtcNow(),
+            By = user,
         };
         switch (u.Action)
         {

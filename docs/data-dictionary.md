@@ -81,6 +81,18 @@ ADR 0096. Completions (UserName, LessonKey, Score, Total, Passed, At); Campaigns
 ## lms – Training (0.79.0)
 Courses (Code unique, Title, Summary, Body, QuestionsJson, Roles comma list – blank = everyone, RefreshMonths – 0 = once, Active, UpdatedBy/At); Completions (CourseId, UserName, Score, Total, Passed, At). 0.80.0 (ADR 0097): TutorialRuns (UserName, TutorialKey, Mode Watch/Guided/Practice/Test, StepsDone, StepsTotal, Completed, AttemptId, At); AbilityAttempts (UserName, DisplayName, TestKey, TestTitle, StartedAt, FinishedAt, QuizScore/Total, TasksDone/Total, Percent, Passed, CertificateNo CERT-000001 unique, ValidUntil); Settings (one row: RetakeWaitHours, CertificateMonths, UpdatedBy/At). Tutorials and tests themselves are defined in code (TrainingSuite.cs).
 
+## aia – AI assistant (0.83.0)
+ADR 0100. Requests (Number AI000001, PatientId, Kind Summary/Question/DraftNote/DraftOrders, Question, Answer, Sources – "n|kind|date|text" lines, Unsupported, Engine, Mode BuiltIn/OnSite/Cloud, DeIdentified, Status Draft/Accepted/Rejected, FinalText, Feedback, At, By, DecidedAt/By); Settings (mode, url, model, key – encrypted, privacy, kind.*); Counter.
+
+## pump – Smart pumps (0.83.0)
+ADR 0100. Library (Drug, CareArea, Concentration per mL, ConcentrationText, Unit MlPerHour/McgPerKgPerMin/MgPerHour/UnitsPerHour/McgPerMin/MgPerKgPerHour, SoftMin, SoftMax, HardMin, HardMax, IsActive, UpdatedAt/By); Pumps (Serial, Model, Ward, Bed, IsActive, LastSeenAt); Orders (Number PO000001, PatientId, DrugId, Drug, ConcentrationText, Dose, Unit, WeightKg, RateMlPerHour, VolumeMl, Ward, PumpSerial, Status Ordered/Sent/Running/Paused/Stopped/Completed/Cancelled, LimitWarning, OverrideReason, CheckedBy, VolumeInfused, OrderedAt/By, SentAt, EndedAt); Events (OrderId, PumpSerial, At, Kind, Rate, VolumeInfused, Message, Mismatch); Counter.
+
+## alm – Alarm routing (0.83.0)
+ADR 0100. Rules (Name, Source NurseCall/Pump/Monitor/Bed/Other, TypeContains, Ward, Priority High/Medium/Low, First, Second, Third – role or user:name, EscalateAfterSeconds, IsActive, UpdatedAt); Alarms (Number AL000001, Source, Type, Ward, Bed, PatientId, Device, Message, Priority, RuleId, Level, SentTo, Status Sent/Acknowledged/Escalated/Cleared/NoRoute, RaisedAt, LevelAt, AckAt/By, ClearedAt/By); Deliveries (AlarmId, Level, To, At); Counter.
+
+## adc – Dispensing cabinets (0.83.0)
+ADR 0100. Cabinets (Name, Ward, Vendor Omnicell/Pyxis/Swisslog/Other, IsRobot, IsActive, LastFileAt); Pockets (CabinetId, Pocket, Medicine, Controlled, Par, Stock, UpdatedAt); Transactions (CabinetId, PocketId, Action Remove/Return/Waste/Refill/Count, Quantity, PatientId, Override, OverrideReason, Witness, Counted, Expected, ExternalRef, At, By, Reviewed, ReviewedBy, ReviewNote).
+
 ## elig – Funding eligibility (0.82.0)
 ADR 0099. Checks (PatientId, Basis, Outcome Eligible/NotEligible/Unsure, DocumentNumber, VisaExpires, CheckedOn, ValidUntil, Notes, At, By); Accounts (Number NR000001, PatientId, Country, Insurer, PolicyNumber, InsurerContact, GuaranteeRef, Estimate, Deposit, DepositPaid, Invoiced, Paid, Status, AccCovered, Notes, CreatedAt, UpdatedAt/By); Counter.
 

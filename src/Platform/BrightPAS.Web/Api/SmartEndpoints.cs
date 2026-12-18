@@ -38,8 +38,23 @@ public static class SmartEndpoints
 
     private static object View(AssistRequest r) => new
     {
-        r.Id, r.Number, r.PatientId, kind = r.Kind.ToString(), r.Question, r.Answer, r.Unsupported, r.Engine, mode = r.Mode.ToString(), r.DeIdentified, status = r.Status.ToString(),
-        r.FinalText, r.Feedback, r.At, r.By, r.DecidedAt, r.DecidedBy,
+        r.Id,
+        r.Number,
+        r.PatientId,
+        kind = r.Kind.ToString(),
+        r.Question,
+        r.Answer,
+        r.Unsupported,
+        r.Engine,
+        mode = r.Mode.ToString(),
+        r.DeIdentified,
+        status = r.Status.ToString(),
+        r.FinalText,
+        r.Feedback,
+        r.At,
+        r.By,
+        r.DecidedAt,
+        r.DecidedBy,
         sources = (r.Sources ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Split('|', 4)).Where(p => p.Length == 4).Select(p => new { n = p[0], kind = p[1], date = p[2], text = p[3] }),
     };
 
@@ -85,8 +100,19 @@ public static class SmartEndpoints
         var g = app.MapGroup("/api/pumps").RequireModule(PumpsModule.Id);
         g.MapGet("/library", async (bool? all, PumpService svc) => Results.Ok((await svc.LibraryAsync(all == true)).Select(d => new
         {
-            d.Id, d.Drug, d.CareArea, d.Concentration, d.ConcentrationText, unit = d.Unit.ToString(), unitText = PumpService.UnitText(d.Unit), needsWeight = PumpService.NeedsWeight(d.Unit),
-            d.SoftMin, d.SoftMax, d.HardMin, d.HardMax, d.IsActive,
+            d.Id,
+            d.Drug,
+            d.CareArea,
+            d.Concentration,
+            d.ConcentrationText,
+            unit = d.Unit.ToString(),
+            unitText = PumpService.UnitText(d.Unit),
+            needsWeight = PumpService.NeedsWeight(d.Unit),
+            d.SoftMin,
+            d.SoftMax,
+            d.HardMin,
+            d.HardMax,
+            d.IsActive,
         }))).RequireAuthorization(Permissions.PumpAny);
         g.MapPost("/library", async (DrugEdit e, ClaimsPrincipal u, PumpService svc) => Done(await svc.SaveDrugAsync(e, Me(u)))).RequireAuthorization(Permissions.PumpManage);
         g.MapPost("/library/import", async (CsvBody b, ClaimsPrincipal u, PumpService svc) =>
@@ -134,8 +160,23 @@ public static class SmartEndpoints
         var g = app.MapGroup("/api/alarms").RequireModule(AlarmsModule.Id);
         static object AlarmView(Alarm a, Dictionary<Guid, (string Name, string? Nhi)> n) => new
         {
-            a.Id, a.Number, source = a.Source.ToString(), a.Type, a.Ward, a.Bed, a.Device, a.Message, priority = a.Priority.ToString(), a.Level, a.SentTo, status = a.Status.ToString(),
-            a.RaisedAt, a.AckAt, a.AckBy, a.ClearedAt, patient = Name(n, a.PatientId),
+            a.Id,
+            a.Number,
+            source = a.Source.ToString(),
+            a.Type,
+            a.Ward,
+            a.Bed,
+            a.Device,
+            a.Message,
+            priority = a.Priority.ToString(),
+            a.Level,
+            a.SentTo,
+            status = a.Status.ToString(),
+            a.RaisedAt,
+            a.AckAt,
+            a.AckBy,
+            a.ClearedAt,
+            patient = Name(n, a.PatientId),
         };
         g.MapGet("/mine", async (ClaimsPrincipal u, AlarmService svc, PatientsDbContext patients) =>
         {
@@ -200,8 +241,13 @@ public static class SmartEndpoints
             var n = await NamesAsync(patients, list.Where(t => t.PatientId != null).Select(t => t.PatientId!.Value));
             return Results.Ok(list.Select(t => new
             {
-                tx = t, action = t.Action.ToString(), kind = t.Override ? "Override" : "Count discrepancy", cabinet = cabs.GetValueOrDefault(t.CabinetId),
-                pocket = pockets.TryGetValue(t.PocketId, out var p) ? p.Pocket : null, medicine = pockets.TryGetValue(t.PocketId, out var q) ? q.Medicine : null, patient = Name(n, t.PatientId),
+                tx = t,
+                action = t.Action.ToString(),
+                kind = t.Override ? "Override" : "Count discrepancy",
+                cabinet = cabs.GetValueOrDefault(t.CabinetId),
+                pocket = pockets.TryGetValue(t.PocketId, out var p) ? p.Pocket : null,
+                medicine = pockets.TryGetValue(t.PocketId, out var q) ? q.Medicine : null,
+                patient = Name(n, t.PatientId),
             }));
         }).RequireAuthorization(Permissions.AdcManage);
         g.MapPost("/transactions/{id:guid}/review", async (Guid id, NoteBody b, ClaimsPrincipal u, CabinetService svc) => Done(await svc.ReviewAsync(id, b.Note, Me(u)))).RequireAuthorization(Permissions.AdcManage);
