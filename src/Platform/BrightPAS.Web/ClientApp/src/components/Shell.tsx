@@ -9,7 +9,7 @@ import { DraftLanguageNote } from './LanguagePicker';
 import { AwarenessDue, LinkGuard, ReportSuspicious } from '../pages/AdoptionPages';
 import Tour from './Tour';
 
-const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services', 'records', 'dicom', 'orders', 'maternity', 'icu', 'oncology', 'mentalhealth', 'renal', 'bloodbank', 'cardiology', 'packs', 'staffapp', 'kiosk', 'nursecall', 'medicine', 'flow', 'community', 'endoflife', 'pastoral', 'exchange', 'terminology', 'openehr', 'reports', 'warehouse', 'governance', 'returns', 'dataquality', 'benchmarking', 'costing', 'registries', 'pophealth', 'awareness', 'training', 'helpdesk', 'migration', 'erp', 'labrequests', 'selfbook', 'esign', 'contact', 'proxy', 'medcerts', 'recordreq'];
+const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services', 'records', 'dicom', 'orders', 'maternity', 'icu', 'oncology', 'mentalhealth', 'renal', 'bloodbank', 'cardiology', 'packs', 'staffapp', 'kiosk', 'nursecall', 'medicine', 'flow', 'community', 'endoflife', 'pastoral', 'exchange', 'terminology', 'openehr', 'reports', 'warehouse', 'governance', 'returns', 'dataquality', 'benchmarking', 'costing', 'registries', 'pophealth', 'awareness', 'training', 'helpdesk', 'migration', 'erp', 'labrequests', 'selfbook', 'esign', 'contact', 'proxy', 'medcerts', 'recordreq', 'eligibility', 'equity', 'aubilling', 'wardaudits', 'visitors', 'staffhealth'];
 
 export default function Shell() {
   const { me, signOut, can, mod } = useSession();
@@ -70,13 +70,15 @@ export default function Shell() {
           {mod('messaging') && can(Perm.TasksWork) && <NavLink to="/tasks" className="primary-nav">{tx('Tasks')}</NavLink>}
           {can(Perm.PatientRegister) && <NavLink to="/patients/new">{tx('Register a patient')}</NavLink>}
 
-          <Group title={tx('Before surgery')} paths={['/rooms-bookings', '/booking', '/esign', '/contact', '/proxy', '/medcerts', '/consent', '/referrals', '/waitlist', '/estimates', '/forms', '/triage', '/reminders', '/letters', '/portal', '/calendar', '/outbox']}>
+          <Group title={tx('Before surgery')} paths={['/rooms-bookings', '/booking', '/esign', '/contact', '/proxy', '/medcerts', '/eligibility', '/equity', '/consent', '/referrals', '/waitlist', '/estimates', '/forms', '/triage', '/reminders', '/letters', '/portal', '/calendar', '/outbox']}>
             {mod('ebookings') && can(Perm.EBookingsManage) && <NavLink to="/rooms-bookings">{tx('Bookings from rooms')}</NavLink>}
             {mod('selfbook') && [Perm.SbkBook, Perm.SbkManage, Perm.SbkRooms].some(can) && <NavLink to="/booking">{tx('Online booking')}</NavLink>}
             {mod('contact') && [Perm.CcWork, Perm.CcManage].some(can) && <NavLink to="/contact">{tx('Contact centre')}</NavLink>}
             {mod('esign') && [Perm.EsgSend, Perm.EsgManage].some(can) && <NavLink to="/esign">{tx('E-signature')}</NavLink>}
             {mod('proxy') && [Perm.PrxView, Perm.PrxManage].some(can) && <NavLink to="/proxy">{tx('Family and carer access')}</NavLink>}
             {mod('medcerts') && [Perm.McView, Perm.McIssue].some(can) && <NavLink to="/medcerts">{tx('Medical certificates')}</NavLink>}
+            {mod('eligibility') && [Perm.EligCheck, Perm.EligManage].some(can) && <NavLink to="/eligibility">{tx('Funding eligibility')}</NavLink>}
+            {mod('equity') && [Perm.EqView, Perm.EqEdit, Perm.EqReport].some(can) && <NavLink to="/equity">{tx('Whānau and equity')}</NavLink>}
             {mod('consent') && [Perm.ConsentView, Perm.ConsentManage, Perm.ConsentConfirm, Perm.ConsentSheets, Perm.ConsentApprove].some(can) && <NavLink to="/consent">{tx('Consent')}</NavLink>}
             {mod('referrals') && can(Perm.ReferralsView) && <NavLink to="/referrals">{tx('Referrals')}</NavLink>}
             {mod('referrals') && can(Perm.ReferralsView) && <NavLink to="/waitlist">{tx('Waitlist')}</NavLink>}
@@ -92,9 +94,11 @@ export default function Shell() {
             {mod('portal') && can(Perm.PortalSpecialist) && <NavLink to="/portal" end>{tx('My TDS patients')}</NavLink>}
             {mod('portal') && can(Perm.PortalManage) && <NavLink to="/portal/requests">{tx('Portal requests')}</NavLink>}
           </Group>
-          <Group title={tx('Day of surgery')} paths={['/flow', '/ed', '/beds', '/outpatients', '/kiosk', '/theatre', '/emr', '/endoscopy', '/nursing', '/nursecall', '/scribe', '/devices', '/cssd']}>
+          <Group title={tx('Day of surgery')} paths={['/flow', '/ed', '/visitors', '/wardaudits', '/beds', '/outpatients', '/kiosk', '/theatre', '/emr', '/endoscopy', '/nursing', '/nursecall', '/scribe', '/devices', '/cssd']}>
             {mod('flow') && [Perm.FlowView, Perm.FlowManage].some(can) && <NavLink to="/flow">{tx('Command centre')}</NavLink>}
             {mod('ed') && [Perm.EdView, Perm.EdArrive, Perm.EdWrite, Perm.EdManage].some(can) && <NavLink to="/ed">{tx('Emergency department')}</NavLink>}
+            {mod('visitors') && [Perm.VisDesk, Perm.VisManage].some(can) && <NavLink to="/visitors">{tx('Visitors')}</NavLink>}
+            {mod('wardaudits') && [Perm.WaAudit, Perm.WaManage].some(can) && <NavLink to="/wardaudits">{tx('Ward audits')}</NavLink>}
             {mod('beds') && [Perm.BedsView, Perm.BedsRequest, Perm.BedsWrite, Perm.BedsManage].some(can) && <NavLink to="/beds">{tx('Beds & admissions')}</NavLink>}
             {mod('outpatients') && [Perm.OpdView, Perm.OpdBook, Perm.OpdClinical, Perm.OpdManage].some(can) && <NavLink to="/outpatients">{tx('Outpatient clinics')}</NavLink>}
             {mod('kiosk') && can(Perm.KioskManage) && <NavLink to="/kiosk">{tx('Patient kiosk')}</NavLink>}
@@ -132,11 +136,12 @@ export default function Shell() {
             {mod('endoflife') && [Perm.EolView, Perm.EolWrite, Perm.EolMortuary].some(can) && <NavLink to="/endoflife">{tx('End of life & mortuary')}</NavLink>}
             {mod('pastoral') && [Perm.PastView, Perm.PastRequest, Perm.PastManage].some(can) && <NavLink to="/pastoral">{tx('Chaplaincy & feedback')}</NavLink>}
           </Group>
-          <Group title={tx('After surgery')} paths={['/labs', '/billing', '/payments', '/claims', '/revenue', '/coding', '/drg', '/followup/ssi', '/followup/report']}>
+          <Group title={tx('After surgery')} paths={['/labs', '/aubilling', '/billing', '/payments', '/claims', '/revenue', '/coding', '/drg', '/followup/ssi', '/followup/report']}>
             {mod('labs') && can(Perm.LabsView) && <NavLink to="/labs">{tx('Lab results')}</NavLink>}
             {mod('followup') && (can(Perm.FollowUpView) || can(Perm.FollowUpSsi)) && <NavLink to="/followup/ssi">{tx('SSI surveillance')}</NavLink>}
             {mod('followup') && can(Perm.FollowUpReport) && <NavLink to="/followup/report">{tx('Follow-up report')}</NavLink>}
             {mod('billing') && can(Perm.BillingView) && <NavLink to="/billing">{tx('Invoices & payments')}</NavLink>}
+            {mod('aubilling') && [Perm.AubClaim, Perm.AubRecord, Perm.AubPbs, Perm.AubManage].some(can) && <NavLink to="/aubilling">{tx('Australian billing')}</NavLink>}
             {mod('payments') && [Perm.OnlinePayView, Perm.OnlinePayManage, Perm.OnlinePaySettings].some(can) && <NavLink to="/payments">{tx('Online payments')}</NavLink>}
             {mod('claims') && (can(Perm.ClaimsView) || can(Perm.ClaimsManage) || can(Perm.ClaimsAdmin)) && <NavLink to="/claims" end>{tx('ACC & insurer claims')}</NavLink>}
             {mod('revenue') && [Perm.RcmView, Perm.RcmCharge, Perm.RcmClaim, Perm.RcmManage].some(can) && <NavLink to="/revenue">{tx('Revenue cycle')}</NavLink>}
@@ -158,9 +163,10 @@ export default function Shell() {
             {mod('services') && [Perm.SvcView, Perm.SvcRequest, Perm.SvcWork, Perm.SvcManage].some(can) && <NavLink to="/services">{tx('Support services')}</NavLink>}
             {mod('records') && [Perm.RecView, Perm.RecScan, Perm.RecDowntime, Perm.RecRetention, Perm.RecManage].some(can) && <NavLink to="/records">{tx('Records & downtime')}</NavLink>}
           </Group>
-          <Group title={tx('Staff and support')} paths={['/awareness', '/training', '/helpdesk', '/migration', '/erp']}>
+          <Group title={tx('Staff and support')} paths={['/awareness', '/staffhealth', '/training', '/helpdesk', '/migration', '/erp']}>
             {mod('awareness') && [Perm.AwLearn, Perm.AwManage].some(can) && <NavLink to="/awareness">{tx('Security awareness')}</NavLink>}
             {mod('training') && [Perm.LmsLearn, Perm.LmsManage].some(can) && <NavLink to="/training">{tx('Training')}</NavLink>}
+            {mod('staffhealth') && [Perm.ShSelf, Perm.ShManage].some(can) && <NavLink to="/staffhealth">{tx('Staff health')}</NavLink>}
             {mod('helpdesk') && [Perm.HdRaise, Perm.HdWork].some(can) && <NavLink to="/helpdesk">{tx('IT helpdesk')}</NavLink>}
             {mod('migration') && can(Perm.MigRun) && <NavLink to="/migration">{tx('Data migration')}</NavLink>}
             {mod('erp') && [Perm.ErpExport, Perm.ErpManage].some(can) && <NavLink to="/erp">{tx('Finance & payroll links')}</NavLink>}

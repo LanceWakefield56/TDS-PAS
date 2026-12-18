@@ -104,6 +104,7 @@ import { Governance, ReportBuilder, Returns, Warehouse } from './pages/InsightPa
 import { Awareness, Erp, Helpdesk, Migration, Practice, Training } from './pages/AdoptionPages';
 import LabRequests, { TubeLabels } from './pages/LabRequests';
 import Booking from './pages/Booking';
+import { AuBilling, Eligibility, EquityPage, StaffHealth, Visitors, WardAudits } from './pages/EquityPages';
 import { ContactCentre, ESign, MedCerts, OncReadinessPage, PatientSign, ProxyAccess, RecordRequests } from './pages/EngagementPages';
 import { Benchmarking, Costing, DataQuality, PopulationHealth, Registries } from './pages/PerformancePages';
 import Languages from './pages/Languages';
@@ -278,6 +279,12 @@ export default function App() {
           <Route path="/esign" element={allowed(mod('esign') && [Perm.EsgSend, Perm.EsgManage].some(can), <ESign />)} />
           <Route path="/contact" element={allowed(mod('contact') && [Perm.CcWork, Perm.CcManage].some(can), <ContactCentre />)} />
           <Route path="/proxy" element={allowed(mod('proxy') && [Perm.PrxView, Perm.PrxManage].some(can), <ProxyAccess />)} />
+          <Route path="/eligibility" element={allowed(mod('eligibility') && [Perm.EligCheck, Perm.EligManage].some(can), <Eligibility />)} />
+          <Route path="/equity" element={allowed(mod('equity') && [Perm.EqView, Perm.EqEdit, Perm.EqReport].some(can), <EquityPage />)} />
+          <Route path="/aubilling" element={allowed(mod('aubilling') && [Perm.AubClaim, Perm.AubRecord, Perm.AubPbs, Perm.AubManage].some(can), <AuBilling />)} />
+          <Route path="/wardaudits" element={allowed(mod('wardaudits') && [Perm.WaAudit, Perm.WaManage].some(can), <WardAudits />)} />
+          <Route path="/visitors" element={allowed(mod('visitors') && [Perm.VisDesk, Perm.VisManage].some(can), <Visitors />)} />
+          <Route path="/staffhealth" element={allowed(mod('staffhealth') && [Perm.ShSelf, Perm.ShManage].some(can), <StaffHealth />)} />
           <Route path="/medcerts" element={allowed(mod('medcerts') && [Perm.McView, Perm.McIssue].some(can), <MedCerts />)} />
           <Route path="/recordreq" element={allowed(mod('recordreq') && [Perm.RrWork, Perm.RrRelease].some(can), <RecordRequests />)} />
           <Route path="/admin/onc" element={allowed(can(Perm.OrganisationManage), <OncReadinessPage />)} />

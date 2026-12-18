@@ -88,7 +88,7 @@ public static class DemoAccounts
         new("radiologist", "Dr Maya Singh (Radiologist)", [DefaultRoles.Radiologist], "Radiology: vetting and reports"),
         new("scientist", "Alex Morgan (Laboratory scientist)", [DefaultRoles.Scientist], "Laboratory: specimens, results, quality control, authorisation"),
         new("support", "Sione Taufa (Support services)", [DefaultRoles.SupportServices], "Porter, cleaning, store and kitchen jobs"),
-        new("occhealth", "Hana Reti (Occupational health)", [DefaultRoles.OccupationalHealth], "Staff health: vaccinations, exposures, mask fit tests"),
+        new("occhealth", "Mere Tipene (Occupational health)", [DefaultRoles.OccupationalHealth], "Staff health: vaccinations, exposures, mask fit tests"),
         new("contractor", "Pat Rivers (contract scrub nurse)", [DefaultRoles.TheatreStaff], "Contractor: My day, lists with initials only, own shifts"),
         new("kiosk", "Front entrance kiosk", [DefaultRoles.KioskDevice], "Patient self check-in kiosk (opens /kiosk/screen)"),
     ];
@@ -192,6 +192,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await AdoptionAsync(ct);
         await BloodTestsAndBookingAsync(ct);
         await EngagementAsync(ct);
+        await EquityAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -2279,6 +2280,87 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     }
 
     /// <summary>0.81.0: a signed and a waiting e-signature request, calls, chats and a draft campaign, a carer's portal link, medical certificates and a record request waiting for its check.</summary>
+    // 0.82.0 equity, funding and workplace. Times are relative to now (never a weekday or a date).
+    private async Task EquityAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var today = NzTime.Today(_clock);
+
+        // Eligibility: a citizen, a work visa running out soon, and two non-resident accounts.
+        var el = S<BrightPAS.Modules.Equity.EligibilityService>();
+        Ok((await el.CheckAsync(new(P(54).Id, BrightPAS.Modules.Equity.EligibilityBasis.Citizen, "NZ passport", "LA123456", null, false, false, null), "reception", ct)).Errors, "eligibility");
+        Ok((await el.CheckAsync(new(P(55).Id, BrightPAS.Modules.Equity.EligibilityBasis.WorkVisaTwoYears, "Work visa label in passport", "WV998877", today.AddDays(20), true, false, null), "reception", ct)).Errors, "eligibility");
+        var (a1, ea1) = await el.OpenAccountAsync(new(P(56).Id, "Knee arthroscopy", "Germany", "Allianz Travel (DEMO)", "AZ-55102", "claims@example.invalid", 6800, 3400, false, "Tourist, injured skiing – not an ACC-covered treatment plan."), "finance", ct);
+        Ok(ea1, "non-resident account");
+        var (a2, ea2) = await el.OpenAccountAsync(new(P(57).Id, "Colonoscopy", "United States", "Travel Guard (DEMO)", "TG-7781", null, 2900, 0, false, null), "finance", ct);
+        Ok(ea2, "non-resident account");
+        Ok(await el.StepAsync(a2!.Id, new("guarantee", null, "GOP-2026-114"), "finance", ct), "guarantee");
+
+        // Equity: whānau, iwi and ethnicity confirmed.
+        var eq = S<BrightPAS.Modules.Equity.EquityService>();
+        var w = P(58);
+        Ok((await eq.AddWhanauAsync(new(w.Id, "Moana Te Rangi", "Aunty", BrightPAS.Modules.Equity.WhanauRole.SupportPerson, "021 555 0181", null, "Ngāti Kahungunu", true, "Comes to all appointments."), "reception", ct)).Errors, "whānau");
+        Ok((await eq.AddWhanauAsync(new(w.Id, "Matiu Te Rangi", "Koro", BrightPAS.Modules.Equity.WhanauRole.Kaumatua, "06 555 0182", null, "Ngāti Kahungunu", false, "Please include in big decisions."), "reception", ct)).Errors, "whānau");
+        Ok(await eq.SetIwiAsync(w.Id, [new("Ngāti Kahungunu", null, null)], "reception", ct), "iwi");
+        Ok(await eq.ReviewEthnicityAsync(w.Id, true, "In person", "reception", ct), "ethnicity review");
+        Ok((await eq.AddWhanauAsync(new(P(59).Id, "Sina Faleolo", "Daughter", BrightPAS.Modules.Equity.WhanauRole.Interpreter, "022 555 0190", null, null, true, "Interprets Samoan."), "reception", ct)).Errors, "whānau");
+
+        // Australian billing: demo Prescribed List items (not official), a use in theatre, fund claims and a PBS dispense.
+        var au = S<BrightPAS.Modules.Equity.AuBillingService>();
+        foreach (var (code, name, sponsor, grp, benefit) in new[] { ("DEMO001", "Knee prosthesis – total, cemented (DEMO)", "Demo Ortho Pty Ltd", "Hip and knee", 4250.00m), ("DEMO002", "Hernia mesh – lightweight (DEMO)", "Demo Surgical", "General", 210.00m),
+            ("DEMO003", "Suture anchor (DEMO)", "Demo Ortho Pty Ltd", "Arthroscopy", 395.00m), ("DEMO004", "Intraocular lens – monofocal (DEMO)", "Demo Vision", "Ophthalmic", 300.00m) })
+            Ok(await au.AddItemAsync(new(code, name, sponsor, grp, benefit), true, ct), "prescribed list item");
+        var lens = (await au.ItemsAsync("DEMO004", ct)).Single();
+        Ok((await au.RecordUseAsync(new(P(60).Id, lens.Id, 1, "IOL-55821", "Dr Sarah Chen", today), "nurse2", ct)).Errors, "prescribed list use");
+        var (c1, ec1) = await au.NewClaimAsync(new(P(61).Id, BrightPAS.Modules.Equity.FundTerminal.Hicaps, "HCF (DEMO)", "40512345", "01", "104", 180m), "reception", ct);
+        Ok(ec1, "fund claim");
+        Ok(await au.AnswerAsync(c1!.Id, new(true, 132.50m, "00", "Approved", "HC-7781"), "reception", ct), "fund answer");
+        Ok((await au.NewClaimAsync(new(P(62).Id, BrightPAS.Modules.Equity.FundTerminal.Tyro, "Bupa (DEMO)", "99012345", "02", "105", 95m), "reception", ct)).Errors, "fund claim");
+        Ok((await au.DispenseAsync(new(P(63).Id, "1234X", "Paracetamol 500 mg tablets (DEMO item)", 100, 0, false, false, 14.20m), "pharmacist", ct)).Errors, "PBS");
+
+        // Ward audits: a hand hygiene audit and an environment audit with a follow-up action, done this morning (or yesterday).
+        var wa = S<BrightPAS.Modules.Equity.WardAuditService>();
+        using (DemoClock.At(now.AddHours(-20)))
+        {
+            var (hh, eh) = await wa.StartAsync("handhygiene", "Surgical ward", "nurse", ct);
+            Ok(eh, "audit");
+            Ok(await wa.FinishAsync(hh!.Id, null, [new(1, BrightPAS.Modules.Equity.HhRole.Nurse, BrightPAS.Modules.Equity.HhAction.Rub, false), new(2, BrightPAS.Modules.Equity.HhRole.Nurse, BrightPAS.Modules.Equity.HhAction.Rub, true),
+                new(4, BrightPAS.Modules.Equity.HhRole.Doctor, BrightPAS.Modules.Equity.HhAction.Missed, false), new(5, BrightPAS.Modules.Equity.HhRole.HealthcareAssistant, BrightPAS.Modules.Equity.HhAction.Wash, false),
+                new(1, BrightPAS.Modules.Equity.HhRole.Doctor, BrightPAS.Modules.Equity.HhAction.Rub, false)], null, "Good overall; one missed moment 4.", "nurse", ct), "audit");
+            var (env, ee) = await wa.StartAsync("environment", "Medical ward", "quality", ct);
+            Ok(ee, "audit");
+            var keys = BrightPAS.Modules.Equity.AuditCatalogue.Find("environment")!.Questions.Select(q => q.Key).ToList();
+            Ok(await wa.FinishAsync(env!.Id, keys.Select(k => new BrightPAS.Modules.Equity.ResponseEdit(k, k == "sharps" ? BrightPAS.Modules.Equity.AuditAnswer.No : BrightPAS.Modules.Equity.AuditAnswer.Yes, k == "sharps" ? "Bin in bay 2 over the line" : null)).ToList(),
+                null, [new("Replace the sharps bin in bay 2 and remind staff of the fill line", "Charge nurse, Medical ward", today.AddDays(7))], null, "quality", ct), "audit");
+        }
+
+        // Visitors: rules for both wards (the surgical ward has the demo norovirus outbreak open), two visitors in now.
+        var vis = S<BrightPAS.Modules.Equity.VisitorService>();
+        Ok(await vis.SaveRuleAsync(new("Surgical ward", new TimeOnly(10, 0), new TimeOnly(20, 0), 2, 20, 1, false, true, "Norovirus outbreak: one visitor per patient."), "quality", ct), "visit rule");
+        Ok(await vis.SaveRuleAsync(new("Medical ward", new TimeOnly(8, 0), new TimeOnly(20, 0), 2, 30, 1, false, true, null), "quality", ct), "visit rule");
+        var visitAt = NzTime.FromLocal(today, new TimeOnly(11, 0));
+        if (visitAt > now) visitAt = visitAt.AddDays(-1);
+        using (DemoClock.At(visitAt))
+        {
+            var v = P(64);
+            Ok((await vis.SignInAsync(new("Medical ward", v.Id, "Wiremu Parata", "021 555 0164", "Son", false, false, null), "reception", ct)).Errors, "visitor");
+            Ok((await vis.SignInAsync(new("Medical ward", v.Id, "Rangi Parata", "021 555 0165", "Wife", false, false, null), "reception", ct)).Errors, "visitor");
+            Ok((await vis.SignInAsync(new("Medical ward", v.Id, "Jack Smith", "021 555 0166", "Friend", true, false, null), "reception", ct)).Errors, "visitor (refused, unwell)");
+        }
+
+        // Staff health: flu vaccinations (one due soon), fit tests (one failed) and a needlestick with its first follow-up done.
+        var sh = S<BrightPAS.Modules.Equity.StaffHealthService>();
+        Ok((await sh.AddVaccinationAsync(new("nurse", "Hana Ruawai RN", BrightPAS.Modules.Equity.Vaccine.Influenza, null, today.AddMonths(-11).AddDays(-20), false, false, null, "Given on site", null), "occhealth", ct)).Errors, "vaccination");
+        Ok((await sh.AddVaccinationAsync(new("nurse", "Hana Ruawai RN", BrightPAS.Modules.Equity.Vaccine.HepatitisB, "Course complete", null, true, false, null, "Anti-HBs above 10", null), "occhealth", ct)).Errors, "vaccination");
+        Ok((await sh.AddVaccinationAsync(new("nurse2", "Claire Bishop RN", BrightPAS.Modules.Equity.Vaccine.Influenza, null, today.AddMonths(-2), false, false, null, "Given on site", null), "occhealth", ct)).Errors, "vaccination");
+        Ok((await sh.AddFitTestAsync(new("nurse", "Hana Ruawai RN", "3M 1870+ (DEMO)", "Regular", "Qualitative", BrightPAS.Modules.Equity.FitResult.Pass, null, today.AddMonths(-6)), "occhealth", ct)).Errors, "fit test");
+        Ok((await sh.AddFitTestAsync(new("nurse2", "Claire Bishop RN", "3M 1870+ (DEMO)", "Regular", "Qualitative", BrightPAS.Modules.Equity.FitResult.Fail, null, today.AddDays(-3)), "occhealth", ct)).Errors, "fit test");
+        var (x, ex) = await sh.ReportExposureAsync(new("nurse2", "Claire Bishop RN", now.AddDays(-10), BrightPAS.Modules.Equity.ExposureKind.Needlestick, "Theatre 2", "Hollow-bore needle after local anaesthetic, through glove.", P(65).Id, true, true, "DEMO-ACC-1"), "nurse2", ct);
+        Ok(ex, "exposure");
+        var first = (await sh.RecordAsync("nurse2", ct)).FollowUps.OrderBy(f => f.DueOn).First();
+        Ok(await sh.FollowUpDoneAsync(first.Id, "Baseline bloods taken (staff and source, with consent)", "occhealth", ct), "follow-up");
+    }
+
     private async Task EngagementAsync(CancellationToken ct)
     {
         var now = _clock.GetUtcNow();

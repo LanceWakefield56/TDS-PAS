@@ -793,7 +793,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         var items = (await svc.ItemsAsync(null, ct)).Count(i => !i.IsDemo);
         return
         [
-            new("pl", "Load the Prescribed List", "Import the current Prescribed List of Medical Devices and Human Tissue Products (CSV: code, name, sponsor, group, benefit). Load each update (March, July, November).", items > 0, $"{items} item(s) loaded.", false, "Open Australian billing", "/aubilling", Permissions.AubManage),
+            new("pl", "Load the Prescribed List", "Import the current Prescribed List of Medical Devices and Human Tissue Products (CSV: code, name, sponsor, group, benefit). Load each update (March, July, November).", items > 0, $"{items} item(s) loaded.", true, "Open Australian billing", "/aubilling", Permissions.AubManage),
             new("pbs", "Check the PBS amounts", "Check the co-payments and safety net thresholds each 1 January.", true, "See Australian billing › Settings.", true, "Open Australian billing", "/aubilling", Permissions.AubManage),
             new("terminal", "HICAPS / Tyro", "Claims are made on the terminal; type the answer in or import the terminal's end-of-day export file.", true, "Import from file.", true, "Open Australian billing", "/aubilling", Permissions.AubClaim),
         ];
