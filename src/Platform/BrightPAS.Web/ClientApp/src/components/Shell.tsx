@@ -72,7 +72,7 @@ export default function Shell() {
 
           <Group title={tx('Before surgery')} paths={['/rooms-bookings', '/booking', '/consent', '/referrals', '/waitlist', '/estimates', '/forms', '/triage', '/reminders', '/letters', '/portal', '/calendar', '/outbox']}>
             {mod('ebookings') && can(Perm.EBookingsManage) && <NavLink to="/rooms-bookings">{tx('Bookings from rooms')}</NavLink>}
-            {mod('selfbook') && [Perm.SbkBook, Perm.SbkManage, Perm.SbkRooms].some(can) && <NavLink to="/booking">{tx('Short notice and online booking')}</NavLink>}
+            {mod('selfbook') && [Perm.SbkBook, Perm.SbkManage, Perm.SbkRooms].some(can) && <NavLink to="/booking">{tx('Online booking')}</NavLink>}
             {mod('consent') && [Perm.ConsentView, Perm.ConsentManage, Perm.ConsentConfirm, Perm.ConsentSheets, Perm.ConsentApprove].some(can) && <NavLink to="/consent">{tx('Consent')}</NavLink>}
             {mod('referrals') && can(Perm.ReferralsView) && <NavLink to="/referrals">{tx('Referrals')}</NavLink>}
             {mod('referrals') && can(Perm.ReferralsView) && <NavLink to="/waitlist">{tx('Waitlist')}</NavLink>}

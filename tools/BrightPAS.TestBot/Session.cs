@@ -104,6 +104,12 @@ public sealed class Bot(Options o, Report report, IPlaywright pw, IBrowser brows
                 s.ClearIssues();
                 return s;
             }
+            catch (Exception ex) when (attempt >= 3 && ex is TimeoutException or PlaywrightException)
+            {
+                var text = await s.SafeTextAsync();
+                await s.DisposeAsync();
+                throw new TimeoutException($"{user} could not sign in after 3 tries. Screen: {text[..Math.Min(text.Length, 300)]}", ex);
+            }
             catch (Exception ex) when (attempt < 3 && ex is TimeoutException or PlaywrightException)
             {
                 var text = await s.SafeTextAsync();
