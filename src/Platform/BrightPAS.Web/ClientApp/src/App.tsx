@@ -104,6 +104,7 @@ import { Governance, ReportBuilder, Returns, Warehouse } from './pages/InsightPa
 import { Awareness, Erp, Helpdesk, Migration, Practice, Training } from './pages/AdoptionPages';
 import LabRequests, { TubeLabels } from './pages/LabRequests';
 import Booking from './pages/Booking';
+import { ContactCentre, ESign, MedCerts, OncReadinessPage, PatientSign, ProxyAccess, RecordRequests } from './pages/EngagementPages';
 import { Benchmarking, Costing, DataQuality, PopulationHealth, Registries } from './pages/PerformancePages';
 import Languages from './pages/Languages';
 import Regional from './pages/Regional';
@@ -173,6 +174,7 @@ export default function App() {
   if (location.pathname.startsWith('/c/')) return patient(<Routes><Route path="/c/:token" element={<PatientCheckIn />} /></Routes>);
   if (location.pathname.startsWith('/e/')) return patient(<Routes><Route path="/e/:token" element={<PatientConsent />} /></Routes>);
   if (location.pathname.startsWith('/pay/')) return patient(<Routes><Route path="/pay/:token" element={<PatientPay />} /><Route path="/pay/:token/:step" element={<PatientPay />} /></Routes>);
+  if (location.pathname.startsWith('/s/')) return patient(<Routes><Route path="/s/:token" element={<PatientSign />} /></Routes>);
   if (location.pathname.startsWith('/my/')) return patient(<Routes><Route path="/my/:token" element={<MyPortal />} /></Routes>);
   if (loading) return <div className="splash"><div className="brand-mark">{tx('BrightPAS')}</div><p>{tx('Loading…')}</p></div>;
 
@@ -273,6 +275,12 @@ export default function App() {
           <Route path="/training" element={allowed(mod('training') && [Perm.LmsLearn, Perm.LmsManage].some(can), <Training />)} />
           <Route path="/helpdesk" element={allowed(mod('helpdesk') && [Perm.HdRaise, Perm.HdWork].some(can), <Helpdesk />)} />
           <Route path="/migration" element={allowed(mod('migration') && can(Perm.MigRun), <Migration />)} />
+          <Route path="/esign" element={allowed(mod('esign') && [Perm.EsgSend, Perm.EsgManage].some(can), <ESign />)} />
+          <Route path="/contact" element={allowed(mod('contact') && [Perm.CcWork, Perm.CcManage].some(can), <ContactCentre />)} />
+          <Route path="/proxy" element={allowed(mod('proxy') && [Perm.PrxView, Perm.PrxManage].some(can), <ProxyAccess />)} />
+          <Route path="/medcerts" element={allowed(mod('medcerts') && [Perm.McView, Perm.McIssue].some(can), <MedCerts />)} />
+          <Route path="/recordreq" element={allowed(mod('recordreq') && [Perm.RrWork, Perm.RrRelease].some(can), <RecordRequests />)} />
+          <Route path="/admin/onc" element={allowed(can(Perm.OrganisationManage), <OncReadinessPage />)} />
           <Route path="/labrequests" element={allowed(mod('labrequests') && [Perm.LreqRequest, Perm.LreqRelease, Perm.LreqManage].some(can), <LabRequests />)} />
           <Route path="/booking" element={allowed(mod('selfbook') && [Perm.SbkBook, Perm.SbkManage, Perm.SbkRooms].some(can), <Booking />)} />
           <Route path="/erp" element={allowed(mod('erp') && [Perm.ErpExport, Perm.ErpManage].some(can), <Erp />)} />

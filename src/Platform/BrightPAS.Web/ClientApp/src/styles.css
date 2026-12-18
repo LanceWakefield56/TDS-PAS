@@ -1015,3 +1015,9 @@ tr.short td { background: var(--danger-bg); }
 .tour-target { outline: 3px solid var(--teal) !important; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(46, 125, 160, .25) !important; animation: tour-pulse 1.4s ease-in-out infinite; }
 @keyframes tour-pulse { 50% { outline-color: var(--navy); } }
 @media (prefers-reduced-motion: reduce) { .tour-target { animation: none; } }
+
+/* 0.81.0 patient engagement: web chat */
+.chat-log { max-height: 22rem; overflow-y: auto; padding: 0.5rem; border: 1px solid var(--line, #d9e2ec); border-radius: 8px; }
+.chat-me, .chat-them { max-width: 80%; padding: 0.4rem 0.6rem; border-radius: 8px; }
+.chat-me { margin-left: auto; background: var(--accent-soft, #e3f2fd); }
+.chat-them { margin-right: auto; background: var(--surface-2, #f0f4f8); }

@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -125,6 +125,11 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "erp" => await ErpChecksAsync(ct),
         "labrequests" => await LabRequestChecksAsync(ct),
         "selfbook" => await SelfBookChecksAsync(ct),
+        "esign" => await ESignChecksAsync(ct),
+        "contact" => ContactChecks(),
+        "proxy" => ProxyChecks(),
+        "medcerts" => await MedCertChecksAsync(ct),
+        "recordreq" => RecordRequestChecks(),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -731,6 +736,44 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 true, "Read before use.", true, "Open lab requests", "/labrequests", Permissions.LreqRequest),
         ];
     }
+
+    // 0.81.0 patient engagement
+    private async Task<IReadOnlyList<SetupCheck>> ESignChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Engagement.ESignService>().ListAsync(null, false, ct)).Count;
+        return
+        [
+            new("portal", "Patient address for signing links", "Signing links are opened by patients from home. They use the same patients' address as the portal (Settings › Patient gateway). Without it, sign in person only.",
+                licence.Status.AccessTo("portal") != ModuleAccess.None, licence.Status.AccessTo("portal") != ModuleAccess.None ? "Portal licensed." : "Portal not licensed – in-person signing only.", true, "Open portal settings", "/portal/requests", Permissions.PortalManage),
+            new("try", "Try a signature", "Send a test PDF for signing in person and check the signed copy on the patient record.", n > 0, $"{n} signing request(s).", true, "Open e-signature", "/esign", Permissions.EsgSend),
+        ];
+    }
+
+    private IReadOnlyList<SetupCheck> ContactChecks()
+    {
+        var reminders = licence.Status.AccessTo("reminders") == ModuleAccess.Full;
+        var portal = licence.Status.AccessTo("portal") != ModuleAccess.None;
+        return
+        [
+            new("reminders", "Text and email for campaigns", "Reminder campaigns are sent through the Reminders module's outbox (opt-outs and the bulk-send hold apply).", reminders, reminders ? "Reminders licensed." : "Reminders not licensed – calls and chat only.", true, "Open SMS & email", "/reminders", Permissions.RemindersManage),
+            new("chat", "Web chat from the portal", "Patients start a chat from their portal link. Give the Contact centre role permission to the staff who answer.", portal, portal ? "Portal licensed." : "Portal not licensed – no web chat.", true, "Open contact centre", "/contact", Permissions.CcWork),
+        ];
+    }
+
+    private IReadOnlyList<SetupCheck> ProxyChecks()
+    {
+        var portal = licence.Status.AccessTo("portal") != ModuleAccess.None;
+        return [new("portal", "Patient portal", "Family and carer links open the patient portal with only the areas you allow.", portal, portal ? "Portal licensed." : "The portal must be licensed.", false, "Open modules", "/admin/modules", Permissions.ModulesManage)];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> MedCertChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Engagement.MedCertService>().ListAsync(null, ct)).Count;
+        return [new("try", "Issue a test certificate", "Issue one to a test patient, check the PDF with your clinicians and void it. Each certificate needs the clinician's registration number.", n > 0, $"{n} certificate(s).", true, "Open medical certificates", "/medcerts", Permissions.McIssue)];
+    }
+
+    private static IReadOnlyList<SetupCheck> RecordRequestChecks() =>
+        [new("people", "Who does the release check", "A second person (usually the privacy officer) checks the authority and documents before release. Give them the release permission.", true, "Privacy officer role has it by default.", true, "Open roles", "/admin/roles", Permissions.UsersManage)];
 
     private async Task<IReadOnlyList<SetupCheck>> SelfBookChecksAsync(CancellationToken ct)
     {

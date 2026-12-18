@@ -192,6 +192,16 @@ public sealed class PasWebFactory : WebApplicationFactory<Program>, IAsyncLifeti
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.LabRequests.LreqDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.LabRequests.LreqDbContext>().Also(o => Sql(o, "lreq")).Options))
             await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Engagement.EsgDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Engagement.EsgDbContext>().Also(o => Sql(o, "esg")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Engagement.CcDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Engagement.CcDbContext>().Also(o => Sql(o, "cc")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Engagement.PrxDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Engagement.PrxDbContext>().Also(o => Sql(o, "prx")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Engagement.McDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Engagement.McDbContext>().Also(o => Sql(o, "mc")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Engagement.RrDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Engagement.RrDbContext>().Also(o => Sql(o, "rr")).Options))
+            await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.LabRequests.SbkDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.LabRequests.SbkDbContext>().Also(o => Sql(o, "sbk")).Options))
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Packs.PackDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Packs.PackDbContext>().Also(o => Sql(o, "pack")).Options))

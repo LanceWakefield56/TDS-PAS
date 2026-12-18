@@ -448,7 +448,7 @@ function Settings() {
 
 // ------------------------------------------------------------------ the patient's page (no sign-in)
 
-function SignaturePad({ onChange, label }: { onChange: (png: string | null) => void; label?: string }) {
+export function SignaturePad({ onChange, label }: { onChange: (png: string | null) => void; label?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const used = useRef(false);

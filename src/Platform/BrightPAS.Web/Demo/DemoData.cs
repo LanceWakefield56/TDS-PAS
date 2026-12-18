@@ -190,6 +190,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await PerformanceAsync(ct);
         await AdoptionAsync(ct);
         await BloodTestsAndBookingAsync(ct);
+        await EngagementAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -2274,6 +2275,72 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         Ok(await opd.CancelAsync(gone.Id, "Patient unwell – will rebook", "reception", ct), "cancel appointment");
         Got(await sb.AddShortNoticeAsync(new(P(37).Id, BrightPAS.Modules.LabRequests.ShortNoticeKind.Clinic, preop.Id, null, null, 30, 2, "1234567", "Lives 5 minutes away – happy to come any time"), "reception", ct), "short-notice entry");
         Got(await sb.AddShortNoticeAsync(new(P(38).Id, BrightPAS.Modules.LabRequests.ShortNoticeKind.Theatre, null, "Mr Tom Whitaker", "Laparoscopic cholecystectomy", 90, 48, "12345", "Pre-assessed and ready"), "reception", ct), "short-notice entry");
+    }
+
+    /// <summary>0.81.0: a signed and a waiting e-signature request, calls, chats and a draft campaign, a carer's portal link, medical certificates and a record request waiting for its check.</summary>
+    private async Task EngagementAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var docs = S<DocumentService>();
+        var lh = new Pdf.LetterheadData("Tasman Day Surgery (DEMO)", "1 Demonstration Way, Richmond", "03 555 0100", null);
+        async Task<PatientDocument> Doc(Patient p, string title, string body, DocumentCategory cat)
+        {
+            var pdf = Pdf.PdfReports.Letter(lh, new Pdf.LetterData($"DEMO-{title.Length}{p.Mrn}", $"{p.GivenNames} {p.FamilyName}", null, title, body, now, false, "Tasman Day Surgery"), null);
+            return Must((await docs.AddAsync(new NewPatientDocument(p.Id, null, cat, title, "document.pdf", Convert.ToBase64String(pdf), DocumentSource.Upload), "reception", ct: ct)).Document,
+                [], "engagement document");
+        }
+        var sig = Convert.ToBase64String(Pdf.BarcodePng.Code128("SIGNATURE"));
+
+        // E-signature: an agreement signed in person (patient + witness) with its signed copy, and one waiting for the patient's link.
+        var es = S<BrightPAS.Modules.Engagement.ESignService>();
+        var p1 = P(40);
+        var d1 = await Doc(p1, "Agreement to treatment and fees", "I agree to the planned procedure and understand the estimate of fees given to me.\n\nI understand I can ask questions at any time.", DocumentCategory.Consent);
+        var (r1, _, e1) = await es.CreateAsync(new(p1.Id, d1.Id, null, [new($"{p1.GivenNames} {p1.FamilyName}", BrightPAS.Modules.Engagement.SignerRole.Patient, BrightPAS.Modules.Engagement.SignVia.InPerson),
+            new("Rachel Moana (nurse)", BrightPAS.Modules.Engagement.SignerRole.Witness, BrightPAS.Modules.Engagement.SignVia.InPerson)]), "reception", ct);
+        Ok(e1, "signing request");
+        foreach (var signer in await es.SignersAsync(r1!.Id, ct))
+            Ok((await es.SignAsync(signer.Id, new(signer.Name, sig, true), "reception", "DEMO-PC", ct)).Error, "signature");
+        Ok(await BrightPAS.Web.Api.EngagementEndpoints.FinishSigningAsync(sp, r1.Id, "reception"), "signed copy");
+        var p2 = P(41);
+        var d2 = await Doc(p2, "Photography consent", "I agree to clinical photographs being taken for my record.", DocumentCategory.Consent);
+        Ok((await es.CreateAsync(new(p2.Id, d2.Id, null, [new($"{p2.GivenNames} {p2.FamilyName}", BrightPAS.Modules.Engagement.SignerRole.Patient, BrightPAS.Modules.Engagement.SignVia.Portal)]), "reception", ct)).Errors, "signing request");
+
+        // Contact centre: calls today (one call-back overdue), a chat answered and one waiting, a draft campaign.
+        var cc = S<BrightPAS.Modules.Engagement.ContactCentreService>();
+        using (DemoClock.At(now.AddHours(-3)))
+            Ok((await cc.LogCallAsync(new(BrightPAS.Modules.Engagement.CallDirection.Inbound, P(42).Id, $"{P(42).GivenNames} {P(42).FamilyName}", P(42).MobilePhone, BrightPAS.Modules.Engagement.CallReason.Booking, "Asked about parking and arrival time.", false, null, null, 180), "reception", ct)).Errors, "call");
+        using (DemoClock.At(now.AddHours(-2)))
+            Ok((await cc.LogCallAsync(new(BrightPAS.Modules.Engagement.CallDirection.Inbound, P(43).Id, "Daughter of the patient", "021 555 0199", BrightPAS.Modules.Engagement.CallReason.Results, "Wants to know if the biopsy result is back. Nurse to call back.", true, now.AddHours(-1), "nurse", 240), "reception", ct)).Errors, "call");
+        using (DemoClock.At(now.AddHours(-1)))
+            Ok((await cc.LogCallAsync(new(BrightPAS.Modules.Engagement.CallDirection.Outbound, P(44).Id, $"{P(44).GivenNames} {P(44).FamilyName}", P(44).MobilePhone, BrightPAS.Modules.Engagement.CallReason.Billing, "Explained the insurer's part of the estimate.", false, null, null, 300), "finance", ct)).Errors, "call");
+        BrightPAS.Modules.Engagement.ChatThread? chat;
+        using (DemoClock.At(now.AddMinutes(-50)))
+        {
+            var (t, e) = await cc.PatientWriteAsync(P(45).Id, "Patient", null, "Fasting", "Can I have a cup of tea before my colonoscopy tomorrow morning?", ct);
+            Ok(e, "chat"); chat = t!;
+        }
+        using (DemoClock.At(now.AddMinutes(-45)))
+            Ok(await cc.StaffWriteAsync(chat.Id, "Clear fluids are fine until 2 hours before your arrival time – black tea with no milk is OK.", "nurse", "Rachel Moana (nurse)", ct), "chat reply");
+        using (DemoClock.At(now.AddMinutes(-10)))
+            Ok((await cc.PatientWriteAsync(P(46).Id, "Patient", null, "Invoice", "I think I was charged twice for my appointment – can someone check?", ct)).Error, "chat");
+        var targets = new[] { P(47), P(48), P(49) }.Select(p => new BrightPAS.Modules.Engagement.CampaignTargetRow(p.Id, $"{p.GivenNames} {p.FamilyName}", p.MobilePhone, p.Email, false)).ToList();
+        Ok((await cc.CreateCampaignAsync(new("Flu vaccination clinic", BrightPAS.Modules.Engagement.CampaignChannel.Sms, "Kia ora {name}, flu vaccinations are available at Tasman Day Surgery this month. Phone 03 555 0100 to book. Reply STOP to opt out.", "3 chosen patients", null, [.. targets.Select(t => t.PatientId)]), targets, "admin", ct)).Errors, "campaign");
+
+        // Family and carer access: a daughter with appointments, results and messages for her father.
+        Ok((await S<BrightPAS.Modules.Engagement.ProxyService>().GrantAsync(new(P(50).Id, "Mere Ngata", "Daughter", "021 555 0123", null, BrightPAS.Modules.Engagement.ProxyAuthority.PatientConsent,
+            "Patient signed the family access form at reception", [BrightPAS.Modules.Engagement.ProxyScopes.Appointments, BrightPAS.Modules.Engagement.ProxyScopes.Results, BrightPAS.Modules.Engagement.ProxyScopes.Messages], _today.AddMonths(6)), "reception", ct)).Errors, "proxy access");
+
+        // Medical certificates: off work after surgery (shared to the portal) and fit to return.
+        var mc = S<BrightPAS.Modules.Engagement.MedCertService>();
+        Ok((await mc.IssueAsync(new(P(51).Id, BrightPAS.Modules.Engagement.CertKind.UnfitForWork, _today, _today.AddDays(6), "Recovery after day surgery", false, null, null, "Dr Hamish Reid", "11DEM", true), "hreid", ct)).Errors, "medical certificate");
+        Ok((await mc.IssueAsync(new(P(52).Id, BrightPAS.Modules.Engagement.CertKind.FitToReturn, _today.AddDays(1), _today.AddDays(1), "Recovered after hernia repair", false, null, null, "Dr Hamish Reid", "11DEM", false), "hreid", ct)).Errors, "medical certificate");
+
+        // Record requests: an ACC request with the patient's consent, documents chosen, waiting for the privacy officer's check.
+        var rr = S<BrightPAS.Modules.Engagement.RecordRequestService>();
+        var p3 = P(53);
+        var d3 = await Doc(p3, "Operation note", "Arthroscopy of the right knee. Findings: medial meniscal tear. Procedure: partial meniscectomy.", DocumentCategory.Clinical);
+        var req = Got(await rr.CreateAsync(new(p3.Id, BrightPAS.Modules.Engagement.RequesterType.Acc, "ACC claims team", "ACC", "claims@demo.acc.example", BrightPAS.Modules.Engagement.RequestAuthority.PatientConsent, "ACC45 signed", "Operation note and discharge summary for the knee injury claim.", _today.AddDays(-3), 0m), "reception", ct), "record request");
+        Ok(await rr.SetItemsAsync(req.Id, [new(d3.Id, true, null, null)], "reception", ct), "record request documents");
     }
 
     /// <summary>0.79.0: security lessons done by some staff, a practice phishing run, a report, an alert, starter courses, helpdesk tickets, a checked migration file and finance codes.</summary>
