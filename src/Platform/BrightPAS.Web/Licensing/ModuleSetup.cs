@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth", "aiassist", "pumps", "alarms", "cabinets"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth", "aiassist", "pumps", "alarms", "cabinets", "medrec", "safeguarding", "clinicalphotos", "theatreutil"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -140,6 +140,10 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "pumps" => await PumpChecksAsync(ct),
         "alarms" => await AlarmChecksAsync(ct),
         "cabinets" => await CabinetChecksAsync(ct),
+        "medrec" => MedRecChecks(),
+        "safeguarding" => await SafeguardingChecksAsync(ct),
+        "clinicalphotos" => ClinicalPhotoChecks(),
+        "theatreutil" => await TheatreUtilChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -856,6 +860,39 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         [
             new("cabinets", "List the cabinets and pockets", "Add each cabinet or robot with its pockets, medicines and par levels.", n > 0, $"{n} cabinet(s).", false, "Open dispensing cabinets", "/cabinets", Permissions.AdcManage),
             new("files", "Cabinet files", "Read each cabinet's transaction file in (duplicates are skipped) and send it the patient medicines list.", true, "Import and export ready.", true, "Open dispensing cabinets", "/cabinets", Permissions.AdcManage),
+        ];
+    }
+
+    private IReadOnlyList<SetupCheck> MedRecChecks()
+    {
+        var rx = licence.Status.AccessTo("prescribing") == ModuleAccess.Full;
+        return
+        [
+            new("roles", "Who reconciles", "Nurses, doctors and pharmacists can record home medicines and reconcile; pharmacists also read files and see the report.", true, "Roles ready.", false, "Open users", "/admin/users", Permissions.UsersManage),
+            new("chart", "Compare with the chart", "With prescribing licensed, gaps between the home list and the medicines charted are shown.", rx, rx ? "Prescribing is on." : "Prescribing is not licensed – no chart comparison.", true, "Open medicines reconciliation", "/medrec", Permissions.MrecView),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> SafeguardingChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Safety.SafeguardingService>().SettingsAsync(ct);
+        return
+        [
+            new("settings", "Who to screen and how often", "Set the youngest age to screen, how often to screen again, and how often restraint checks are due.", true, $"Age {s.MinAge}+, every {s.RescreenMonths} months, checks every {s.CheckMinutes} min.", true, "Open safeguarding", "/safeguarding", Permissions.SgManage),
+            new("lead", "Name the safeguarding lead", "Only people with 'safeguarding.view' (the Quality manager role by default) can read what was said in a screen.", true, "Quality manager role ready.", false, "Open users", "/admin/users", Permissions.UsersManage),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> ClinicalPhotoChecks() =>
+        [new("phones", "Take photos on a phone", "Open BrightPAS on a hospital phone or tablet; photos go straight into the record and are not kept on the device.", true, "Ready.", true, "Open clinical photos", "/photos", Permissions.CphTake)];
+
+    private async Task<IReadOnlyList<SetupCheck>> TheatreUtilChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Safety.TheatreUtilService>().SettingsAsync(ct);
+        return
+        [
+            new("times", "Record theatre in and out times", "Utilisation uses the in and out times recorded on each case on the theatre list.", true, "Uses the theatre list.", false, "Open theatre", "/theatre", Permissions.TheatreView),
+            new("targets", "Targets", "Set the utilisation target, turnaround and late-start grace.", true, $"Target {s.TargetPercent}%, turnaround {s.TurnaroundMinutes} min, grace {s.LateStartGraceMinutes} min.", true, "Open theatre utilisation", "/theatreutil", Permissions.TuManage),
         ];
     }
 

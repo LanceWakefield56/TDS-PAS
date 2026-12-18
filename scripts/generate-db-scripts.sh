@@ -102,4 +102,8 @@ dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules
 dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Smart --context PumpDbContext -o "$out/83-pumps.sql"
 dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Smart --context AlmDbContext -o "$out/83-alarms.sql"
 dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Smart --context AdcDbContext -o "$out/83-cabinets.sql"
+dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Safety --context MrecDbContext -o "$out/84-medrec.sql"
+dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Safety --context SgDbContext -o "$out/84-safeguarding.sql"
+dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Safety --context CphDbContext -o "$out/84-clinicalphotos.sql"
+dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Safety --context TuDbContext -o "$out/84-theatreutil.sql"
 echo "Schema scripts written to $out"

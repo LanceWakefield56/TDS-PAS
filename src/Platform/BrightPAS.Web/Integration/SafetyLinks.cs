@@ -1,0 +1,43 @@
+using BrightPAS.Licensing;
+using BrightPAS.Modules.Patients;
+using BrightPAS.Modules.Safety;
+using BrightPAS.Web.Licensing;
+using Microsoft.EntityFrameworkCore;
+
+namespace BrightPAS.Web.Integration;
+
+/// <summary>Medicines reconciliation (0.84.0): the medicines charted now, from prescribing orders when that module is licensed.</summary>
+public sealed class ChartedMedicines(IServiceProvider sp, LicenceCache licence) : IChartedMedicines
+{
+    public async Task<IReadOnlyList<string>> ForPatientAsync(Guid patientId, CancellationToken ct = default)
+    {
+        if (licence.Status.AccessTo(BrightPAS.Modules.Prescribing.PrescribingModule.Id) == ModuleAccess.None) return [];
+        var rx = sp.GetRequiredService<BrightPAS.Modules.Prescribing.RxDbContext>();
+        return await rx.Orders.AsNoTracking().Where(o => o.PatientId == patientId && o.Status == BrightPAS.Modules.Prescribing.OrderStatus.Active)
+            .OrderBy(o => o.Medicine).Select(o => o.Medicine + " " + o.Dose).Take(50).ToListAsync(ct);
+    }
+}
+
+public sealed class MedRecMerge(MrecDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Home medicines and reconciliations";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.HomeMeds.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Reconciliations.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class SafeguardingMerge(SgDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Safeguarding screens and restraint events";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Screenings.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Restraints.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class ClinicalPhotosMerge(CphDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Clinical photos and wounds";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Wounds.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Photos.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
