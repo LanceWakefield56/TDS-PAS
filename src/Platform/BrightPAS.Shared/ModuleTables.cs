@@ -95,6 +95,11 @@ public static class ModuleTables
         new("erp", ["79-erp.sql"], ["erp"], []),
         new("labrequests", ["80-labrequests.sql"], ["lreq"], []),
         new("selfbook", ["80-selfbook.sql"], ["sbk"], ["outpatients"]),
+        new("esign", ["81-esign.sql"], ["esg"], []),
+        new("contact", ["81-contact.sql"], ["cc"], []),
+        new("proxy", ["81-proxy.sql"], ["prx"], ["portal"]),
+        new("medcerts", ["81-medcerts.sql"], ["mc"], []),
+        new("recordreq", ["81-recordreq.sql"], ["rr"], []),
     ];
 
     public static ModuleTableSet? For(string moduleId) => All.FirstOrDefault(m => m.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));

@@ -324,3 +324,41 @@ public sealed class SelfBookMerge(BrightPAS.Modules.LabRequests.SbkDbContext db)
         await db.ShortNotice.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
         + await db.Bookings.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
 }
+
+/// <summary>0.81.0: signing requests, calls and chats, campaign targets, proxy access, medical certificates and record requests follow the surviving patient.</summary>
+public sealed class ESignMerge(BrightPAS.Modules.Engagement.EsgDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "E-signature";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Requests.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class ContactMerge(BrightPAS.Modules.Engagement.CcDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Patient contact centre";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Calls.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Chats.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Targets.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class ProxyMerge(BrightPAS.Modules.Engagement.PrxDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Family and carer portal access";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Grants.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class MedCertsMerge(BrightPAS.Modules.Engagement.McDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Medical certificates";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Certificates.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class RecordRequestsMerge(BrightPAS.Modules.Engagement.RrDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Third-party record requests";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Requests.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}

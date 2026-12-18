@@ -4,17 +4,17 @@ namespace BrightPAS.Shared;
 /// 0.42 (ADR 0059): the only addresses that may reach BrightPAS from the internet through the patient gateway (DMZ server).
 /// Used twice – by the gateway, which forwards nothing else, and by the main server's gateway port (8443), which answers nothing
 /// else – so a mistake on one side is caught by the other. Everything here is made for patients: secret links checked with the
-/// date of birth (questionnaires, follow-up check-ins, e-consent, payments, the patient portal) plus the SMS and card-payment
+/// date of birth (questionnaires, follow-up check-ins, e-consent, payments, the patient portal, 0.81.0 e-signature links) plus the SMS and card-payment
 /// providers' callbacks, and (0.43.0) the screen words for the patient's language. Staff pages, sign-in and administration are never listed.
 /// </summary>
 public static class PatientRoutes
 {
     /// <summary>Browser pages (served by the app shell). The page itself holds no data; its API calls are checked again.</summary>
-    public static readonly IReadOnlyList<string> PagePrefixes = ["/q/", "/c/", "/e/", "/pay/", "/my/"];
+    public static readonly IReadOnlyList<string> PagePrefixes = ["/q/", "/c/", "/e/", "/pay/", "/my/", "/s/"];
 
     /// <summary>API addresses the patient pages and the providers use.</summary>
     public static readonly IReadOnlyList<string> ApiPrefixes =
-        ["/api/q/", "/api/c/", "/api/e/", "/api/pay/", "/api/pay-notify/", "/api/my/", "/api/hooks/sms/", "/api/i18n/"];
+        ["/api/q/", "/api/c/", "/api/e/", "/api/pay/", "/api/pay-notify/", "/api/my/", "/api/s/", "/api/hooks/sms/", "/api/i18n/"];
 
     /// <summary>Exact API addresses (GET only): 0.44.0 the regional formats.</summary>
     public static readonly IReadOnlyList<string> ApiExact = ["/api/regional"];

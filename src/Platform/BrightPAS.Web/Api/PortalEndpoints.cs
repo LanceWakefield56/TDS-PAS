@@ -6,6 +6,7 @@ using BrightPAS.Core.Setup;
 using BrightPAS.Identity;
 using BrightPAS.Modules.Credentialing;
 using BrightPAS.Modules.Patients;
+using BrightPAS.Modules.Engagement;
 using BrightPAS.Modules.Portal;
 using BrightPAS.Modules.Referrals;
 using BrightPAS.Modules.Theatre;
@@ -266,7 +267,7 @@ public static class PortalEndpoints
     }
 
     // ================================================================== patient portal (public: secret link + date of birth)
-    private static IResult OpenError(PortalOpenError e) => e switch
+    internal static IResult OpenError(PortalOpenError e) => e switch
     {
         PortalOpenError.Expired => Results.BadRequest(new { errors = new[] { "This link has expired. Please phone Tasman Day Surgery for a new one." } }),
         PortalOpenError.Locked => Results.BadRequest(new { errors = new[] { "Too many attempts. Please try again in 30 minutes, or phone us." } }),
@@ -279,8 +280,9 @@ public static class PortalEndpoints
         var g = app.MapGroup("/api/my/{token}").RequireModule(PortalModule.Id).RequireRateLimiting("patient-portal").AllowAnonymous();
         g.MapPost("/open", async (string token, PortalDob r, HttpContext http, PortalService svc, TheatreDbContext theatre, BrightPAS.Core.Organisation.OrganisationService org, TimeProvider clock, IServiceProvider sp) =>
         {
-            var (access, p, error) = await svc.OpenAsync(token, r.DateOfBirth, AuthEndpoints.Workstation(http));
-            if (access is null || p is null) return OpenError(error);
+            var v = await EngagementEndpoints.OpenAnyAsync(token, r.DateOfBirth, http, sp);
+            if (v.Patient is null) return OpenError(v.Error);
+            var access = v.Access; var p = v.Patient;
             var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
             var cases = await theatre.Bookings.AsNoTracking().Where(b => b.PatientId == p.Id && b.Status != BookingStatus.Cancelled && b.Status != BookingStatus.DidNotAttend)
                 .Join(theatre.Sessions, b => b.SessionId, s => s.Id, (b, s) => new { b, s }).Where(x => x.s.Date >= today && !x.s.IsCancelled).ToListAsync();
@@ -290,21 +292,25 @@ public static class PortalEndpoints
             return Results.Ok(new
             {
                 givenName = p.PreferredName ?? p.GivenNames.Split(' ')[0],
-                procedures = cases.OrderBy(c => c.s.Date).Select(c => new { c.b.Id, c.s.Date, listStarts = c.s.StartTime, location = rooms.GetValueOrDefault(c.s.LocationId, ""), c.b.Procedure, surgeon = people.GetValueOrDefault(c.s.SurgeonId, ""), confirmed = !c.b.IsTentative }),
-                appointments = appts.OrderBy(a => a.Date).ThenBy(a => a.StartTime).Select(a => new { a.Id, a.Date, a.StartTime, kind = a.Kind.ToString(), clinician = people.GetValueOrDefault(a.ClinicianId, "") }),
-                requests = (await svc.PatientRequestsAsync(p.Id)).Select(x => new { x.Id, kind = x.Kind.ToString(), x.Message, status = x.Status.ToString(), x.CreatedAt, x.Response }),
-                contact = new { mobile = Mask(p.MobilePhone), email = Mask(p.Email) },
-                questionnaire = await QuestionnaireStateAsync(sp, p.Id, cases.Count > 0),
-                estimate = await EstimateAsync(sp, p.Id),
-                results = await ReleasedResultsAsync(sp, p.Id),
-                onlineBooking = await OnlineBookingAsync(sp),
+                proxy = v.IsProxy ? new { name = v.ProxyName, areas = v.Scopes } : null,
+                procedures = !v.Can(ProxyScopes.Appointments) ? null : cases.OrderBy(c => c.s.Date).Select(c => new { c.b.Id, c.s.Date, listStarts = c.s.StartTime, location = rooms.GetValueOrDefault(c.s.LocationId, ""), c.b.Procedure, surgeon = people.GetValueOrDefault(c.s.SurgeonId, ""), confirmed = !c.b.IsTentative }),
+                appointments = !v.Can(ProxyScopes.Appointments) ? null : appts.OrderBy(a => a.Date).ThenBy(a => a.StartTime).Select(a => new { a.Id, a.Date, a.StartTime, kind = a.Kind.ToString(), clinician = people.GetValueOrDefault(a.ClinicianId, "") }),
+                requests = access is null ? null : (await svc.PatientRequestsAsync(p.Id)).Select(x => new { x.Id, kind = x.Kind.ToString(), x.Message, status = x.Status.ToString(), x.CreatedAt, x.Response }),
+                contact = v.IsProxy ? null : new { mobile = Mask(p.MobilePhone), email = Mask(p.Email) },
+                questionnaire = !v.Can(ProxyScopes.Forms) ? "none" : await QuestionnaireStateAsync(sp, p.Id, cases.Count > 0),
+                estimate = !v.Can(ProxyScopes.Billing) ? null : await EstimateAsync(sp, p.Id),
+                results = !v.Can(ProxyScopes.Results) ? null : await ReleasedResultsAsync(sp, p.Id),
+                onlineBooking = v.Can(ProxyScopes.Appointments) && await OnlineBookingAsync(sp),
+                engagement = await EngagementEndpoints.PortalExtrasAsync(sp, v),
             });
         });
         // 0.80.0: book a free clinic time online (Online booking licence, switched on for patients, clinics opened for it).
         g.MapPost("/slots", async (string token, PortalSlotsBody r, HttpContext http, PortalService svc, IServiceProvider sp) =>
         {
-            var (access, p, error) = await svc.OpenAsync(token, r.DateOfBirth, AuthEndpoints.Workstation(http));
-            if (access is null || p is null) return OpenError(error);
+            var v = await EngagementEndpoints.OpenAnyAsync(token, r.DateOfBirth, http, sp);
+            if (v.Patient is null) return OpenError(v.Error);
+            var access = v.Access; var p = v.Patient;
+            if (!v.Can(ProxyScopes.Appointments)) return Results.BadRequest(new { errors = new[] { "This part of the portal is for the patient's own link – please ask them, or phone us." } });
             if (!await OnlineBookingAsync(sp)) return Results.BadRequest(new { errors = new[] { "Online booking is not available – please phone us." } });
             var kind = r.Kind is BrightPAS.Modules.Outpatients.VisitKind.New ? BrightPAS.Modules.Outpatients.VisitKind.New : BrightPAS.Modules.Outpatients.VisitKind.FollowUp;
             var slots = await sp.GetRequiredService<BrightPAS.Modules.LabRequests.SelfBookService>().SlotsAsync("patient", r.ClinicId, kind);
@@ -312,8 +318,10 @@ public static class PortalEndpoints
         });
         g.MapPost("/book", async (string token, PortalBookBody r, HttpContext http, PortalService svc, IServiceProvider sp) =>
         {
-            var (access, p, error) = await svc.OpenAsync(token, r.DateOfBirth, AuthEndpoints.Workstation(http));
-            if (access is null || p is null) return OpenError(error);
+            var v = await EngagementEndpoints.OpenAnyAsync(token, r.DateOfBirth, http, sp);
+            if (v.Patient is null) return OpenError(v.Error);
+            var access = v.Access; var p = v.Patient;
+            if (!v.Can(ProxyScopes.Appointments)) return Results.BadRequest(new { errors = new[] { "This part of the portal is for the patient's own link – please ask them, or phone us." } });
             if (!await OnlineBookingAsync(sp)) return Results.BadRequest(new { errors = new[] { "Online booking is not available – please phone us." } });
             var kind = r.Kind is BrightPAS.Modules.Outpatients.VisitKind.New ? BrightPAS.Modules.Outpatients.VisitKind.New : BrightPAS.Modules.Outpatients.VisitKind.FollowUp;
             var (a, errors) = await sp.GetRequiredService<BrightPAS.Modules.LabRequests.SelfBookService>().BookAsync("patient", p.Id, r.SessionId, r.Time, kind, null, "patient-portal");
@@ -322,8 +330,10 @@ public static class PortalEndpoints
         // Health questionnaire from the portal: a fresh questionnaire link for the next procedure (the Forms module must be licensed).
         g.MapPost("/questionnaire", async (string token, PortalDob r, HttpContext http, PortalService svc, TheatreDbContext theatre, TimeProvider clock, IServiceProvider sp) =>
         {
-            var (access, p, error) = await svc.OpenAsync(token, r.DateOfBirth, AuthEndpoints.Workstation(http));
-            if (access is null || p is null) return OpenError(error);
+            var v = await EngagementEndpoints.OpenAnyAsync(token, r.DateOfBirth, http, sp);
+            if (v.Patient is null) return OpenError(v.Error);
+            var access = v.Access; var p = v.Patient;
+            if (!v.Can(ProxyScopes.Forms)) return Results.BadRequest(new { errors = new[] { "This part of the portal is for the patient's own link – please ask them, or phone us." } });
             if (sp.GetRequiredService<LicenceCache>().Status.AccessTo(BrightPAS.Modules.Forms.FormsModule.Id) != BrightPAS.Licensing.ModuleAccess.Full)
                 return Results.BadRequest(new { errors = new[] { "The online questionnaire is not available – please phone us." } });
             var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
@@ -335,8 +345,10 @@ public static class PortalEndpoints
         });
         g.MapPost("/estimates/{id:guid}/accept", async (string token, Guid id, PortalDob r, HttpContext http, PortalService svc, IServiceProvider sp) =>
         {
-            var (access, p, error) = await svc.OpenAsync(token, r.DateOfBirth, AuthEndpoints.Workstation(http));
-            if (access is null || p is null) return OpenError(error);
+            var v = await EngagementEndpoints.OpenAnyAsync(token, r.DateOfBirth, http, sp);
+            if (v.Patient is null) return OpenError(v.Error);
+            var access = v.Access; var p = v.Patient;
+            if (access is null || !v.Can(ProxyScopes.Billing)) return Results.BadRequest(new { errors = new[] { "This part of the portal is for the patient's own link – please ask them, or phone us." } });
             var billing = sp.GetRequiredService<BrightPAS.Modules.Billing.BillingDbContext>();
             var est = await billing.Documents.AsNoTracking().SingleOrDefaultAsync(d => d.Id == id && d.PatientId == p.Id && d.Kind == BrightPAS.Modules.Billing.DocumentKind.Estimate);
             if (est is null || est.Status != BrightPAS.Modules.Billing.DocumentStatus.Issued) return Results.BadRequest(new { errors = new[] { "This estimate can no longer be accepted online – please phone us." } });
@@ -345,17 +357,21 @@ public static class PortalEndpoints
             await svc.AddRequestAsync(access, p.Id, new PortalRequestCreate(PortalRequestKind.EstimateAccepted, est.BookingId, $"Estimate {est.Number} accepted in the portal."));
             return Results.Ok();
         });
-        g.MapPost("/requests", async (string token, PortalRequestBody r, HttpContext http, PortalService svc) =>
+        g.MapPost("/requests", async (string token, PortalRequestBody r, HttpContext http, PortalService svc, IServiceProvider sp) =>
         {
-            var (access, p, error) = await svc.OpenAsync(token, r.DateOfBirth, AuthEndpoints.Workstation(http));
-            if (access is null || p is null) return OpenError(error);
+            var v = await EngagementEndpoints.OpenAnyAsync(token, r.DateOfBirth, http, sp);
+            if (v.Patient is null) return OpenError(v.Error);
+            var access = v.Access; var p = v.Patient;
+            if (access is null) return Results.BadRequest(new { errors = new[] { "This part of the portal is for the patient's own link – please ask them, or phone us." } });
             var (_, e) = await svc.AddRequestAsync(access, p.Id, new PortalRequestCreate(r.Kind, r.BookingId, r.Message));
             return e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
         });
-        g.MapPost("/documents", async (string token, PortalUpload r, HttpContext http, PortalService svc, DocumentService docs) =>
+        g.MapPost("/documents", async (string token, PortalUpload r, HttpContext http, PortalService svc, DocumentService docs, IServiceProvider sp) =>
         {
-            var (access, p, error) = await svc.OpenAsync(token, r.DateOfBirth, AuthEndpoints.Workstation(http));
-            if (access is null || p is null) return OpenError(error);
+            var v = await EngagementEndpoints.OpenAnyAsync(token, r.DateOfBirth, http, sp);
+            if (v.Patient is null) return OpenError(v.Error);
+            var access = v.Access; var p = v.Patient;
+            if (access is null) return Results.BadRequest(new { errors = new[] { "This part of the portal is for the patient's own link – please ask them, or phone us." } });
             if (!await svc.TryCountUploadAsync(access)) return Results.BadRequest(new { errors = new[] { $"You can upload up to {PortalService.UploadsPerDay} files a day." } });
             var (row, errors) = await docs.AddAsync(new NewPatientDocument(p.Id, null, DocumentCategory.Other, string.IsNullOrWhiteSpace(r.Title) ? "Uploaded by patient" : "Patient: " + r.Title,
                 r.FileName, r.ContentBase64, DocumentSource.Portal), "patient-portal", maxMegabytes: 10);
