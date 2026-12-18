@@ -193,6 +193,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await BloodTestsAndBookingAsync(ct);
         await EngagementAsync(ct);
         await EquityAsync(ct);
+        await SmartAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -2281,6 +2282,82 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
 
     /// <summary>0.81.0: a signed and a waiting e-signature request, calls, chats and a draft campaign, a carer's portal link, medical certificates and a record request waiting for its check.</summary>
     // 0.82.0 equity, funding and workplace. Times are relative to now (never a weekday or a date).
+    /// <summary>0.83.0 AI and devices: an accepted AI summary, a demo pump drug library with a running infusion, alarm rules and alarms, and two cabinets with an override and a count to review.</summary>
+    private async Task SmartAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        // AI assistant (built-in engine – no AI): a summary an anaesthetist accepted.
+        var ai = S<BrightPAS.Modules.Smart.AiAssistantService>();
+        var facts = await S<BrightPAS.Web.Integration.RecordDigest>().FactsAsync(P(66).Id, ct);
+        var (ar, ae) = await ai.AskAsync(new(P(66).Id, BrightPAS.Modules.Smart.AssistKind.Summary, null), facts, [], "bkowalski", ct);
+        Ok(ae, "AI summary");
+        Ok(await ai.DecideAsync(ar!.Id, new(true, null, null), "bkowalski", ct), "AI decision");
+
+        // Smart pumps: a demo drug library (illustrative limits – load your own), four pumps and two infusions.
+        var pu = S<BrightPAS.Modules.Smart.PumpService>();
+        foreach (var d in new BrightPAS.Modules.Smart.DrugEdit[]
+        {
+            new(null, "Noradrenaline (DEMO)", "ICU", 80m, "4 mg in 50 mL", BrightPAS.Modules.Smart.DoseUnit.McgPerKgPerMin, 0.02m, 0.5m, 0.01m, 1m, true),
+            new(null, "Insulin (DEMO)", "ICU", 1m, "50 units in 50 mL", BrightPAS.Modules.Smart.DoseUnit.UnitsPerHour, 0.5m, 10m, 0.1m, 20m, true),
+            new(null, "Heparin (DEMO)", "Surgical ward", 500m, "25,000 units in 50 mL", BrightPAS.Modules.Smart.DoseUnit.UnitsPerHour, 500m, 2000m, 100m, 2500m, true),
+            new(null, "Propofol 1% (DEMO)", "Theatre", 10m, "10 mg/mL", BrightPAS.Modules.Smart.DoseUnit.MgPerKgPerHour, 1m, 6m, 0.5m, 12m, true),
+            new(null, "Sodium chloride 0.9% (DEMO)", "Surgical ward", 1m, "1000 mL bag", BrightPAS.Modules.Smart.DoseUnit.MlPerHour, 10m, 250m, 1m, 999m, true),
+        })
+            Ok(await pu.SaveDrugAsync(d, "pharmacist", ct), "pump drug");
+        foreach (var (serial, ward, bed) in new[] { ("PUMP-001", "ICU", "Bed 1"), ("PUMP-002", "ICU", "Bed 2"), ("PUMP-003", "Surgical ward", "Bed 4"), ("PUMP-004", "Recovery", "Bay 2") })
+            Ok(await pu.SavePumpAsync(new(null, serial, "Demo smart pump", ward, bed, true), "pharmacist", ct), "pump");
+
+        // Alarm routing rules (set up before the pump events so a rate difference raises an alarm).
+        var al = S<BrightPAS.Modules.Smart.AlarmService>();
+        foreach (var r in new BrightPAS.Modules.Smart.AlarmRuleEdit[]
+        {
+            new(null, "Emergency calls", BrightPAS.Modules.Smart.AlarmSource.NurseCall, "Emergency", null, BrightPAS.Modules.Smart.AlarmPriority.High, "Nurse", "Anaesthetist", "user:roster", 30, true),
+            new(null, "All nurse calls", BrightPAS.Modules.Smart.AlarmSource.NurseCall, null, null, BrightPAS.Modules.Smart.AlarmPriority.Medium, "Nurse", "user:roster", null, 120, true),
+            new(null, "Pump alarms", BrightPAS.Modules.Smart.AlarmSource.Pump, null, null, BrightPAS.Modules.Smart.AlarmPriority.High, "Nurse", "Anaesthetist", null, 60, true),
+            new(null, "ICU monitors", BrightPAS.Modules.Smart.AlarmSource.Monitor, null, "ICU", BrightPAS.Modules.Smart.AlarmPriority.High, "Nurse", "Anaesthetist", null, 45, true),
+        })
+            Ok(await al.SaveRuleAsync(r, "admin", ct), "alarm rule");
+
+        var lib = await pu.LibraryAsync(false, ct);
+        var nor = lib.Single(d => d.Drug.StartsWith("Noradrenaline", StringComparison.Ordinal));
+        var ins = lib.Single(d => d.Drug.StartsWith("Insulin", StringComparison.Ordinal));
+        var (o1, oe1) = await pu.OrderAsync(new(P(66).Id, nor.Id, 0.1m, 70m, 50m, "ICU", null, null), "bkowalski", ct);
+        Ok(oe1, "pump order");
+        Ok((await pu.SendAsync(o1!.Id, "PUMP-001", "nurse", ct)).Errors, "pump send");
+        var t0 = now.AddMinutes(-50).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
+        var t1 = now.AddMinutes(-20).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
+        Ok((await pu.ImportEventsAsync($"serial,time,event,rate,volume,message\nPUMP-001,{t0},start,5.25,0,\nPUMP-001,{t1},rate,6.5,3.1,Rate changed at the pump", "integration", ct)).Errors, "pump events");
+        Ok((await pu.OrderAsync(new(P(67).Id, ins.Id, 2m, null, 50m, "ICU", null, null), "fgrant", ct)).Errors, "pump order");
+
+        // Alarms: an ICU monitor alarm that was answered and an open nurse call.
+        var (m1, me1) = await al.RaiseAsync(new(BrightPAS.Modules.Smart.AlarmSource.Monitor, "SpO2 low", "ICU", "Bed 2", P(67).Id, "MON-ICU-2", "SpO2 88%", null), "integration", ct);
+        Ok(me1, "alarm");
+        Ok(await al.AckAsync(m1!.Id, "nurse", ct), "alarm ack");
+        Ok((await al.RaiseAsync(new(BrightPAS.Modules.Smart.AlarmSource.NurseCall, "Call", "Surgical ward", "Bed 6", P(68).Id, null, "Patient call bell", null), "integration", ct)).Errors, "alarm");
+
+        // Dispensing cabinets: a ward cabinet, a recovery cabinet and the pharmacy robot.
+        var cb = S<BrightPAS.Modules.Smart.CabinetService>();
+        Ok(await cb.SaveCabinetAsync(new(null, "SURG-1", "Surgical ward", BrightPAS.Modules.Smart.CabinetVendor.Omnicell, false, true), "pharmacist", ct), "cabinet");
+        Ok(await cb.SaveCabinetAsync(new(null, "REC-1", "Recovery", BrightPAS.Modules.Smart.CabinetVendor.Pyxis, false, true), "pharmacist", ct), "cabinet");
+        Ok(await cb.SaveCabinetAsync(new(null, "PHARM-ROBOT", "Pharmacy", BrightPAS.Modules.Smart.CabinetVendor.Swisslog, true, true), "pharmacist", ct), "cabinet");
+        var cabs = await cb.CabinetsAsync(ct);
+        var surg = cabs.Single(c => c.Name == "SURG-1"); var rec = cabs.Single(c => c.Name == "REC-1");
+        foreach (var (cab, pocket, med, controlled, par, stock) in new[]
+        {
+            (surg.Id, "A1", "Morphine 10 mg/mL injection", true, 10, 10), (surg.Id, "A2", "Oxycodone 5 mg capsule", true, 20, 20), (surg.Id, "B1", "Paracetamol 500 mg tablet", false, 50, 30),
+            (surg.Id, "B2", "Ondansetron 4 mg tablet", false, 20, 8), (surg.Id, "C1", "Cefazolin 1 g injection", false, 10, 10), (rec.Id, "A1", "Fentanyl 100 mcg/2 mL injection", true, 10, 10),
+        })
+            Ok(await cb.SavePocketAsync(new(null, cab, pocket, med, controlled, par, stock), "pharmacist", ct), "cabinet pocket");
+        var sp = await cb.PocketsAsync(surg.Id, ct);
+        var morphine = sp.Single(p => p.Pocket == "A1"); var oxy = sp.Single(p => p.Pocket == "A2");
+        using (DemoClock.At(now.AddHours(-3)))
+        {
+            Ok((await cb.RecordAsync(new(morphine.Id, BrightPAS.Modules.Smart.CabinetAction.Remove, 1, P(68).Id, true, "Severe pain after surgery; order not yet checked by pharmacy", null, null), "nurse", null, null, ct)).Errors, "cabinet override");
+            Ok((await cb.RecordAsync(new(morphine.Id, BrightPAS.Modules.Smart.CabinetAction.Waste, 1, P(68).Id, false, null, "nurse2", null), "nurse", null, null, ct)).Errors, "cabinet waste");
+            Ok((await cb.RecordAsync(new(oxy.Id, BrightPAS.Modules.Smart.CabinetAction.Count, 0, null, false, null, null, 19), "nurse2", null, null, ct)).Errors, "cabinet count");
+        }
+    }
+
     private async Task EquityAsync(CancellationToken ct)
     {
         var now = _clock.GetUtcNow();

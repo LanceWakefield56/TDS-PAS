@@ -105,6 +105,7 @@ import { Awareness, Erp, Helpdesk, Migration, Practice, Training } from './pages
 import LabRequests, { TubeLabels } from './pages/LabRequests';
 import Booking from './pages/Booking';
 import { AuBilling, Eligibility, EquityPage, StaffHealth, Visitors, WardAudits } from './pages/EquityPages';
+import { AiAssist, Alarms, Cabinets, Pumps } from './pages/SmartPages';
 import { ContactCentre, ESign, MedCerts, OncReadinessPage, PatientSign, ProxyAccess, RecordRequests } from './pages/EngagementPages';
 import { Benchmarking, Costing, DataQuality, PopulationHealth, Registries } from './pages/PerformancePages';
 import Languages from './pages/Languages';
@@ -285,6 +286,10 @@ export default function App() {
           <Route path="/wardaudits" element={allowed(mod('wardaudits') && [Perm.WaAudit, Perm.WaManage].some(can), <WardAudits />)} />
           <Route path="/visitors" element={allowed(mod('visitors') && [Perm.VisDesk, Perm.VisManage].some(can), <Visitors />)} />
           <Route path="/staffhealth" element={allowed(mod('staffhealth') && [Perm.ShSelf, Perm.ShManage].some(can), <StaffHealth />)} />
+          <Route path="/aiassist" element={allowed(mod('aiassist') && [Perm.AiaUse, Perm.AiaManage].some(can), <AiAssist />)} />
+          <Route path="/pumps" element={allowed(mod('pumps') && [Perm.PumpOrder, Perm.PumpRun, Perm.PumpManage].some(can), <Pumps />)} />
+          <Route path="/alarms" element={allowed(mod('alarms') && [Perm.AlmMine, Perm.AlmBoard, Perm.AlmManage].some(can), <Alarms />)} />
+          <Route path="/cabinets" element={allowed(mod('cabinets') && [Perm.AdcUse, Perm.AdcManage].some(can), <Cabinets />)} />
           <Route path="/medcerts" element={allowed(mod('medcerts') && [Perm.McView, Perm.McIssue].some(can), <MedCerts />)} />
           <Route path="/recordreq" element={allowed(mod('recordreq') && [Perm.RrWork, Perm.RrRelease].some(can), <RecordRequests />)} />
           <Route path="/admin/onc" element={allowed(can(Perm.OrganisationManage), <OncReadinessPage />)} />
