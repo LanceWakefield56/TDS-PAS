@@ -88,6 +88,7 @@ public static class DemoAccounts
         new("radiologist", "Dr Maya Singh (Radiologist)", [DefaultRoles.Radiologist], "Radiology: vetting and reports"),
         new("scientist", "Alex Morgan (Laboratory scientist)", [DefaultRoles.Scientist], "Laboratory: specimens, results, quality control, authorisation"),
         new("support", "Sione Taufa (Support services)", [DefaultRoles.SupportServices], "Porter, cleaning, store and kitchen jobs"),
+        new("occhealth", "Hana Reti (Occupational health)", [DefaultRoles.OccupationalHealth], "Staff health: vaccinations, exposures, mask fit tests"),
         new("contractor", "Pat Rivers (contract scrub nurse)", [DefaultRoles.TheatreStaff], "Contractor: My day, lists with initials only, own shifts"),
         new("kiosk", "Front entrance kiosk", [DefaultRoles.KioskDevice], "Patient self check-in kiosk (opens /kiosk/screen)"),
     ];

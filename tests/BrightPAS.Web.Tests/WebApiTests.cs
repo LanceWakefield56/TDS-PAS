@@ -202,6 +202,18 @@ public sealed class PasWebFactory : WebApplicationFactory<Program>, IAsyncLifeti
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Engagement.RrDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Engagement.RrDbContext>().Also(o => Sql(o, "rr")).Options))
             await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Equity.EligDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Equity.EligDbContext>().Also(o => Sql(o, "elig")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Equity.EqDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Equity.EqDbContext>().Also(o => Sql(o, "eq")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Equity.AubDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Equity.AubDbContext>().Also(o => Sql(o, "aub")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Equity.WaDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Equity.WaDbContext>().Also(o => Sql(o, "wa")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Equity.VisDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Equity.VisDbContext>().Also(o => Sql(o, "vis")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Equity.ShDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Equity.ShDbContext>().Also(o => Sql(o, "sh")).Options))
+            await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.LabRequests.SbkDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.LabRequests.SbkDbContext>().Also(o => Sql(o, "sbk")).Options))
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Packs.PackDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Packs.PackDbContext>().Also(o => Sql(o, "pack")).Options))

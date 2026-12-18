@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -130,6 +130,12 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "proxy" => ProxyChecks(),
         "medcerts" => await MedCertChecksAsync(ct),
         "recordreq" => RecordRequestChecks(),
+        "eligibility" => EligibilityChecks(),
+        "equity" => EquityChecks(),
+        "aubilling" => await AuBillingChecksAsync(ct),
+        "wardaudits" => WardAuditChecks(),
+        "visitors" => await VisitorChecksAsync(ct),
+        "staffhealth" => StaffHealthChecks(),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -774,6 +780,41 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
 
     private static IReadOnlyList<SetupCheck> RecordRequestChecks() =>
         [new("people", "Who does the release check", "A second person (usually the privacy officer) checks the authority and documents before release. Give them the release permission.", true, "Privacy officer role has it by default.", true, "Open roles", "/admin/roles", Permissions.UsersManage)];
+
+    private static IReadOnlyList<SetupCheck> EligibilityChecks() =>
+        [new("who", "Who checks eligibility", "Front desk staff check eligibility at booking (category and the document seen); finance runs non-resident accounts. Accidents are covered by ACC whatever the residency.", true, "Reception and nurses check; Finance runs accounts.", true, "Open eligibility", "/eligibility", Permissions.EligCheck)];
+
+    private static IReadOnlyList<SetupCheck> EquityChecks() =>
+        [new("kaupapa", "Agree how ethnicity is asked", "Ethnicity is self-identified (HISO 10001): ask the patient using the standard question, record up to six, and confirm it on the Equity tab. Talk with your Māori health advisors about whānau roles and reporting.", true, "Standard question in use.", true, "Open equity", "/equity", Permissions.EqReport)];
+
+    private async Task<IReadOnlyList<SetupCheck>> AuBillingChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Equity.AuBillingService>();
+        var items = (await svc.ItemsAsync(null, ct)).Count(i => !i.IsDemo);
+        return
+        [
+            new("pl", "Load the Prescribed List", "Import the current Prescribed List of Medical Devices and Human Tissue Products (CSV: code, name, sponsor, group, benefit). Load each update (March, July, November).", items > 0, $"{items} item(s) loaded.", false, "Open Australian billing", "/aubilling", Permissions.AubManage),
+            new("pbs", "Check the PBS amounts", "Check the co-payments and safety net thresholds each 1 January.", true, "See Australian billing › Settings.", true, "Open Australian billing", "/aubilling", Permissions.AubManage),
+            new("terminal", "HICAPS / Tyro", "Claims are made on the terminal; type the answer in or import the terminal's end-of-day export file.", true, "Import from file.", true, "Open Australian billing", "/aubilling", Permissions.AubClaim),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> WardAuditChecks() =>
+        [new("plan", "Plan the audits", "Agree how often each ward does hand hygiene, chart and environment audits (for example monthly), and who follows up actions.", true, "Built-in forms ready.", true, "Open ward audits", "/wardaudits", Permissions.WaManage)];
+
+    private async Task<IReadOnlyList<SetupCheck>> VisitorChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Equity.VisitorService>().WardsAsync(ct)).Count;
+        var ic = licence.Status.AccessTo("publichealth") != ModuleAccess.None;
+        return
+        [
+            new("rules", "Set visiting rules per ward", "Visiting hours, visitors per patient and per ward, and the limit during an outbreak.", n > 0, $"{n} ward(s) set up.", false, "Open visitors", "/visitors", Permissions.VisManage),
+            new("ic", "Outbreaks from infection control", "When infection control declares an outbreak naming a ward, that ward's outbreak limit applies automatically.", ic, ic ? "Infection control licensed." : "Not licensed – switch outbreak limits on by hand.", true, "Open visitors", "/visitors", Permissions.VisManage),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> StaffHealthChecks() =>
+        [new("role", "Give occupational health their role", "Only the Occupational health role sees staff health records. Every staff member sees their own and can report a needlestick.", true, "Occupational health role ready.", false, "Open users", "/admin/users", Permissions.UsersManage)];
 
     private async Task<IReadOnlyList<SetupCheck>> SelfBookChecksAsync(CancellationToken ct)
     {

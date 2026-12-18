@@ -100,6 +100,12 @@ public static class ModuleTables
         new("proxy", ["81-proxy.sql"], ["prx"], ["portal"]),
         new("medcerts", ["81-medcerts.sql"], ["mc"], []),
         new("recordreq", ["81-recordreq.sql"], ["rr"], []),
+        new("eligibility", ["82-eligibility.sql"], ["elig"], []),
+        new("equity", ["82-equity.sql"], ["eq"], []),
+        new("aubilling", ["82-aubilling.sql"], ["aub"], []),
+        new("wardaudits", ["82-wardaudits.sql"], ["wa"], []),
+        new("visitors", ["82-visitors.sql"], ["vis"], []),
+        new("staffhealth", ["82-staffhealth.sql"], ["sh"], []),
     ];
 
     public static ModuleTableSet? For(string moduleId) => All.FirstOrDefault(m => m.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));
