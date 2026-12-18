@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -123,6 +123,8 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "helpdesk" => HelpdeskChecks(),
         "migration" => MigrationChecks(),
         "erp" => await ErpChecksAsync(ct),
+        "labrequests" => await LabRequestChecksAsync(ct),
+        "selfbook" => await SelfBookChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -713,6 +715,36 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
     private static IReadOnlyList<SetupCheck> MigrationChecks() =>
         [new("plan", "Migration plan", "Download the template, fill it from the old system, and check the file first. Import into a test copy before the live system; you can undo a batch within 30 days.",
             true, "Read before use.", true, "Open data migration", "/migration", Permissions.MigRun)];
+
+    private async Task<IReadOnlyList<SetupCheck>> LabRequestChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.LabRequests.LabRequestService>();
+        var labs = await svc.DestinationsAsync(true, ct);
+        var s = await svc.SettingsAsync(ct);
+        return
+        [
+            new("labs", "Laboratories", "Add each laboratory you send blood tests to and how requests reach it: printed form, HL7 order file, HealthLink outbox, or your own laboratory.",
+                labs.Count > 0, $"{labs.Count} laboratory(ies).", true, "Open lab requests", "/labrequests?tab=setup", Permissions.LreqManage),
+            new("default", "Default laboratory", "Choose the laboratory most requests go to. Standing orders use it when they have none of their own.",
+                s.DefaultDestinationId is not null, s.DefaultDestinationId is null ? "Not chosen yet." : "Chosen.", true, "Open lab requests", "/labrequests?tab=setup", Permissions.LreqManage),
+            new("check", "Check with the laboratory", "Send a test order and print a form and tube labels; ask the laboratory to confirm they read the barcode and the order file before you use it for patients.",
+                true, "Read before use.", true, "Open lab requests", "/labrequests", Permissions.LreqRequest),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> SelfBookChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.LabRequests.SelfBookService>();
+        var n = (await svc.OnlineClinicsAsync(ct)).Count;
+        var s = await svc.SettingsAsync(ct);
+        return
+        [
+            new("clinics", "Clinics open for online booking", "Choose which clinics patients and specialists' rooms may book online, how far ahead and how much notice you need.",
+                n > 0, $"{n} clinic(s).", true, "Open booking", "/booking?tab=online", Permissions.SbkManage),
+            new("switch", "Online booking switched on", "Online booking is off until you switch it on for patients (from the portal), for specialists' rooms, or both.",
+                s.PatientsOn || s.RoomsOn, s.PatientsOn || s.RoomsOn ? $"Patients {(s.PatientsOn ? "on" : "off")}, rooms {(s.RoomsOn ? "on" : "off")}." : "Off.", true, "Open booking", "/booking?tab=online", Permissions.SbkManage),
+        ];
+    }
 
     private async Task<IReadOnlyList<SetupCheck>> ErpChecksAsync(CancellationToken ct)
     {

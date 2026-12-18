@@ -306,3 +306,21 @@ public sealed class MigrationMerge(BrightPAS.Modules.Adoption.MigDbContext db) :
     public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
         await db.Rows.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
 }
+
+/// <summary>0.80.0: lab requests, standing orders, released results, the short-notice list and online bookings follow the surviving patient.</summary>
+public sealed class LabRequestsMerge(BrightPAS.Modules.LabRequests.LreqDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Lab requests";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Requests.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Standing.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Releases.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class SelfBookMerge(BrightPAS.Modules.LabRequests.SbkDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Online booking and short-notice list";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.ShortNotice.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Bookings.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}

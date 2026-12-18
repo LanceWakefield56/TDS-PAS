@@ -115,6 +115,8 @@ public static class ProductModules
         new("helpdesk", "Helpdesk", "Staff raise problems and questions from any screen; support tracks them to resolution with response times by priority.", true),
         new("migration", "Data migration", "Bring patients across from an old system: check the file first, import, and undo a batch within 30 days.", true),
         new("erp", "Finance, HR and payroll links", "Journals and time sheets as import files for Oracle, SAP and Workday, alongside Xero.", true),
+        new("labrequests", "Lab requests", "Blood test requests to any laboratory: NZ request forms with a barcode, tube labels, the lab's own request sheets, electronic orders, copies of results to GPs, results released to patients and standing orders.", true),
+        new("selfbook", "Online booking and short-notice list", "Patients and specialists' rooms book free clinic times online; a short-notice list fills cancelled times quickly.", true),
         new("dataquality", "Data quality", "Checks every dataset for missing, wrong and contradictory values, scores each one and lists the records to fix.", true),
         new("benchmarking", "Benchmarking", "Compare your clinical indicators with peer and national figures loaded from files: better, similar or worse.", true),
         new("costing", "Patient-level costing", "Cost each theatre case, ward stay and ED visit from your cost rates, line by line, and compare cost with what was invoiced.", true),

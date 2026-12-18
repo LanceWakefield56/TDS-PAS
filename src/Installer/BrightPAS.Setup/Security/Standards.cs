@@ -270,6 +270,8 @@ public static class ModuleSuites
         new("helpdesk", "Helpdesk", ["api/helpdesk/summary"], [("PUT", "api/helpdesk/tickets/00000000-0000-0000-0000-000000000000", "{}")]),
         new("migration", "Data migration", ["api/migration/batches"], [("POST", "api/migration/check", "{}")]),
         new("erp", "Finance, HR and payroll links", ["api/erp/settings"], [("PUT", "api/erp/settings", "{}"), ("POST", "api/erp/journal", "{}")]),
+        new("labrequests", "Lab requests", ["api/labrequests/requests", "api/labrequests/destinations"], [("POST", "api/labrequests/requests", "{}"), ("PUT", "api/labrequests/settings", "{}")]),
+        new("selfbook", "Online booking and short-notice list", ["api/selfbook/shortnotice", "api/selfbook/clinics"], [("POST", "api/selfbook/shortnotice", "{}"), ("PUT", "api/selfbook/settings", "{}")]),
         new("pophealth", "Population health", ["api/pophealth/programmes", "api/pophealth/outreach"], [("POST", "api/pophealth/programmes", "{}"), ("POST", "api/pophealth/needs", "{}")]),
         new("reports", "Report builder", ["api/reports/datasets", "api/reports/saved"], [("POST", "api/reports/saved", "{}"), ("POST", "api/reports/run", "{}")]),
         new("warehouse", "Data warehouse and BI", ["api/warehouse"], [("POST", "api/warehouse/load", "{}"), ("PUT", "api/warehouse/settings", "{}")]),

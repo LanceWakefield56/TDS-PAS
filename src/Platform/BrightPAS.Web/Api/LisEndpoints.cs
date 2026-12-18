@@ -15,6 +15,8 @@ public static class LisEndpoints
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
     public sealed record TextBody(string? Text);
+    public sealed record RangesBody(IReadOnlyList<RangeInput>? Ranges);
+    public sealed record DeltaBody(decimal? Percent);
     public sealed record ResultsBody(IReadOnlyList<ResultEntry> Results);
 
     public static void MapLisEndpoints(this IEndpointRouteBuilder app)
@@ -33,6 +35,7 @@ public static class LisEndpoints
                 priorities = Enum.GetNames<LisPriority>(),
                 sources = Enum.GetNames<LisSource>(),
                 requireQc = s.RequireQc,
+                panels = (await svc.PanelsAsync()).Where(x => x.IsActive).Select(x => new { x.Id, x.Code, x.Name, x.TestCodes }),
             });
         }).RequireAuthorization(Permissions.LisAny);
         g.MapGet("/orders", async (string? view, LisService svc) => Results.Ok(await svc.ListAsync(view))).RequireAuthorization(Permissions.LisAny);
@@ -83,6 +86,12 @@ public static class LisEndpoints
             var (x, errors) = await svc.SaveTestAsync(r, Me(u));
             return x is null ? Results.BadRequest(new { errors }) : Results.Ok(new { x.Id });
         }).RequireAuthorization(Permissions.LisManage);
+        // 0.80.0: reference ranges by age and sex, delta checks, test panels.
+        g.MapGet("/tests/{id:guid}/ranges", async (Guid id, LisService svc) => Results.Ok(await svc.RangesAsync(id))).RequireAuthorization(Permissions.LisAny);
+        g.MapPut("/tests/{id:guid}/ranges", async (Guid id, RangesBody r, ClaimsPrincipal u, LisService svc) => Errs(await svc.SaveRangesAsync(id, r.Ranges, Me(u)))).RequireAuthorization(Permissions.LisManage);
+        g.MapPut("/tests/{id:guid}/delta", async (Guid id, DeltaBody r, ClaimsPrincipal u, LisService svc) => Err(await svc.SetDeltaAsync(id, r.Percent, Me(u)))).RequireAuthorization(Permissions.LisManage);
+        g.MapGet("/panels", async (LisService svc) => Results.Ok(await svc.PanelsAsync())).RequireAuthorization(Permissions.LisAny);
+        g.MapPost("/panels", async (PanelInput r, ClaimsPrincipal u, LisService svc) => Errs(await svc.SavePanelAsync(r, Me(u)))).RequireAuthorization(Permissions.LisManage);
         g.MapGet("/settings", async (LisService svc) => Results.Ok(await svc.SettingsAsync())).RequireAuthorization(Permissions.LisManage);
         g.MapPut("/settings", async (LisSettingsInput r, ClaimsPrincipal u, LisService svc) => Errs(await svc.SaveSettingsAsync(r, Me(u)))).RequireAuthorization(Permissions.LisManage);
     }

@@ -663,6 +663,21 @@ public sealed class LabelService(PatientsDbContext db, AuditWriter audit)
         if (!AllowedPort(printer.Port)) return "The printer port is not allowed.";
         var (error, zpl) = await BuildAsync(patientId, kind, copies, printer.Id, ct);
         if (error is not null) return error;
+        if (await SendZplAsync(printer, zpl, ct) is { } sendError) return sendError;
+        await audit.WriteAsync(user, "Print", kind == PrinterKind.Wristband ? "Wristband" : "PatientLabel", patientId.ToString(), patientId.ToString(), reason: $"{copies} copy/copies on {printer.Name}", ct: ct);
+        return null;
+    }
+
+    /// <summary>The printer to use: the one chosen, or the default of that kind (active only).</summary>
+    public async Task<LabelPrinter?> PrinterAsync(PrinterKind kind, Guid? printerId, CancellationToken ct = default) =>
+        printerId is { } pid ? await db.Printers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == pid && x.IsActive, ct)
+            : await db.Printers.AsNoTracking().FirstOrDefaultAsync(x => x.Kind == kind && x.IsDefault && x.IsActive, ct);
+
+    /// <summary>Sends ZPL to a Zebra network printer (raw port). Returns an error message, or null when sent.</summary>
+    public static async Task<string?> SendZplAsync(LabelPrinter printer, string zpl, CancellationToken ct = default)
+    {
+        if (printer.Language == PrinterLanguage.Dymo) return "This is a DYMO printer – print from the browser.";
+        if (!AllowedPort(printer.Port)) return "The printer port is not allowed.";
         try
         {
             using var tcp = new TcpClient();
@@ -677,7 +692,6 @@ public sealed class LabelService(PatientsDbContext db, AuditWriter audit)
         {
             return $"Could not reach the printer '{printer.Name}' ({printer.Host}:{printer.Port}). Check it is switched on and connected to the network.";
         }
-        await audit.WriteAsync(user, "Print", kind == PrinterKind.Wristband ? "Wristband" : "PatientLabel", patientId.ToString(), patientId.ToString(), reason: $"{copies} copy/copies on {printer.Name}", ct: ct);
         return null;
     }
 }

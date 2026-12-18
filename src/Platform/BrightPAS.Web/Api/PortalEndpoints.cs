@@ -23,6 +23,22 @@ public static class PortalEndpoints
     public sealed record DelegateRequest(string UserName, Guid ClinicianId);
     public sealed record HandleRequest(PortalRequestStatus Status, string? Response);
     public sealed record PortalDob(DateOnly DateOfBirth);
+    public sealed record PortalSlotsBody(DateOnly DateOfBirth, Guid? ClinicId, BrightPAS.Modules.Outpatients.VisitKind? Kind);
+    public sealed record PortalBookBody(DateOnly DateOfBirth, Guid SessionId, TimeOnly Time, BrightPAS.Modules.Outpatients.VisitKind? Kind);
+
+    private static bool Licensed(IServiceProvider sp, string module) => sp.GetRequiredService<LicenceCache>().Status.AccessTo(module) != BrightPAS.Licensing.ModuleAccess.None;
+
+    /// <summary>0.80.0: results a clinician has released for the patient to see (Lab requests licence).</summary>
+    private static async Task<object[]> ReleasedResultsAsync(IServiceProvider sp, Guid patientId)
+    {
+        if (!Licensed(sp, BrightPAS.Modules.LabRequests.LabRequestsModule.Id)) return [];
+        var list = await sp.GetRequiredService<BrightPAS.Web.Integration.LabRequestLinks>().ResultsAsync(patientId, true);
+        return list.Select(r => (object)new { r.Test, r.Laboratory, r.CollectedAt, r.ReportedAt, r.Note, lines = r.Lines.Select(l => new { l.Name, l.Value, l.Units, l.Range, l.Flag }) }).ToArray();
+    }
+
+    private static async Task<bool> OnlineBookingAsync(IServiceProvider sp) =>
+        Licensed(sp, BrightPAS.Modules.LabRequests.SelfBookModule.Id) && Licensed(sp, BrightPAS.Modules.Outpatients.OutpatientsModule.Id)
+        && (await sp.GetRequiredService<BrightPAS.Modules.LabRequests.SelfBookService>().SettingsAsync()).PatientsOn;
     public sealed record PortalRequestBody(DateOnly DateOfBirth, PortalRequestKind Kind, Guid? BookingId, string Message);
     public sealed record PortalUpload(DateOnly DateOfBirth, string FileName, string ContentBase64, string? Title);
     public sealed record LinkRequest(bool SendSms = false, bool SendEmail = false);
@@ -280,7 +296,28 @@ public static class PortalEndpoints
                 contact = new { mobile = Mask(p.MobilePhone), email = Mask(p.Email) },
                 questionnaire = await QuestionnaireStateAsync(sp, p.Id, cases.Count > 0),
                 estimate = await EstimateAsync(sp, p.Id),
+                results = await ReleasedResultsAsync(sp, p.Id),
+                onlineBooking = await OnlineBookingAsync(sp),
             });
+        });
+        // 0.80.0: book a free clinic time online (Online booking licence, switched on for patients, clinics opened for it).
+        g.MapPost("/slots", async (string token, PortalSlotsBody r, HttpContext http, PortalService svc, IServiceProvider sp) =>
+        {
+            var (access, p, error) = await svc.OpenAsync(token, r.DateOfBirth, AuthEndpoints.Workstation(http));
+            if (access is null || p is null) return OpenError(error);
+            if (!await OnlineBookingAsync(sp)) return Results.BadRequest(new { errors = new[] { "Online booking is not available – please phone us." } });
+            var kind = r.Kind is BrightPAS.Modules.Outpatients.VisitKind.New ? BrightPAS.Modules.Outpatients.VisitKind.New : BrightPAS.Modules.Outpatients.VisitKind.FollowUp;
+            var slots = await sp.GetRequiredService<BrightPAS.Modules.LabRequests.SelfBookService>().SlotsAsync("patient", r.ClinicId, kind);
+            return Results.Ok(slots.Take(120).Select(x => new { x.SessionId, x.ClinicId, x.Clinic, x.Specialty, x.Clinician, x.Location, x.Date, x.Time }));
+        });
+        g.MapPost("/book", async (string token, PortalBookBody r, HttpContext http, PortalService svc, IServiceProvider sp) =>
+        {
+            var (access, p, error) = await svc.OpenAsync(token, r.DateOfBirth, AuthEndpoints.Workstation(http));
+            if (access is null || p is null) return OpenError(error);
+            if (!await OnlineBookingAsync(sp)) return Results.BadRequest(new { errors = new[] { "Online booking is not available – please phone us." } });
+            var kind = r.Kind is BrightPAS.Modules.Outpatients.VisitKind.New ? BrightPAS.Modules.Outpatients.VisitKind.New : BrightPAS.Modules.Outpatients.VisitKind.FollowUp;
+            var (a, errors) = await sp.GetRequiredService<BrightPAS.Modules.LabRequests.SelfBookService>().BookAsync("patient", p.Id, r.SessionId, r.Time, kind, null, "patient-portal");
+            return a is null ? Results.BadRequest(new { errors }) : Results.Ok(new { a.Number, a.StartsAt });
         });
         // Health questionnaire from the portal: a fresh questionnaire link for the next procedure (the Forms module must be licensed).
         g.MapPost("/questionnaire", async (string token, PortalDob r, HttpContext http, PortalService svc, TheatreDbContext theatre, TimeProvider clock, IServiceProvider sp) =>
