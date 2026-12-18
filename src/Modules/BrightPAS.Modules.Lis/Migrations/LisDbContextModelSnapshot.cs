@@ -18,7 +18,7 @@ namespace BrightPAS.Modules.Lis.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("lis")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -130,6 +130,38 @@ namespace BrightPAS.Modules.Lis.Migrations
                     b.ToTable("Orders", "lis");
                 });
 
+            modelBuilder.Entity("BrightPAS.Modules.Lis.LisPanel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("TestCodes")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Panels", "lis");
+                });
+
             modelBuilder.Entity("BrightPAS.Modules.Lis.LisQc", b =>
                 {
                     b.Property<Guid>("Id")
@@ -180,11 +212,57 @@ namespace BrightPAS.Modules.Lis.Migrations
                     b.ToTable("Qc", "lis");
                 });
 
+            modelBuilder.Entity("BrightPAS.Modules.Lis.LisRange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AgeFromYears")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AgeToYears")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("CriticalHigh")
+                        .HasPrecision(14, 4)
+                        .HasColumnType("decimal(14,4)");
+
+                    b.Property<decimal?>("CriticalLow")
+                        .HasPrecision(14, 4)
+                        .HasColumnType("decimal(14,4)");
+
+                    b.Property<decimal?>("High")
+                        .HasPrecision(14, 4)
+                        .HasColumnType("decimal(14,4)");
+
+                    b.Property<decimal?>("Low")
+                        .HasPrecision(14, 4)
+                        .HasColumnType("decimal(14,4)");
+
+                    b.Property<string>("Sex")
+                        .HasMaxLength(1)
+                        .HasColumnType("nvarchar(1)");
+
+                    b.Property<Guid>("TestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TestId");
+
+                    b.ToTable("Ranges", "lis");
+                });
+
             modelBuilder.Entity("BrightPAS.Modules.Lis.LisResult", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Delta")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
 
                     b.Property<DateTimeOffset?>("EnteredAt")
                         .HasColumnType("datetimeoffset");
@@ -290,6 +368,10 @@ namespace BrightPAS.Modules.Lis.Migrations
                     b.Property<int>("Decimals")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("DeltaPercent")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("decimal(7,2)");
+
                     b.Property<string>("Department")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -340,6 +422,15 @@ namespace BrightPAS.Modules.Lis.Migrations
                         .WithMany()
                         .HasForeignKey("TestId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BrightPAS.Modules.Lis.LisRange", b =>
+                {
+                    b.HasOne("BrightPAS.Modules.Lis.LisTest", null)
+                        .WithMany()
+                        .HasForeignKey("TestId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

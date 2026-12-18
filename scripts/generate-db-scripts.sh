@@ -85,4 +85,6 @@ dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules
 dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Adoption --context HdDbContext -o "$out/79-helpdesk.sql"
 dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Adoption --context MigDbContext -o "$out/79-migration.sql"
 dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.Adoption --context ErpDbContext -o "$out/79-erp.sql"
+dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.LabRequests --context LreqDbContext -o "$out/80-labrequests.sql"
+dotnet ef migrations script --idempotent --project src/Modules/BrightPAS.Modules.LabRequests --context SbkDbContext -o "$out/80-selfbook.sql"
 echo "Schema scripts written to $out"

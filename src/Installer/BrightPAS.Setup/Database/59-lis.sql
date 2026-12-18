@@ -217,3 +217,83 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [lis].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218055543_RangesDeltaPanels'
+)
+BEGIN
+    ALTER TABLE [lis].[Tests] ADD [DeltaPercent] decimal(7,2) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [lis].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218055543_RangesDeltaPanels'
+)
+BEGIN
+    ALTER TABLE [lis].[Results] ADD [Delta] nvarchar(80) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [lis].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218055543_RangesDeltaPanels'
+)
+BEGIN
+    CREATE TABLE [lis].[Panels] (
+        [Id] uniqueidentifier NOT NULL,
+        [Code] nvarchar(20) NOT NULL,
+        [Name] nvarchar(150) NOT NULL,
+        [TestCodes] nvarchar(1000) NOT NULL,
+        [IsActive] bit NOT NULL,
+        CONSTRAINT [PK_Panels] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [lis].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218055543_RangesDeltaPanels'
+)
+BEGIN
+    CREATE TABLE [lis].[Ranges] (
+        [Id] uniqueidentifier NOT NULL,
+        [TestId] uniqueidentifier NOT NULL,
+        [Sex] nvarchar(1) NULL,
+        [AgeFromYears] int NOT NULL,
+        [AgeToYears] int NOT NULL,
+        [Low] decimal(14,4) NULL,
+        [High] decimal(14,4) NULL,
+        [CriticalLow] decimal(14,4) NULL,
+        [CriticalHigh] decimal(14,4) NULL,
+        CONSTRAINT [PK_Ranges] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_Ranges_Tests_TestId] FOREIGN KEY ([TestId]) REFERENCES [lis].[Tests] ([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [lis].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218055543_RangesDeltaPanels'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Panels_Code] ON [lis].[Panels] ([Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [lis].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218055543_RangesDeltaPanels'
+)
+BEGIN
+    CREATE INDEX [IX_Ranges_TestId] ON [lis].[Ranges] ([TestId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [lis].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218055543_RangesDeltaPanels'
+)
+BEGIN
+    INSERT INTO [lis].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261218055543_RangesDeltaPanels', N'10.0.16');
+END;
+
+COMMIT;
+GO
+

@@ -8,7 +8,9 @@ namespace BrightPAS.Modules.Lis;
 
 public sealed record TestInput(Guid? Id, string Code, string Name, string Department, string Specimen, string? Container, bool IsText, string? Unit, int Decimals,
     decimal? RefLow, decimal? RefHigh, decimal? CriticalLow, decimal? CriticalHigh, int TurnaroundHours, bool IsActive);
-public sealed record LisOrderInput(Guid PatientId, IReadOnlyList<Guid> TestIds, LisPriority Priority, LisSource Source, string? ClinicalNotes, string? Requester);
+public sealed record LisOrderInput(Guid PatientId, IReadOnlyList<Guid> TestIds, LisPriority Priority, LisSource Source, string? ClinicalNotes, string? Requester, IReadOnlyList<Guid>? PanelIds = null);
+public sealed record RangeInput(string? Sex, int AgeFromYears, int AgeToYears, decimal? Low, decimal? High, decimal? CriticalLow, decimal? CriticalHigh);
+public sealed record PanelInput(Guid? Id, string Code, string Name, string TestCodes, bool IsActive);
 public sealed record ResultEntry(Guid TestId, decimal? Value, string? Text);
 public sealed record AuthoriseInput(string? Comment, string? CriticalToldTo);
 public sealed record AmendInput(Guid TestId, decimal? Value, string? Text, string? Reason, string? CriticalToldTo = null);
@@ -16,7 +18,7 @@ public sealed record QcInput(Guid TestId, string Level, decimal Target, decimal 
 public sealed record LisSettingsInput(bool RequireQc, int UrgentHours, int StatHours);
 
 public sealed record ResultRow(Guid TestId, string Code, string Name, string Department, bool IsText, string? Unit, string? Range, decimal? Value, string? Display, string? Flag,
-    DateTimeOffset? EnteredAt, string? EnteredBy, string? Source);
+    DateTimeOffset? EnteredAt, string? EnteredBy, string? Source, string? Delta = null);
 public sealed record LisOrderRow(Guid Id, string Number, Guid PatientId, string Patient, string? Nhi, int? Age, string Sex, string Priority, string Source, string? ClinicalNotes,
     string? Requester, string Status, DateTimeOffset RequestedAt, string RequestedBy, DateTimeOffset? CollectedAt, string? CollectedBy, DateTimeOffset? ReceivedAt, string? RejectReason,
     DateTimeOffset? AuthorisedAt, string? AuthorisedBy, string? Comment, bool Critical, string? CriticalToldTo, DateTimeOffset? CriticalToldAt, string? Amendments, string Specimens,
@@ -88,21 +90,110 @@ public sealed class LisService(LisDbContext db, PatientsDbContext patients, Audi
     }
 
     /// <summary>N, L, H, LL or HH for a number against the test's limits.</summary>
-    public static string? FlagFor(LisTest t, decimal? v)
+    public static string? FlagFor(LisTest t, decimal? v) => FlagFor(t, v, null);
+
+    /// <summary>0.80: flags against the patient's own range (sex and age band) when one is set, otherwise the test's range.</summary>
+    public static string? FlagFor(LisTest t, decimal? v, LisRange? r)
     {
         if (t.IsText || v is not { } x) return null;
-        if (t.CriticalLow is { } cl && x < cl) return "LL";
-        if (t.CriticalHigh is { } ch && x > ch) return "HH";
-        if (t.RefLow is { } rl && x < rl) return "L";
-        if (t.RefHigh is { } rh && x > rh) return "H";
+        var (lo, hi, cl, ch) = r is null ? (t.RefLow, t.RefHigh, t.CriticalLow, t.CriticalHigh) : (r.Low, r.High, r.CriticalLow ?? t.CriticalLow, r.CriticalHigh ?? t.CriticalHigh);
+        if (cl is { } a && x < a) return "LL";
+        if (ch is { } b && x > b) return "HH";
+        if (lo is { } c && x < c) return "L";
+        if (hi is { } d && x > d) return "H";
         return "N";
+    }
+
+    /// <summary>0.80: the most specific range for this sex and age (sex-specific beats both; narrower age band beats wider).</summary>
+    public static LisRange? RangeFor(IEnumerable<LisRange> ranges, string? sex, int? age) =>
+        age is not { } a ? null : ranges.Where(r => (r.Sex == null || string.Equals(r.Sex, sex, StringComparison.Ordinal)) && a >= r.AgeFromYears && (r.AgeToYears == 0 || a < r.AgeToYears))
+            .OrderBy(r => r.Sex == null ? 1 : 0).ThenBy(r => (r.AgeToYears == 0 ? 200 : r.AgeToYears) - r.AgeFromYears).FirstOrDefault();
+
+    /// <summary>0.80: delta check text when the change from the previous value is larger than allowed, else null.</summary>
+    public static string? DeltaFor(LisTest t, decimal value, decimal? previous, DateTimeOffset? previousAt)
+    {
+        if (t.DeltaPercent is not { } limit || limit <= 0 || previous is not { } p || p == 0) return null;
+        var change = (value - p) / Math.Abs(p) * 100m;
+        if (Math.Abs(change) <= limit) return null;
+        var when = previousAt is { } w ? $" since {NzTime.NzDate(w).ToString("d MMM yyyy", CultureInfo.GetCultureInfo("en-NZ"))}" : "";
+        return $"{(change > 0 ? "+" : "")}{Math.Round(change, 0)}%{when}";
+    }
+
+    public static string SexCode(BirthSex s) => s switch { BirthSex.Female => "F", BirthSex.Male => "M", _ => "" };
+
+    // ------------------------------------------------------------------ 0.80 ranges and panels
+    public async Task<IReadOnlyList<LisRange>> RangesAsync(Guid testId, CancellationToken ct = default) =>
+        await db.Ranges.AsNoTracking().Where(r => r.TestId == testId).OrderBy(r => r.Sex).ThenBy(r => r.AgeFromYears).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<string>> SaveRangesAsync(Guid testId, IReadOnlyList<RangeInput>? ranges, string user, CancellationToken ct = default)
+    {
+        var errors = new List<string>();
+        var t = await db.Tests.SingleOrDefaultAsync(x => x.Id == testId, ct);
+        if (t is null) return ["Test not found."];
+        if (t.IsText) return ["Text results have no ranges."];
+        var list = ranges ?? [];
+        if (list.Count > 40) errors.Add("Up to 40 ranges per test.");
+        foreach (var r in list)
+        {
+            if (r.Sex is not (null or "" or "F" or "M")) errors.Add("Sex must be F, M or blank for both.");
+            if (r.AgeFromYears is < 0 or > 130 || r.AgeToYears is < 0 or > 130 || (r.AgeToYears != 0 && r.AgeToYears <= r.AgeFromYears)) errors.Add("Check the ages: from 0–130, and 'to' after 'from' (0 = no upper age).");
+            if (r.Low is { } lo && r.High is { } hi && lo >= hi) errors.Add("The low limit must be below the high limit.");
+            if (r.Low is null && r.High is null) errors.Add("Give a low or high limit for each range.");
+        }
+        if (errors.Count > 0) return [.. errors.Distinct()];
+        db.Ranges.RemoveRange(db.Ranges.Where(r => r.TestId == testId));
+        db.Ranges.AddRange(list.Select(r => new LisRange { TestId = testId, Sex = string.IsNullOrEmpty(r.Sex) ? null : r.Sex, AgeFromYears = r.AgeFromYears, AgeToYears = r.AgeToYears, Low = r.Low, High = r.High, CriticalLow = r.CriticalLow, CriticalHigh = r.CriticalHigh }));
+        await db.SaveChangesAsync(ct);
+        await audit.WriteAsync(user, "Update", "LisRanges", testId.ToString(), reason: $"{t.Code}: {list.Count} range(s)", ct: ct);
+        return [];
+    }
+
+    public async Task<string?> SetDeltaAsync(Guid testId, decimal? percent, string user, CancellationToken ct = default)
+    {
+        var t = await db.Tests.SingleOrDefaultAsync(x => x.Id == testId, ct);
+        if (t is null) return "Test not found.";
+        if (percent is { } p && (p <= 0 || p > 1000)) return "Give a percentage from 1 to 1000, or leave it blank for no check.";
+        t.DeltaPercent = percent;
+        await db.SaveChangesAsync(ct);
+        await audit.WriteAsync(user, "Update", "LisTest", t.Id.ToString(), reason: $"{t.Code} delta check {percent?.ToString(CultureInfo.InvariantCulture) ?? "off"}", ct: ct);
+        return null;
+    }
+
+    public async Task<IReadOnlyList<LisPanel>> PanelsAsync(CancellationToken ct = default) => await db.Panels.AsNoTracking().OrderBy(p => p.Name).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<string>> SavePanelAsync(PanelInput r, string user, CancellationToken ct = default)
+    {
+        var errors = new List<string>();
+        var code = r.Code?.Trim().ToUpperInvariant() ?? "";
+        var codes = (r.TestCodes ?? "").Split(',', ';', ' ').Select(x => x.Trim().ToUpperInvariant()).Where(x => x.Length > 0).Distinct().ToList();
+        if (code.Length is < 2 or > 20) errors.Add("Give the panel a short code (2–20 characters).");
+        if (string.IsNullOrWhiteSpace(r.Name) || r.Name.Length > 150) errors.Add("Name the panel.");
+        var known = await db.Tests.AsNoTracking().Where(t => t.IsActive).Select(t => t.Code).ToListAsync(ct);
+        if (codes.Count is < 1 or > 30) errors.Add("List 1 to 30 test codes.");
+        var unknown = codes.Where(c => !known.Contains(c, StringComparer.OrdinalIgnoreCase)).ToList();
+        if (unknown.Count > 0) errors.Add($"Not tests in use: {string.Join(", ", unknown)}.");
+        if (await db.Panels.AnyAsync(p => p.Code == code && p.Id != (r.Id ?? Guid.Empty), ct)) errors.Add("Another panel has that code.");
+        if (errors.Count > 0) return errors;
+        var p = r.Id is { } id ? await db.Panels.SingleOrDefaultAsync(x => x.Id == id, ct) : null;
+        if (r.Id is not null && p is null) return ["Panel not found."];
+        if (p is null) { p = new LisPanel { Code = code, Name = r.Name!.Trim(), TestCodes = "" }; db.Panels.Add(p); }
+        (p.Code, p.Name, p.TestCodes, p.IsActive) = (code, r.Name!.Trim(), string.Join(",", codes), r.IsActive);
+        await db.SaveChangesAsync(ct);
+        await audit.WriteAsync(user, r.Id is null ? "Create" : "Update", "LisPanel", p.Id.ToString(), reason: $"{p.Code}: {p.TestCodes}", ct: ct);
+        return [];
     }
 
     // ------------------------------------------------------------------ order steps
     public async Task<(LisOrder? Order, IReadOnlyList<string> Errors)> OrderAsync(LisOrderInput r, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
-        var ids = (r.TestIds ?? []).Distinct().ToList();
+        var ids = (r.TestIds ?? []).ToList();
+        if (r.PanelIds is { Count: > 0 } panelIds)
+        {
+            var codes = (await db.Panels.AsNoTracking().Where(x => panelIds.Contains(x.Id) && x.IsActive).Select(x => x.TestCodes).ToListAsync(ct)).SelectMany(c => c.Split(',')).ToList();
+            ids.AddRange(await db.Tests.AsNoTracking().Where(t => codes.Contains(t.Code) && t.IsActive).Select(t => t.Id).ToListAsync(ct));
+        }
+        ids = ids.Distinct().ToList();
         var p = await patients.Patients.AsNoTracking().SingleOrDefaultAsync(x => x.Id == r.PatientId, ct);
         if (p is null || p.MergedIntoId is not null) errors.Add("Choose the patient.");
         var tests = await db.Tests.AsNoTracking().Where(t => ids.Contains(t.Id) && t.IsActive).ToListAsync(ct);
@@ -175,6 +266,14 @@ public sealed class LisService(LisDbContext db, PatientsDbContext patients, Audi
         var tests = await db.Tests.AsNoTracking().ToDictionaryAsync(t => t.Id, ct);
         var now = clock.GetUtcNow();
         var changed = new List<string>();
+        var pt = await patients.Patients.AsNoTracking().Where(x => x.Id == o.PatientId).Select(x => new { x.Sex, x.DateOfBirth }).SingleOrDefaultAsync(ct);
+        var sex = pt is null ? null : SexCode(pt.Sex);
+        int? age = pt is null ? null : NzTime.Age(pt.DateOfBirth, NzTime.NzDate(now));
+        var testIds = (entries ?? []).Select(e => e.TestId).ToList();
+        var ranges = (await db.Ranges.AsNoTracking().Where(x => testIds.Contains(x.TestId)).ToListAsync(ct)).ToLookup(x => x.TestId);
+        var previous = await db.Results.AsNoTracking().Where(x => testIds.Contains(x.TestId) && x.Value != null && x.OrderId != o.Id)
+            .Join(db.Orders.AsNoTracking().Where(x => x.PatientId == o.PatientId && x.Status == LisStatus.Authorised), x => x.OrderId, y => y.Id, (x, y) => new { x.TestId, x.Value, y.AuthorisedAt })
+            .ToListAsync(ct);
         foreach (var e in entries ?? [])
         {
             var res = o.Results.SingleOrDefault(r => r.TestId == e.TestId);
@@ -190,7 +289,9 @@ public sealed class LisService(LisDbContext db, PatientsDbContext patients, Audi
                 if (e.Value is not { } v) continue;
                 if (v is < -1000000 or > 100000000) return $"{t.Name}: the value is out of range.";
                 (res.Value, res.Text, res.Flag) = (Math.Round(v, t.Decimals, MidpointRounding.AwayFromZero), null, null);
-                res.Flag = FlagFor(t, res.Value);
+                res.Flag = FlagFor(t, res.Value, RangeFor(ranges[t.Id], sex, age));
+                var last = previous.Where(x => x.TestId == t.Id).OrderByDescending(x => x.AuthorisedAt).FirstOrDefault();
+                res.Delta = DeltaFor(t, res.Value!.Value, last?.Value, last?.AuthorisedAt);
             }
             (res.EnteredAt, res.EnteredBy, res.Source) = (now, user, source);
             changed.Add(t.Code);
@@ -395,7 +496,7 @@ public sealed class LisService(LisDbContext db, PatientsDbContext patients, Audi
                 string.Join(", ", res.Select(x => x.t.Code)), res.Count(x => x.r.EnteredAt != null), res.Count, res.Any(x => x.r.Flag is "LL" or "HH"),
                 res.Any(x => x.r.Flag is "L" or "H" or "LL" or "HH"), due, due < 0, o.FiledReportId is not null,
                 [.. res.Select(x => new ResultRow(x.t.Id, x.t.Code, x.t.Name, x.t.Department, x.t.IsText, x.t.Unit, Range(x.t), x.r.Value,
-                    x.t.IsText ? x.r.Text : x.r.Value?.ToString("F" + x.t.Decimals, CultureInfo.InvariantCulture), x.r.Flag, x.r.EnteredAt, x.r.EnteredBy, x.r.Source))]);
+                    x.t.IsText ? x.r.Text : x.r.Value?.ToString("F" + x.t.Decimals, CultureInfo.InvariantCulture), x.r.Flag, x.r.EnteredAt, x.r.EnteredBy, x.r.Source, x.r.Delta))]);
         })];
     }
 

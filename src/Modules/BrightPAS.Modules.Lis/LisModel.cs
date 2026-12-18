@@ -52,6 +52,35 @@ public sealed class LisTest
     public decimal? CriticalHigh { get; set; }
     public int TurnaroundHours { get; set; } = 24;
     public bool IsActive { get; set; } = true;
+    /// <summary>0.80: flag a result that changed by more than this percentage since the patient's last authorised result (delta check); null = no check.</summary>
+    public decimal? DeltaPercent { get; set; }
+}
+
+/// <summary>0.80: reference range for a sex and age band; the most specific match wins, otherwise the test's own range.</summary>
+public sealed class LisRange
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid TestId { get; set; }
+    /// <summary>"F", "M" or null for both.</summary>
+    public string? Sex { get; set; }
+    public int AgeFromYears { get; set; }
+    /// <summary>Up to but not including this age; 0 = no upper age.</summary>
+    public int AgeToYears { get; set; }
+    public decimal? Low { get; set; }
+    public decimal? High { get; set; }
+    public decimal? CriticalLow { get; set; }
+    public decimal? CriticalHigh { get; set; }
+}
+
+/// <summary>0.80: a test panel (e.g. LFT, FBC + CRP) ordered with one tick.</summary>
+public sealed class LisPanel
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public required string Code { get; set; }
+    public required string Name { get; set; }
+    /// <summary>Test codes, comma separated.</summary>
+    public required string TestCodes { get; set; }
+    public bool IsActive { get; set; } = true;
 }
 
 public sealed class LisOrder
@@ -98,6 +127,8 @@ public sealed class LisResult
     public string? EnteredBy { get; set; }
     /// <summary>"bench" or "analyser".</summary>
     public string? Source { get; set; }
+    /// <summary>0.80: delta check, e.g. "+62% since 3 Mar" when the change is larger than the test allows.</summary>
+    public string? Delta { get; set; }
 }
 
 public sealed class LisQc
@@ -134,6 +165,8 @@ public sealed class LisDbContext(DbContextOptions<LisDbContext> options) : DbCon
     public DbSet<LisResult> Results => Set<LisResult>();
     public DbSet<LisQc> Qc => Set<LisQc>();
     public DbSet<LisSettings> Settings => Set<LisSettings>();
+    public DbSet<LisRange> Ranges => Set<LisRange>();
+    public DbSet<LisPanel> Panels => Set<LisPanel>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
     {
@@ -157,6 +190,23 @@ public sealed class LisDbContext(DbContextOptions<LisDbContext> options) : DbCon
             e.Property(x => x.RefHigh).HasPrecision(14, 4);
             e.Property(x => x.CriticalLow).HasPrecision(14, 4);
             e.Property(x => x.CriticalHigh).HasPrecision(14, 4);
+            e.Property(x => x.DeltaPercent).HasPrecision(7, 2);
+        });
+        b.Entity<LisRange>(e =>
+        {
+            e.ToTable("Ranges");
+            e.HasIndex(x => x.TestId);
+            e.HasOne<LisTest>().WithMany().HasForeignKey(x => x.TestId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Sex).HasMaxLength(1);
+            foreach (var n in new[] { nameof(LisRange.Low), nameof(LisRange.High), nameof(LisRange.CriticalLow), nameof(LisRange.CriticalHigh) }) e.Property(n).HasPrecision(14, 4);
+        });
+        b.Entity<LisPanel>(e =>
+        {
+            e.ToTable("Panels");
+            e.Property(x => x.Code).HasMaxLength(20);
+            e.HasIndex(x => x.Code).IsUnique();
+            e.Property(x => x.Name).HasMaxLength(150);
+            e.Property(x => x.TestCodes).HasMaxLength(1000);
         });
         b.Entity<LisOrder>(e =>
         {
@@ -190,6 +240,7 @@ public sealed class LisDbContext(DbContextOptions<LisDbContext> options) : DbCon
             e.Property(x => x.Flag).HasMaxLength(4);
             e.Property(x => x.EnteredBy).HasMaxLength(100);
             e.Property(x => x.Source).HasMaxLength(20);
+            e.Property(x => x.Delta).HasMaxLength(80);
         });
         b.Entity<LisQc>(e =>
         {

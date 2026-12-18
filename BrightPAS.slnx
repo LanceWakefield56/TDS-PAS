@@ -53,6 +53,7 @@
     <Project Path="src/Modules/BrightPAS.Modules.Research/BrightPAS.Modules.Research.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Claims/BrightPAS.Modules.Claims.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Forms/BrightPAS.Modules.Forms.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.LabRequests/BrightPAS.Modules.LabRequests.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Labs/BrightPAS.Modules.Labs.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Letters/BrightPAS.Modules.Letters.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Patients/BrightPAS.Modules.Patients.csproj" />
