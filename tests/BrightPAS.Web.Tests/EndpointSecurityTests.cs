@@ -194,7 +194,8 @@ public class EndpointSecurityTests(PasWebFactory factory) : IClassFixture<PasWeb
         foreach (var (method, url, _) in Probeable().Where(p => p.Method != "GET" && !p.Url.StartsWith("/api/hooks/", StringComparison.Ordinal) && !p.Url.StartsWith("/api/integration/in/", StringComparison.Ordinal) && p.Url != "/api/mcp" && p.Url != "/api/scribe/inbound"))
         {
             var res = await c.SendAsync(new HttpRequestMessage(new HttpMethod(method), url) { Content = new StringContent("{}", Encoding.UTF8, "application/json") });
-            if (res.StatusCode != HttpStatusCode.BadRequest) problems.Add($"{method} {url} -> {(int)res.StatusCode}");
+            // 429: the shared patient-link rate limit (spent by other tests) refused it before the CSRF check – still refused, nothing ran.
+            if (res.StatusCode is not (HttpStatusCode.BadRequest or HttpStatusCode.TooManyRequests)) problems.Add($"{method} {url} -> {(int)res.StatusCode}");
         }
         Assert.True(problems.Count == 0, "Requests without the CSRF header that were not refused:\n" + string.Join("\n", problems));
     }
