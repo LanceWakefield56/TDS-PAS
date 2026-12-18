@@ -26,7 +26,7 @@ public static class LabRequestEndpoints
     public sealed record FormBody(ExportOptions? Export);
     public sealed record LabelsBody(Guid? PrinterId);
     public sealed record ReleaseBody(Guid PatientId, string? Note);
-    public sealed record RoomsBookBody(Guid PatientId, Guid SessionId, TimeOnly Time, VisitKind Kind, string? Reason);
+    public sealed record RoomsBookBody(string? Nhi, DateOnly DateOfBirth, string? FamilyName, Guid SessionId, TimeOnly Time, VisitKind Kind, string? Reason);
     public sealed record OfferBody(string? Slot, Guid? SessionId, TimeOnly? Time);
     public sealed record AnswerBody(OfferOutcome Outcome);
 
@@ -106,7 +106,8 @@ public static class LabRequestEndpoints
             var p = await patients.Patients.AsNoTracking().SingleAsync(x => x.Id == req.PatientId);
             var tubes = LabRequestService.Tubes(LabRequestService.Items(req.TestsJson));
             var printer = await labels.PrinterAsync(PrinterKind.Label, b.PrinterId);
-            var sheet = new { printed = false, number = req.Number, patient = $"{p.FamilyName.ToUpperInvariant()}, {p.GivenNames}", p.Nhi, p.DateOfBirth, tubes };
+            var (bars, width) = Code128.Encode(req.Number);
+            var sheet = new { printed = false, number = req.Number, patient = $"{p.FamilyName.ToUpperInvariant()}, {p.GivenNames}", p.Nhi, p.DateOfBirth, tubes, barcode = new { bars, width, text = req.Number } };
             if (printer is null || printer.Language == PrinterLanguage.Dymo) return Results.Ok(sheet);
             var zpl = LabRequestService.TubeLabelsZpl(req, p, printer.Dpi, printer.WidthMm, printer.LengthMm);
             if (await LabelService.SendZplAsync(printer, zpl) is { } e) return Done(e);
@@ -144,7 +145,7 @@ public static class LabRequestEndpoints
 
         // ---------- Online booking and short-notice list ----------
         var b = app.MapGroup("/api/selfbook").RequireModule(SelfBookModule.Id);
-        b.MapGet("/settings", async (SelfBookService svc) => Results.Ok(await svc.SettingsAsync())).RequireAuthorization(Permissions.AnyOf(Permissions.SbkBook, Permissions.SbkManage, Permissions.SbkRooms));
+        b.MapGet("/settings", async (SelfBookService svc) => Results.Ok(await svc.SettingsAsync())).RequireAuthorization(Permissions.SbkAll);
         b.MapPut("/settings", async (SbkSettingsEdit e, ClaimsPrincipal u, SelfBookService svc) => { await svc.SaveSettingsAsync(e, Me(u)); return Results.Ok(); }).RequireAuthorization(Permissions.SbkManage);
         b.MapGet("/clinics", async (SelfBookService svc, OutpatientService opd) => Results.Ok(new
         {
@@ -155,13 +156,19 @@ public static class LabRequestEndpoints
         b.MapDelete("/clinics/{clinicId:guid}", async (Guid clinicId, ClaimsPrincipal u, SelfBookService svc) => Done(await svc.RemoveOnlineClinicAsync(clinicId, Me(u)))).RequireAuthorization(Permissions.SbkManage);
         b.MapGet("/bookings", async (int? days, SelfBookService svc) => Results.Ok(await svc.RecentBookingsAsync(days ?? 30))).RequireAuthorization(Permissions.SbkAny);
 
-        // Specialists' rooms: free times and booking (their own patients' identity is checked by the rooms; every booking is audited).
+        // Specialists' rooms: free times and booking. The rooms identify the patient by NHI, date of birth and family name (all three must match);
+        // they never search or browse patients. Every booking is audited.
         b.MapGet("/rooms/slots", async (Guid? clinicId, VisitKind? kind, SelfBookService svc) => Results.Ok(await svc.SlotsAsync("rooms", clinicId, kind ?? VisitKind.New)))
             .RequireAuthorization(Permissions.SbkRooms);
-        b.MapPost("/rooms/book", async (RoomsBookBody r, ClaimsPrincipal u, SelfBookService svc) =>
+        b.MapPost("/rooms/book", async (RoomsBookBody r, ClaimsPrincipal u, SelfBookService svc, PatientsDbContext patients) =>
         {
-            var (a, errors) = await svc.BookAsync("rooms", r.PatientId, r.SessionId, r.Time, r.Kind, r.Reason, Me(u));
-            return a is null ? Results.BadRequest(new { errors }) : Results.Ok(new { a.Id, a.Number, a.StartsAt });
+            var nhi = (r.Nhi ?? "").Trim().ToUpperInvariant();
+            var family = (r.FamilyName ?? "").Trim();
+            var p = nhi.Length == 0 || family.Length == 0 ? null : await patients.Patients.AsNoTracking().FirstOrDefaultAsync(x => x.Nhi == nhi && x.DateOfBirth == r.DateOfBirth && x.MergedIntoId == null);
+            if (p is null || !string.Equals(p.FamilyName.Trim(), family, StringComparison.OrdinalIgnoreCase))
+                return Results.BadRequest(new { errors = new[] { "No patient matches that NHI, date of birth and family name. Send a booking request instead." } });
+            var (a, errors) = await svc.BookAsync("rooms", p.Id, r.SessionId, r.Time, r.Kind, r.Reason, Me(u));
+            return a is null ? Results.BadRequest(new { errors }) : Results.Ok(new { a.Number, a.StartsAt });
         }).RequireAuthorization(Permissions.SbkRooms);
 
         b.MapGet("/shortnotice", async (bool? all, SelfBookService svc) => Results.Ok(await svc.ShortNoticeAsync(all != true))).RequireAuthorization(Permissions.SbkAny);

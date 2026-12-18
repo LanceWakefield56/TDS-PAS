@@ -7,8 +7,8 @@ import PatientPicker from '../components/PatientPicker';
 import { orgZone, tx, uiLocale } from '../i18n';
 
 type TestMeta = { id: string; code: string; name: string; department: string; specimen: string; container: string | null; isText: boolean; unit: string | null; decimals: number; range: string | null };
-type Meta = { tests: TestMeta[]; departments: string[]; specimens: string[]; qcLevels: string[]; priorities: string[]; sources: string[]; requireQc: boolean };
-type Result = { testId: string; code: string; name: string; department: string; isText: boolean; unit: string | null; range: string | null; value: number | null; display: string | null; flag: string | null; enteredAt: string | null; enteredBy: string | null; source: string | null };
+type Meta = { tests: TestMeta[]; departments: string[]; specimens: string[]; qcLevels: string[]; priorities: string[]; sources: string[]; requireQc: boolean; panels?: { id: string; code: string; name: string; testCodes: string }[] };
+type Result = { testId: string; code: string; name: string; department: string; isText: boolean; unit: string | null; range: string | null; value: number | null; display: string | null; flag: string | null; delta?: string | null; enteredAt: string | null; enteredBy: string | null; source: string | null };
 type Order = { id: string; number: string; patientId: string; patient: string; nhi: string | null; age: number | null; sex: string; priority: string; source: string; clinicalNotes: string | null; requester: string | null; status: string; requestedAt: string; requestedBy: string; collectedAt: string | null; collectedBy: string | null; receivedAt: string | null; rejectReason: string | null; authorisedAt: string | null; authorisedBy: string | null; comment: string | null; critical: boolean; criticalToldTo: string | null; criticalToldAt: string | null; amendments: string | null; specimens: string; tests: string; resultsIn: number; resultsTotal: number; hasCritical: boolean; hasAbnormal: boolean; dueInMinutes: number | null; overdue: boolean; filed: boolean; results: Result[] };
 type Qc = { id: string; testId: string; test: string; level: string; target: number; sd: number; value: number; z: number; outcome: string; note: string | null; at: string; by: string };
 type Stats = { ordered: number; received: number; authorised: number; rejected: number; cancelled: number; critical: number; medianTurnaroundMinutes: number | null; late: number; qcRuns: number; qcFails: number; byDepartment: { key: string; value: number }[]; rejectReasons: { key: string; value: number }[] };
@@ -121,6 +121,7 @@ function Orders({ meta }: { meta: Meta }) {
 function NewOrder({ meta, onClose, onDone }: { meta: Meta; onClose: () => void; onDone: () => void }) {
   const [patient, setPatient] = useState<PatientSummary | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  const [panels, setPanels] = useState<string[]>([]);
   const [priority, setPriority] = useState('Routine');
   const [source, setSource] = useState('Inpatient');
   const [notes, setNotes] = useState('');
@@ -130,11 +131,14 @@ function NewOrder({ meta, onClose, onDone }: { meta: Meta; onClose: () => void; 
   const save = async () => {
     setError(null);
     if (!patient) { setError(tx('Choose the patient.')); return; }
-    try { await api('/api/lis/orders', { body: { patientId: patient.id, testIds: chosen, priority, source, clinicalNotes: notes, requester } }); onDone(); } catch (e) { setError(errText(e)); }
+    try { await api('/api/lis/orders', { body: { patientId: patient.id, testIds: chosen, panelIds: panels, priority, source, clinicalNotes: notes, requester } }); onDone(); } catch (e) { setError(errText(e)); }
   };
   return (
     <Modal title={tx('Order tests')} onClose={onClose} wide>
       <PatientPicker value={patient} onChange={setPatient} />
+      {(meta.panels ?? []).length > 0 && <fieldset className="roles"><legend>{tx('Panels')}</legend>
+        {meta.panels!.map((p) => <label key={p.id} className="check"><input type="checkbox" checked={panels.includes(p.id)} onChange={() => setPanels((x) => x.includes(p.id) ? x.filter((y) => y !== p.id) : [...x, p.id])} /> {p.name} <span className="small muted">({p.testCodes})</span></label>)}
+      </fieldset>}
       <fieldset className="roles"><legend>{tx('Tests')}</legend>
         {meta.tests.map((t) => <label key={t.id} className="check"><input type="checkbox" checked={chosen.includes(t.id)} onChange={() => toggle(t.id)} /> {t.name} <span className="small muted">({t.code} · {t.specimen})</span></label>)}
       </fieldset>
@@ -176,7 +180,7 @@ function ResultsTable({ o }: { o: Order }) {
     <div className="table-scroll" tabIndex={0} role="region" aria-label={tx('Results')}>
       <table className="results">
         <thead><tr><th>{tx('Test')}</th><th>{tx('Result')}</th><th>{tx('Reference range')}</th><th>{tx('Flag')}</th></tr></thead>
-        <tbody>{o.results.map((r) => <tr key={r.testId}><td>{r.name}</td><td className="pre">{r.display ?? '—'} {r.unit ?? ''}</td><td>{r.range ?? ''}</td><td><Flag f={r.flag} /></td></tr>)}</tbody>
+        <tbody>{o.results.map((r) => <tr key={r.testId}><td>{r.name}</td><td className="pre">{r.display ?? '—'} {r.unit ?? ''}</td><td>{r.range ?? ''}</td><td><Flag f={r.flag} />{r.delta && <div className="small">{tx('Change')}: {r.delta}</div>}</td></tr>)}</tbody>
       </table>
     </div>
   );
@@ -332,6 +336,7 @@ function Setup({ meta, onSaved }: { meta: Meta | null; onSaved: () => void }) {
   const [tests, setTests] = useState<Test[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [edit, setEdit] = useState<Partial<Test> | null>(null);
+  const [ranges, setRanges] = useState<Test | null>(null);
   const load = useCallback(() => { api<Test[]>('/api/lis/tests').then(setTests).catch((e) => setError(errText(e))); }, []);
   useEffect(load, [load]);
   const done = () => { setEdit(null); load(); onSaved(); };
@@ -345,12 +350,76 @@ function Setup({ meta, onSaved }: { meta: Meta | null; onSaved: () => void }) {
             <thead><tr><th>{tx('Test')}</th><th>{tx('Department')}</th><th>{tx('Specimen')}</th><th>{tx('Reference range')}</th><th>{tx('Critical')}</th><th>{tx('Actions')}</th></tr></thead>
             <tbody>{tests.map((t) => <tr key={t.id}><td><strong>{t.code}</strong> {t.name}{!t.isActive && <span className="badge off">{tx('Not in use')}</span>}</td><td>{tx(t.department)}</td><td>{tx(t.specimen)}{t.container ? ` · ${t.container}` : ''}</td>
               <td>{t.isText ? tx('Text result') : `${t.refLow ?? ''}–${t.refHigh ?? ''} ${t.unit ?? ''}`}</td><td>{t.isText ? '' : `${t.criticalLow ?? ''} / ${t.criticalHigh ?? ''}`}</td>
-              <td className="actions"><button className="btn btn-link" onClick={() => setEdit(t)}>{tx('Edit test')}</button></td></tr>)}</tbody>
+              <td className="actions"><button className="btn btn-link" onClick={() => setEdit(t)}>{tx('Edit test')}</button>{!t.isText && <button className="btn btn-link" onClick={() => setRanges(t)}>{tx('Ranges and delta check')}</button>}</td></tr>)}</tbody>
           </table>
         </div>
       ))}
       {edit && meta && <TestForm meta={meta} test={edit} onClose={() => setEdit(null)} onDone={done} />}
+      {ranges && <RangesForm test={ranges} onClose={() => setRanges(null)} onDone={() => { setRanges(null); load(); }} />}
+      <Panels onSaved={onSaved} />
     </section>
+  );
+}
+
+type RangeRow = { sex: string; ageFromYears: number; ageToYears: number; low: number | null; high: number | null; criticalLow: number | null; criticalHigh: number | null };
+
+/** 0.80.0: reference ranges by age and sex, and the delta check (largest change from the last result before it is flagged). */
+function RangesForm({ test, onClose, onDone }: { test: Test; onClose: () => void; onDone: () => void }) {
+  const [rows, setRows] = useState<RangeRow[] | null>(null);
+  const [delta, setDelta] = useState<string>((test as any).deltaPercent?.toString() ?? '');
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { api<RangeRow[]>(`/api/lis/tests/${test.id}/ranges`).then((r) => setRows(r.map((x) => ({ ...x, sex: x.sex ?? '' })))).catch((e) => setError(errText(e))); }, [test.id]);
+  const set = (i: number, k: keyof RangeRow, v: string) => setRows((r) => r!.map((x, j) => j === i ? { ...x, [k]: k === 'sex' ? v : (k === 'ageFromYears' || k === 'ageToYears' ? Number(v) : num(v)) } : x));
+  const save = async () => {
+    setError(null);
+    try {
+      await api(`/api/lis/tests/${test.id}/ranges`, { method: 'PUT', body: { ranges: rows!.map((r) => ({ ...r, sex: r.sex || null })) } });
+      await api(`/api/lis/tests/${test.id}/delta`, { method: 'PUT', body: { percent: num(delta) } });
+      onDone();
+    } catch (e) { setError(errText(e)); }
+  };
+  return (
+    <Modal title={`${tx('Ranges and delta check')} – ${test.name}`} onClose={onClose} wide>
+      <p className="small muted">{tx('The most specific range is used for each patient (their sex and age); otherwise the test\'s own range. Age \'to\' 0 means no upper age.')}</p>
+      {rows && <div className="table-scroll" tabIndex={0} role="region" aria-label={tx('Ranges')}>
+        <table className="results"><thead><tr><th>{tx('Sex')}</th><th>{tx('Age from')}</th><th>{tx('Age to')}</th><th>{tx('Low')}</th><th>{tx('High')}</th><th>{tx('Critical low')}</th><th>{tx('Critical high')}</th><th>{tx('Actions')}</th></tr></thead>
+          <tbody>{rows.map((r, i) => <tr key={i}>
+            <td><select aria-label={tx('Sex')} value={r.sex} onChange={(e) => set(i, 'sex', e.target.value)}><option value="">{tx('Both')}</option><option value="F">{tx('Female')}</option><option value="M">{tx('Male')}</option></select></td>
+            {(['ageFromYears', 'ageToYears', 'low', 'high', 'criticalLow', 'criticalHigh'] as const).map((k) => <td key={k}><input aria-label={tx(k)} className="narrow" value={r[k] ?? ''} onChange={(e) => set(i, k, e.target.value)} /></td>)}
+            <td className="actions"><button className="btn btn-link" onClick={() => setRows(rows.filter((_, j) => j !== i))}>{tx('Remove')}</button></td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
+      <button className="btn btn-light btn-small" onClick={() => setRows([...(rows ?? []), { sex: '', ageFromYears: 0, ageToYears: 0, low: null, high: null, criticalLow: null, criticalHigh: null }])}>{tx('Add range')}</button>
+      <label>{tx('Delta check: flag a change bigger than (%) from the last result – blank for none')}<input value={delta} onChange={(e) => setDelta(e.target.value)} inputMode="decimal" /></label>
+      {error && <div className="error" role="alert">{error}</div>}
+      <div className="row"><button className="btn" onClick={save}>{tx('Save')}</button><button className="btn btn-light" onClick={onClose}>{tx('Cancel')}</button></div>
+    </Modal>
+  );
+}
+
+/** 0.80.0: test panels – one tick orders several tests. */
+function Panels({ onSaved }: { onSaved: () => void }) {
+  const [rows, setRows] = useState<{ id: string; code: string; name: string; testCodes: string; isActive: boolean }[] | null>(null);
+  const [edit, setEdit] = useState<{ id: string | null; code: string; name: string; testCodes: string; isActive: boolean } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => { api('/api/lis/panels').then(setRows).catch((e) => setError(errText(e))); }, []);
+  useEffect(load, [load]);
+  const save = async () => { setError(null); try { await api('/api/lis/panels', { body: edit }); setEdit(null); load(); onSaved(); } catch (e) { setError(errText(e)); } };
+  return (
+    <div className="stack">
+      <div className="row-between"><h2>{tx('Panels')}</h2><button className="btn" onClick={() => setEdit({ id: null, code: '', name: '', testCodes: '', isActive: true })}>{tx('Add panel')}</button></div>
+      {rows && rows.length === 0 && <p className="muted">{tx('No panels yet.')}</p>}
+      {rows && rows.length > 0 && <ul>{rows.map((p) => <li key={p.id}><strong>{p.code}</strong> {p.name} <span className="small muted">({p.testCodes})</span> <button className="btn btn-link" onClick={() => setEdit({ ...p })}>{tx('Edit panel')}</button></li>)}</ul>}
+      {edit && <Modal title={edit.id ? tx('Edit panel') : tx('Add panel')} onClose={() => setEdit(null)}>
+        <label>{tx('Code')}<input value={edit.code} onChange={(e) => setEdit({ ...edit, code: e.target.value })} maxLength={20} /></label>
+        <label>{tx('Name')}<input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} maxLength={150} /></label>
+        <label>{tx('Test codes (comma between)')}<input value={edit.testCodes} onChange={(e) => setEdit({ ...edit, testCodes: e.target.value })} maxLength={1000} /></label>
+        <label className="check"><input type="checkbox" checked={edit.isActive} onChange={(e) => setEdit({ ...edit, isActive: e.target.checked })} />{' '}{tx('In use')}</label>
+        {error && <div className="error" role="alert">{error}</div>}
+        <div className="row"><button className="btn" onClick={save}>{tx('Save')}</button><button className="btn btn-light" onClick={() => setEdit(null)}>{tx('Cancel')}</button></div>
+      </Modal>}
+    </div>
   );
 }
 

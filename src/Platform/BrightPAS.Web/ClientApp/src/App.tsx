@@ -102,6 +102,8 @@ import { Community, EndOfLife, FlowCentre, Pastoral } from './pages/CarePages';
 import { Exchange, OpenEhr, Terminology } from './pages/InteropPages';
 import { Governance, ReportBuilder, Returns, Warehouse } from './pages/InsightPages';
 import { Awareness, Erp, Helpdesk, Migration, Practice, Training } from './pages/AdoptionPages';
+import LabRequests, { TubeLabels } from './pages/LabRequests';
+import Booking from './pages/Booking';
 import { Benchmarking, Costing, DataQuality, PopulationHealth, Registries } from './pages/PerformancePages';
 import Languages from './pages/Languages';
 import Regional from './pages/Regional';
@@ -194,6 +196,7 @@ export default function App() {
         <Route path="/setup" element={<FirstAdmin onDone={() => { setNeedsSetup(false); navigate('/signin', { replace: true }); }} />} />
         <Route path="/signin" element={me ? <Navigate to="/" replace /> : <SignIn />} />
         <Route path="/patients/:id/labels" element={<DymoLabels />} />
+        <Route path="/labrequests/:id/labels" element={<TubeLabels />} />
         <Route path="/kiosk/screen" element={allowed(mod('kiosk') && can(Perm.KioskUse), <KioskScreen />)} />
         <Route element={<Shell />}>
           <Route path="/" element={<Home />} />
@@ -270,6 +273,8 @@ export default function App() {
           <Route path="/training" element={allowed(mod('training') && [Perm.LmsLearn, Perm.LmsManage].some(can), <Training />)} />
           <Route path="/helpdesk" element={allowed(mod('helpdesk') && [Perm.HdRaise, Perm.HdWork].some(can), <Helpdesk />)} />
           <Route path="/migration" element={allowed(mod('migration') && can(Perm.MigRun), <Migration />)} />
+          <Route path="/labrequests" element={allowed(mod('labrequests') && [Perm.LreqRequest, Perm.LreqRelease, Perm.LreqManage].some(can), <LabRequests />)} />
+          <Route path="/booking" element={allowed(mod('selfbook') && [Perm.SbkBook, Perm.SbkManage, Perm.SbkRooms].some(can), <Booking />)} />
           <Route path="/erp" element={allowed(mod('erp') && [Perm.ErpExport, Perm.ErpManage].some(can), <Erp />)} />
           <Route path="/dataquality" element={allowed(mod('dataquality') && [Perm.DqView, Perm.DqManage].some(can), <DataQuality />)} />
           <Route path="/benchmarking" element={allowed(mod('benchmarking') && [Perm.BenchView, Perm.BenchManage].some(can), <Benchmarking />)} />

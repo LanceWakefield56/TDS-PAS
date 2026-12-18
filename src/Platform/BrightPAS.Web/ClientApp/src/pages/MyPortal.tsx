@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { fileToBase64, formatDate } from '../api';
+import { fileToBase64, formatDate, nzDateTime } from '../api';
 import { orgCurrency, tx, uiLocale } from '../i18n';
 
 async function post(path: string, body: unknown) {
@@ -19,7 +19,14 @@ export default function MyPortal() {
   const [msg, setMsg] = useState<string | null>(null);
   const [req, setReq] = useState({ kind: 'Question', bookingId: '', message: '' });
   const [busy, setBusy] = useState(false);
+  const [slots, setSlots] = useState<any[] | null>(null);
+  const [slotKind, setSlotKind] = useState('FollowUp');
   const nav = useNavigate();
+  const findSlots = async () => { setError(null); setMsg(null); try { setSlots(await post(`${base}/slots`, { dateOfBirth: dob, kind: slotKind })); } catch (x: any) { setError(x.message); } };
+  const book = async (s: any) => {
+    setError(null); setMsg(null);
+    try { const r = await post(`${base}/book`, { dateOfBirth: dob, sessionId: s.sessionId, time: s.time, kind: slotKind }); setMsg(tx('Booked – {0}. We look forward to seeing you.', r.number)); setSlots(null); await open(); } catch (x: any) { setError(x.message); }
+  };
   const money = (n: number) => n.toLocaleString(uiLocale(), { style: 'currency', currency: orgCurrency() });
   const questionnaire = async () => { setError(null); try { const r = await post(`${base}/questionnaire`, { dateOfBirth: dob }); nav(r.path); } catch (x: any) { setError(x.message); } };
   const accept = async (id: string) => {
@@ -68,6 +75,28 @@ export default function MyPortal() {
         <section className="card stack"><h2>{tx('Clinic appointments')}</h2>
           {d.appointments.length === 0 ? <p className="muted">{tx('None booked.')}</p> : d.appointments.map((a: any) => <div key={a.id}>{formatDate(a.date)} {a.startTime.slice(0, 5)} – {a.kind === 'PhoneCall' ? tx('phone call') : a.kind.toLowerCase()}{' '}{tx('with')}{' '}{a.clinician}</div>)}
         </section>
+        {d.onlineBooking && <section className="card stack"><h2>{tx('Book an appointment online')}</h2>
+          <div className="row">
+            <label>{tx('Visit')}<select value={slotKind} onChange={(e) => { setSlotKind(e.target.value); setSlots(null); }}><option value="FollowUp">{tx('Follow-up')}</option><option value="New">{tx('First visit')}</option></select></label>
+            <button className="btn" onClick={findSlots}>{tx('Show free times')}</button>
+          </div>
+          {slots && slots.length === 0 && <p className="muted">{tx('No free times are available online. Please phone us.')}</p>}
+          {slots && slots.length > 0 && <div className="table-scroll" tabIndex={0} role="region" aria-label={tx('Free times')}>
+            <table className="results"><thead><tr><th>{tx('When')}</th><th>{tx('Clinic')}</th><th>{tx('Book')}</th></tr></thead>
+              <tbody>{slots.slice(0, 40).map((s: any) => <tr key={`${s.sessionId}${s.time}`}><td>{formatDate(s.date)} {s.time.slice(0, 5)}</td><td>{s.clinic}{s.clinician ? ` – ${s.clinician}` : ''}{s.location ? <div className="small muted">{s.location}</div> : null}</td>
+                <td><button className="btn btn-light btn-small" onClick={() => book(s)}>{tx('Book this time')}</button></td></tr>)}</tbody>
+            </table>
+          </div>}
+        </section>}
+        {d.results && d.results.length > 0 && <section className="card stack"><h2>{tx('Your test results')}</h2>
+          <p className="small muted">{tx('Your doctor has released these results for you. If you have questions, please ask us below.')}</p>
+          {d.results.map((r: any, i: number) => <div key={i} className="stack">
+            <strong>{r.test}</strong><span className="small muted">{r.laboratory}{r.reportedAt ? ` · ${nzDateTime(r.reportedAt)}` : ''}</span>
+            {r.note && <p>{r.note}</p>}
+            <div className="table-scroll" tabIndex={0} role="region" aria-label={r.test}><table className="results"><thead><tr><th>{tx('Test')}</th><th>{tx('Result')}</th><th>{tx('Normal range')}</th></tr></thead>
+              <tbody>{r.lines.map((l: any, j: number) => <tr key={j}><td>{l.name}</td><td>{l.value}{l.units ? ` ${l.units}` : ''}{l.flag && l.flag !== 'N' ? ` (${l.flag === 'H' || l.flag === 'HH' ? tx('high') : l.flag === 'L' || l.flag === 'LL' ? tx('low') : l.flag})` : ''}</td><td>{l.range ?? ''}</td></tr>)}</tbody></table></div>
+          </div>)}
+        </section>}
         <form className="card stack" onSubmit={send}><h2>{tx('Ask us or request a change')}</h2>
           <label>{tx('What do you need?')}<select value={req.kind} onChange={(e) => setReq({ ...req, kind: e.target.value })}><option value="Question">{tx('A question')}</option><option value="ChangeAppointment">{tx('Change my appointment')}</option><option value="Cancel">{tx('Cancel my appointment')}</option><option value="UpdateDetails">{tx('Update my contact details')}</option></select></label>
           {d.procedures.length > 0 && (req.kind === 'ChangeAppointment' || req.kind === 'Cancel') && <label>{tx('Which booking?')}<select value={req.bookingId} onChange={(e) => setReq({ ...req, bookingId: e.target.value })}><option value="">—</option>{d.procedures.map((p: any) => <option key={p.id} value={p.id}>{formatDate(p.date)} {p.procedure}</option>)}</select></label>}
