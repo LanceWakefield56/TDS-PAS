@@ -46,7 +46,7 @@ public static class TrainingCatalogue
             new("/patients", "main h1", null, "This is Find a patient. Search before you register anyone, so nobody gets two records."),
             new(null, "main form input", null, "Type the patient's NHI (or record number, or Family, Given name).", "type", "{practiceNhi}"),
             new(null, "main form button", "Search", "Press Search.", "click"),
-            new(null, "main table a", null, "Click the patient in the results to open their record.", "click"),
+            new(null, "table.results tbody tr", null, "Click the patient in the results to open their record.", "click"),
             new(null, "main h1", null, "Before you record anything, check two identifiers – name and date of birth, or NHI – with the patient."),
         ]),
         new("lab-request", "Ask for blood tests", "Start a lab request: patient, laboratory, tests, urgent or fasting.", "labrequests", Clinical, 3,

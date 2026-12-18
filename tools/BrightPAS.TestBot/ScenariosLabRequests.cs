@@ -48,8 +48,19 @@ public sealed partial class Scenarios
         var found = await (await As("reception")).GetAsync("/api/patients?q=a");
         _lrPatient = found.Json?.EnumerateArray().Select(x => x.GetProperty("id").GetString()).FirstOrDefault();
         if (_lrPatient is null) return (Outcome.Fail, "No patient to test with.");
-        var made = await n.PostAsync("/api/labrequests/requests", new { patientId = _lrPatient, destinationId = lab, codes = new[] { "CBC", "ELEC", "HBA1C" }, priority = "Routine", fasting = false, funding = "Public",
-            clinicalNotes = "Robot test request", requesterName = "Dr Robot", requesterHpi = "12ABC", copies = new[] { new { name = "Dr GP Robot", hpi = (string?)null, practice = (string?)null, edi = (string?)null } } });
+        var made = await n.PostAsync("/api/labrequests/requests", new
+        {
+            patientId = _lrPatient,
+            destinationId = lab,
+            codes = new[] { "CBC", "ELEC", "HBA1C" },
+            priority = "Routine",
+            fasting = false,
+            funding = "Public",
+            clinicalNotes = "Robot test request",
+            requesterName = "Dr Robot",
+            requesterHpi = "12ABC",
+            copies = new[] { new { name = "Dr GP Robot", hpi = (string?)null, practice = (string?)null, edi = (string?)null } }
+        });
         if (made.Status != 200 || made.Json is not { } mj) return (Outcome.Fail, $"Request refused ({made.Status}): {made.Text}");
         var id = mj.GetProperty("id").GetString();
         var number = mj.GetProperty("number").GetString();

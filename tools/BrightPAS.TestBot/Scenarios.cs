@@ -43,6 +43,7 @@ public sealed partial class Scenarios(Bot bot, Sims sims) : IAsyncDisposable
 
     private async Task Step(string device, string check, Func<Task<(Outcome, string)>> run)
     {
+        if (bot.O.Area is { } only && device != "Test patient" && !device.Contains(only, StringComparison.OrdinalIgnoreCase)) return;
         Console.WriteLine($"  · {device}: {check}");
         try
         {
@@ -130,6 +131,7 @@ public sealed partial class Scenarios(Bot bot, Sims sims) : IAsyncDisposable
         await PerformanceStepsAsync();
         await AdoptionStepsAsync();
         await LabRequestStepsAsync();
+        await TrainingSuiteStepsAsync();
         await Step("Exports", "Payroll export for Xero is encrypted, and the timesheet file is in the expected shape", PayrollAsync);
         await Step("Exports", "Letter as a password-protected PDF", PdfAsync);
     }

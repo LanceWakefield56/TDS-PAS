@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 0.80.0 – (not yet released) – **Blood tests, booking and the training suite**
+- **Lab requests (licence "labrequests", ADR 0097, guide H97):** NZ-style request forms with a barcode (NHI, HPI, ACC/funding, copies to the GP), tube labels for the label printer, custom request sheets from CSV, electronic orders as HL7 files or into the own lab, results matched back by request number, copies to print, release to the patient portal, standing orders with a recall list.
+- **Laboratory (LIS):** reference ranges by age and sex, delta checks and test panels.
+- **Booking (licence "selfbook"):** short-notice list to fill cancelled times; patients book free clinic times in the portal and specialists' rooms book by NHI, date of birth and family name (both off by default).
+- **Training suite (licence "training"):** tutorials inside the real screens – Show me (demo), Guide me (highlighted, checked step by step) and Practice (on the practice patient); learning paths by role; ability tests with hands-on tasks and questions, retakes and PDF certificates; a manager view of team progress.
+- Build list: the old 0.80 was split – e-signature, contact centre, ONC readiness and the 16 Dec gaps are now 0.81; later releases move on by one (research is 0.86–0.87).
+- Demo data: laboratories, sheets, requests (one with results back and a GP copy), standing INR order, online clinic, short-notice patients, tutorials done, a passed test with a certificate and one not yet passed. Tests: LabRequestsTests, LabRequestsWebTests, TrainingSuiteWebTests. Robot: "Blood tests and booking" and "Training suite" (demo, guided tutorial, test task, certificates); new robot option `--area`.
+
 ## 0.79.0 – (not yet released) – **People-proofing, service and adoption**
 - **SQL Server on a private port (ADR 0096, guide H96):** Setup moves a local SQL Server off 1433 to an uncommon port, forces encryption, turns SQL Browser off and lets only the BrightPAS server through the firewall (Setup menu 16, `--sql-port`). System health checks it.
 - **Harder attack tests:** code guessing locks accounts, forged session cookies refused, protected exports and vault capsules resist password guessing; attack robot checks forged sessions and closed SQL ports.

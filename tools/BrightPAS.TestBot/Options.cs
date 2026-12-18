@@ -18,6 +18,8 @@ public sealed class Options
         : "/tmp/brightpas-testbot";
     public HashSet<string> Only { get; } = new(StringComparer.OrdinalIgnoreCase);
     public HashSet<string> Skip { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>--area: run only the scenario steps whose area contains this text (for checking one area quickly).</summary>
+    public string? Area { get; set; }
     public int SlowMo { get; set; }
     public int ModicaPort { get; set; } = 9443;
     /// <summary>Virtual speech server and language model for BrightPAS Scribe (OpenAI-compatible and Claude-compatible APIs, http on loopback).</summary>
@@ -66,6 +68,7 @@ public sealed class Options
                 case "--out": o.Out = Path.GetFullPath(Next()); break;
                 case "--depth": o.Depth = Next(); break;
                 case "--only": foreach (var a in Next().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) o.Only.Add(a); break;
+                case "--area": o.Area = Next(); break;
                 case "--skip": foreach (var a in Next().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) o.Skip.Add(a); break;
                 case "--no-simulators": o.Simulators = false; break;
                 case "--no-trust": o.TrustCertificate = false; break;

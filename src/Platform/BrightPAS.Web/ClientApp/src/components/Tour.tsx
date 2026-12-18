@@ -14,7 +14,7 @@ import { tx } from '../i18n';
 export type TourMode = 'Watch' | 'Guided' | 'Practice' | 'Test';
 type Step = { route?: string | null; sel: string; text?: string | null; say: string; act: 'look' | 'click' | 'type'; example?: string | null; optional?: boolean };
 type Def = { key: string; title: string; summary: string; steps: Step[]; practice: { name: string; nhi: string } | null };
-type Run = { key: string; mode: TourMode; attemptId?: string; step: number; done: number };
+type Run = { key: string; mode: TourMode; attemptId?: string; step: number; done: number; got?: number[] };
 
 const STORE = 'bp.tour';
 const read = (): Run | null => { try { return JSON.parse(sessionStorage.getItem(STORE) ?? 'null'); } catch { return null; } };
@@ -90,15 +90,44 @@ export default function Tour() {
 
   // Go to the step's screen once.
   useEffect(() => {
-    if (!run || !step || routed.current === run.step) return;
+    if (!run || !step || routed.current === run.step || (run.mode === 'Test' && routed.current >= 0)) return;
     routed.current = run.step;
     since.current = Date.now();
     if (step.route && location.pathname !== step.route) navigate(step.route);
   }, [run, step, location.pathname, navigate]);
 
   // Find and highlight the target; follow clicks and typing; play the demo.
+  // Test mode: steps can be done in any order and as fast as the person likes; each counts once it is seen done.
   useEffect(() => {
-    if (!run || !step) return;
+    if (!run || !def || run.mode !== 'Test') return;
+    const got = new Set(run.got ?? []);
+    const mark = (i: number) => {
+      if (got.has(i)) return;
+      got.add(i);
+      const cur = read();
+      if (!cur) return;
+      const r = { ...cur, got: [...got], done: got.size, step: Math.min(got.size, def.steps.length - 1) };
+      if (got.size >= def.steps.length) void finish(r); else save(r);
+    };
+    const tick = window.setInterval(() => {
+      setDialog(document.querySelector('dialog[open]') as HTMLDialogElement | null);
+      setFound(true);
+      def.steps.forEach((s, i) => { if (s.act === 'look' && find(s)) mark(i); });
+    }, 400);
+    const on = (kind: 'click' | 'type') => (e: Event) => def.steps.forEach((s, i) => {
+      if (s.act !== kind) return;
+      const el = find(s);
+      if (el && e.target instanceof Node && el.contains(e.target)) mark(i);
+    });
+    const onClick = on('click'), onInput = on('type');
+    document.addEventListener('click', onClick, true);
+    document.addEventListener('input', onInput, true);
+    return () => { window.clearInterval(tick); document.removeEventListener('click', onClick, true); document.removeEventListener('input', onInput, true); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run?.key, run?.mode, run?.attemptId, def]);
+
+  useEffect(() => {
+    if (!run || !step || run.mode === 'Test') return;
     let last: HTMLElement | null = null;
     let acted = false;
     let typed: number | undefined;
@@ -124,7 +153,6 @@ export default function Tour() {
         if (step.act === 'type') typeInto(el, fill(step.example ?? '', def));
         window.setTimeout(() => next(true), step.act === 'look' ? 1200 : 600);
       }
-      if (run.mode === 'Test' && step.act === 'look' && !acted && waited > 800) { acted = true; next(true); }
     }, 300);
     const onClick = (e: Event) => {
       if (run.mode === 'Watch' || step.act !== 'click' || acted) return;
@@ -134,7 +162,7 @@ export default function Tour() {
     const onInput = (e: Event) => {
       if (run.mode === 'Watch' || step.act !== 'type' || acted) return;
       const el = find(step);
-      if (el && e.target instanceof Node && el.contains(e.target)) { window.clearTimeout(typed); typed = window.setTimeout(() => { acted = true; next(true); }, 1200); }
+      if (el && e.target instanceof Node && el.contains(e.target)) { window.clearTimeout(typed); typed = window.setTimeout(() => { acted = true; next(true); }, 150); }
     };
     document.addEventListener('click', onClick, true);
     document.addEventListener('input', onInput, true);
@@ -150,13 +178,13 @@ export default function Tour() {
       {error && <><div className="error" role="alert">{error}</div><button className="btn btn-light btn-small" onClick={stop}>{tx('Close')}</button></>}
       {!error && finished && !run && <><p><strong>{finished}</strong></p><button className="btn btn-small" onClick={() => setFinished(null)}>{tx('Close')}</button></>}
       {run && def && step && <>
-        <div className="tour-head"><strong>{tx(def.title)}</strong><span className="small muted">{tx(run.mode === 'Watch' ? 'Watch me' : run.mode === 'Practice' ? 'Practice' : test ? 'Ability test' : 'Guide me')} · {tx('Step {0} of {1}', String(run.step + 1), String(def.steps.length))}</span></div>
+        <div className="tour-head"><strong>{tx(def.title)}</strong><span className="small muted">{tx(run.mode === 'Watch' ? 'Watch me' : run.mode === 'Practice' ? 'Practice' : test ? 'Ability test' : 'Guide me')} · {(test ? tx('{0} of {1} steps done', String(run.done), String(def.steps.length)) : tx('Step {0} of {1}', String(run.step + 1), String(def.steps.length)))}</span></div>
         {run.mode === 'Practice' && <p className="tour-practice">{def.practice ? tx('Practice mode – use the practice patient {0} ({1}) only. Never a real patient.', def.practice.name, def.practice.nhi) : tx('Practice mode – there is no practice patient yet. Ask your administrator to add a test patient (NHI starting with Z).')}</p>}
         {test ? <p>{tx('Do it yourself – no hints: {0}', tx(def.summary))}</p> : <p>{tx(fill(step.say, def))}</p>}
         {!found && !test && <p className="small muted">{tx('Looking for it on the screen…')}</p>}
         <div className="row">
           {!test && run.mode !== 'Watch' && step.act === 'look' && <button className="btn btn-small" disabled={!found} onClick={() => next(true)}>{tx('Next')}</button>}
-          {run.mode !== 'Watch' && <button className="btn btn-light btn-small" onClick={() => next(false)}>{tx('Skip this step')}</button>}
+          {run.mode !== 'Watch' && !test && <button className="btn btn-light btn-small" onClick={() => next(false)}>{tx('Skip this step')}</button>}
           <button className="btn btn-light btn-small" onClick={() => (test ? void finish(run) : stop())}>{tx(test ? 'End this task' : 'Stop')}</button>
         </div>
       </>}
