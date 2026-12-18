@@ -97,7 +97,7 @@ public sealed partial class Scenarios
         var nurse = await As("nurse");
         var page = nurse.Page;
         await page.GotoAsync(bot.O.Url + "/wardaudits");
-        await page.GetByLabel("Audit", new() { Exact = true }).SelectOptionAsync("chart");
+        await page.Locator("label:has-text(\"Audit\") select").First.SelectOptionAsync("chart");
         await page.GetByLabel("Ward", new() { Exact = true }).FillAsync("Robot ward");
         await page.GetByRole(AriaRole.Button, new() { Name = "Start audit" }).ClickAsync();
         var dlg = page.Locator("dialog.modal[open]");
@@ -122,7 +122,7 @@ public sealed partial class Scenarios
         await page.GotoAsync(bot.O.Url + "/visitors");
         await page.GetByRole(AriaRole.Button, new() { Name = "Sign a visitor in" }).ClickAsync();
         var dlg = page.Locator("dialog.modal[open]");
-        await dlg.GetByLabel("Ward", new() { Exact = true }).SelectOptionAsync("Medical ward");
+        await dlg.Locator("label:has-text(\"Ward\") select").First.SelectOptionAsync("Medical ward");
         await dlg.GetByLabel("Visitor name").FillAsync("Robot Visitor");
         await dlg.GetByLabel("Phone", new() { Exact = true }).FillAsync("021 000 1111");
         await dlg.GetByRole(AriaRole.Button, new() { Name = "Sign in", Exact = true }).ClickAsync();
