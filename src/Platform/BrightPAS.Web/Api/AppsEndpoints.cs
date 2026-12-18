@@ -120,9 +120,13 @@ public static class AppsEndpoints
         var any = Permissions.NcAny;
         g.MapGet("/open", async (NurseCallService svc) => Results.Ok(await svc.OpenAsync())).RequireAuthorization(any);
         g.MapGet("/stats", async (int? days, NurseCallService svc) => Results.Ok(await svc.StatsAsync(days ?? 7))).RequireAuthorization(any);
-        g.MapPost("/calls", async (CallInput r, NurseCallService svc) =>
+        g.MapPost("/calls", async (CallInput r, NurseCallService svc, BrightPAS.Modules.Smart.IAlarmSink alarms) =>
         {
             var (c, e) = await svc.RaiseAsync(r with { At = null }, "Manual");
+            // 0.83.0: nurse calls also go through alarm routing when it is licensed (bathroom and emergency calls are high priority).
+            if (c is not null)
+                await alarms.RaiseAsync(new(BrightPAS.Modules.Smart.AlarmSource.NurseCall, c.Kind.ToString(), c.Location, c.Location, null, null, $"{c.Kind} call from {c.Location}",
+                    c.Kind is CallKind.Emergency or CallKind.Bathroom ? BrightPAS.Modules.Smart.AlarmPriority.High : null));
             return c is null ? Results.BadRequest(new { errors = e }) : Results.Ok(new { c.Id });
         }).RequireAuthorization(Permissions.NcAnswer);
         g.MapPost("/calls/{id:guid}/answer", async (Guid id, ClaimsPrincipal u, NurseCallService svc) => Done(await svc.AnswerAsync(id, Me(u)))).RequireAuthorization(Permissions.NcAnswer);

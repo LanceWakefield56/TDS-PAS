@@ -106,6 +106,10 @@ public static class ModuleTables
         new("wardaudits", ["82-wardaudits.sql"], ["wa"], []),
         new("visitors", ["82-visitors.sql"], ["vis"], []),
         new("staffhealth", ["82-staffhealth.sql"], ["sh"], []),
+        new("aiassist", ["83-aiassist.sql"], ["aia"], []),
+        new("pumps", ["83-pumps.sql"], ["pump"], []),
+        new("alarms", ["83-alarms.sql"], ["alm"], []),
+        new("cabinets", ["83-cabinets.sql"], ["adc"], []),
     ];
 
     public static ModuleTableSet? For(string moduleId) => All.FirstOrDefault(m => m.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));

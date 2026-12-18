@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth"];
+    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth", "aiassist", "pumps", "alarms", "cabinets"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -136,6 +136,10 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "wardaudits" => WardAuditChecks(),
         "visitors" => await VisitorChecksAsync(ct),
         "staffhealth" => StaffHealthChecks(),
+        "aiassist" => await AiAssistChecksAsync(ct),
+        "pumps" => await PumpChecksAsync(ct),
+        "alarms" => await AlarmChecksAsync(ct),
+        "cabinets" => await CabinetChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -810,6 +814,48 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         [
             new("rules", "Set visiting rules per ward", "Visiting hours, visitors per patient and per ward, and the limit during an outbreak.", n > 0, $"{n} ward(s) set up.", false, "Open visitors", "/visitors", Permissions.VisManage),
             new("ic", "Outbreaks from infection control", "When infection control declares an outbreak naming a ward, that ward's outbreak limit applies automatically.", ic, ic ? "Infection control licensed." : "Not licensed – switch outbreak limits on by hand.", true, "Open visitors", "/visitors", Permissions.VisManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> AiAssistChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Smart.AiAssistantService>().SettingsAsync(ct);
+        return
+        [
+            new("engine", "Choose the AI engine", "Built-in uses no AI (it sorts and quotes the record). An on-site model keeps everything in the hospital. A cloud model only sees de-identified text and needs a privacy assessment first.", true, $"Engine: {s.Mode}.", true, "Open AI assistant", "/aiassist", Permissions.AiaManage),
+            new("govern", "Agree how drafts are checked", "Every answer is a draft with its sources; the clinician accepts, edits or rejects it. Review the usage report (rejected and unsupported answers) at your clinical governance meeting.", true, "Usage report ready.", true, "Open AI assistant", "/aiassist", Permissions.AiaManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> PumpChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Smart.PumpService>();
+        var drugs = (await svc.LibraryAsync(false, ct)).Count; var pumps = (await svc.PumpsAsync(ct)).Count;
+        return
+        [
+            new("library", "Load the drug library", "Pharmacy loads the same drug library as the pumps (CSV: drug, care area, concentration, text, unit, soft and hard limits) and keeps them in step.", drugs > 0, $"{drugs} drug entries.", false, "Open smart pumps", "/pumps", Permissions.PumpManage),
+            new("pumps", "List the pumps", "Add each pump's serial number, model and ward so orders can be sent to it.", pumps > 0, $"{pumps} pump(s).", false, "Open smart pumps", "/pumps", Permissions.PumpManage),
+            new("gateway", "Pump gateway", "Send programming messages (HL7) to the pump vendor's gateway, or save them as files; read pump events back from the gateway's file.", true, "Messages and files ready.", true, "Open smart pumps", "/pumps", Permissions.PumpManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> AlarmChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Smart.AlarmService>().RulesAsync(ct)).Count(r => r.IsActive);
+        return
+        [
+            new("rules", "Set routing rules", "For each source and ward, say who gets the alarm first, second and third, and how long before it moves on.", n > 0, $"{n} rule(s).", false, "Open alarm routing", "/alarms", Permissions.AlmManage),
+            new("phones", "Phones", "Nurses see their alarms in the staff app (My alarms). Alarms from middleware come in by file or the alarm API.", true, "My alarms ready.", true, "Open alarm routing", "/alarms", Permissions.AlmManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> CabinetChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Smart.CabinetService>().CabinetsAsync(ct)).Count;
+        return
+        [
+            new("cabinets", "List the cabinets and pockets", "Add each cabinet or robot with its pockets, medicines and par levels.", n > 0, $"{n} cabinet(s).", false, "Open dispensing cabinets", "/cabinets", Permissions.AdcManage),
+            new("files", "Cabinet files", "Read each cabinet's transaction file in (duplicates are skipped) and send it the patient medicines list.", true, "Import and export ready.", true, "Open dispensing cabinets", "/cabinets", Permissions.AdcManage),
         ];
     }
 

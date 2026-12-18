@@ -214,6 +214,14 @@ public sealed class PasWebFactory : WebApplicationFactory<Program>, IAsyncLifeti
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Equity.ShDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Equity.ShDbContext>().Also(o => Sql(o, "sh")).Options))
             await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Smart.AiaDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Smart.AiaDbContext>().Also(o => Sql(o, "aia")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Smart.PumpDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Smart.PumpDbContext>().Also(o => Sql(o, "pump")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Smart.AlmDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Smart.AlmDbContext>().Also(o => Sql(o, "alm")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Smart.AdcDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Smart.AdcDbContext>().Also(o => Sql(o, "adc")).Options))
+            await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.LabRequests.SbkDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.LabRequests.SbkDbContext>().Also(o => Sql(o, "sbk")).Options))
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Packs.PackDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Packs.PackDbContext>().Also(o => Sql(o, "pack")).Options))
