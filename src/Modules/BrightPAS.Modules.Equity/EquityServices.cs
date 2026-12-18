@@ -59,9 +59,17 @@ public sealed class EligibilityService(EligDbContext db, PatientsDbContext patie
         var (outcome, why) = Decide(e.Basis, e.Evidence, e.TwoYears, e.PreviouslyEligible);
         var c = new EligibilityCheck
         {
-            PatientId = e.PatientId, Basis = e.Basis, Outcome = outcome, Evidence = Eq.Trim(e.Evidence, 200) ?? "None seen", DocumentNumber = Eq.Trim(e.DocumentNumber, 40),
-            VisaExpires = e.VisaExpires, CheckedOn = today, ValidUntil = e.VisaExpires, Notes = Eq.Trim(string.Join(" ", new[] { why, e.Notes }.Where(x => !string.IsNullOrWhiteSpace(x))), 1000),
-            CheckedBy = user, At = clock.GetUtcNow(),
+            PatientId = e.PatientId,
+            Basis = e.Basis,
+            Outcome = outcome,
+            Evidence = Eq.Trim(e.Evidence, 200) ?? "None seen",
+            DocumentNumber = Eq.Trim(e.DocumentNumber, 40),
+            VisaExpires = e.VisaExpires,
+            CheckedOn = today,
+            ValidUntil = e.VisaExpires,
+            Notes = Eq.Trim(string.Join(" ", new[] { why, e.Notes }.Where(x => !string.IsNullOrWhiteSpace(x))), 1000),
+            CheckedBy = user,
+            At = clock.GetUtcNow(),
         };
         db.Checks.Add(c);
         await db.SaveChangesAsync(ct);
@@ -106,9 +114,19 @@ public sealed class EligibilityService(EligDbContext db, PatientsDbContext patie
             var c = await db.Counter.SingleAsync(ct);
             var a = new NonResidentAccount
             {
-                Number = Eq.Num("NR", c.Next++), PatientId = e.PatientId, Treatment = e.Treatment!.Trim(), Country = Eq.Trim(e.Country, 60), Insurer = Eq.Trim(e.Insurer, 120),
-                PolicyNumber = Eq.Trim(e.PolicyNumber, 60), InsurerContact = Eq.Trim(e.InsurerContact, 200), Estimate = e.Estimate, Deposit = e.Deposit ?? e.Estimate,
-                AccCovered = e.AccCovered, Notes = Eq.Trim(e.Notes, 1000), CreatedAt = clock.GetUtcNow(), CreatedBy = user,
+                Number = Eq.Num("NR", c.Next++),
+                PatientId = e.PatientId,
+                Treatment = e.Treatment!.Trim(),
+                Country = Eq.Trim(e.Country, 60),
+                Insurer = Eq.Trim(e.Insurer, 120),
+                PolicyNumber = Eq.Trim(e.PolicyNumber, 60),
+                InsurerContact = Eq.Trim(e.InsurerContact, 200),
+                Estimate = e.Estimate,
+                Deposit = e.Deposit ?? e.Estimate,
+                AccCovered = e.AccCovered,
+                Notes = Eq.Trim(e.Notes, 1000),
+                CreatedAt = clock.GetUtcNow(),
+                CreatedBy = user,
                 Status = string.IsNullOrWhiteSpace(e.Insurer) ? NonResidentStatus.Quote : NonResidentStatus.AwaitingGuarantee,
             };
             db.Accounts.Add(a);
@@ -182,7 +200,13 @@ public sealed class EquityService(EqDbContext db, PatientsDbContext patients, Au
 
     public static string Group(string code) => code.Length == 0 ? NotStated : code[0] switch
     {
-        '2' => Maori, '3' => Pacific, '4' => Asian, '5' => Melaa, '6' => Other, '1' => European, _ => NotStated,
+        '2' => Maori,
+        '3' => Pacific,
+        '4' => Asian,
+        '5' => Melaa,
+        '6' => Other,
+        '1' => European,
+        _ => NotStated,
     };
 
     public static EthnicityCheckResult CheckCode(string code)
@@ -227,8 +251,17 @@ public sealed class EquityService(EqDbContext db, PatientsDbContext patients, Au
         if (e.IsPrimary) await db.Whanau.Where(w => w.PatientId == e.PatientId && w.IsPrimary).ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPrimary, false), ct);
         var w = new WhanauContact
         {
-            PatientId = e.PatientId, Name = e.Name!.Trim(), Relationship = e.Relationship!.Trim(), Role = e.Role, Phone = Eq.Trim(e.Phone, 40), Email = Eq.Trim(e.Email, 200),
-            Iwi = Eq.Trim(e.Iwi, 100), IsPrimary = e.IsPrimary, Notes = Eq.Trim(e.Notes, 1000), UpdatedAt = clock.GetUtcNow(), UpdatedBy = user,
+            PatientId = e.PatientId,
+            Name = e.Name!.Trim(),
+            Relationship = e.Relationship!.Trim(),
+            Role = e.Role,
+            Phone = Eq.Trim(e.Phone, 40),
+            Email = Eq.Trim(e.Email, 200),
+            Iwi = Eq.Trim(e.Iwi, 100),
+            IsPrimary = e.IsPrimary,
+            Notes = Eq.Trim(e.Notes, 1000),
+            UpdatedAt = clock.GetUtcNow(),
+            UpdatedBy = user,
         };
         db.Whanau.Add(w);
         await db.SaveChangesAsync(ct);
@@ -319,7 +352,10 @@ public sealed class AuBillingService(AubDbContext db, PatientsDbContext patients
 {
     public static readonly IReadOnlyDictionary<string, string> Defaults = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["pbs.general"] = "25.00", ["pbs.concessional"] = "7.70", ["pbs.safetynet.general"] = "1748.20", ["pbs.safetynet.concessional"] = "277.20",
+        ["pbs.general"] = "25.00",
+        ["pbs.concessional"] = "7.70",
+        ["pbs.safetynet.general"] = "1748.20",
+        ["pbs.safetynet.concessional"] = "277.20",
     };
 
     public async Task<Dictionary<string, decimal>> SettingsAsync(CancellationToken ct = default)
@@ -394,8 +430,16 @@ public sealed class AuBillingService(AubDbContext db, PatientsDbContext patients
         if (errors.Count > 0) return (null, errors);
         var u = new PlUse
         {
-            PatientId = e.PatientId, ItemId = item!.Id, BillingCode = item.BillingCode, UsedOn = e.UsedOn ?? NzTime.Today(clock), Quantity = e.Quantity, Serial = Eq.Trim(e.Serial, 60),
-            Surgeon = Eq.Trim(e.Surgeon, 120), Benefit = item.Benefit * e.Quantity, At = clock.GetUtcNow(), By = user,
+            PatientId = e.PatientId,
+            ItemId = item!.Id,
+            BillingCode = item.BillingCode,
+            UsedOn = e.UsedOn ?? NzTime.Today(clock),
+            Quantity = e.Quantity,
+            Serial = Eq.Trim(e.Serial, 60),
+            Surgeon = Eq.Trim(e.Surgeon, 120),
+            Benefit = item.Benefit * e.Quantity,
+            At = clock.GetUtcNow(),
+            By = user,
         };
         db.Uses.Add(u);
         await db.SaveChangesAsync(ct);
@@ -427,8 +471,18 @@ public sealed class AuBillingService(AubDbContext db, PatientsDbContext patients
             var c = await db.Counter.SingleAsync(ct);
             var claim = new TerminalClaim
             {
-                Number = Eq.Num("HC", c.Next++), PatientId = e.PatientId, Terminal = e.Terminal, Fund = e.Fund!.Trim(), MemberNumber = e.MemberNumber!.Trim(), MemberRef = Eq.Trim(e.MemberRef, 4),
-                Items = e.Items!.Trim(), Fee = e.Fee, Gap = e.Fee, Status = TerminalStatus.Pending, At = clock.GetUtcNow(), By = user,
+                Number = Eq.Num("HC", c.Next++),
+                PatientId = e.PatientId,
+                Terminal = e.Terminal,
+                Fund = e.Fund!.Trim(),
+                MemberNumber = e.MemberNumber!.Trim(),
+                MemberRef = Eq.Trim(e.MemberRef, 4),
+                Items = e.Items!.Trim(),
+                Fee = e.Fee,
+                Gap = e.Fee,
+                Status = TerminalStatus.Pending,
+                At = clock.GetUtcNow(),
+                By = user,
             };
             db.Claims.Add(claim);
             await db.SaveChangesAsync(ct);
@@ -515,8 +569,18 @@ public sealed class AuBillingService(AubDbContext db, PatientsDbContext patients
         var charge = PatientCharge(e.Dpmq, e.Concessional, e.SafetyNet, s);
         var d = new PbsDispense
         {
-            PatientId = e.PatientId, PbsCode = e.PbsCode!.Trim().ToUpperInvariant(), Medicine = e.Medicine!.Trim(), Quantity = e.Quantity, Repeats = e.Repeats, Concessional = e.Concessional,
-            SafetyNet = e.SafetyNet, Dpmq = e.Dpmq, PatientCharge = charge, Government = e.Dpmq - charge, DispensedOn = NzTime.Today(clock), By = user,
+            PatientId = e.PatientId,
+            PbsCode = e.PbsCode!.Trim().ToUpperInvariant(),
+            Medicine = e.Medicine!.Trim(),
+            Quantity = e.Quantity,
+            Repeats = e.Repeats,
+            Concessional = e.Concessional,
+            SafetyNet = e.SafetyNet,
+            Dpmq = e.Dpmq,
+            PatientCharge = charge,
+            Government = e.Dpmq - charge,
+            DispensedOn = NzTime.Today(clock),
+            By = user,
         };
         db.Pbs.Add(d);
         await db.SaveChangesAsync(ct);
@@ -778,8 +842,18 @@ public sealed class VisitorService(VisDbContext db, IActiveOutbreaks outbreaks, 
         }
         var v = new Visit
         {
-            Ward = rule.Ward, PatientId = e.PatientId, VisitorName = e.VisitorName!.Trim(), Phone = Eq.Trim(e.Phone, 40), Relationship = Eq.Trim(e.Relationship, 60), In = now,
-            Out = refused is null ? null : now, Screened = rule.Screening, Allowed = refused is null, RefusedReason = refused ?? exception, OutsideHours = local < rule.OpenFrom || local >= rule.OpenTo, By = user,
+            Ward = rule.Ward,
+            PatientId = e.PatientId,
+            VisitorName = e.VisitorName!.Trim(),
+            Phone = Eq.Trim(e.Phone, 40),
+            Relationship = Eq.Trim(e.Relationship, 60),
+            In = now,
+            Out = refused is null ? null : now,
+            Screened = rule.Screening,
+            Allowed = refused is null,
+            RefusedReason = refused ?? exception,
+            OutsideHours = local < rule.OpenFrom || local >= rule.OpenTo,
+            By = user,
         };
         db.Visits.Add(v);
         await db.SaveChangesAsync(ct);
@@ -837,8 +911,18 @@ public sealed class StaffHealthService(ShDbContext db, AuditWriter audit, TimePr
         var due = e.NextDueOn ?? (e.Vaccine == Vaccine.Influenza && e.GivenOn is { } g ? g.AddMonths(12) : e.Declined ? today.AddMonths(12) : null);
         var v = new StaffVaccination
         {
-            StaffKey = e.StaffKey!.Trim(), StaffName = e.StaffName!.Trim(), Vaccine = e.Vaccine, Dose = Eq.Trim(e.Dose, 40), GivenOn = e.GivenOn, Immune = e.Immune, Declined = e.Declined,
-            DeclineReason = Eq.Trim(e.DeclineReason, 200), Evidence = Eq.Trim(e.Evidence, 200), NextDueOn = due, At = clock.GetUtcNow(), By = user,
+            StaffKey = e.StaffKey!.Trim(),
+            StaffName = e.StaffName!.Trim(),
+            Vaccine = e.Vaccine,
+            Dose = Eq.Trim(e.Dose, 40),
+            GivenOn = e.GivenOn,
+            Immune = e.Immune,
+            Declined = e.Declined,
+            DeclineReason = Eq.Trim(e.DeclineReason, 200),
+            Evidence = Eq.Trim(e.Evidence, 200),
+            NextDueOn = due,
+            At = clock.GetUtcNow(),
+            By = user,
         };
         db.Vaccinations.Add(v);
         await db.SaveChangesAsync(ct);
@@ -863,9 +947,19 @@ public sealed class StaffHealthService(ShDbContext db, AuditWriter audit, TimePr
             var c = await db.Counter.SingleAsync(ct);
             var x = new Exposure
             {
-                Number = Eq.Num("EX", c.Next++), StaffKey = e.StaffKey!.Trim(), StaffName = e.StaffName!.Trim(), HappenedAt = at, Kind = e.Kind, Location = e.Location!.Trim(),
-                Description = Eq.Trim(e.Description, 2000)!, SourcePatientId = e.SourcePatientId, SourceKnown = e.SourceKnown || e.SourcePatientId is not null, FirstAidDone = e.FirstAidDone,
-                AccClaim = Eq.Trim(e.AccClaim, 30), At = now, By = user,
+                Number = Eq.Num("EX", c.Next++),
+                StaffKey = e.StaffKey!.Trim(),
+                StaffName = e.StaffName!.Trim(),
+                HappenedAt = at,
+                Kind = e.Kind,
+                Location = e.Location!.Trim(),
+                Description = Eq.Trim(e.Description, 2000)!,
+                SourcePatientId = e.SourcePatientId,
+                SourceKnown = e.SourceKnown || e.SourcePatientId is not null,
+                FirstAidDone = e.FirstAidDone,
+                AccClaim = Eq.Trim(e.AccClaim, 30),
+                At = now,
+                By = user,
             };
             db.Exposures.Add(x);
             var day = at.NzDate();
@@ -915,8 +1009,16 @@ public sealed class StaffHealthService(ShDbContext db, AuditWriter audit, TimePr
         if (errors.Count > 0) return (null, errors);
         var f = new FitTest
         {
-            StaffKey = e.StaffKey!.Trim(), StaffName = e.StaffName!.Trim(), Mask = e.Mask!.Trim(), Size = Eq.Trim(e.Size, 20), Method = e.Method!, Result = e.Result, FitFactor = e.FitFactor,
-            TestedOn = tested, DueOn = e.Result == FitResult.Pass ? tested.AddMonths(12) : tested, Tester = user,
+            StaffKey = e.StaffKey!.Trim(),
+            StaffName = e.StaffName!.Trim(),
+            Mask = e.Mask!.Trim(),
+            Size = Eq.Trim(e.Size, 20),
+            Method = e.Method!,
+            Result = e.Result,
+            FitFactor = e.FitFactor,
+            TestedOn = tested,
+            DueOn = e.Result == FitResult.Pass ? tested.AddMonths(12) : tested,
+            Tester = user,
         };
         db.FitTests.Add(f);
         await db.SaveChangesAsync(ct);

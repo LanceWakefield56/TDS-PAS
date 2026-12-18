@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 0.82.0 – (not yet released) – **Equity, funding and workplace**
+- **Funding eligibility (licence "eligibility", ADR 0099, guide H99):** eligibility checks following the NZ Eligibility Direction (visa expiry needed and tracked), checks running out soon, non-resident accounts with insurer guarantee, deposit, invoice and payment, and "cleared to book".
+- **Equity (licence "equity"):** whānau contacts, iwi/hapū/marae, ethnicity reviews, prioritised ethnicity (HISO 10001 order), data quality checks and an equity report of did-not-attend rates by group.
+- **Australian billing (licence "aubilling"):** Prescribed List items and uses, health fund terminal claims (HICAPS, Tyro, Easyclaim) answered by hand or from the terminal file, PBS co-payments and safety-net tally.
+- **Ward audits (licence "wardaudits"):** hand hygiene, chart and environment audits on a tablet with scores, actions, a summary for the quality team and a hand hygiene CSV.
+- **Visitors (licence "visitors"):** visiting rules per ward, sign-in/out, screening, outbreak limits (from infection control), allowed with a reason, contact tracing export.
+- **Staff health (licence "staffhealth"):** vaccinations, needlestick/exposure reports with follow-ups, mask fit tests, due list; new role "Occupational health" (demo user occhealth).
+- Demo data, tests (EquityTests, EquityWebTests) and robot area "Equity, funding and workplace" (7 steps).
+
 ## 0.81.0 – (not yet released) – **Patient engagement**
 - **E-signature (licence "esign", ADR 0098, guide H98):** send any document in the record for signing, in person on a signature pad or by a portal link (date of birth check, lock-out after 5 wrong tries); signers in order; a signed copy with a signing certificate page is added to the record.
 - **Contact centre (licence "contact"):** call log with call-backs, web chat from the patient portal, SMS/email campaigns sent through the Reminders queue (preferences and STOP opt-outs respected).

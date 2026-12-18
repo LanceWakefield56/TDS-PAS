@@ -81,6 +81,24 @@ ADR 0096. Completions (UserName, LessonKey, Score, Total, Passed, At); Campaigns
 ## lms – Training (0.79.0)
 Courses (Code unique, Title, Summary, Body, QuestionsJson, Roles comma list – blank = everyone, RefreshMonths – 0 = once, Active, UpdatedBy/At); Completions (CourseId, UserName, Score, Total, Passed, At). 0.80.0 (ADR 0097): TutorialRuns (UserName, TutorialKey, Mode Watch/Guided/Practice/Test, StepsDone, StepsTotal, Completed, AttemptId, At); AbilityAttempts (UserName, DisplayName, TestKey, TestTitle, StartedAt, FinishedAt, QuizScore/Total, TasksDone/Total, Percent, Passed, CertificateNo CERT-000001 unique, ValidUntil); Settings (one row: RetakeWaitHours, CertificateMonths, UpdatedBy/At). Tutorials and tests themselves are defined in code (TrainingSuite.cs).
 
+## elig – Funding eligibility (0.82.0)
+ADR 0099. Checks (PatientId, Basis, Outcome Eligible/NotEligible/Unsure, DocumentNumber, VisaExpires, CheckedOn, ValidUntil, Notes, At, By); Accounts (Number NR000001, PatientId, Country, Insurer, PolicyNumber, InsurerContact, GuaranteeRef, Estimate, Deposit, DepositPaid, Invoiced, Paid, Status, AccCovered, Notes, CreatedAt, UpdatedAt/By); Counter.
+
+## eq – Equity (0.82.0)
+ADR 0099. Whanau (PatientId, Name, Role, Phone, Email, Iwi, IsPrimary – one per patient, Notes, IsActive, UpdatedAt); Iwi (PatientId, Iwi, Hapu, Marae, Order – up to 5); EthnicityReviews (PatientId, SelfIdentified, ReviewedOn, By).
+
+## aub – Australian billing (0.82.0)
+ADR 0099. PlItems (BillingCode, Name, Sponsor, Benefit, IsDemo, IsActive); PlUses (PatientId, ItemId, UsedOn, Quantity, Serial, Surgeon, Benefit, ClaimRef); TerminalClaims (Number HC000001, PatientId, Terminal Hicaps/Tyro/Easyclaim, Fund, MemberNumber, MemberRef, Items, Fee, Benefit, Gap, Status Pending/Approved/Declined/Cancelled, ResponseCode/Text, TerminalRef, At, AnsweredAt); PbsDispenses (PatientId, Medicine, Quantity, Repeats, Concessional, SafetyNet, Dpmq, PatientCharge, Government, DispensedOn); Settings (pbs.general, pbs.concessional, pbs.safetynet.*); Counter.
+
+## wa – Ward audits (0.82.0)
+ADR 0099. Runs (Number WA000001, Template handhygiene/chart/environment, Ward, StartedAt, FinishedAt, Score, Possible, Auditor, Notes); Responses (RunId, Question, Answer Yes/No/NotApplicable, Comment); HandHygiene (RunId, Moment 1–5, Role, Action Rub/Wash/Missed, Gloves); Actions (RunId, Text, Owner, DueOn, DoneAt/By); Counter.
+
+## vis – Visitors (0.82.0)
+ADR 0099. Rules (Ward, OpenFrom, OpenTo, MaxPerPatient, MaxOnWard, OutbreakMaxPerPatient, OutbreakOn, Screening, Note, UpdatedAt); Visits (Ward, PatientId, VisitorName, Phone, Relationship, In, Out, Screened, Allowed, RefusedReason, OutsideHours, By).
+
+## sh – Staff health (0.82.0)
+ADR 0099. Vaccinations (StaffKey, Vaccine, Dose, GivenOn, Immune, Declined, DeclineReason, Evidence, NextDueOn, At, By); Exposures (Number EX000001, StaffKey, StaffName, HappenedAt, Kind, Location, Description, SourcePatientId, SourceKnown, FirstAidDone, AccClaim, Closed, At); ExposureFollowUps (ExposureId, Step, DueOn, DoneOn, Result); FitTests (StaffKey, Mask, Size, Result Pass/Fail, FitFactor, TestedOn, DueOn); Counter. Role "Occupational health" (staffhealth.manage).
+
 ## esg – E-signature (0.81.0)
 ADR 0098. SignRequests (Number ES000001, PatientId, DocumentId, Title, Status Waiting/Signed/Cancelled, SignedDocumentId, CreatedAt/By, CompletedAt, CancelReason); Signers (RequestId, Order, Name, Role Patient/Staff/Witness/Interpreter/Guardian, Via InPerson/Portal, TokenHash, TokenExpiresAt – 14 days, SignedAt, TypedName, Workstation, RecordedBy, FailedAttempts, LockedUntil).
 
