@@ -30,7 +30,7 @@ public sealed partial class Scenarios
         if (hb is not { } h) return (Outcome.Fail, "No haemoglobin test.");
         var ranges = await s.GetAsync($"/api/lis/tests/{h.GetProperty("id").GetString()}/ranges");
         if (ranges.Json is not { } r || r.GetArrayLength() < 2) return (Outcome.Fail, $"Haemoglobin has no ranges by sex ({ranges.Status}).");
-        var page = s.Page;
+        var page = (await As("admin")).Page;
         await page.GotoAsync($"{bot.O.Url}/lis?tab=setup");
         try { await Assertions.Expect(page.Locator("main")).ToContainTextAsync("Electrolytes and renal", new() { Timeout = 15000 }); }
         catch (PlaywrightException) { return (Outcome.Fail, "The panels are not on the laboratory set-up screen."); }
