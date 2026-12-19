@@ -222,6 +222,21 @@ public sealed class SystemHealthService(SettingsService settings, PasDbContext d
         }
         catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or InvalidOperationException) { /* tables not there yet */ }
 
+        // 0.86.0 (ADR 0103): access reviews – one at least every 6 months, and none left past its due date.
+        try
+        {
+            var lastReview = await db.AccessReviews.MaxAsync(r => (DateTimeOffset?)r.StartedAt, ct);
+            var late = await db.AccessReviews.AsNoTracking().Where(r => r.Status == "Open").ToListAsync(ct);
+            var today = BrightPAS.Core.NzTime.NzDate(now);
+            if (late.FirstOrDefault(r => r.DueDate < today) is { } lr)
+                items.Add(new("Security and access", "Access review", "warn", $"{lr.Number} was due {lr.DueDate:d MMM yyyy} and is still open.", "Administration → Security and access → Access reviews: finish the decisions and close it."));
+            else
+                items.Add(new("Security and access", "Access review", lastReview is null || now - lastReview > TimeSpan.FromDays(183) ? "warn" : "ok",
+                    lastReview is { } lv ? $"Last access review started {Ago(lv)}." : "No access review yet: nobody has checked that everyone still needs their access.",
+                    lastReview is null || now - lastReview > TimeSpan.FromDays(183) ? "Start one at least every 6 months (Administration → Security and access)." : null));
+        }
+        catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or InvalidOperationException) { /* table not there yet */ }
+
         const string Other = "System";
         var lic = licence.Status;
         items.Add(new(Other, "Licence", lic.Health switch { LicenceHealth.Valid => "ok", LicenceHealth.ExpiringSoon => "warn", _ => "fail" },

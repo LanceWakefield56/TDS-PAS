@@ -36,6 +36,7 @@ export default function Shell() {
           {mod('awareness') && can(Perm.AwLearn) && <ReportSuspicious small />}
           <span className="user-name">{me?.displayName}</span>
           <span className="user-role">{me?.roles.join(', ')}</span>
+          <NavLink to="/my-sign-in" className="btn btn-light btn-small">{tx('My sign-in')}</NavLink>
           <NavLink to="/accessibility" className="btn btn-light btn-small">{tx('Accessibility')}</NavLink>
           <button className="btn btn-light btn-small" onClick={signOut}>{tx('Sign out')}</button>
         </div>
@@ -209,6 +210,7 @@ export default function Shell() {
             {(can(Perm.UsersManage) || can(Perm.OrganisationManage)) && <NavLink to="/admin/security">{tx('Security & printers')}</NavLink>}
             {can(Perm.UsersManage) && <NavLink to="/admin/health">{tx('System health')}</NavLink>}
             {[Perm.ResilienceView, Perm.ResilienceRecover, Perm.ResilienceManage].some(can) && <NavLink to="/admin/resilience">{tx('Resilience')}</NavLink>}
+            {[Perm.AccessView, Perm.AccessReview, Perm.AccessManage].some(can) && <NavLink to="/admin/access">{tx('Security and access')}</NavLink>}
             {mod('letters') && can(Perm.LettersTemplates) && <NavLink to="/admin/letters">{tx('Letter templates')}</NavLink>}
             {can(Perm.ModulesManage) && <NavLink to="/admin/licence">{tx('Licence & modules')}{setupCount > 0 && <span className="count">{setupCount}</span>}</NavLink>}
             {mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)) && <NavLink to="/messaging">{tx('Messaging & integration')}</NavLink>}

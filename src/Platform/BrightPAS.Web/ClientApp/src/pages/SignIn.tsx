@@ -5,8 +5,9 @@ import { useSession } from '../App';
 import TotpSetup, { RecoveryCodes } from '../components/TotpSetup';
 import { tx } from '../i18n';
 import LanguagePicker, { DraftLanguageNote } from '../components/LanguagePicker';
+import { passkeysSupported, getPasskey } from '../components/passkeys';
 
-type Stage = 'password' | 'mfa' | 'enrol' | 'codes';
+type Stage = 'password' | 'mfa' | 'enrol' | 'codes' | 'badge';
 
 export default function SignIn() {
   const { refresh } = useSession();
@@ -44,6 +45,24 @@ export default function SignIn() {
       .catch(() => setError(tx('Your sign-in timed out. Please start again.')));
   }, [msStep]);
   const [busy, setBusy] = useState(false);
+  // 0.86.0: passkey, smart card and badge sign-in (each switched on by an administrator).
+  const [opts, setOpts] = useState<{ passkeys: boolean; smartCard: boolean; badge: boolean }>({ passkeys: false, smartCard: false, badge: false });
+  useEffect(() => { api<typeof opts>('/api/auth/options').then(setOpts).catch(() => { /* not available */ }); }, []);
+  const [badge, setBadge] = useState('');
+  const [pin, setPin] = useState('');
+  const alt = async (run: () => Promise<{ next: string; message?: string }>) => {
+    setBusy(true); setError(null);
+    try { const r = await run(); if (r.next === 'done') await finish(); else setError(r.message ?? tx('Could not sign in. Please try again.')); }
+    catch { setError(tx('Could not sign in. Please try again.')); } finally { setBusy(false); }
+  };
+  const signInWithPasskey = () => alt(async () => {
+    const o = await api<{ options: string; state: string }>('/api/auth/passkey/options', { body: {} });
+    let credential: string;
+    try { credential = await getPasskey(o.options); } catch { return { next: 'retry', message: tx('Passkey sign-in was cancelled.') }; }
+    return api('/api/auth/passkey/complete', { body: { state: o.state, credential } });
+  });
+  const signInWithCard = () => alt(() => api('/api/auth/card', { body: {} }));
+  const submitBadge = (e: React.FormEvent) => { e.preventDefault(); void alt(async () => { const r = await api<{ next: string; message?: string }>('/api/auth/badge', { body: { badge, pin } }); setPin(''); return r; }); };
 
   // Demonstration systems only: the shared demo sign-in details (never shown on a real installation).
   const [demo, setDemo] = useState<DemoInfo | null>(null);
@@ -101,7 +120,21 @@ export default function SignIn() {
               {!microsoft && <div className="or-line" aria-hidden="true">{tx('or')}</div>}
               <a className="btn btn-light btn-big" href="/api/auth/oidc/start">{sso}</a>
             </>}
+            {(opts.passkeys && passkeysSupported() || opts.smartCard || opts.badge) && <div className="or-line" aria-hidden="true">{tx('or')}</div>}
+            {opts.passkeys && passkeysSupported() && <button type="button" className="btn btn-light btn-big" disabled={busy} onClick={signInWithPasskey}>{tx('Sign in with a passkey')}</button>}
+            {opts.smartCard && <button type="button" className="btn btn-light btn-big" disabled={busy} onClick={signInWithCard}>{tx('Sign in with smart card')}</button>}
+            {opts.badge && <button type="button" className="btn btn-light btn-big" disabled={busy} onClick={() => { setStage('badge'); setError(null); }}>{tx('Tap your badge')}</button>}
             {demo && <DemoPanel demo={demo} pick={setUserName} />}
+          </form>
+        )}
+        {stage === 'badge' && (
+          <form className="stack" onSubmit={submitBadge}>
+            <p>{tx('Tap your badge on the reader, then type your PIN. Works only after you have signed in fully once this shift.')}</p>
+            <label>{tx('Badge')}<input autoFocus autoComplete="off" type="password" value={badge} onChange={(e) => setBadge(e.target.value)} required /></label>
+            <label>{tx('PIN')}<input inputMode="numeric" autoComplete="off" type="password" value={pin} onChange={(e) => setPin(e.target.value)} required /></label>
+            {error && <p className="error" role="alert">{error}</p>}
+            <button className="btn btn-primary btn-big" disabled={busy}>{busy ? tx('Signing in…') : tx('Sign in')}</button>
+            <button type="button" className="btn btn-link" onClick={() => { setStage('password'); setBadge(''); setPin(''); setError(null); }}>{tx('Back')}</button>
           </form>
         )}
         {stage === 'mfa' && (

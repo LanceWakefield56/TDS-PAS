@@ -196,6 +196,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await SmartAsync(ct);
         await SafetyAsync(ct);
         await ResilienceAsync(ct);
+        await AccessAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -2324,6 +2325,25 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     }
 
     /// <summary>0.85.0: the suggested recovery order, a past rehearsal measured against the targets, two drills and the suggested alert rules.</summary>
+    /// <summary>0.86.0: passkeys and badge tap on, a badge for the nurse (PIN 2468), user sync ready but off, and an access review under way.</summary>
+    private async Task AccessAsync(CancellationToken ct)
+    {
+        var access = S<BrightPAS.Web.Security.AccessService>();
+        await access.SaveSettingsAsync(new(Passkeys: true, SmartCard: false, CardRevocationCheck: true, Badge: true, BadgeShiftHours: 12, AutoLockDays: 0, KeyRotationDays: 90), "admin");
+        await access.AddCredentialAsync(new("badge", "nurse", "DEMO-BADGE-0001", "2468", "Demo ward badge"), "admin");
+        await access.AddCredentialAsync(new("badge", "nurse2", "DEMO-BADGE-0002", "1357", "Demo theatre badge"), "admin");
+        await S<BrightPAS.Web.Security.ScimService>().SaveAsync(false, DefaultRoles.Nurse, "admin");
+        var (_, review) = await access.StartReviewAsync(new("Quarterly access check", "all", NzTime.NzDate(_clock.GetUtcNow()).AddDays(14)), "admin");
+        if (review is null) return;
+        foreach (var i in await access.ItemsAsync(review.Id))
+        {
+            if (i.UserName is "nurse" or "reception" or "finance" or "admin")
+                await access.DecideAsync(review.Id, new(i.Id, "Keep", null, null), "quality");
+            else if (i.UserName == "reception2")
+                await access.DecideAsync(review.Id, new(i.Id, "Deactivate", null, "Demo: left in November – decision applies when the review is closed."), "quality");
+        }
+    }
+
     private async Task ResilienceAsync(CancellationToken ct)
     {
         var res = S<BrightPAS.Web.Security.ResilienceService>();

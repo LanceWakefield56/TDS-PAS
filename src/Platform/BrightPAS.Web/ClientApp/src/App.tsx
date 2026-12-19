@@ -65,6 +65,7 @@ import DayBoard from './pages/DayBoard';
 import MyDay from './pages/MyDay';
 import SystemHealth from './pages/SystemHealth';
 import Resilience from './pages/Resilience';
+import Access, { MySignIn } from './pages/AccessPages';
 import Outbox from './pages/Outbox';
 import FormDesigner, { FormEntryPage, FormVersionEditor } from './pages/FormDesigner';
 import Research, { ResearchExtract } from './pages/Research';
@@ -374,6 +375,8 @@ export default function App() {
           <Route path="/portal/requests" element={allowed(mod('portal') && can(Perm.PortalManage), <PortalRequests />)} />
           <Route path="/admin/security" element={allowed((can(Perm.UsersManage) || can(Perm.OrganisationManage)), <SecuritySettings />)} />
           <Route path="/admin/health" element={allowed(can(Perm.UsersManage), <SystemHealth />)} />
+          <Route path="/admin/access" element={allowed([Perm.AccessView, Perm.AccessReview, Perm.AccessManage].some(can), <Access />)} />
+          <Route path="/my-sign-in" element={<MySignIn />} />
           <Route path="/admin/resilience" element={allowed([Perm.ResilienceView, Perm.ResilienceRecover, Perm.ResilienceManage].some(can), <Resilience />)} />
           <Route path="/emr" element={allowed(mod('emr') && can(Perm.EmrView), <Emr />)} />
           <Route path="/emr/:bookingId" element={allowed(mod('emr') && can(Perm.EmrView), <EmrEpisode />)} />

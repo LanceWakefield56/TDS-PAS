@@ -93,11 +93,11 @@ public sealed class AccessService(PasDbContext db, UserManager<PasUser> users, U
     public async Task<(IReadOnlyList<string> Errors, CredentialRow? Row)> AddCredentialAsync(CredentialAdd a, string actor)
     {
         var errors = new List<string>();
-        var kind = a.Kind.Trim().ToLowerInvariant();
+        var kind = (a.Kind ?? "").Trim().ToLowerInvariant();
         if (kind is not ("card" or "badge")) errors.Add("Choose smart card or badge.");
         var value = (a.Value ?? "").Trim();
         if (value.Length < 4 || value.Length > 200) errors.Add(kind == "card" ? "Enter the card certificate's thumbprint." : "Scan or type the badge number (at least 4 characters).");
-        var user = await users.FindByNameAsync(a.UserName.Trim());
+        var user = string.IsNullOrWhiteSpace(a.UserName) ? null : await users.FindByNameAsync(a.UserName.Trim());
         if (user is null) errors.Add("Choose a user.");
         if (kind == "badge" && (a.Pin is null || a.Pin.Length is < 4 or > 8 || !a.Pin.All(char.IsAsciiDigit))) errors.Add("A badge needs a PIN of 4 to 8 digits.");
         if (errors.Count > 0) return (errors, null);
