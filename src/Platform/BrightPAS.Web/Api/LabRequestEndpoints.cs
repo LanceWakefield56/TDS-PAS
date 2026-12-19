@@ -34,13 +34,14 @@ public static class LabRequestEndpoints
     {
         var g = app.MapGroup("/api/labrequests").RequireModule(LabRequestsModule.Id);
 
-        g.MapGet("/meta", async (LabRequestService svc, LabelService labels) => Results.Ok(new
+        g.MapGet("/meta", async (LabRequestService svc, LabelService labels, BrightPAS.Web.Security.PrintLocationService locations) => Results.Ok(new
         {
             settings = await svc.SettingsAsync(),
             destinations = await svc.DestinationsAsync(true),
             sheets = await svc.SheetsAsync(true),
             standard = LabRequestService.StandardSheet,
-            printers = (await labels.PrintersAsync(true)).Where(p => p.Kind == PrinterKind.Label).Select(p => new { p.Id, p.Name, p.IsDefault, language = p.Language.ToString() }),
+            printers = (await labels.PrintersAsync(true)).Where(p => p.Kind == PrinterKind.Label).Select(p => new { p.Id, p.Name, p.IsDefault, language = p.Language.ToString(), here = false }).ToList() is var list
+                && (await locations.CurrentAsync()).Location?.LabelPrinterId is { } here ? list.Select(p => p with { here = p.Id == here }) : list,
             priorities = Enum.GetNames<RequestPriority>(),
             fundings = Enum.GetNames<RequestFunding>(),
             kinds = Enum.GetNames<DestinationKind>(),

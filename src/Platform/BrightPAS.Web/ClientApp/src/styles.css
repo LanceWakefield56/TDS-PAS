@@ -860,6 +860,7 @@ img.pacs-thumb { width: 72px; height: 72px; object-fit: contain; background: #00
 
 /* Top-bar tools: Go to, Display & help. */
 .top-tools { display: flex; align-items: center; gap: .5rem; }
+.print-place select { max-width: 14rem; padding: .15rem .3rem; }
 .top-btn { display: inline-flex; align-items: center; gap: .4rem; min-height: 38px; padding: 0 .8rem; border-radius: 8px; border: 2px solid rgba(255,255,255,.55); background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .top-btn:hover { background: rgba(255,255,255,.12); }
 .top-btn kbd { font: inherit; font-size: .72rem; border: 1px solid rgba(255,255,255,.55); border-radius: 4px; padding: 0 .3rem; opacity: .85; }

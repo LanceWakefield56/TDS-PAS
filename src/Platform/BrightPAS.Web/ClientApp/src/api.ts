@@ -4,11 +4,21 @@ export class ApiError extends Error {
   constructor(public status: number, public body: any) { super(`HTTP ${status}`); }
 }
 
+// 0.87.0: this workstation's print location (picked in the top bar, or ?location=CODE in the start-up link – Citrix / shared desktops).
+const locationKey = 'brightpas.printLocation';
+try {
+  const q = new URLSearchParams(window.location.search).get('location');
+  if (q && /^[A-Za-z0-9_-]{1,20}$/.test(q)) localStorage.setItem(locationKey, q.toUpperCase());
+} catch { /* storage blocked: addresses decide */ }
+export function printLocation(): string | null { try { return localStorage.getItem(locationKey); } catch { return null; } }
+export function setPrintLocation(code: string | null) { try { if (code) localStorage.setItem(locationKey, code); else localStorage.removeItem(locationKey); } catch { /* ignore */ } }
+function baseHeaders(): Record<string, string> { const l = printLocation(); return l ? { 'X-BrightPAS-Request': '1', 'X-BrightPAS-Location': l } : { 'X-BrightPAS-Request': '1' }; }
+
 export async function api<T = any>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   const res = await fetch(path, {
     method: options.method ?? (options.body !== undefined ? 'POST' : 'GET'),
     credentials: 'same-origin',
-    headers: { 'X-BrightPAS-Request': '1', ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { ...baseHeaders(), ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
   });
   const text = await res.text();
@@ -119,7 +129,7 @@ export const Perm = {
 
 /** POSTs and saves the returned file (exports). Throws ApiError with the JSON body on refusal (e.g. password needed). */
 export async function downloadPost(path: string, body: unknown): Promise<string> {
-  const res = await fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'X-BrightPAS-Request': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await fetch(path, { method: 'POST', credentials: 'same-origin', headers: { ...baseHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!res.ok) { const t = await res.text(); let data: any = null; try { data = t ? JSON.parse(t) : null; } catch { /* not json */ } throw new ApiError(res.status, data); }
   const cd = res.headers.get('Content-Disposition') ?? '';
   const m = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(cd);

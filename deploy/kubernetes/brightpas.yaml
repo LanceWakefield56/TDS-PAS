@@ -1,0 +1,150 @@
+# BrightPAS 0.87.0 (ADR 0104) on Kubernetes – one namespace per hospital (or per hosted customer).
+# Apply with:  kubectl apply -k deploy/kubernetes   (after filling in secret.example.yaml as a real Secret – see README.md)
+# SQL Server is NOT run here: use a managed SQL Server / Azure SQL Managed Instance / your existing SQL Server with backups and TDE.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: brightpas-config
+data:
+  ASPNETCORE_ENVIRONMENT: Production
+  TZ: Pacific/Auckland
+  Https__Port: "443"
+  Hosting__PlainHealthProbes: "true"
+  # The ingress controller's pod network: only it may say "this request came in over HTTPS".
+  Hosting__ProxyNetworks: "10.0.0.0/8"
+  # Shown in System health and as a metrics label (hosted customers).
+  Hosting__Customer: ""
+  DataProtection__KeysPath: /var/lib/brightpas/keys
+  DataProtection__CertificatePath: /etc/brightpas/dp/dp-cert.pfx
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: brightpas-db-init
+  labels: { app: brightpas, part: db-init }
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: brightpas, part: db-init }
+    spec:
+      restartPolicy: Never
+      securityContext: { runAsNonRoot: true, runAsUser: 1654, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: db-init
+          image: brightpas:0.87.0
+          command: ["brightpas-setup", "database", "--quiet"]
+          args: ["--sql-server", "$(SQL_SERVER)", "--database", "$(SQL_DATABASE)", "--sql-user", "$(SQL_USER)"]
+          env:
+            - { name: SQL_SERVER, valueFrom: { secretKeyRef: { name: brightpas-secrets, key: SQL_SERVER } } }
+            - { name: SQL_DATABASE, valueFrom: { secretKeyRef: { name: brightpas-secrets, key: SQL_DATABASE } } }
+            - { name: SQL_USER, valueFrom: { secretKeyRef: { name: brightpas-secrets, key: SQL_USER } } }
+            - { name: BRIGHTPAS_SQL_PASSWORD, valueFrom: { secretKeyRef: { name: brightpas-secrets, key: BRIGHTPAS_SQL_PASSWORD } } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: false, capabilities: { drop: ["ALL"] } }
+          resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 1Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: brightpas-web
+  labels: { app: brightpas, part: web }
+spec:
+  replicas: 2
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector: { matchLabels: { app: brightpas, part: web } }
+  template:
+    metadata:
+      labels: { app: brightpas, part: web }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1654, fsGroup: 1654, seccompProfile: { type: RuntimeDefault } }
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      containers:
+        - name: web
+          image: brightpas:0.87.0
+          ports: [ { name: http, containerPort: 8080 } ]
+          envFrom:
+            - configMapRef: { name: brightpas-config }
+            - secretRef: { name: brightpas-secrets }
+          env:
+            - name: Licensing__MachineId
+              valueFrom: { secretKeyRef: { name: brightpas-secrets, key: LICENSING_MACHINE_ID } }
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 10, failureThreshold: 3 }
+          livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 20, failureThreshold: 3, initialDelaySeconds: 30 }
+          startupProbe: { httpGet: { path: /health, port: http }, periodSeconds: 5, failureThreshold: 60 }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } }
+          resources: { requests: { cpu: 500m, memory: 1Gi }, limits: { memory: 3Gi } }
+          volumeMounts:
+            - { name: keys, mountPath: /var/lib/brightpas/keys }
+            - { name: dp-cert, mountPath: /etc/brightpas/dp, readOnly: true }
+      volumes:
+        - name: keys
+          persistentVolumeClaim: { claimName: brightpas-keys }
+        - name: dp-cert
+          secret: { secretName: brightpas-dp-cert }
+---
+# Shared by every web pod: the sign-in/encryption key ring (protected by the dp-cert certificate). Needs ReadWriteMany storage.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: brightpas-keys
+spec:
+  accessModes: [ ReadWriteMany ]
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: brightpas-web
+spec:
+  selector: { app: brightpas, part: web }
+  ports: [ { name: http, port: 80, targetPort: http } ]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: brightpas
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls: [ { hosts: [ brightpas.example.org ], secretName: brightpas-tls } ]
+  rules:
+    - host: brightpas.example.org
+      http:
+        paths: [ { path: /, pathType: Prefix, backend: { service: { name: brightpas-web, port: { name: http } } } } ]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: brightpas-web
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: brightpas-web }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [ { type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } } ]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: brightpas-web
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app: brightpas, part: web } }
+---
+# Only the ingress controller reaches the web pods; the pods may reach SQL Server (1433 or your private port), DNS and HTTPS out.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: brightpas-web
+spec:
+  podSelector: { matchLabels: { app: brightpas } }
+  policyTypes: [ Ingress, Egress ]
+  ingress:
+    - from: [ { namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: ingress-nginx } } } ]
+      ports: [ { port: 8080 } ]
+  egress:
+    - ports: [ { port: 53, protocol: UDP }, { port: 53, protocol: TCP } ]
+    - ports: [ { port: 1433 }, { port: 443 } ]

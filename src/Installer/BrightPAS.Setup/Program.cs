@@ -38,6 +38,14 @@ using BrightPAS.Setup.Support;
 //   0.85 (ADR 0102):
 //   Setup.exe training-copy  [--copy-name BrightPAS_Training]  (latest backup into a new database; patient details made up; interfaces off)
 //   Setup.exe rollback       (puts back the program files kept by the last upgrade; the database is not changed)
+//   0.87 (ADR 0104):
+//   Setup.exe database       --sql-server NAME [--database BrightPAS] [--sql-user USER] [--demo-data] [--licence file.lic] [--all-modules]
+//                            (database only – creates/upgrades the tables and the first-administrator code; Windows or Linux, used by the
+//                             container/Kubernetes "db-init" job and by separate database servers)
+//   Setup.exe admin          status | users | unlock USER | deactivate USER | activate USER | reset-mfa USER | setting-get KEY | setting-set KEY VALUE
+//                            (scriptable support tasks straight on the database, audited as setup-admin; works when the website is down)
+//   Setup.exe silent-package --answers answers.json [--out D:\BrightPAS-Intune]  (install.cmd, uninstall.cmd, detect.ps1 for Intune / SCCM)
+//   Exit codes: 0 done, 2 a step failed (see the log), 3 unexpected error.
 //   Common: --verbose (show every detail on screen), --quiet (no prompts)
 //   SQL password for --sql-user without prompts: environment variable BRIGHTPAS_SQL_PASSWORD (never on the command line).
 Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -106,6 +114,9 @@ using var log = new InstallLog(InstallLog.DefaultPath(command switch
     "sql-port" => "SqlPort",
     "training-copy" => "TrainingCopy",
     "rollback" => "Rollback",
+    "database" => "Database",
+    "admin" => "Admin",
+    "silent-package" => "SilentPackage",
     "vault-setup" or "vault" or "vault-verify" or "vault-restore" => "Vault",
     "restore-keys" => "KeyRecovery",
     "gateway-package" or "gateway-install" or "gateway-off" => "Gateway",
@@ -137,6 +148,9 @@ try
         "sql-port" => await RunSqlPortAsync(),
         "training-copy" => await RunTrainingCopyAsync(),
         "rollback" => await RunRollbackAsync(),
+        "database" => await RunDatabaseOnlyAsync(),
+        "admin" => await RunAdminAsync(),
+        "silent-package" => RunSilentPackage(),
         "lockdown-database" => Report(await new DatabaseLockdown(AskDatabase(cli.Install), log).LockdownAsync(cli.Web.AppWindowsLogin ?? cli.Web.AppSqlLogin)),
         "restore-keys" => await RunRestoreKeysAsync(),
         "gateway-package" => await RunGatewayPackageAsync(),
@@ -503,6 +517,32 @@ async Task<int> RunTrainingCopyAsync()
     return Report(await new DatabaseCare(o, log, TimeProvider.System).TrainingCopyAsync(name));
 }
 
+async Task<int> RunDatabaseOnlyAsync()
+{
+    // 0.87.0 (ADR 0104): only the database steps – for a separate database server, a container "db-init" job or Kubernetes.
+    var o = AskDatabase(cli.Install);
+    var c = new InstallContext(o, SystemProbeBase.Create(), new ProcessRunner(), log, TimeProvider.System);
+    var records = await Installer.RunAsync([new CreateDatabaseStep(), new ApplySchemaStep(), new BootstrapCodeStep(), new RequestDemoDataStep()], c);
+    if (records.Any(r => r.Result.Outcome == StepOutcome.Failed)) return 2;
+    if (c.BootstrapCode is { } code) Ui.Colour(ConsoleColor.Yellow, $"\nFirst administrator set-up code (valid 7 days): {code}");
+    return 0;
+}
+
+async Task<int> RunAdminAsync()
+{
+    var words = cli.AdminArgs;
+    if (words.Count == 0) { Console.WriteLine("Usage: Setup.exe " + AdminTools.Usage); return 2; }
+    var o = AskDatabase(cli.Install);
+    return Report(await new AdminTools(o, log, TimeProvider.System).RunAsync(words[0].ToLowerInvariant(), words.Skip(1).ToList(), Console.Out));
+}
+
+int RunSilentPackage()
+{
+    if (cli.AnswersFile is null) { Ui.Colour(ConsoleColor.Red, "Give the answer file: Setup.exe silent-package --answers answers.json [--out folder]"); return 2; }
+    var outFolder = cli.OutFolder ?? Path.Combine(AppContext.BaseDirectory, $"BrightPAS-{version}-silent");
+    return Report(SilentPackage.Write(outFolder, cli.AnswersFile, version, cli.Web, AppContext.BaseDirectory, log));
+}
+
 async Task<int> RunRollbackAsync()
 {
     // 0.85.0 (ADR 0102): put back the program files kept by the last upgrade.
@@ -866,6 +906,8 @@ internal sealed record Cli(string? Command, InstallOptions Install, WebDeployOpt
     public string? OutFolder { get; init; }
     /// <summary>0.85.0: name of the training copy database (default &lt;database&gt;_Training).</summary>
     public string? CopyName { get; init; }
+    /// <summary>0.87.0: "admin ACTION VALUE…" words after the admin command.</summary>
+    public IReadOnlyList<string> AdminArgs { get; init; } = [];
 }
 
 internal static class CliParser
@@ -880,14 +922,18 @@ internal static class CliParser
         bool quiet = false, verbose = false, noRate = false;
         var bk = new BackupOptions();
         string? certFolder = null, recoveryKey = null, keysFolder = null;
+        var adminArgs = new List<string>();
         for (var i = 0; i < args.Length; i++)
         {
             var a = args[i].ToLowerInvariant();
+            // 0.87: "admin ACTION VALUE…" – everything after admin that is not an --option belongs to the admin action (user names keep their case).
+            if (command == "admin" && !a.StartsWith("--", StringComparison.Ordinal)) { adminArgs.Add(args[i]); continue; }
             string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value.");
             switch (a)
             {
                 case "check" or "install" or "security-test" or "diagnostics" or "backup" or "backup-setup" or "restore-test" or "encrypt-database" or "lockdown-database" or "restore-keys" or "vault-setup" or "vault" or "vault-verify" or "vault-restore"
-                    or "gateway-package" or "gateway-install" or "gateway-off" or "sql-port" or "training-copy" or "rollback":
+                    or "gateway-package" or "gateway-install" or "gateway-off" or "sql-port" or "training-copy" or "rollback"
+                    or "database" or "admin" or "silent-package":
                     command = a; break;
                 case "--answers": answers = Next(); break;
                 case "--copy-name": copyName = Next(); break;
@@ -946,7 +992,7 @@ internal static class CliParser
         var pw = Environment.GetEnvironmentVariable("BRIGHTPAS_SQL_PASSWORD");
         if (o.SqlUser is not null && pw is not null) o = o with { SqlPassword = pw };
         return new Cli(command, o, w, quiet, verbose, url, noRate, bk, certFolder, recoveryKey, keysFolder)
-        { Gateway = gw, AnswersFile = answers, SaveAnswersFile = saveAnswers, CopyUser = copyUser, VaultFolder = vaultFolder, VaultKey = vaultKey, Capsule = capsule, OutFolder = outFolder, CopyName = copyName };
+        { Gateway = gw, AnswersFile = answers, SaveAnswersFile = saveAnswers, CopyUser = copyUser, VaultFolder = vaultFolder, VaultKey = vaultKey, Capsule = capsule, OutFolder = outFolder, CopyName = copyName, AdminArgs = adminArgs };
     }
 }
 

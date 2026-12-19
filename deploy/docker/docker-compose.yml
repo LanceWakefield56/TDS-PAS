@@ -1,0 +1,42 @@
+# BrightPAS on one Linux machine with Docker (test, training or a small site). For live use put SQL Server on its own server
+# with backups and TDE (Setup backup-setup / encrypt-database), and a trusted certificate on the proxy in front.
+#   cp .env.example .env   (fill in the passwords)
+#   docker compose up -d   then open https://<this machine>:8443
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:?set SQL_SA_PASSWORD in .env}
+      MSSQL_PID: ${SQL_EDITION:-Developer}
+    volumes: [ "sql-data:/var/opt/mssql" ]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      retries: 30
+  db-init:
+    image: ${BRIGHTPAS_IMAGE:-brightpas:0.87.0}
+    entrypoint: ["brightpas-setup", "database", "--quiet", "--sql-server", "sql", "--database", "${BRIGHTPAS_DATABASE:-BrightPAS}", "--sql-user", "sa", "--trust-server-certificate"]
+    environment:
+      BRIGHTPAS_SQL_PASSWORD: ${SQL_SA_PASSWORD}
+    depends_on:
+      sql: { condition: service_healthy }
+    restart: "no"
+  web:
+    image: ${BRIGHTPAS_IMAGE:-brightpas:0.87.0}
+    environment:
+      ConnectionStrings__Pas: "Server=sql;Database=${BRIGHTPAS_DATABASE:-BrightPAS};User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=True"
+      Hosting__ProxyNetworks: "172.16.0.0/12"
+      Https__Port: "8443"
+      Licensing__MachineId: ${BRIGHTPAS_MACHINE_ID:-docker-test}
+    volumes: [ "keys:/var/lib/brightpas/keys" ]
+    depends_on:
+      db-init: { condition: service_completed_successfully }
+  proxy:
+    image: caddy:2
+    command: ["caddy", "reverse-proxy", "--from", "https://${BRIGHTPAS_HOST:-localhost}:8443", "--to", "web:8080", "--internal-certs"]
+    ports: [ "8443:8443" ]
+    depends_on: [ web ]
+volumes:
+  sql-data:
+  keys:

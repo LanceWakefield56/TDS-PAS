@@ -588,3 +588,44 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [patients].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219200604_PrintLocations087'
+)
+BEGIN
+    CREATE TABLE [patients].[PrintLocations] (
+        [Id] uniqueidentifier NOT NULL,
+        [Code] nvarchar(20) NOT NULL,
+        [Name] nvarchar(80) NOT NULL,
+        [IpRanges] nvarchar(500) NOT NULL,
+        [WristbandPrinterId] uniqueidentifier NULL,
+        [LabelPrinterId] uniqueidentifier NULL,
+        [DocumentPrinter] nvarchar(200) NULL,
+        [IsActive] bit NOT NULL,
+        [UpdatedAt] datetimeoffset NOT NULL,
+        [UpdatedBy] nvarchar(100) NOT NULL,
+        CONSTRAINT [PK_PrintLocations] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [patients].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219200604_PrintLocations087'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_PrintLocations_Code] ON [patients].[PrintLocations] ([Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [patients].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219200604_PrintLocations087'
+)
+BEGIN
+    INSERT INTO [patients].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261219200604_PrintLocations087', N'10.0.16');
+END;
+
+COMMIT;
+GO
+

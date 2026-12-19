@@ -18,6 +18,7 @@ export default function SecuritySettings() {
       {can(Perm.UsersManage) && <RemoteAccess />}
       {can(Perm.UsersManage) && <Exports />}
       {can(Perm.OrganisationManage) && <Printers />}
+      {can(Perm.OrganisationManage) && <PrintLocations />}
       {can(Perm.UsersManage) && mod('portal') && <PortalSettings />}
       {can(Perm.UsersManage) && <DocumentText />}
       {can(Perm.UsersManage) && <WebsiteLog />}
@@ -87,6 +88,41 @@ function Printers() {
         <div className="row"><button className="btn btn-primary" onClick={save}>{tx('Save')}</button><button className="btn btn-light" onClick={() => setE(null)}>{tx('Cancel')}</button></div></Modal>}
       <p className="hint">{tx('Zebra: BrightPAS prints straight to the printer over the network (port 9100); wristbands e.g. Zebra HC100 / ZD510-HC. DYMO: install the DYMO driver on each workstation; labels open in the browser sized to the stock – choose the DYMO printer, margins None, scale 100 %. DYMO LabelWriters cannot print wristbands.')}</p>
       {error && <p className="error">{error}</p>}
+    </section>
+  );
+}
+
+// 0.87.0 (ADR 0104): print locations – each area's own wristband and label printer (needed on Citrix / shared desktops).
+function PrintLocations() {
+  const [list, setList] = useState<any[] | null>(null);
+  const [printers, setPrinters] = useState<any[]>([]);
+  const [e, setE] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = () => Promise.all([api<any>('/api/admin/print-locations'), api<any>('/api/admin/printers')])
+    .then(([l, p]) => { setList(l.locations); setPrinters(p.printers.filter((x: any) => x.isActive)); }).catch((x) => setError(errText(x)));
+  useEffect(() => { load(); }, []);
+  const save = async () => { setError(null); try { await api('/api/admin/print-locations', { body: e }); setE(null); load(); } catch (x: any) { setError(x?.body?.errors?.join(' ') ?? errText(x)); } };
+  const name = (id: string | null) => printers.find((p) => p.id === id)?.name ?? tx('default');
+  return (
+    <section className="card stack">
+      <h2>{tx('Print locations')}</h2>
+      <p className="hint">{tx('Give each area (admissions desk, ward, theatre reception) its own wristband and label printer. A computer is placed by its network address, or staff pick the location in the top bar – needed on Citrix or Remote Desktop, where every session has the server address. Shortcut for a Citrix published app: add ?location=CODE to the BrightPAS address.')}</p>
+      {!list ? <p>{tx('Loading…')}</p> : list.length === 0 ? <p className="muted">{tx('No print locations – every computer uses the default printers.')}</p> : (
+        <table className="results compact"><thead><tr><th>{tx('Location')}</th><th>{tx('Addresses')}</th><th>{tx('Wristbands')}</th><th>{tx('Labels')}</th><th>{tx('Documents')}</th><th><span className="sr-only">{tx('Actions')}</span></th></tr></thead>
+          <tbody>{list.map((l) => <tr key={l.id}><td>{l.name}<div className="small muted">{l.code}{l.isActive ? '' : tx(' · off')}</div></td><td>{l.ipRanges || tx('picked by hand')}</td><td>{name(l.wristbandPrinterId)}</td><td>{name(l.labelPrinterId)}</td><td>{l.documentPrinter ?? '—'}</td>
+            <td><button className="btn btn-link" onClick={() => setE(l)}>{tx('Edit')}</button></td></tr>)}</tbody></table>)}
+      {!e && <div className="row"><button className="btn btn-light" onClick={() => setE({ code: '', name: '', ipRanges: '', wristbandPrinterId: null, labelPrinterId: null, documentPrinter: '', isActive: true })}>{tx('Add print location')}</button></div>}
+      {e && <Modal title={e.id ? `Edit ${e.name}` : tx('New print location')} onClose={() => setE(null)}><div className="form-grid">
+        <label>{tx('Code')}<input value={e.code} onChange={(x) => setE({ ...e, code: x.target.value })} placeholder={tx('e.g. ADM-DESK')} /></label>
+        <label>{tx('Name')}<input value={e.name} onChange={(x) => setE({ ...e, name: x.target.value })} placeholder={tx('e.g. Admissions desk')} /></label>
+        <label>{tx('Network addresses (optional)')}<input value={e.ipRanges} onChange={(x) => setE({ ...e, ipRanges: x.target.value })} placeholder="e.g. 10.1.20.0/24, 10.1.21.15" /></label>
+        <label>{tx('Wristband printer')}<select value={e.wristbandPrinterId ?? ''} onChange={(x) => setE({ ...e, wristbandPrinterId: x.target.value || null })}><option value="">{tx('Default')}</option>{printers.filter((p) => p.kind === 'Wristband').map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        <label>{tx('Label printer')}<select value={e.labelPrinterId ?? ''} onChange={(x) => setE({ ...e, labelPrinterId: x.target.value || null })}><option value="">{tx('Default')}</option>{printers.filter((p) => p.kind === 'Label').map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        <label>{tx('Document printer name (shown to staff)')}<input value={e.documentPrinter ?? ''} onChange={(x) => setE({ ...e, documentPrinter: x.target.value })} placeholder={tx('e.g. ADM-LASER01')} /></label>
+        <label className="check"><input type="checkbox" checked={e.isActive} onChange={(x) => setE({ ...e, isActive: x.target.checked })} />{' '}{tx('In use')}</label></div>
+        {error && <div className="error" role="alert">{error}</div>}
+        <div className="row"><button className="btn btn-primary" onClick={save}>{tx('Save')}</button><button className="btn btn-light" onClick={() => setE(null)}>{tx('Cancel')}</button></div></Modal>}
+      {error && !e && <p className="error">{error}</p>}
     </section>
   );
 }

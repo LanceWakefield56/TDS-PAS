@@ -454,11 +454,13 @@ public sealed class MetricsService(PasDbContext db, SettingsService settings, Ti
         return exists == 0 ? 0 : await db.Database.SqlQueryRaw<long>(sql).SingleAsync(ct);
     }
 
-    public static string Render(IReadOnlyList<MetricValue> metrics, string version, string node)
+    public static string Render(IReadOnlyList<MetricValue> metrics, string version, string node, string? customer = null)
     {
         var sb = new StringBuilder();
         sb.Append("# HELP brightpas_info BrightPAS version and server.\n# TYPE brightpas_info gauge\n");
-        sb.Append(CultureInfo.InvariantCulture, $"brightpas_info{{version=\"{Esc(version)}\",node=\"{Esc(node)}\"}} 1\n");
+        // 0.87.0: hosted copies add customer="…" so one monitoring system can watch many customers.
+        var cust = string.IsNullOrWhiteSpace(customer) ? "" : $",customer=\"{Esc(customer)}\"";
+        sb.Append(CultureInfo.InvariantCulture, $"brightpas_info{{version=\"{Esc(version)}\",node=\"{Esc(node)}\"{cust}}} 1\n");
         foreach (var x in metrics)
         {
             sb.Append(CultureInfo.InvariantCulture, $"# HELP {x.Name} {x.Help}\n# TYPE {x.Name} gauge\n");

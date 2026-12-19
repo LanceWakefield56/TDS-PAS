@@ -105,8 +105,11 @@ function Labels({ patientId }: { patientId: string }) {
     try { await api(`/api/patients/${patientId}/print`, { body: { kind, copies: n, printerId: null } }); setMsg(kind === 'Wristband' ? 'Wristband sent to the printer.' : `${n} label(s) sent to the printer.`); }
     catch (x) { setError(errsOf(x)); }
   };
-  const has = (k: string) => printers.some((p) => p.kind === k && p.isDefault);
-  const dymo = printers.find((p) => p.kind === 'Label' && p.isDefault && p.language === 'Dymo');
+  // 0.87.0: this workstation's print location printer first, else the default.
+  const pick = (k: string) => printers.find((p) => p.kind === k && p.here) ?? printers.find((p) => p.kind === k && p.isDefault);
+  const has = (k: string) => !!pick(k);
+  const labelPrinter = pick('Label');
+  const dymo = labelPrinter?.language === 'Dymo' ? labelPrinter : undefined;
   return (
     <div className="stack">
       <div className="row">

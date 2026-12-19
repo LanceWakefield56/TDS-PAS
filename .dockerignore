@@ -1,0 +1,9 @@
+**/bin
+**/obj
+**/node_modules
+**/wwwroot
+artifacts
+.git
+*.pfx
+*.key
+*.pem

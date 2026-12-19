@@ -197,6 +197,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await SafetyAsync(ct);
         await ResilienceAsync(ct);
         await AccessAsync(ct);
+        await DeploymentAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -2326,6 +2327,16 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
 
     /// <summary>0.85.0: the suggested recovery order, a past rehearsal measured against the targets, two drills and the suggested alert rules.</summary>
     /// <summary>0.86.0: passkeys and badge tap on, a badge for the nurse (PIN 2468), user sync ready but off, and an access review under way.</summary>
+    /// <summary>0.87.0 (ADR 0104): two print locations – the admissions desk (found by address) and the nurses' station (picked by hand, e.g. on Citrix).</summary>
+    private async Task DeploymentAsync(CancellationToken ct)
+    {
+        var printers = await S<LabelService>().PrintersAsync(true, ct);
+        Guid? P(string name) => printers.FirstOrDefault(p => p.Name == name)?.Id;
+        var locations = S<BrightPAS.Web.Security.PrintLocationService>();
+        Ok(await locations.SaveAsync(new(null, "ADM-DESK", "Admissions desk", "192.168.1.0/25", P("Admissions wristbands (Zebra)"), P("Reception labels (Zebra)"), "ADM-LASER01", true), "admin", ct), "print location");
+        Ok(await locations.SaveAsync(new(null, "NURSES", "Nurses' station", "", P("Admissions wristbands (Zebra)"), P("Nurses' station labels (DYMO)"), "NURSES-LASER", true), "admin", ct), "print location");
+    }
+
     private async Task AccessAsync(CancellationToken ct)
     {
         var access = S<BrightPAS.Web.Security.AccessService>();

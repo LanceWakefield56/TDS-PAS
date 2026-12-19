@@ -8,6 +8,7 @@ import { tx } from '../i18n';
 import { DraftLanguageNote } from './LanguagePicker';
 import { AwarenessDue, LinkGuard, ReportSuspicious } from '../pages/AdoptionPages';
 import Tour from './Tour';
+import PrintPlace from './PrintPlace';
 
 const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services', 'records', 'dicom', 'orders', 'maternity', 'icu', 'oncology', 'mentalhealth', 'renal', 'bloodbank', 'cardiology', 'packs', 'staffapp', 'kiosk', 'nursecall', 'medicine', 'flow', 'community', 'endoflife', 'pastoral', 'exchange', 'terminology', 'openehr', 'reports', 'warehouse', 'governance', 'returns', 'dataquality', 'benchmarking', 'costing', 'registries', 'pophealth', 'awareness', 'training', 'helpdesk', 'migration', 'erp', 'labrequests', 'selfbook', 'esign', 'contact', 'proxy', 'medcerts', 'recordreq', 'eligibility', 'equity', 'aubilling', 'wardaudits', 'visitors', 'staffhealth', 'aiassist', 'pumps', 'alarms', 'cabinets', 'medrec', 'safeguarding', 'clinicalphotos', 'theatreutil'];
 
@@ -32,7 +33,7 @@ export default function Shell() {
           <span className="brand-mark">{tx('BP')}</span><span className="brand-name" title={tx('BrightPAS – Patient & Hospital Management System')}>{tx('BrightPAS')}</span><span className="brand-org">{tx('Tasman Day Surgery')}</span>
         </div>
         <div className="user">
-          <div className="top-tools"><GoTo /><DisplayMenu /></div>
+          <div className="top-tools"><GoTo /><DisplayMenu />{can(Perm.PatientView) && <PrintPlace />}</div>
           {mod('awareness') && can(Perm.AwLearn) && <ReportSuspicious small />}
           <span className="user-name">{me?.displayName}</span>
           <span className="user-role">{me?.roles.join(', ')}</span>

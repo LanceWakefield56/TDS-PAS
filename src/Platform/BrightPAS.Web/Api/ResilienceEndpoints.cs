@@ -50,7 +50,7 @@ public static class ResilienceEndpoints
             var token = auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? auth[7..].Trim() : null;
             if (!await metrics.CheckTokenAsync(token, ct)) return Results.Unauthorized();
             var version = typeof(ResilienceEndpoints).Assembly.GetName().Version?.ToString(3) ?? "";
-            return Results.Text(MetricsService.Render(await metrics.CollectAsync(ct), version, ClusterState.NodeName), "text/plain; version=0.0.4", Encoding.UTF8);
+            return Results.Text(MetricsService.Render(await metrics.CollectAsync(ct), version, ClusterState.NodeName, ctx.RequestServices.GetRequiredService<IConfiguration>()["Hosting:Customer"]), "text/plain; version=0.0.4", Encoding.UTF8);
         }).AllowAnonymous().RequireRateLimiting("metrics");
 
         var g = app.MapGroup("/api/resilience");

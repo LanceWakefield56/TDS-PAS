@@ -12,7 +12,7 @@ type CopyTo = { name: string; hpi: string | null; practice: string | null; edi: 
 type Dest = { id: string; code: string; name: string; kind: string; folder: string | null; receivingApp: string | null; receivingFacility: string | null; isActive: boolean };
 type Sheet = { id: string; name: string; destinationId: string | null; items: Item[]; isActive: boolean; importedFrom: string | null; updatedAt: string };
 type Settings = { facility: string; defaultDestinationId: string | null; makeDaysAhead: number; copiesFolder: string | null };
-type Meta = { settings: Settings; destinations: Dest[]; sheets: Sheet[]; standard: Item[]; printers: { id: string; name: string; isDefault: boolean; language: string }[]; priorities: string[]; fundings: string[]; kinds: string[] };
+type Meta = { settings: Settings; destinations: Dest[]; sheets: Sheet[]; standard: Item[]; printers: { id: string; name: string; isDefault: boolean; here?: boolean; language: string }[]; priorities: string[]; fundings: string[]; kinds: string[] };
 type Row = { id: string; number: string; patientId: string; patient: string; nhi: string | null; dateOfBirth: string | null; destination: string | null; kind: string; tests: Item[]; tubes: { tube: string; codes: string[] }[];
   priority: string; fasting: boolean; funding: string; accClaim: string | null; insurerRef: string | null; clinicalNotes: string | null; requesterName: string; requesterHpi: string | null; copies: CopyTo[];
   status: string; createdAt: string; createdBy: string; sentAt: string | null; sentFile: string | null; standing: boolean; cancelReason: string | null };
@@ -74,7 +74,7 @@ function Requests({ meta }: { meta: Meta }) {
   };
   const labels = async (r: Row) => {
     setError(null); setMsg(null);
-    const printer = meta.printers.find((p) => p.isDefault) ?? meta.printers[0];
+    const printer = meta.printers.find((p) => p.here) ?? meta.printers.find((p) => p.isDefault) ?? meta.printers[0];
     try {
       const s = await api<{ printed: boolean }>(`/api/labrequests/requests/${r.id}/labels`, { body: { printerId: printer?.id ?? null } });
       if (s.printed) setMsg(`${r.number}: ${tx('tube labels sent to')} ${printer?.name}.`);

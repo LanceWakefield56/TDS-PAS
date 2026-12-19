@@ -135,8 +135,31 @@ public static class PatientRecordsEndpoints
             await audit.WriteAsync(Me(u), "Download", r.Kind == PrinterKind.Wristband ? "Wristband" : "PatientLabel", id.ToString(), id.ToString(), reason: "ZPL file for a USB/local Zebra printer");
             return Results.File(Encoding.UTF8.GetBytes(zpl), "application/octet-stream", $"{r.Kind.ToString().ToLowerInvariant()}.zpl");
         }).RequireAuthorization(Permissions.PatientView);
-        g.MapGet("/printers", async (LabelService svc) => Results.Ok((await svc.PrintersAsync(true)).Select(p => new { p.Id, p.Name, kind = p.Kind.ToString(), language = p.Language.ToString(), p.MediaCode, p.IsDefault })))
-            .RequireAuthorization(Permissions.PatientView);
+        g.MapGet("/printers", async (LabelService svc, PrintLocationService locations) =>
+        {
+            // 0.87.0: printers of this workstation's print location are marked "here" so the screens pick them first.
+            var (loc, _) = await locations.CurrentAsync();
+            return Results.Ok((await svc.PrintersAsync(true)).Select(p => new
+            {
+                p.Id,
+                p.Name,
+                kind = p.Kind.ToString(),
+                language = p.Language.ToString(),
+                p.MediaCode,
+                p.IsDefault,
+                here = loc is not null && (loc.WristbandPrinterId == p.Id || loc.LabelPrinterId == p.Id)
+            }));
+        }).RequireAuthorization(Permissions.PatientView);
+        // 0.87.0 (ADR 0104): this workstation's print location (picked, or found from its address) and the list to pick from.
+        g.MapGet("/print-location", async (PrintLocationService locations) =>
+        {
+            var (loc, how) = await locations.CurrentAsync();
+            return Results.Ok(new
+            {
+                current = loc is null ? null : new { loc.Code, loc.Name, loc.DocumentPrinter, how },
+                locations = (await locations.ListAsync(true)).Select(l => new { l.Code, l.Name })
+            });
+        }).RequireAuthorization(Permissions.PatientView);
         g.MapPost("/{id:guid}/print/dymo", async (Guid id, PrintRequest r, ClaimsPrincipal u, LabelService svc) =>
         {
             var (error, sheet) = await svc.DymoSheetAsync(id, r.Copies, r.PrinterId, Me(u));
@@ -167,6 +190,10 @@ public static class PatientRecordsEndpoints
         admin.MapGet("/printers", async (LabelService svc) => Results.Ok(new { printers = await svc.PrintersAsync(false), dymoMedia = LabelService.DymoMediaList }))
             .RequireAuthorization(Permissions.OrganisationManage);
         admin.MapPost("/printers", async (PrinterEdit e, ClaimsPrincipal u, LabelService svc) => Errors(await svc.SavePrinterAsync(e, Me(u)))).RequireAuthorization(Permissions.OrganisationManage);
+        admin.MapGet("/print-locations", async (PrintLocationService locations) => Results.Ok(new { locations = await locations.ListAsync(false) }))
+            .RequireAuthorization(Permissions.OrganisationManage);
+        admin.MapPost("/print-locations", async (PrintLocationEdit e, ClaimsPrincipal u, PrintLocationService locations) => Errors(await locations.SaveAsync(e, Me(u))))
+            .RequireAuthorization(Permissions.OrganisationManage);
         // Document text recognition (OCR) status and retry.
         admin.MapGet("/document-text", async (DocumentService svc, IOcrEngine ocr) => Results.Ok(new { summary = await svc.TextSummaryAsync(), engineProblem = ocr.Problem }))
             .RequireAuthorization(Permissions.UsersManage);

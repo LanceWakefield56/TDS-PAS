@@ -56,6 +56,11 @@ if (!string.IsNullOrWhiteSpace(keysPath))
     // 0.86.0: or wrap the keys with a key held in Azure Key Vault (works across a web farm and survives losing a server).
     else if (builder.Configuration["DataProtection:KeyVaultKeyUri"] is { Length: > 0 } kvKey)
         dp.ProtectKeysWithAzureKeyVault(new Uri(kvKey), new Azure.Identity.DefaultAzureCredential());
+    // 0.87.0 (ADR 0104): Linux containers / Kubernetes – a PFX certificate file (mounted from a secret); its password from
+    // BRIGHTPAS_DP_CERT_PASSWORD. Without one the keys are stored unprotected on Linux and System health warns.
+    else if (builder.Configuration["DataProtection:CertificatePath"] is { Length: > 0 } certPath)
+        dp.ProtectKeysWithCertificate(System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadPkcs12FromFile(certPath,
+            Environment.GetEnvironmentVariable("BRIGHTPAS_DP_CERT_PASSWORD"), System.Security.Cryptography.X509Certificates.X509KeyStorageFlags.EphemeralKeySet));
     else if (OperatingSystem.IsWindows()) dp.ProtectKeysWithDpapi(protectToLocalMachine: true);
 }
 
@@ -110,6 +115,9 @@ builder.Services.AddScoped<BrightPAS.Web.Security.MetricsService>();
 builder.Services.AddSingleton<BrightPAS.Web.Security.RecoveryGate>();
 if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddBackgroundJob<BrightPAS.Web.Security.AlertRuleWorker>();
 builder.Services.AddScoped<BrightPAS.Web.Security.AccessService>(); // 0.86.0
+builder.Services.AddHttpContextAccessor(); // 0.87.0 print locations
+builder.Services.AddScoped<BrightPAS.Web.Security.PrintLocationService>();
+builder.Services.AddScoped<BrightPAS.Modules.Patients.IPrinterRouting, BrightPAS.Web.Security.PrinterRouting>();
 builder.Services.AddScoped<BrightPAS.Web.Security.ScimService>();
 builder.Services.AddSingleton<BrightPAS.Web.Security.PasskeyStateSealer>();
 if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddBackgroundJob<BrightPAS.Web.Security.AccessWorker>();
@@ -324,7 +332,17 @@ using (var scope = app.Services.CreateScope())
 if (BrightPAS.Web.Security.ProgramIntegrity.Result(app.Environment.ContentRootPath, force: true) is { Status: "fail" } badFiles)
     app.Logger.LogCritical("PROGRAM FILES CHANGED – possible tampering: {Detail}", badFiles.Detail);
 app.UsePasErrorHandling();
-app.UseHttpsOnly(builder.Configuration.GetValue("Https:Port", 443));
+// 0.87.0 (ADR 0104): behind a Kubernetes ingress or load balancer that ends HTTPS, believe its X-Forwarded-Proto – only from the listed
+// proxy networks (Hosting:ProxyNetworks, e.g. 10.0.0.0/8). The client address itself is still worked out by RemoteAccessService.
+if (builder.Configuration["Hosting:ProxyNetworks"] is { Length: > 0 } proxyNets)
+{
+    var fo = new Microsoft.AspNetCore.Builder.ForwardedHeadersOptions { ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto };
+    fo.KnownIPNetworks.Clear(); fo.KnownProxies.Clear();
+    foreach (var n in proxyNets.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        if (System.Net.IPNetwork.TryParse(n, out var net)) fo.KnownIPNetworks.Add(net);
+    app.UseForwardedHeaders(fo);
+}
+app.UseHttpsOnly(builder.Configuration.GetValue("Https:Port", 443), builder.Configuration.GetValue("Hosting:PlainHealthProbes", false));
 app.UsePatientGateway(); // 0.42: the gateway port answers the gateway only, and only patient addresses
 app.UseRemoteAccess(); // 0.40.0: real client address behind a tunnel; some areas on site only
 app.Use(async (ctx, next) =>

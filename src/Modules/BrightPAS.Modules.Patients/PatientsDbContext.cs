@@ -15,6 +15,8 @@ public sealed class PatientsDbContext(DbContextOptions<PatientsDbContext> option
     public DbSet<IdentityCorrection> Corrections => Set<IdentityCorrection>();
     public DbSet<PatientMerge> Merges => Set<PatientMerge>();
     public DbSet<LabelPrinter> Printers => Set<LabelPrinter>();
+    /// <summary>0.87.0: print locations – which printers a workstation's area uses (Citrix / shared desktops).</summary>
+    public DbSet<PrintLocation> PrintLocations => Set<PrintLocation>();
     public DbSet<TransferRecord> Transfers => Set<TransferRecord>();
     public DbSet<DocumentText> DocumentTexts => Set<DocumentText>();
 
@@ -139,6 +141,15 @@ public sealed class PatientsDbContext(DbContextOptions<PatientsDbContext> option
             e.Property(x => x.Host).HasMaxLength(100);
             e.Property(x => x.Language).HasConversion<string>().HasMaxLength(10);
             e.Property(x => x.MediaCode).HasMaxLength(20);
+        });
+        b.Entity<PrintLocation>(e =>
+        {
+            e.Property(x => x.Code).HasMaxLength(20);
+            e.HasIndex(x => x.Code).IsUnique();
+            e.Property(x => x.Name).HasMaxLength(80);
+            e.Property(x => x.IpRanges).HasMaxLength(500);
+            e.Property(x => x.DocumentPrinter).HasMaxLength(200);
+            e.Property(x => x.UpdatedBy).HasMaxLength(100);
         });
         b.Entity<TransferRecord>(e =>
         {

@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 0.87.0 – (not yet released) – **Deployment**
+- **Code signing (ADR 0104, guide H104):** releases are signed – with Azure Trusted Signing once it is bought, and until then with the BrightPAS self-signed certificate. The public certificate and a short Group Policy guide for hospital IT come with each release.
+- **Silent installs:** `Setup.exe silent-package` makes an Intune / Configuration Manager package (install, uninstall, detection rule) from saved answers. `Setup.exe database` sets up just the database, on Windows or Linux.
+- **Command-line support:** `Setup.exe admin` – status, users, unlock, reset two-step sign-in, deactivate/activate, settings – works when the website is down, every change audited.
+- **Citrix and printers:** print locations give each area its own wristband and label printer; computers are found by address, or staff pick the location in the top bar (or a `?location=` link on Citrix).
+- **Linux, containers and Kubernetes:** container image, docker-compose, Kubernetes files (database job, rolling updates, health probes, autoscaling, network policy), key protection by certificate on Linux.
+- **Hosted service:** one database and one app copy per customer, made with a script; the customer shows on System health and monitoring.
+- Demo print locations, tests (DeploymentWebTests, DeploymentSetupTests) and robot area "Deployment" (2 steps).
+
 ## 0.86.0 – (not yet released) – **Security and access**
 - **Passkeys (base system, ADR 0103, guide H103):** sign in with a fingerprint, face or device PIN – nothing to type and nothing to phish. Each person adds their own under My sign-in.
 - **Smart cards and badge tap-and-go:** staff smart card (certificate) sign-in; on site, a badge tap plus a short PIN gets staff back in during the shift after a full sign-in.

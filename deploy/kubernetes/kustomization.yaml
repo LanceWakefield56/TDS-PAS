@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - brightpas.yaml
+images:
+  - name: brightpas
+    newName: registry.example.org/brightpas
+    newTag: "0.87.0"

@@ -28,19 +28,55 @@ fi
   echo; echo "Not covered here: an independent penetration test (booked separately before go-live)."
 } > "$OUT/BrightPAS-Vulnerability-Report-$VERSION.txt"
 
-# 0.86.0: code signing hook. Runs only when SIGN_PFX (code-signing certificate, .pfx) and SIGN_PASSWORD are set – the certificate is the
-# owner's and never kept in the repository. Uses signtool on Windows, osslsigncode elsewhere; timestamped so signatures outlive the certificate.
+# Code signing (0.86.0 hook, 0.87.0 Azure + self-signed). In order of preference:
+#  1. Azure Trusted Signing (Artifact Signing): AZURE_SIGNING_ENDPOINT (e.g. https://eus.codesigning.azure.net), AZURE_SIGNING_ACCOUNT,
+#     AZURE_SIGNING_PROFILE. Windows: signtool with the Azure code signing dlib (AZURE_SIGNING_DLIB = path to Azure.CodeSigning.Dlib.dll);
+#     elsewhere: jsign (signs with a token from 'az account get-access-token'). Signed in Microsoft's name chain – trusted everywhere.
+#  2. A certificate file: SIGN_PFX + SIGN_PASSWORD – e.g. the BrightPAS self-signed certificate (never kept in the repository). With a
+#     self-signed certificate also set SIGN_CER (the public .cer): it ships with the release with the guide for trusting it (Group Policy).
+# Uses signtool on Windows, osslsigncode elsewhere; always timestamped so signatures outlive the certificate.
+SIGN_TS="${SIGN_TIMESTAMP_URL:-http://timestamp.digicert.com}"
+# Real signtool only exists on Windows (a Linux package also installs an unrelated "signtool").
+win_signtool() { case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) command -v signtool >/dev/null 2>&1 ;; *) return 1 ;; esac; }
+signing_mode() {
+  if [ -n "${AZURE_SIGNING_ENDPOINT:-}" ] && [ -n "${AZURE_SIGNING_ACCOUNT:-}" ] && [ -n "${AZURE_SIGNING_PROFILE:-}" ]; then echo azure
+  elif [ -n "${SIGN_PFX:-}" ]; then echo pfx
+  else echo none; fi
+}
 sign_exe() {
-  [ -n "${SIGN_PFX:-}" ] || return 0
-  local f="$1" ts="${SIGN_TIMESTAMP_URL:-http://timestamp.digicert.com}"
-  if command -v signtool >/dev/null 2>&1; then
-    signtool sign /fd SHA256 /f "$SIGN_PFX" /p "$SIGN_PASSWORD" /tr "$ts" /td SHA256 /d "BrightPAS" "$f"
-  elif command -v osslsigncode >/dev/null 2>&1; then
-    osslsigncode sign -pkcs12 "$SIGN_PFX" -pass "$SIGN_PASSWORD" -h sha256 -n "BrightPAS" -ts "$ts" -in "$f" -out "$f.signed" && mv "$f.signed" "$f"
-  else
-    echo "Release stopped: SIGN_PFX is set but neither signtool nor osslsigncode is installed." >&2; exit 1
-  fi
-  echo "Signed $(basename "$f")"
+  local f="$1" mode; mode=$(signing_mode)
+  case "$mode" in
+    azure)
+      if win_signtool; then
+        local meta; meta=$(mktemp --suffix=.json)
+        printf '{"Endpoint":"%s","CodeSigningAccountName":"%s","CertificateProfileName":"%s"}' "$AZURE_SIGNING_ENDPOINT" "$AZURE_SIGNING_ACCOUNT" "$AZURE_SIGNING_PROFILE" > "$meta"
+        signtool sign /v /fd SHA256 /tr "http://timestamp.acs.microsoft.com" /td SHA256 /dlib "${AZURE_SIGNING_DLIB:?set AZURE_SIGNING_DLIB}" /dmdf "$meta" "$f"
+        rm -f "$meta"
+      elif command -v jsign >/dev/null 2>&1; then
+        local token; token=$(az account get-access-token --resource https://codesigning.azure.net --query accessToken -o tsv)
+        jsign --storetype TRUSTEDSIGNING --keystore "${AZURE_SIGNING_ENDPOINT#https://}" --storepass "$token" \
+          --alias "$AZURE_SIGNING_ACCOUNT/$AZURE_SIGNING_PROFILE" --tsaurl "http://timestamp.acs.microsoft.com" --tsmode RFC3161 "$f"
+      else
+        echo "Release stopped: Azure signing is set but neither signtool nor jsign is installed." >&2; exit 1
+      fi ;;
+    pfx)
+      if win_signtool; then
+        signtool sign /fd SHA256 /f "$SIGN_PFX" /p "$SIGN_PASSWORD" /tr "$SIGN_TS" /td SHA256 /d "BrightPAS" "$f"
+      elif command -v osslsigncode >/dev/null 2>&1; then
+        rm -f "$f.signed"
+        if ! osslsigncode sign -pkcs12 "$SIGN_PFX" -pass "$SIGN_PASSWORD" -h sha256 -n "BrightPAS" -ts "$SIGN_TS" -in "$f" -out "$f.signed" >/dev/null 2>&1; then
+          rm -f "$f.signed"
+          echo "WARNING: timestamp server not reachable - $(basename "$f") signed without a timestamp" >&2
+          osslsigncode sign -pkcs12 "$SIGN_PFX" -pass "$SIGN_PASSWORD" -h sha256 -n "BrightPAS" -in "$f" -out "$f.signed" >/dev/null \
+            || { echo "Release stopped: could not sign $f (check SIGN_PFX and SIGN_PASSWORD)." >&2; rm -f "$f.signed"; exit 1; }
+        fi
+        mv "$f.signed" "$f"
+      else
+        echo "Release stopped: SIGN_PFX is set but neither signtool nor osslsigncode is installed." >&2; exit 1
+      fi ;;
+    *) return 0 ;;
+  esac
+  echo "Signed $(basename "$f") ($mode)"
 }
 
 echo "== UI"
@@ -75,6 +111,13 @@ sign_exe "$OUT/BrightPAS-Setup-$VERSION.exe"
 rm -rf "$SPUB"
 cp docs/installer.md "$OUT/Installer guide.md"
 
+echo "== Linux database tool and deployment files (0.87.0: containers, Kubernetes, hosted customers)"
+LSPUB=$(mktemp -d)
+dotnet publish src/Installer/BrightPAS.Setup -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true -p:PublishTrimmed=false -o "$LSPUB" --nologo -v q
+cp "$LSPUB/Setup" "$OUT/BrightPAS-Setup-$VERSION-linux-x64"
+rm -rf "$LSPUB"
+(cd deploy && zip -qr "$OUT/BrightPAS-Deploy-$VERSION.zip" docker kubernetes hosting README.md -x '*/customers/*' '*/.env' '*/secret.yaml')
+
 echo "== Sandbox licence and vendor tools"
 cp licensing/sandbox/BrightPAS-Sandbox-Licence.lic "$OUT/"
 mkdir -p "$OUT/Vendor"
@@ -99,7 +142,11 @@ echo "== Support runbook and go-live checklist (Word)"
 pandoc docs/support-runbook.md -o "$OUT/BrightPAS-Support-Runbook-$VERSION.docx"
 pandoc docs/go-live-checklist.md -o "$OUT/BrightPAS-Go-Live-Checklist-$VERSION.docx"
 
-if [ -z "${SIGN_PFX:-}" ]; then echo "NOTE: not code-signed (set SIGN_PFX and SIGN_PASSWORD to sign)" | tee "$OUT/NOT-CODE-SIGNED.txt"; fi
+case "$(signing_mode)" in
+  none) echo "NOTE: not code-signed (set the Azure signing variables, or SIGN_PFX and SIGN_PASSWORD)" | tee "$OUT/NOT-CODE-SIGNED.txt" ;;
+  pfx) if [ -n "${SIGN_CER:-}" ]; then mkdir -p "$OUT/Code signing"; cp "$SIGN_CER" "$OUT/Code signing/BrightPAS-CodeSigning.cer"
+         pandoc docs/trusting-brightpas-code-signing.md -o "$OUT/Code signing/Trusting the BrightPAS code-signing certificate.docx"; fi ;;
+esac
 
 echo "== Installation guide"
 NODE_PATH=$(npm root -g) node scripts/docs/install-guide.js "$OUT/BrightPAS-Installation-Guide-$VERSION.docx" "$VERSION"

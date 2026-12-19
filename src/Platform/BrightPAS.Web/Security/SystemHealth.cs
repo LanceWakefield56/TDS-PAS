@@ -237,6 +237,17 @@ public sealed class SystemHealthService(SettingsService settings, PasDbContext d
         }
         catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or InvalidOperationException) { /* table not there yet */ }
 
+        // 0.87.0 (ADR 0104): where this copy runs (Windows/IIS, Linux container, hosted customer) and whether its keys are protected.
+        const string Deploy = "Deployment";
+        var customer = config["Hosting:Customer"];
+        var inContainer = string.Equals(Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.OrdinalIgnoreCase);
+        var host = $"{(OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsLinux() ? "Linux" : "other")}{(inContainer ? " container" : "")}, server {Environment.MachineName}";
+        items.Add(new(Deploy, "Where BrightPAS runs", "ok", customer is { Length: > 0 } ? $"{host}; hosted customer '{customer}' (own database and own copy of the app)." : host + ".", null));
+        if (!OperatingSystem.IsWindows() && !string.IsNullOrWhiteSpace(config["DataProtection:KeysPath"])
+            && string.IsNullOrWhiteSpace(config["DataProtection:CertificatePath"]) && string.IsNullOrWhiteSpace(config["DataProtection:KeyVaultKeyUri"]))
+            items.Add(new(Deploy, "Sign-in key protection", "warn", "The sign-in and encryption keys are stored without a protecting certificate on this Linux server.",
+                "Mount a certificate (DataProtection:CertificatePath, password in BRIGHTPAS_DP_CERT_PASSWORD) or use Azure Key Vault (DataProtection:KeyVaultKeyUri)."));
+
         const string Other = "System";
         var lic = licence.Status;
         items.Add(new(Other, "Licence", lic.Health switch { LicenceHealth.Valid => "ok", LicenceHealth.ExpiringSoon => "warn", _ => "fail" },
