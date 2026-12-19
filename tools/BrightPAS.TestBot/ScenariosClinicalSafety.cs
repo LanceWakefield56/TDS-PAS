@@ -185,6 +185,10 @@ public sealed partial class Scenarios
         try { await Assertions.Expect(page.Locator("main")).ToContainTextAsync("By surgeon", new() { Timeout = 15000 }); }
         catch (PlaywrightException) { return (Outcome.Fail, "The utilisation page did not load."); }
         R.Gallery("/theatreutil — theatre utilisation", await admin.ShotAsync("theatre-utilisation", fullPage: true));
+        await page.GetByRole(AriaRole.Tab, new() { Name = "Suggested list order" }).ClickAsync();
+        try { await Assertions.Expect(page.Locator("label:has-text(\"List\") select")).ToBeVisibleAsync(new() { Timeout = 10000 }); }
+        catch (PlaywrightException) { return (Outcome.Fail, "The list order tab did not open."); }
+        if (await page.Locator(".error").CountAsync() > 0) return (Outcome.Fail, "The list order tab shows an error: " + await page.Locator(".error").First.InnerTextAsync());
         var lists = s.GetProperty("lists").EnumerateArray().Where(l => l.GetProperty("timesRecorded").GetBoolean()).ToList();
         var sid = Str(lists[^1], "sessionId");
         var sug = await admin.GetAsync($"/api/theatreutil/sessions/{sid}/suggest");
