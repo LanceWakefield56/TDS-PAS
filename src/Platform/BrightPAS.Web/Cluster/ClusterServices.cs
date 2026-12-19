@@ -108,6 +108,7 @@ public sealed class ClusterWorker(IServiceScopeFactory scopes, TimeProvider cloc
                 if (node is null) db.ServerNodes.Add(node = new ServerNode { Name = ClusterState.NodeName });
                 node.Role = ClusterState.Role; node.Version = Version; node.StartedAt = ClusterState.StartedAt; node.LastSeenAt = now;
                 node.RunsBackground = ClusterState.IsLeader && ClusterState.MayLead;
+                ClusterState.Draining = node.Draining;
                 await db.SaveChangesAsync(stoppingToken);
                 await db.ServerNodes.Where(x => x.LastSeenAt < now.AddDays(-7)).ExecuteDeleteAsync(stoppingToken);
             }

@@ -17,6 +17,8 @@ public static class ClusterState
     /// <summary>True when this server should run the background jobs. Always true in single mode.</summary>
     public static bool IsLeader { get => Mode != "farm" || _leader; set => _leader = value; }
     public static bool Farm => Mode == "farm";
+    /// <summary>0.85.0: this server is being drained (taken out of the load balancer) – /health/ready answers 503.</summary>
+    public static bool Draining { get; set; }
     public static bool MayLead => Role != "web";
     public const string LeaseName = "background";
     public static readonly TimeSpan LeaseLength = TimeSpan.FromSeconds(90);
@@ -31,6 +33,8 @@ public sealed class ServerNode
     public DateTimeOffset StartedAt { get; set; }
     public DateTimeOffset LastSeenAt { get; set; }
     public bool RunsBackground { get; set; }
+    /// <summary>0.85.0: taken out of the load balancer for an upgrade or repair – /health/ready answers 503 so no new users arrive.</summary>
+    public bool Draining { get; set; }
 }
 
 /// <summary>Who holds a lease (the background-jobs lease in a web farm) and until when.</summary>

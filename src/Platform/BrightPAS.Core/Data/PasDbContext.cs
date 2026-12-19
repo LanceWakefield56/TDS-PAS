@@ -31,6 +31,11 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
     public DbSet<Cluster.ClusterLease> ClusterLeases => Set<Cluster.ClusterLease>();
     public DbSet<Cluster.SharedCacheEntry> SharedCache => Set<Cluster.SharedCacheEntry>();
     public DbSet<Privacy.PrivacyRequest> PrivacyRequests => Set<Privacy.PrivacyRequest>(); // 0.50.0
+    public DbSet<Resilience.RecoverySystem> RecoverySystems => Set<Resilience.RecoverySystem>(); // 0.85.0
+    public DbSet<Resilience.RecoveryIncident> RecoveryIncidents => Set<Resilience.RecoveryIncident>();
+    public DbSet<Resilience.RecoveryEvent> RecoveryEvents => Set<Resilience.RecoveryEvent>();
+    public DbSet<Resilience.RestoreDrill> RestoreDrills => Set<Resilience.RestoreDrill>();
+    public DbSet<Resilience.AlertRule> AlertRules => Set<Resilience.AlertRule>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -92,6 +97,40 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
         {
             e.ToTable("SharedCache"); e.HasKey(x => x.Key);
             e.Property(x => x.Key).HasMaxLength(200); e.Property(x => x.Value).HasMaxLength(8000); e.HasIndex(x => x.ExpiresAt);
+        });
+        // 0.85.0 (ADR 0102): resilience – recovery order, recoveries, drills, alert rules.
+        b.Entity<Resilience.RecoverySystem>(e =>
+        {
+            e.ToTable("RecoverySystems");
+            e.Property(x => x.Kind).HasMaxLength(10); e.Property(x => x.Name).HasMaxLength(120); e.Property(x => x.Owner).HasMaxLength(120);
+            e.Property(x => x.Fallback).HasMaxLength(1000); e.Property(x => x.Routes).HasMaxLength(1000); e.Property(x => x.Status).HasMaxLength(12);
+            e.Property(x => x.StatusBy).HasMaxLength(100); e.HasIndex(x => x.Order);
+        });
+        b.Entity<Resilience.RecoveryIncident>(e =>
+        {
+            e.ToTable("RecoveryIncidents");
+            e.Property(x => x.Number).HasMaxLength(12); e.Property(x => x.Title).HasMaxLength(200); e.Property(x => x.Kind).HasMaxLength(20);
+            e.Property(x => x.StartedBy).HasMaxLength(100); e.Property(x => x.EndedBy).HasMaxLength(100); e.Property(x => x.Summary).HasMaxLength(2000);
+            e.HasIndex(x => x.Number).IsUnique(); e.HasIndex(x => x.StartedAt);
+        });
+        b.Entity<Resilience.RecoveryEvent>(e =>
+        {
+            e.ToTable("RecoveryEvents");
+            e.Property(x => x.Kind).HasMaxLength(12); e.Property(x => x.By).HasMaxLength(100); e.Property(x => x.Note).HasMaxLength(1000);
+            e.HasIndex(x => new { x.IncidentId, x.At });
+            e.HasOne<Resilience.RecoveryIncident>().WithMany().HasForeignKey(x => x.IncidentId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<Resilience.RestoreDrill>(e =>
+        {
+            e.ToTable("RestoreDrills");
+            e.Property(x => x.Kind).HasMaxLength(40); e.Property(x => x.By).HasMaxLength(100); e.Property(x => x.Notes).HasMaxLength(1000);
+            e.HasIndex(x => x.StartedAt);
+        });
+        b.Entity<Resilience.AlertRule>(e =>
+        {
+            e.ToTable("AlertRules");
+            e.Property(x => x.Name).HasMaxLength(120); e.Property(x => x.Metric).HasMaxLength(80); e.Property(x => x.Op).HasMaxLength(2);
+            e.Property(x => x.Severity).HasMaxLength(10);
         });
         b.Entity<Privacy.PrivacyRequest>(e =>
         {

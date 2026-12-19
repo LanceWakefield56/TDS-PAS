@@ -97,6 +97,10 @@ builder.Services.AddScoped<BrightPAS.Web.Privacy.PrivacyRequestService>();
 if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddBackgroundJob<BrightPAS.Web.Security.AuditForwardWorker>();
 builder.Services.AddScoped<BrightPAS.Web.Security.KeyRecoveryService>();
 builder.Services.AddScoped<BrightPAS.Web.Security.SystemHealthService>();
+builder.Services.AddScoped<BrightPAS.Web.Security.ResilienceService>(); // 0.85.0
+builder.Services.AddScoped<BrightPAS.Web.Security.MetricsService>();
+builder.Services.AddSingleton<BrightPAS.Web.Security.RecoveryGate>();
+if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddBackgroundJob<BrightPAS.Web.Security.AlertRuleWorker>();
 if (!string.IsNullOrWhiteSpace(keysPath)) builder.Services.AddHostedService<BrightPAS.Web.Security.KeyRecoveryWorker>(); // 0.41.0: sealed key copy for recovery
 // Authenticator codes work once per account; only the automated test host turns this off (it signs one account in many times per window).
 builder.Services.AddSingleton(sp => new BrightPAS.Identity.TotpReplayGuard(sp.GetRequiredService<TimeProvider>()) { Enabled = builder.Configuration.GetValue("Security:TotpReplayProtection", true) });
@@ -261,6 +265,9 @@ builder.Services.AddRateLimiter(o =>
     // Patient portal links: per client IP, separate from questionnaire links.
     o.AddPolicy("patient-portal", ctx => RateLimitPartition.GetFixedWindowLimiter("portal:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    // 0.85.0 monitoring tools reading /metrics: per client IP.
+    o.AddPolicy("metrics", ctx => RateLimitPartition.GetFixedWindowLimiter("metrics:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     // SMS vendor callbacks (replies and delivery receipts): per client IP, sized for vendor bursts.
     o.AddPolicy("vendor-callbacks", ctx => RateLimitPartition.GetFixedWindowLimiter("hooks:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
@@ -325,6 +332,16 @@ app.UsePasCsrfProtection(); // before sign-in checks, so forged requests are ref
 app.UseAuthentication();
 app.UseAuthorization();
 BrightPAS.Web.Database.DatabaseMoveGuard.UseDatabaseMoveGuard(app); // 0.38.0: while a database copy runs, changes are refused so the copy is complete
+app.Use(async (ctx, next) => // 0.85.0: recovery mode – areas not yet restored say "coming back soon"
+{
+    if (await ctx.RequestServices.GetRequiredService<BrightPAS.Web.Security.RecoveryGate>().HeldAsync(ctx.Request.Path, ctx.RequestAborted) is { } held)
+    {
+        ctx.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        await ctx.Response.WriteAsJsonAsync(new { errors = new[] { held }, recovering = true });
+        return;
+    }
+    await next();
+});
 app.Use(async (ctx, next) => // 0.66.0: read-only mode during a declared downtime
 {
     if (BrightPAS.Web.Integration.DowntimeGate.IsChange(ctx.Request) && await ctx.RequestServices.GetRequiredService<BrightPAS.Web.Integration.DowntimeGate>().StateAsync(ctx.RequestAborted) is { ReadOnly: true } dt)
@@ -447,6 +464,7 @@ app.MapEngagementEndpoints(); // 0.81.0
 app.MapEquityEndpoints(); // 0.82.0
 app.MapSmartEndpoints(); // 0.83.0
 app.MapSafetyEndpoints(); // 0.84.0
+app.MapResilienceEndpoints(); // 0.85.0
 BrightPAS.Web.Privacy.OncReadiness.MapOncEndpoints(app);
 app.MapPrescribingEndpoints();
 app.MapFollowUpEndpoints();

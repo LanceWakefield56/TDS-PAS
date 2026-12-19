@@ -202,6 +202,26 @@ public sealed class SystemHealthService(SettingsService settings, PasDbContext d
         }
         catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or InvalidOperationException) { /* table not there yet */ }
 
+        // 0.85.0 (ADR 0102): recovery mode, overdue drills and alert rules that are firing.
+        const string Res = "Resilience";
+        try
+        {
+            if (await settings.GetAsync(ResilienceService.RecoveryModeKey, ct) == "on")
+                items.Add(new(Res, "Recovery mode", "warn", "Recovery mode is on: parts of BrightPAS not yet restored say \"coming back soon\".", "Administration → Resilience: mark systems restored in order, then end the recovery."));
+            if (await db.RecoverySystems.AnyAsync(ct))
+            {
+                var lastDrill = await db.RestoreDrills.MaxAsync(d => (DateTimeOffset?)d.StartedAt, ct);
+                var every = int.TryParse(await settings.GetAsync(ResilienceService.DrillEveryDaysKey, ct), NumberStyles.Integer, CultureInfo.InvariantCulture, out var e) ? e : 90;
+                var overdue = lastDrill is null || now - lastDrill > TimeSpan.FromDays(every);
+                items.Add(new(Res, "Recovery drills", overdue ? "warn" : "ok", lastDrill is { } ld ? $"Last drill {Ago(ld)} (every {every} days)." : "No disaster recovery drill recorded yet.",
+                    overdue ? "Practise a restore or failover and record it (Administration → Resilience → Drills)." : null));
+            }
+            else items.Add(new(Res, "Recovery order", "warn", "The business has not chosen which systems come back first after an outage or attack.", "Administration → Resilience: load the suggested list and change it."));
+            foreach (var r in await db.AlertRules.AsNoTracking().Where(r => r.IsActive && r.FiringSince != null).ToListAsync(ct))
+                items.Add(new(Res, "Alert: " + r.Name, r.Severity == "Critical" ? "fail" : "warn", $"{r.Metric} = {r.LastValue?.ToString("0.##", CultureInfo.InvariantCulture)} since {Ago(r.FiringSince!.Value)}.", "Look into it; the alert clears itself when the number is back in range."));
+        }
+        catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or InvalidOperationException) { /* tables not there yet */ }
+
         const string Other = "System";
         var lic = licence.Status;
         items.Add(new(Other, "Licence", lic.Health switch { LicenceHealth.Valid => "ok", LicenceHealth.ExpiringSoon => "warn", _ => "fail" },

@@ -763,3 +763,164 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219035204_Resilience085'
+)
+BEGIN
+    ALTER TABLE [core].[ServerNodes] ADD [Draining] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219035204_Resilience085'
+)
+BEGIN
+    CREATE TABLE [core].[AlertRules] (
+        [Id] uniqueidentifier NOT NULL,
+        [Name] nvarchar(120) NOT NULL,
+        [Metric] nvarchar(80) NOT NULL,
+        [Op] nvarchar(2) NOT NULL,
+        [Threshold] float NOT NULL,
+        [Severity] nvarchar(10) NOT NULL,
+        [IsActive] bit NOT NULL,
+        [FiringSince] datetimeoffset NULL,
+        [LastValue] float NULL,
+        [CheckedAt] datetimeoffset NULL,
+        CONSTRAINT [PK_AlertRules] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219035204_Resilience085'
+)
+BEGIN
+    CREATE TABLE [core].[RecoveryIncidents] (
+        [Id] uniqueidentifier NOT NULL,
+        [Number] nvarchar(12) NOT NULL,
+        [Title] nvarchar(200) NOT NULL,
+        [Kind] nvarchar(20) NOT NULL,
+        [IsRehearsal] bit NOT NULL,
+        [StartedAt] datetimeoffset NOT NULL,
+        [StartedBy] nvarchar(100) NOT NULL,
+        [EndedAt] datetimeoffset NULL,
+        [EndedBy] nvarchar(100) NULL,
+        [Summary] nvarchar(2000) NULL,
+        CONSTRAINT [PK_RecoveryIncidents] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219035204_Resilience085'
+)
+BEGIN
+    CREATE TABLE [core].[RecoverySystems] (
+        [Id] uniqueidentifier NOT NULL,
+        [Kind] nvarchar(10) NOT NULL,
+        [Name] nvarchar(120) NOT NULL,
+        [Tier] int NOT NULL,
+        [Order] int NOT NULL,
+        [RtoMinutes] int NOT NULL,
+        [RpoMinutes] int NOT NULL,
+        [Owner] nvarchar(120) NULL,
+        [Fallback] nvarchar(1000) NULL,
+        [Routes] nvarchar(1000) NULL,
+        [Status] nvarchar(12) NOT NULL,
+        [StatusAt] datetimeoffset NULL,
+        [StatusBy] nvarchar(100) NULL,
+        [IsActive] bit NOT NULL,
+        CONSTRAINT [PK_RecoverySystems] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219035204_Resilience085'
+)
+BEGIN
+    CREATE TABLE [core].[RestoreDrills] (
+        [Id] uniqueidentifier NOT NULL,
+        [Kind] nvarchar(40) NOT NULL,
+        [StartedAt] datetimeoffset NOT NULL,
+        [Minutes] int NOT NULL,
+        [DataLossMinutes] int NOT NULL,
+        [Passed] bit NOT NULL,
+        [By] nvarchar(100) NOT NULL,
+        [Notes] nvarchar(1000) NULL,
+        CONSTRAINT [PK_RestoreDrills] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219035204_Resilience085'
+)
+BEGIN
+    CREATE TABLE [core].[RecoveryEvents] (
+        [Id] bigint NOT NULL IDENTITY,
+        [IncidentId] uniqueidentifier NOT NULL,
+        [SystemId] uniqueidentifier NULL,
+        [At] datetimeoffset NOT NULL,
+        [Kind] nvarchar(12) NOT NULL,
+        [By] nvarchar(100) NOT NULL,
+        [Note] nvarchar(1000) NULL,
+        CONSTRAINT [PK_RecoveryEvents] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_RecoveryEvents_RecoveryIncidents_IncidentId] FOREIGN KEY ([IncidentId]) REFERENCES [core].[RecoveryIncidents] ([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219035204_Resilience085'
+)
+BEGIN
+    CREATE INDEX [IX_RecoveryEvents_IncidentId_At] ON [core].[RecoveryEvents] ([IncidentId], [At]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219035204_Resilience085'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_RecoveryIncidents_Number] ON [core].[RecoveryIncidents] ([Number]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219035204_Resilience085'
+)
+BEGIN
+    CREATE INDEX [IX_RecoveryIncidents_StartedAt] ON [core].[RecoveryIncidents] ([StartedAt]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219035204_Resilience085'
+)
+BEGIN
+    CREATE INDEX [IX_RecoverySystems_Order] ON [core].[RecoverySystems] ([Order]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219035204_Resilience085'
+)
+BEGIN
+    CREATE INDEX [IX_RestoreDrills_StartedAt] ON [core].[RestoreDrills] ([StartedAt]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219035204_Resilience085'
+)
+BEGIN
+    INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261219035204_Resilience085', N'10.0.16');
+END;
+
+COMMIT;
+GO
+
