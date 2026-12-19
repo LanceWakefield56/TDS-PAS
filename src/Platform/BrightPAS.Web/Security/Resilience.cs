@@ -169,8 +169,13 @@ public sealed class ResilienceService(PasDbContext db, SettingsService settings,
         var count = await db.RecoveryIncidents.CountAsync(ct);
         var inc = new RecoveryIncident
         {
-            Id = Guid.NewGuid(), Number = $"RC{count + 1:000000}", Title = title.Trim(), Kind = kind, IsRehearsal = kind == "Rehearsal",
-            StartedAt = now, StartedBy = user
+            Id = Guid.NewGuid(),
+            Number = $"RC{count + 1:000000}",
+            Title = title.Trim(),
+            Kind = kind,
+            IsRehearsal = kind == "Rehearsal",
+            StartedAt = now,
+            StartedBy = user
         };
         db.RecoveryIncidents.Add(inc);
         db.RecoveryEvents.Add(new RecoveryEvent { IncidentId = inc.Id, At = now, Kind = "Started", By = user, Note = $"{kind}: {inc.Title}" });

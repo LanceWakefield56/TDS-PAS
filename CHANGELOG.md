@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 0.85.0 – (not yet released) – **Resilience**
+- **Critical systems recovery order (base system, ADR 0102, guide H102):** the hospital chooses which BrightPAS areas and outside systems come back first after an outage or cyber attack – tier, targets, owner, paper fallback – with a printable runbook.
+- **Recovery mode:** during a recovery, parts not yet restored say "coming back soon" with the fallback, and come back one by one as they are marked restored; a log and a report against the targets.
+- **Disaster recovery drills:** restores, failovers, vault restores and rehearsals recorded against the targets; Always On replica state where available.
+- **Upgrades without downtime:** take a web server out of the load balancer (/health/ready), upgrade it, bring it back; Setup keeps the previous version and `Setup.exe rollback` puts it back.
+- **Monitoring:** /metrics for monitoring tools (token, on site only) and alert rules shown on System health.
+- **Training copy:** `Setup.exe training-copy` restores the latest backup with made-up patient details, interfaces off and a TRAINING COPY banner.
+- Demo data, tests (ResilienceWebTests, ResilienceSetupTests) and robot area "Resilience" (3 steps).
+
 ## 0.84.0 – (not yet released) – **Clinical safety**
 - **Medicines reconciliation (licence "medrec", ADR 0101, guide H101):** home medicines with their source, a decision for each on admission and discharge (reason needed to change, hold or stop), gaps against the chart, discharge medicines list, file import, report.
 - **Safeguarding (licence "safeguarding"):** family violence and child protection screening with encrypted notes only the safeguarding lead reads, a discreet safety alert, screens due this week; restraint and seclusion register with less restrictive options, timed checks, debriefs and reports.

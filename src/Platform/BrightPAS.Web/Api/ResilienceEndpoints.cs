@@ -145,7 +145,8 @@ public static class ResilienceEndpoints
             var nodes = await db.ServerNodes.AsNoTracking().Where(n => n.LastSeenAt > now.AddDays(-1)).OrderBy(n => n.Name).ToListAsync();
             return Results.Ok(new
             {
-                mode = ClusterState.Mode, thisServer = ClusterState.NodeName,
+                mode = ClusterState.Mode,
+                thisServer = ClusterState.NodeName,
                 servers = nodes.Select(n => new { n.Name, n.Role, n.Version, n.StartedAt, n.LastSeenAt, n.RunsBackground, n.Draining, online = n.LastSeenAt > now.AddMinutes(-2) })
             });
         }).RequireAuthorization(Permissions.ResilienceAny);

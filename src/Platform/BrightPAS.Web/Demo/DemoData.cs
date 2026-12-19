@@ -2333,8 +2333,15 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         var start = _clock.GetUtcNow().AddDays(-30).AddHours(-3);
         var inc = new BrightPAS.Core.Resilience.RecoveryIncident
         {
-            Id = Guid.NewGuid(), Number = "RC000001", Title = "Rehearsal: server room power failure", Kind = "Rehearsal", IsRehearsal = true,
-            StartedAt = start, StartedBy = "admin", EndedAt = start.AddHours(5), EndedBy = "admin",
+            Id = Guid.NewGuid(),
+            Number = "RC000001",
+            Title = "Rehearsal: server room power failure",
+            Kind = "Rehearsal",
+            IsRehearsal = true,
+            StartedAt = start,
+            StartedBy = "admin",
+            EndedAt = start.AddHours(5),
+            EndedBy = "admin",
             Summary = "All tier 1 areas back within target except laboratory (supplier slow to restart the results feed)."
         };
         db.RecoveryIncidents.Add(inc);
