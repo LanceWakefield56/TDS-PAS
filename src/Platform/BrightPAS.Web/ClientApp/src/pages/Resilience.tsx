@@ -62,7 +62,7 @@ function Order({ manage }: { manage: boolean }) {
   useEffect(load, [load]);
   const suggested = async () => {
     setError(null);
-    try { const r = await api<{ added: number }>('/api/resilience/systems/suggested', { method: 'POST', body: '{}' }); setMsg(`${r.added} ${tx('systems added. Change the order, tiers and owners to suit your hospital.')}`); load(); }
+    try { const r = await api<{ added: number }>('/api/resilience/systems/suggested', { method: 'POST', body: {} }); setMsg(`${r.added} ${tx('systems added. Change the order, tiers and owners to suit your hospital.')}`); load(); }
     catch (e) { setError(errText(e)); }
   };
   const move = async (i: number, d: number) => {
@@ -70,11 +70,11 @@ function Order({ manage }: { manage: boolean }) {
     const j = i + d;
     if (j < 0 || j >= ids.length) return;
     [ids[i], ids[j]] = [ids[j], ids[i]];
-    try { await api('/api/resilience/systems/order', { method: 'PUT', body: JSON.stringify({ order: ids }) }); load(); } catch (e) { setError(errText(e)); }
+    try { await api('/api/resilience/systems/order', { method: 'PUT', body: { order: ids } }); load(); } catch (e) { setError(errText(e)); }
   };
   const save = async () => {
     setError(null);
-    try { await api('/api/resilience/systems', { method: 'POST', body: JSON.stringify({ ...edit, tier: Number(edit.tier), rtoMinutes: Number(edit.rtoMinutes), rpoMinutes: Number(edit.rpoMinutes) }) }); setEdit(null); load(); }
+    try { await api('/api/resilience/systems', { method: 'POST', body: { ...edit, tier: Number(edit.tier), rtoMinutes: Number(edit.rtoMinutes), rpoMinutes: Number(edit.rpoMinutes) } }); setEdit(null); load(); }
     catch (e) { setError(errText(e)); }
   };
   if (!v) return <Note error={error} />;
@@ -135,7 +135,7 @@ function Recovery({ recover }: { recover: boolean }) {
   useEffect(load, [load]);
   const call = async (path: string, method: string, body: unknown, after?: () => void) => {
     setError(null);
-    try { await api(path, { method, body: JSON.stringify(body) }); after?.(); load(); } catch (e) { setError(errText(e)); }
+    try { await api(path, { method, body: body }); after?.(); load(); } catch (e) { setError(errText(e)); }
   };
   const open = async (id: string) => { try { setReport({ id, ...(await api(`/api/resilience/recoveries/${id}`)) }); } catch (e) { setError(errText(e)); } };
   if (!v) return <Note error={error} />;
@@ -223,10 +223,10 @@ function Drills({ recover, manage }: { recover: boolean; manage: boolean }) {
   useEffect(load, [load]);
   const save = async () => {
     setError(null);
-    try { await api('/api/resilience/drills', { method: 'POST', body: JSON.stringify({ ...edit, minutes: Number(edit.minutes), dataLossMinutes: Number(edit.dataLossMinutes), startedAt: null }) }); setEdit(null); load(); }
+    try { await api('/api/resilience/drills', { method: 'POST', body: { ...edit, minutes: Number(edit.minutes), dataLossMinutes: Number(edit.dataLossMinutes), startedAt: null } }); setEdit(null); load(); }
     catch (e) { setError(errText(e)); }
   };
-  const saveEvery = async () => { setError(null); try { await api('/api/resilience/drills/every', { method: 'PUT', body: JSON.stringify({ days: Number(every) }) }); load(); } catch (e) { setError(errText(e)); } };
+  const saveEvery = async () => { setError(null); try { await api('/api/resilience/drills/every', { method: 'PUT', body: { days: Number(every) } }); load(); } catch (e) { setError(errText(e)); } };
   if (!v) return <Note error={error} />;
   const t = v.targets;
   return (
@@ -276,7 +276,7 @@ function Servers({ manage }: { manage: boolean }) {
   useEffect(load, [load]);
   const drain = async (name: string, draining: boolean) => {
     setError(null);
-    try { await api(`/api/resilience/servers/${encodeURIComponent(name)}/drain`, { method: 'PUT', body: JSON.stringify({ draining }) }); load(); } catch (e) { setError(errText(e)); }
+    try { await api(`/api/resilience/servers/${encodeURIComponent(name)}/drain`, { method: 'PUT', body: { draining } }); load(); } catch (e) { setError(errText(e)); }
   };
   if (!v) return <Note error={error} />;
   return (
@@ -303,7 +303,7 @@ function Monitoring({ manage }: { manage: boolean }) {
   const [msg, setMsg] = useState<string | null>(null);
   const load = useCallback(() => { api('/api/resilience/monitoring').then(setV).catch((e) => setError(errText(e))); }, []);
   useEffect(load, [load]);
-  const post = async (path: string, body: unknown = {}) => { setError(null); try { const r: any = await api(path, { method: 'POST', body: JSON.stringify(body) }); load(); return r; } catch (e) { setError(errText(e)); return null; } };
+  const post = async (path: string, body: unknown = {}) => { setError(null); try { const r: any = await api(path, { method: 'POST', body: body }); load(); return r; } catch (e) { setError(errText(e)); return null; } };
   if (!v) return <Note error={error} />;
   return (
     <div className="stack">
