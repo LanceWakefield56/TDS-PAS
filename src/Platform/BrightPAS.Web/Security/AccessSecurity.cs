@@ -106,9 +106,15 @@ public sealed class AccessService(PasDbContext db, UserManager<PasUser> users, U
         var clean = new string(value.Where(c => !char.IsWhiteSpace(c) && c != ':').ToArray());
         var row = new StaffCredential
         {
-            Id = Guid.NewGuid(), Kind = kind, UserName = user!.UserName!, ValueHash = hash, Hint = clean.Length <= 4 ? clean : clean[^4..],
+            Id = Guid.NewGuid(),
+            Kind = kind,
+            UserName = user!.UserName!,
+            ValueHash = hash,
+            Hint = clean.Length <= 4 ? clean : clean[^4..],
             PinHash = kind == "badge" ? new PasswordHasher<PasUser>().HashPassword(user, a.Pin!) : null,
-            Label = string.IsNullOrWhiteSpace(a.Label) ? null : a.Label.Trim(), CreatedAt = clock.GetUtcNow(), CreatedBy = actor,
+            Label = string.IsNullOrWhiteSpace(a.Label) ? null : a.Label.Trim(),
+            CreatedAt = clock.GetUtcNow(),
+            CreatedBy = actor,
         };
         db.StaffCredentials.Add(row);
         await db.SaveChangesAsync();
@@ -230,8 +236,13 @@ public sealed class AccessService(PasDbContext db, UserManager<PasUser> users, U
             if (scope == "privileged" && !isPriv) continue;
             db.AccessReviewItems.Add(new AccessReviewItem
             {
-                Id = Guid.NewGuid(), ReviewId = review.Id, UserName = u.UserName, DisplayName = u.DisplayName, Roles = string.Join(", ", u.Roles),
-                LastSignInAt = u.LastSignInAt, Privileged = isPriv,
+                Id = Guid.NewGuid(),
+                ReviewId = review.Id,
+                UserName = u.UserName,
+                DisplayName = u.DisplayName,
+                Roles = string.Join(", ", u.Roles),
+                LastSignInAt = u.LastSignInAt,
+                Privileged = isPriv,
             });
         }
         await db.SaveChangesAsync();

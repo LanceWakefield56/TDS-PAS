@@ -99,7 +99,10 @@ public sealed class ScimService(UserManager<PasUser> users, RoleManager<PasRole>
         foreach (var u in await users.GetUsersInRoleAsync(r.Name!)) members.Add(new JsonObject { ["value"] = u.Id.ToString(), ["display"] = u.DisplayName });
         return new JsonObject
         {
-            ["schemas"] = new JsonArray(GroupSchema), ["id"] = r.Id.ToString(), ["displayName"] = r.Name, ["members"] = members,
+            ["schemas"] = new JsonArray(GroupSchema),
+            ["id"] = r.Id.ToString(),
+            ["displayName"] = r.Name,
+            ["members"] = members,
             ["meta"] = new JsonObject { ["resourceType"] = "Group", ["location"] = $"{baseUrl}/Groups/{r.Id}" },
         };
     }

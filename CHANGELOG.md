@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 0.86.0 – (not yet released) – **Security and access**
+- **Passkeys (base system, ADR 0103, guide H103):** sign in with a fingerprint, face or device PIN – nothing to type and nothing to phish. Each person adds their own under My sign-in.
+- **Smart cards and badge tap-and-go:** staff smart card (certificate) sign-in; on site, a badge tap plus a short PIN gets staff back in during the shift after a full sign-in.
+- **User sync (SCIM 2.0):** Microsoft Entra ID, Okta and others create accounts, update names, add people to roles and switch accounts off when staff leave. Admin-type roles are never given by sync.
+- **Access reviews:** managers confirm everyone still needs their access; closing the review carries out the decisions. Privileged accounts listed; unused accounts can be locked automatically.
+- **Encryption keys:** change keys now or on a schedule; optional Azure Key Vault for keys and secrets.
+- **Each release:** a vulnerability scan report, and code signing when the certificate is supplied.
+- All new options are off by default. Demo data, tests (AccessWebTests) and robot area "Security and access" (3 steps).
+
 ## 0.85.0 – (not yet released) – **Resilience**
 - **Critical systems recovery order (base system, ADR 0102, guide H102):** the hospital chooses which BrightPAS areas and outside systems come back first after an outage or cyber attack – tier, targets, owner, paper fallback – with a printable runbook.
 - **Recovery mode:** during a recovery, parts not yet restored say "coming back soon" with the fallback, and come back one by one as they are marked restored; a log and a report against the targets.
