@@ -60,10 +60,39 @@ public sealed class DatabaseProbes(SecurityTestOptions o, SecurityReport r, IIns
             else r.Pass(Db, "Database backups", $"Last full backup {lastFull:dd MMM yyyy HH:mm}.");
 
             await CheckPrincipalsAsync(conn, ct);
+            await CheckLockdownAsync(conn, ct);
             await CheckAuditAsync(conn, ct);
             await CheckApplicationAsync(conn, ct);
             await CheckLicenceAsync(conn, ct);
         }
+    }
+
+    /// <summary>0.78.0: everything Setup's database lock-down does (ADR 0095), checked again.</summary>
+    private async Task CheckLockdownAsync(SqlConnection conn, CancellationToken ct)
+    {
+        foreach (var (name, sql, fix) in DatabaseLockdown.Checks)
+        {
+            int? ok;
+            try { ok = await Scalar<int?>(conn, sql, ct); }
+            catch (SqlException ex) { r.Warn(Db, name, $"Could not check: {ex.Message}", fix); continue; }
+            if (ok == 1) r.Pass(Db, name, "Locked down.");
+            else r.Fail(Db, name, "Not locked down.", fix);
+        }
+        var refused = await Scalar<int>(conn, """
+            SELECT COUNT(*) FROM sys.database_principals u
+            WHERE (u.name LIKE 'IIS APPPOOL\%' OR u.name LIKE 'brightpas[_]app%')
+              AND NOT EXISTS (SELECT 1 FROM sys.database_permissions p WHERE p.grantee_principal_id = u.principal_id AND p.state = 'D' AND p.permission_name = 'BACKUP DATABASE')
+            """, ct);
+        if (refused == 0) r.Pass(Db, "Website account cannot back up or change the database", "Backups, restores, table changes and audit-trail changes are explicitly refused for the website's account.");
+        else r.Fail(Db, "Website account cannot back up or change the database", $"{refused} website account(s) are not explicitly refused.", "Run Setup → 13 (Lock down the database).");
+        // 0.79.0 (ADR 0096): private port and encrypted connections.
+        var (port, encrypted) = (await Scalar<int?>(conn, "SELECT CAST(local_tcp_port AS int) FROM sys.dm_exec_connections WHERE session_id = @@SPID", ct),
+                                 await Scalar<string?>(conn, "SELECT CAST(encrypt_option AS nvarchar(10)) FROM sys.dm_exec_connections WHERE session_id = @@SPID", ct));
+        if (port is null) r.Pass(Db, "SQL Server on a private port", "Connected without TCP (shared memory on this server).");
+        else if (port == 1433) r.Warn(Db, "SQL Server on a private port", "SQL Server uses the well-known port 1433, which attackers scan first.", "Run Setup → 16 (Move SQL Server to a private port).");
+        else r.Pass(Db, "SQL Server on a private port", $"SQL Server uses private port {port}.");
+        if (string.Equals(encrypted, "TRUE", StringComparison.OrdinalIgnoreCase)) r.Pass(Db, "Database connections encrypted", "This connection is encrypted.");
+        else r.Fail(Db, "Database connections encrypted", "This connection to SQL Server is not encrypted.", "Run Setup → 16: it forces encryption on SQL Server.");
     }
 
     private async Task CheckPrincipalsAsync(SqlConnection conn, CancellationToken ct)

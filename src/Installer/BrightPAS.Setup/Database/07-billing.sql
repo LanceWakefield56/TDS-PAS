@@ -186,7 +186,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [billing].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261106112525_InitialBilling', N'10.0.14');
+    VALUES (N'20261106112525_InitialBilling', N'10.0.16');
 END;
 
 COMMIT;
@@ -223,7 +223,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [billing].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261108040617_IndexesIntegrity', N'10.0.14');
+    VALUES (N'20261108040617_IndexesIntegrity', N'10.0.16');
 END;
 
 COMMIT;
@@ -254,7 +254,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [billing].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261128070749_CreditNotes', N'10.0.14');
+    VALUES (N'20261128070749_CreditNotes', N'10.0.16');
 END;
 
 COMMIT;

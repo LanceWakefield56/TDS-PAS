@@ -13,6 +13,7 @@ using BrightPAS.Setup.Support;
 //                            [--app-windows-login DOMAIN\ACCOUNT$] [--sms-provider Modica|GenericHttp|TestOutbox|Off]
 //                            [--email-provider Smtp|TestOutbox|Off] [--demo-data]   (demo/training: fills a NEW database with invented data)
 //                            [--install-sql-express] (no SQL Server here: install Microsoft SQL Server Express, accepting its licence terms)
+//                            [--sql-port auto|keep|<port>] (0.79: move SQL Server on this machine to a private port; Express installed by Setup: auto)
 //                            [--offline] (never download; missing installers must be next to Setup.exe, IIS feature files in an 'sxs' folder)
 //   Setup.exe security-test  [--url https://server/] [--sql-server NAME] [--database BrightPAS] [--no-rate-limit-tests]
 //   Setup.exe diagnostics    (collects logs and settings into one zip file to send for help)
@@ -34,6 +35,9 @@ using BrightPAS.Setup.Support;
 //                            (DMZ server: installs the patient gateway behind Cloudflare Tunnel and tests the link)
 //   Setup.exe gateway-off    (main server: back to a single server; closes the gateway port)
 //   Setup.exe backup-setup … [--copy-user NASUSER]  (no domain: NAS sign-in stored encrypted; password from the prompt or BRIGHTPAS_NAS_PASSWORD)
+//   0.85 (ADR 0102):
+//   Setup.exe training-copy  [--copy-name BrightPAS_Training]  (latest backup into a new database; patient details made up; interfaces off)
+//   Setup.exe rollback       (puts back the program files kept by the last upgrade; the database is not changed)
 //   Common: --verbose (show every detail on screen), --quiet (no prompts)
 //   SQL password for --sql-user without prompts: environment variable BRIGHTPAS_SQL_PASSWORD (never on the command line).
 Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -58,7 +62,13 @@ if (command is null && interactive)
     Console.WriteLine("10. Patient gateway: make the gateway package (on the main BrightPAS server)");
     Console.WriteLine("11. Patient gateway: install THIS server as the gateway (DMZ server)");
     Console.WriteLine("12. Patient gateway: switch off (back to a single server)");
-    Console.Write("\nType 1 to 12 and press Enter: ");
+    Console.WriteLine("13. Lock down the database (SQL Server security settings – safe to run again)");
+    Console.WriteLine("14. Galactica Vault: set up the hidden, sealed copy of the data");
+    Console.WriteLine("15. Galactica Vault: check it / open a capsule after an attack");
+    Console.WriteLine("16. Move SQL Server to a private port (encrypted, SQL Browser off)");
+    Console.WriteLine("17. Make a training copy (latest backup, patient details made up)");
+    Console.WriteLine("18. Roll back to the version before the last upgrade");
+    Console.Write("\nType 1 to 18 and press Enter: ");
     var choice = Console.ReadLine()?.Trim();
     command = choice switch
     {
@@ -72,6 +82,12 @@ if (command is null && interactive)
         "10" => "gateway-package",
         "11" => "gateway-install",
         "12" => "gateway-off",
+        "13" => "lockdown-database",
+        "14" => "vault-setup",
+        "16" => "sql-port",
+        "17" => "training-copy",
+        "18" => "rollback",
+        "15" => Ui.YesNo("Open a capsule (restore)? Answer no just to check the vault.", false) ? "vault-restore" : "vault-verify",
         _ => "check"
     };
     if (choice == "3") cli = cli with { Install = cli.Install with { WhatIf = true } };
@@ -86,6 +102,11 @@ using var log = new InstallLog(InstallLog.DefaultPath(command switch
     "backup" or "backup-setup" => "Backup",
     "restore-test" => "RestoreTest",
     "encrypt-database" => "Encryption",
+    "lockdown-database" => "Lockdown",
+    "sql-port" => "SqlPort",
+    "training-copy" => "TrainingCopy",
+    "rollback" => "Rollback",
+    "vault-setup" or "vault" or "vault-verify" or "vault-restore" => "Vault",
     "restore-keys" => "KeyRecovery",
     "gateway-package" or "gateway-install" or "gateway-off" => "Gateway",
     _ => "Check"
@@ -109,6 +130,14 @@ try
         "backup-setup" => await RunBackupSetupAsync(),
         "restore-test" => await RunRestoreTestAsync(),
         "encrypt-database" => await RunEncryptAsync(),
+        "vault-setup" => await RunVaultSetupAsync(),
+        "vault" => await RunVaultAsync(),
+        "vault-verify" => RunVaultVerify(),
+        "vault-restore" => await RunVaultRestoreAsync(),
+        "sql-port" => await RunSqlPortAsync(),
+        "training-copy" => await RunTrainingCopyAsync(),
+        "rollback" => await RunRollbackAsync(),
+        "lockdown-database" => Report(await new DatabaseLockdown(AskDatabase(cli.Install), log).LockdownAsync(cli.Web.AppWindowsLogin ?? cli.Web.AppSqlLogin)),
         "restore-keys" => await RunRestoreKeysAsync(),
         "gateway-package" => await RunGatewayPackageAsync(),
         "gateway-install" => await RunGatewayInstallAsync(),
@@ -276,6 +305,129 @@ int RunCheck()
     return report.ExitCode;
 }
 
+// ---------------------------------------------------------------- 0.78.0 Galactica Vault (ADR 0095)
+
+string VaultPublicKeyPath() => Path.Combine(OperatingSystem.IsWindows() ? Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData) : AppContext.BaseDirectory, "BrightPAS", "vault", "vault-public.pem");
+
+async Task<int> RunVaultSetupAsync()
+{
+    var o = AskDatabase(cli.Install);
+    Console.WriteLine("""
+
+        GALACTICA VAULT
+        A sealed copy of BrightPAS's data, kept where an attacker would not look and cannot open. Every night a new capsule is added.
+        The live servers can ADD capsules but can never OPEN or change them: only the vault's private key can, and that key goes on a
+        USB stick in the safe – never on a server. Choose a vault folder only administrators know: best a NAS share with snapshots or
+        write-once (WORM) storage, or a disk that is unplugged and rotated. Do not call it "backup" or "BrightPAS".
+        """);
+    var folder = cli.VaultFolder ?? (interactive ? Ui.Ask(@"Vault folder (e.g. \\nas\archive$\fin-2019)", null) : null);
+    if (string.IsNullOrWhiteSpace(folder)) { Ui.Colour(ConsoleColor.Red, "Choose the vault folder (--vault-folder)."); return 2; }
+    var keyOut = cli.KeysFolder ?? (interactive ? Ui.Ask("Where to save the PRIVATE key (a USB stick, e.g. E:\\)", null) : null);
+    if (string.IsNullOrWhiteSpace(keyOut)) { Ui.Colour(ConsoleColor.Red, "Choose where to save the private key (--keys-folder), e.g. a USB stick."); return 2; }
+    var pass = Environment.GetEnvironmentVariable("BRIGHTPAS_VAULT_PASSPHRASE");
+    if (pass is null && interactive)
+    {
+        pass = Ui.Secret("Vault passphrase (at least 16 characters – write it down for the safe)");
+        if (Ui.Secret("Type it again") != pass) { Ui.Colour(ConsoleColor.Red, "The passphrases do not match."); return 2; }
+    }
+    if (string.IsNullOrEmpty(pass) || pass.Length < 16) { Ui.Colour(ConsoleColor.Red, "The vault passphrase must be at least 16 characters (BRIGHTPAS_VAULT_PASSPHRASE)."); return 2; }
+    log.AddSecret(pass);
+    var pubPath = VaultPublicKeyPath();
+    if (File.Exists(pubPath) && interactive && !Ui.YesNo("A vault key already exists on this server. Make a NEW key (old capsules still need the old key)?", false))
+        log.Info("Keeping the existing vault key.");
+    else
+    {
+        var (pub, priv) = GalacticaVault.CreateKeys(pass);
+        Directory.CreateDirectory(keyOut);
+        var id = GalacticaVault.KeyId(pub);
+        var keyFile = Path.Combine(keyOut, $"galactica-vault-private-{id}.pem");
+        await File.WriteAllTextAsync(keyFile, priv);
+        await File.WriteAllTextAsync(Path.Combine(keyOut, $"galactica-vault-card-{id}.txt"), $"""
+            GALACTICA VAULT – KEEP WITH THE PRIVATE KEY, IN THE SAFE
+            Key id:          {id}
+            Made:            {DateTimeOffset.UtcNow:yyyy-MM-dd HH:mm} UTC on {Environment.MachineName}
+            Vault folder:    {folder}
+            Database:        {o.Database} on {o.SqlServer}
+            Private key:     {Path.GetFileName(keyFile)} (this USB stick) – protected by the vault passphrase (kept separately)
+
+            To check the vault (no key needed):     BrightPAS-Setup.exe vault-verify --vault-folder "{folder}"
+            To open a capsule after an attack, on any clean Windows PC:
+              BrightPAS-Setup.exe vault-restore --capsule "<folder>\GV-<date>.gvault" --vault-key "<this USB>\{Path.GetFileName(keyFile)}" --out "C:\Restored"
+              then open C:\Restored\index.html – every table as CSV (Excel) and JSON. No database or BrightPAS needed.
+            Keep two copies of this USB stick in different places. Never copy the private key onto a server.
+            """);
+        Directory.CreateDirectory(Path.GetDirectoryName(pubPath)!);
+        await File.WriteAllTextAsync(pubPath, pub);
+        Ui.Colour(ConsoleColor.Green, $"\nPrivate key and vault card saved to {keyOut}. Take the USB stick out now and put it in the safe.");
+    }
+    try
+    {
+        Directory.CreateDirectory(folder);
+        if (OperatingSystem.IsWindows())
+        {
+            File.SetAttributes(folder, File.GetAttributes(folder) | FileAttributes.Hidden | FileAttributes.System);
+            // SYSTEM (the nightly task) may add files but not delete or rename them; administrators keep full control.
+            var r = await new ProcessRunner().RunAsync("icacls.exe", $"\"{folder}\" /inheritance:r /grant:r \"*S-1-5-18:(OI)(CI)(RX,WD,AD,WA,WEA)\" \"*S-1-5-32-544:(OI)(CI)F\"", CancellationToken.None);
+            if (r.ExitCode != 0) log.Warn($"Could not set the vault folder's permissions: {r.Output}");
+        }
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.Warn($"Vault folder: {ex.Message}"); }
+
+    if (OperatingSystem.IsWindows())
+    {
+        var tools = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "BrightPAS", "Tools");
+        Directory.CreateDirectory(tools);
+        var exe = Path.Combine(tools, "BrightPAS-Setup.exe");
+        if (!string.Equals(Environment.ProcessPath, exe, StringComparison.OrdinalIgnoreCase)) File.Copy(Environment.ProcessPath!, exe, overwrite: true);
+        await using (var c = new Microsoft.Data.SqlClient.SqlConnection(o.ConnectionString()))
+        {
+            await c.OpenAsync();
+            await new Microsoft.Data.SqlClient.SqlCommand("""
+                IF SUSER_ID(N'NT AUTHORITY\SYSTEM') IS NOT NULL AND DATABASE_PRINCIPAL_ID(N'NT AUTHORITY\SYSTEM') IS NULL CREATE USER [NT AUTHORITY\SYSTEM] FOR LOGIN [NT AUTHORITY\SYSTEM];
+                IF DATABASE_PRINCIPAL_ID(N'NT AUTHORITY\SYSTEM') IS NOT NULL ALTER ROLE [db_datareader] ADD MEMBER [NT AUTHORITY\SYSTEM];
+                """, c).ExecuteNonQueryAsync();
+        }
+        var args = $"/Create /F /RU SYSTEM /RL HIGHEST /SC DAILY /ST 02:40 /TN \"BrightPAS\\Nightly archive\" /TR \"\\\"{exe}\\\" vault --sql-server \\\"{o.SqlServer}\\\" --database \\\"{o.Database}\\\"{(o.TrustServerCertificate ? " --trust-server-certificate" : "")} --vault-folder \\\"{folder}\\\" --quiet\"";
+        var t = await new ProcessRunner().RunAsync("schtasks.exe", args, CancellationToken.None);
+        if (t.ExitCode == 0) log.Info("Scheduled: a new vault capsule every night at 02:40 (task 'BrightPAS\\Nightly archive').");
+        else log.Error($"Could not schedule the vault: {t.Output}");
+    }
+    else log.Warn("Not Windows: schedule 'vault' from cron instead.");
+    return Report(await new GalacticaVault(o, log, TimeProvider.System).WriteCapsuleAsync(folder, await File.ReadAllTextAsync(pubPath)));
+}
+
+async Task<int> RunVaultAsync()
+{
+    var pub = VaultPublicKeyPath();
+    if (!File.Exists(pub)) { log.Error("The vault is not set up on this server (Setup → 14)."); return 2; }
+    if (string.IsNullOrWhiteSpace(cli.VaultFolder)) { log.Error("Give the vault folder (--vault-folder)."); return 2; }
+    if (OperatingSystem.IsWindows() && cli.VaultFolder.StartsWith(@"\\", StringComparison.Ordinal) && NasCredential.Connect(cli.VaultFolder) is { } nas) log.Warn($"NAS sign-in: {nas}.");
+    return Report(await new GalacticaVault(cli.Install, log, TimeProvider.System).WriteCapsuleAsync(cli.VaultFolder, await File.ReadAllTextAsync(pub)));
+}
+
+int RunVaultVerify()
+{
+    var folder = cli.VaultFolder ?? (interactive ? Ui.Ask("Vault folder", null) : null);
+    if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) { Ui.Colour(ConsoleColor.Red, "Vault folder not found (--vault-folder)."); return 2; }
+    var (ok, problems, count) = GalacticaVault.Verify(folder);
+    if (ok) { Ui.Colour(ConsoleColor.Green, $"Galactica Vault intact: {count} capsule(s), none changed, missing or added from outside."); log.Info($"Vault verified: {count} capsules intact."); return 0; }
+    foreach (var p in problems) { Ui.Colour(ConsoleColor.Red, "  " + p); log.Error("Vault: " + p); }
+    Ui.Colour(ConsoleColor.Red, "Treat this as a security incident: keep the earlier copies (USB / NAS snapshots) safe and tell the Privacy Officer.");
+    return 1;
+}
+
+async Task<int> RunVaultRestoreAsync()
+{
+    var capsule = cli.Capsule ?? (interactive ? Ui.Ask("Capsule file (GV-….gvault)", null) : null);
+    var key = cli.VaultKey ?? (interactive ? Ui.Ask("Private key file (from the USB stick)", null) : null);
+    var outDir = cli.OutFolder ?? (interactive ? Ui.Ask("Folder for the restored files", @"C:\GalacticaRestore") : null);
+    if (capsule is null || key is null || outDir is null || !File.Exists(capsule) || !File.Exists(key)) { Ui.Colour(ConsoleColor.Red, "Give --capsule, --vault-key and --out (files must exist)."); return 2; }
+    var pass = Environment.GetEnvironmentVariable("BRIGHTPAS_VAULT_PASSPHRASE") ?? (interactive ? Ui.Secret("Vault passphrase") : null);
+    if (string.IsNullOrEmpty(pass)) { Ui.Colour(ConsoleColor.Red, "The vault passphrase is needed."); return 2; }
+    log.AddSecret(pass);
+    return Report(await GalacticaVault.RestoreAsync(capsule, await File.ReadAllTextAsync(key), pass, outDir));
+}
+
 async Task<int> RunInstallAsync()
 {
     // 0.42: the guided questions (or an answer file) decide what this server is, then only the matching steps run.
@@ -316,22 +468,109 @@ async Task<int> RunInstallAsync()
     }
     var exit = await RunPlatformInstallAsync();
     if (exit == 0 && answers is not null && !cli.Install.WhatIf) exit = await AfterInstallAsync(answers);
+    if (exit == 0 && !cli.Install.WhatIf) await OfferEncryptionAsync();
     return exit;
+}
+
+// 0.78.0 (ADR 0095): encryption at rest is offered straight after install (it was a separate menu choice). Unattended installs switch it
+// on when a certificate folder and BRIGHTPAS_CERT_PASSWORD are given. Express has no TDE.
+async Task OfferEncryptionAsync()
+{
+    try
+    {
+        var care = new DatabaseCare(cli.Install, log, TimeProvider.System);
+        if (await care.IsExpressAsync()) { log.Info("SQL Server Express has no database encryption (TDE); use Standard or Enterprise for live patient data."); return; }
+        await using (var c = new Microsoft.Data.SqlClient.SqlConnection(cli.Install.ConnectionString()))
+        {
+            await c.OpenAsync();
+            if (await new Microsoft.Data.SqlClient.SqlCommand("SELECT is_encrypted FROM sys.databases WHERE name = DB_NAME()", c).ExecuteScalarAsync() is true) return;
+        }
+        var unattended = cli.CertificateFolder is not null && Environment.GetEnvironmentVariable("BRIGHTPAS_CERT_PASSWORD") is { Length: > 0 };
+        if (unattended || (interactive && Ui.YesNo("\nSwitch on database encryption (TDE) now? Recommended: the database files and every backup are then encrypted.", true)))
+            await RunEncryptAsync();
+        else log.Warn("Database encryption (TDE) is off. Switch it on before live use: Setup → 8.");
+    }
+    catch (Microsoft.Data.SqlClient.SqlException ex) { log.Warn($"Could not check database encryption: {ex.Message}"); }
+}
+
+async Task<int> RunTrainingCopyAsync()
+{
+    // 0.85.0 (ADR 0102): a training/test copy from the latest backup with made-up patient details.
+    var o = AskDatabase(cli.Install);
+    var name = cli.CopyName;
+    if (interactive) name = Ui.Ask("Name of the training copy database", name ?? o.Database + "_Training");
+    if (interactive && !Ui.YesNo($"The latest backup of {o.Database} will be restored into {name ?? o.Database + "_Training"} (replacing it if it exists). Continue?", true)) { log.Info("Cancelled. Nothing was changed."); return 0; }
+    return Report(await new DatabaseCare(o, log, TimeProvider.System).TrainingCopyAsync(name));
+}
+
+async Task<int> RunRollbackAsync()
+{
+    // 0.85.0 (ADR 0102): put back the program files kept by the last upgrade.
+    var w = cli.Web;
+    var previous = AppRollback.PreviousOf(w.InstallDir);
+    var version = AppRollback.VersionIn(previous);
+    if (version is null) { Ui.Colour(ConsoleColor.Red, $"No earlier version was kept ({previous} not found)."); return 2; }
+    if (interactive && !Ui.YesNo($"Go back to BrightPAS {version}? The website stops for about a minute.", false)) { log.Info("Cancelled. Nothing was changed."); return 0; }
+    if (!OperatingSystem.IsWindows()) { Ui.Colour(ConsoleColor.Red, "Run this on the Windows web server."); return 2; }
+    var runner = new ProcessRunner();
+    var stop = await runner.RunPowerShellAsync(PowerShellScripts.StopSiteForUpdate(w.AppPoolName, w.InstallDir), CancellationToken.None);
+    log.Block("PowerShell output (take site offline)", stop.Output);
+    if (stop.ExitCode != 0) { Ui.Colour(ConsoleColor.Red, "Could not stop the website: " + stop.Output); return 2; }
+    var result = AppRollback.Restore(w.InstallDir, log);
+    var offline = Path.Combine(w.InstallDir, "app_offline.htm");
+    if (File.Exists(offline)) File.Delete(offline);
+    var start = await runner.RunPowerShellAsync($"$ErrorActionPreference='Stop'; Import-Module WebAdministration; Start-WebAppPool -Name '{w.AppPoolName.Replace("'", "''", StringComparison.Ordinal)}'; 'Started.'", CancellationToken.None);
+    log.Block("PowerShell output (start site)", start.Output);
+    return Report(result);
+}
+
+async Task<int> RunSqlPortAsync()
+{
+    // 0.79.0 (ADR 0096): move an existing SQL Server on this machine to a private port, then point the website at it.
+    var o = AskDatabase(cli.Install);
+    if (!o.IsLocalSqlServer()) { Ui.Colour(ConsoleColor.Red, "Run this on the SQL Server itself."); return 2; }
+    var port = cli.Install.SqlPrivatePort is > 0 and var chosen ? chosen : 0;
+    if (interactive)
+    {
+        var typed = Ui.Ask($"Port to use ({SqlPrivatePort.Low}–{SqlPrivatePort.High}), or press Enter for a random uncommon one", null)?.Trim();
+        if (!string.IsNullOrEmpty(typed) && int.TryParse(typed, System.Globalization.CultureInfo.InvariantCulture, out var t)) port = t;
+    }
+    var servers = new List<string>();
+    if (interactive)
+    {
+        var list = Ui.Ask("IP addresses of other BrightPAS servers that connect to this SQL Server (comma-separated; blank = only this server)", null);
+        if (!string.IsNullOrWhiteSpace(list)) servers.AddRange(list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+    }
+    if (interactive && !Ui.YesNo("SQL Server will restart and other programs using it need the new port. Continue?", false)) { log.Info("Cancelled. Nothing was changed."); return 0; }
+    var context = new InstallContext(o with { SqlPrivatePort = port, SqlServer = SqlPrivatePort.WithPort(o.SqlServer, 1433) }, SystemProbeBase.Create(), new ProcessRunner(), log, TimeProvider.System, cli.Web);
+    var records = await Installer.RunAsync([new SqlPrivatePortStep(servers)], context);
+    if (records.Any(r => r.Result.Outcome == StepOutcome.Failed)) return 2;
+    var newPort = InstallOptions.SplitHost(context.Options.SqlServer).Port;
+    if (SqlPrivatePort.UpdateWebSettings(cli.Web.InstallDir, newPort))
+    {
+        var r = await new ProcessRunner().RunPowerShellAsync($"Import-Module WebAdministration; Restart-WebAppPool -Name '{cli.Web.AppPoolName.Replace("'", "''", StringComparison.Ordinal)}'", CancellationToken.None);
+        log.Info(r.ExitCode == 0 ? "The website now connects on the new port (app pool restarted)." : "The website settings were updated – restart the BrightPAS app pool in IIS.");
+    }
+    else log.Info("No BrightPAS website on this server – on each app server run Setup again with SQL Server name <this server>," + newPort + ".");
+    Ui.Colour(ConsoleColor.Green, $"SQL Server's private port is {newPort}. Write it in the site's records.");
+    return 0;
 }
 
 async Task<int> RunSqlRoleAsync(SetupAnswers a)
 {
     var o = cli.Install with { SqlServer = cli.Install.SqlServer ?? "localhost" };
     if (interactive && !o.TrustServerCertificate) o = o with { TrustServerCertificate = Ui.YesNo("Is SQL Server using its own self-signed certificate (normal for a new install)?", true) };
+    if (interactive && o.SqlPrivatePort is null && InstallOptions.SplitHost(o.SqlServer).Port == 1433 && Ui.YesNo("Move SQL Server off port 1433 to a private port, with encryption forced and SQL Browser off (recommended)?", true)) o = o with { SqlPrivatePort = 0 };
     if (interactive && !o.WhatIf && !Ui.YesNo("\nReady. This creates or upgrades the BrightPAS database on this SQL Server. Continue?", false)) { log.Info("Cancelled by the user. Nothing was changed."); return 0; }
     var probe = SystemProbeBase.Create();
     LogProbe(log, probe, o.Drive);
     var context = new InstallContext(o, probe, new ProcessRunner(), log, TimeProvider.System, cli.Web);
-    var records = await Installer.RunAsync([new CreateDatabaseStep(), new ApplySchemaStep(), new BootstrapCodeStep(), new SqlFirewallStep(a.AppServerAddresses), new SaveSiteAnswersStep(a)], context);
+    var records = await Installer.RunAsync([new CreateDatabaseStep(), new ApplySchemaStep(), new BootstrapCodeStep(), new SqlPrivatePortStep(a.AppServerAddresses), new SqlFirewallStep(a.AppServerAddresses), new SaveSiteAnswersStep(a)], context);
     if (context.BootstrapCode is not null) log.AddSecret(context.BootstrapCode.Replace("-", string.Empty));
     if (records.Any(r => r.Result.Outcome == StepOutcome.Failed)) { Ui.Colour(ConsoleColor.Red, "STOPPED – read the red message above, fix it and run Setup again."); return 2; }
     if (o.WhatIf) { Ui.Colour(ConsoleColor.Cyan, "PREVIEW COMPLETE – nothing was changed."); return 0; }
     Ui.Colour(ConsoleColor.Green, "SQL SERVER READY for BrightPAS.");
+    if (InstallOptions.SplitHost(context.Options.SqlServer).Port is var sp && sp != 1433) Ui.Colour(ConsoleColor.Yellow, $"SQL Server's private port is {sp}. On each app server give the SQL Server name as <this server's name>,{sp}. Keep the port in the site's records.");
     if (context.BootstrapCode is not null) { Console.WriteLine("\nOne-time code for the first administrator (valid 7 days) – write it down:"); Ui.Colour(ConsoleColor.Yellow, $"\n        {context.BootstrapCode}\n"); }
     Console.WriteLine("Next: run Setup on the app server with the answer file for that server (role: app, sqlServer: this server's name).");
     if (a.BackupFolder is not null)
@@ -382,6 +621,14 @@ async Task<int> RunPlatformInstallAsync()
             Console.WriteLine(o.Offline ? "(from the SQLEXPR or SSEI installer next to Setup.exe)." : "(downloaded from Microsoft, about 300 MB). Express suits a sandbox or small site (10 GB per database).");
             Console.WriteLine("By answering yes you accept Microsoft's SQL Server Express licence terms (published at microsoft.com/sql-server).");
             o = o with { InstallSqlExpress = Ui.YesNo("Install SQL Server Express?", true) };
+            // A SQL Server that Setup installs itself always goes on a private port (Lance, 0.79).
+            if (o.InstallSqlExpress && o.SqlPrivatePort is null) o = o with { SqlPrivatePort = 0 };
+        }
+        else if (o.SqlPrivatePort is null && o.IsLocalSqlServer() && InstallOptions.SplitHost(o.SqlServer).Port == 1433)
+        {
+            Console.WriteLine("\nSQL Server uses the well-known port 1433, which attackers scan first. Setup can move it to an uncommon port,");
+            Console.WriteLine("force encrypted connections and switch SQL Browser off. SQL Server restarts; other programs using this SQL Server need the new port.");
+            if (Ui.YesNo("Move SQL Server to a private port (recommended)?", true)) o = o with { SqlPrivatePort = 0 };
         }
         o = o with { Database = Ui.Ask("Database name", o.DemoData && o.Database == "BrightPAS" ? "BrightPAS_Demo" : o.Database) ?? o.Database };
         if (o.SqlUser is null && !Ui.YesNo("Connect to SQL Server with your Windows account (recommended)?", true))
@@ -612,6 +859,13 @@ internal sealed record Cli(string? Command, InstallOptions Install, WebDeployOpt
     public string? AnswersFile { get; init; }
     public string? SaveAnswersFile { get; init; }
     public string? CopyUser { get; init; }
+    /// <summary>0.78.0 Galactica Vault: the vault folder, the private key file (restore only), the capsule to open and where to put it.</summary>
+    public string? VaultFolder { get; init; }
+    public string? VaultKey { get; init; }
+    public string? Capsule { get; init; }
+    public string? OutFolder { get; init; }
+    /// <summary>0.85.0: name of the training copy database (default &lt;database&gt;_Training).</summary>
+    public string? CopyName { get; init; }
 }
 
 internal static class CliParser
@@ -619,7 +873,7 @@ internal static class CliParser
     public static Cli Parse(string[] args)
     {
         var gw = new GatewayOptions();
-        string? answers = null, saveAnswers = null, copyUser = null;
+        string? copyName = null, answers = null, saveAnswers = null, copyUser = null, vaultFolder = null, vaultKey = null, capsule = null, outFolder = null;
         string? command = null, url = null;
         var o = new InstallOptions();
         var w = new WebDeployOptions();
@@ -632,10 +886,11 @@ internal static class CliParser
             string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value.");
             switch (a)
             {
-                case "check" or "install" or "security-test" or "diagnostics" or "backup" or "backup-setup" or "restore-test" or "encrypt-database" or "restore-keys"
-                    or "gateway-package" or "gateway-install" or "gateway-off":
+                case "check" or "install" or "security-test" or "diagnostics" or "backup" or "backup-setup" or "restore-test" or "encrypt-database" or "lockdown-database" or "restore-keys" or "vault-setup" or "vault" or "vault-verify" or "vault-restore"
+                    or "gateway-package" or "gateway-install" or "gateway-off" or "sql-port" or "training-copy" or "rollback":
                     command = a; break;
                 case "--answers": answers = Next(); break;
+                case "--copy-name": copyName = Next(); break;
                 case "--save-answers": saveAnswers = Next(); break;
                 case "--licence" or "--license": o = o with { LicenceFile = Next() }; break;
                 case "--all-modules": o = o with { AllModules = true }; break;
@@ -648,6 +903,10 @@ internal static class CliParser
                 case "--gateway-zip": gw = gw with { GatewayZip = Next() }; break;
                 case "--patients-url": gw = gw with { PatientsUrl = Next() }; break;
                 case "--copy-user": copyUser = Next(); break;
+                case "--vault-folder": vaultFolder = Next(); break;
+                case "--vault-key": vaultKey = Next(); break;
+                case "--capsule": capsule = Next(); break;
+                case "--out": outFolder = Next(); break;
                 case "--recovery-key": recoveryKey = Next(); break;
                 case "--keys-folder": keysFolder = Next(); break;
                 case "--backup-folder": bk = bk with { Folder = Next() }; break;
@@ -666,6 +925,7 @@ internal static class CliParser
                 case "--ignore-prerequisites": o = o with { IgnorePrerequisites = true }; break;
                 case "--demo-data": o = o with { DemoData = true }; break;
                 case "--install-sql-express": o = o with { InstallSqlExpress = true }; break;
+                case "--sql-port": { var v = Next(); o = o with { SqlPrivatePort = v.Equals("auto", StringComparison.OrdinalIgnoreCase) ? 0 : v.Equals("keep", StringComparison.OrdinalIgnoreCase) ? null : int.Parse(v, System.Globalization.CultureInfo.InvariantCulture) }; break; }
                 case "--offline": o = o with { Offline = true }; break;
                 case "--drive": o = o with { Drive = Next() }; break;
                 case "--web-package": w = w with { PackagePath = Next() }; break;
@@ -686,7 +946,7 @@ internal static class CliParser
         var pw = Environment.GetEnvironmentVariable("BRIGHTPAS_SQL_PASSWORD");
         if (o.SqlUser is not null && pw is not null) o = o with { SqlPassword = pw };
         return new Cli(command, o, w, quiet, verbose, url, noRate, bk, certFolder, recoveryKey, keysFolder)
-        { Gateway = gw, AnswersFile = answers, SaveAnswersFile = saveAnswers, CopyUser = copyUser };
+        { Gateway = gw, AnswersFile = answers, SaveAnswersFile = saveAnswers, CopyUser = copyUser, VaultFolder = vaultFolder, VaultKey = vaultKey, Capsule = capsule, OutFolder = outFolder, CopyName = copyName };
     }
 }
 

@@ -231,6 +231,7 @@ public sealed class AiAssistService(MsgDbContext db, MessagingService messages, 
         if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var u) || u.Scheme != "https") errors.Add("The AI service address must be https://.");
         if (e.Enabled)
         {
+            if (BrightPAS.Core.DataResidency.Strict) errors.Add(BrightPAS.Core.DataResidency.Refused);
             if (!e.PrivacyConfirmed) errors.Add("Confirm the privacy impact assessment covers this use before switching the assistant on.");
             if (string.IsNullOrWhiteSpace(e.PrivacyReference)) errors.Add("Enter the privacy assessment reference (e.g. PIA-2026-07, approved by the Privacy Officer).");
             if (s.AiKey is null && string.IsNullOrWhiteSpace(e.ApiKey)) errors.Add("Enter the AI service API key.");
@@ -249,7 +250,7 @@ public sealed class AiAssistService(MsgDbContext db, MessagingService messages, 
     public async Task<(string Endpoint, string Model, string Key)?> ConnectionAsync(CancellationToken ct = default)
     {
         var s = await messages.SettingsAsync(ct);
-        if (!s.AiEnabled || s.AiKey is null) return null;
+        if (!s.AiEnabled || s.AiKey is null || BrightPAS.Core.DataResidency.Strict) return null; // 0.48.0
         return (s.AiEndpoint ?? DefaultEndpoint, s.AiModel ?? DefaultModel, Encoding.UTF8.GetString(cipher.Unprotect(s.AiKey)));
     }
 

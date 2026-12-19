@@ -64,7 +64,7 @@ public sealed partial class LetterService(LettersDbContext db, PatientsDbContext
 
     [GeneratedRegex(@"\{([A-Za-z]+)\}")] private static partial Regex Token();
     [GeneratedRegex("^[A-Z0-9-]{2,30}$")] private static partial Regex CodeRx();
-    private static readonly CultureInfo Nz = CultureInfo.GetCultureInfo("en-NZ");
+    private static CultureInfo Nz => BrightPAS.Core.Regional.Culture; // 0.44.0: the organisation's country and currency
 
     public static IReadOnlyList<string> UnknownPlaceholders(string text) =>
         Token().Matches(text).Select(m => m.Groups[1].Value).Where(t => !Placeholders.ContainsKey(t)).Distinct().ToList();

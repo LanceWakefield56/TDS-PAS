@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useSession } from '../App';
 import { api, errText } from '../api';
 import { applyPrefs, cleanPrefs, resetTips, TEXT_SIZES, THEMES, UiPrefs } from '../prefs';
+import { tx, uiLocale } from '../i18n';
+import LanguagePicker from './LanguagePicker';
 
 /** "Display & help" in the top bar: theme, text size and tips, saved for this person and applied straight away. */
 export default function DisplayMenu() {
@@ -22,7 +24,7 @@ export default function DisplayMenu() {
   }, [open]);
 
   const save = async (change: Partial<UiPrefs>) => {
-    const next = { ...prefs, ...change };
+    const next = { ...prefs, language: prefs.language ?? uiLocale(), ...change };
     applyPrefs(next); // instant
     setLocal(next);
     setError(null); setSaved(false);
@@ -32,42 +34,43 @@ export default function DisplayMenu() {
   return (
     <div className="prefs-wrap" ref={wrap}>
       <button type="button" className="top-btn" aria-expanded={open} aria-controls="prefs-panel" onClick={() => setOpen(!open)}>
-        <span aria-hidden="true">◐</span><span className="lbl">Display &amp; help</span>
+        <span aria-hidden="true">◐</span><span className="lbl">{tx('Display & help')}</span>
       </button>
       {open && (
-        <div className="prefs-panel" id="prefs-panel" role="group" aria-label="Display and help">
-          <h2>Display &amp; help</h2>
+        <div className="prefs-panel" id="prefs-panel" role="group" aria-label={tx('Display and help')}>
+          <h2>{tx('Display & help')}</h2>
+          <LanguagePicker onChange={(code) => save({ language: code })} />
           <fieldset>
-            <legend>Look</legend>
+            <legend>{tx('Look')}</legend>
             <div className="theme-choices">
               {THEMES.map((t) => (
-                <label key={t.id} className="theme-choice" title={t.about}>
+                <label key={t.id} className="theme-choice" title={tx(t.about)}>
                   <input type="radio" name="theme" value={t.id} checked={prefs.theme === t.id} onChange={() => save({ theme: t.id })} />
                   <span className={`theme-swatch sw-${t.id}`} aria-hidden="true"><span className="a" /><span className="b" /><span className="c" /></span>
-                  {t.name}
+                  {tx(t.name)}
                 </label>
               ))}
             </div>
-            <p className="hint">{THEMES.find((t) => t.id === prefs.theme)?.about}</p>
+            <p className="hint">{tx(THEMES.find((t) => t.id === prefs.theme)?.about ?? '')}</p>
           </fieldset>
           <fieldset>
-            <legend>Text size</legend>
+            <legend>{tx('Text size')}</legend>
             <div className="seg">
               {TEXT_SIZES.map((s, i) => (
                 <label key={s.id} className={`t${i + 1}`}>
-                  <input type="radio" name="textSize" value={s.id} checked={prefs.textSize === s.id} onChange={() => save({ textSize: s.id })} />{s.name}
+                  <input type="radio" name="textSize" value={s.id} checked={prefs.textSize === s.id} onChange={() => save({ textSize: s.id })} />{tx(s.name)}
                 </label>
               ))}
             </div>
           </fieldset>
           <label className="switch-row">
-            <span>Show tips <span className="hint">– the <strong>?</strong> bubbles and page tips</span></span>
+            <span>{tx('Show tips')}{' '}<span className="hint">{tx('– the')}{' '}<strong>?</strong>{' '}{tx('bubbles and page tips')}</span></span>
             <input type="checkbox" role="switch" className="switch" checked={prefs.tips} onChange={(e) => save({ tips: e.target.checked })} />
           </label>
-          {prefs.tips && <button type="button" className="btn btn-link" onClick={() => { resetTips(me?.userName ?? ''); window.dispatchEvent(new Event('pas:tips-reset')); }}>Show page tips I closed again</button>}
-          <p className="hint">Press <strong>Ctrl + K</strong> on any page to jump to a screen by typing its name.</p>
+          {prefs.tips && <button type="button" className="btn btn-link" onClick={() => { resetTips(me?.userName ?? ''); window.dispatchEvent(new Event('pas:tips-reset')); }}>{tx('Show page tips I closed again')}</button>}
+          <p className="hint">{tx('Press')}{' '}<strong>{tx('Ctrl + K')}</strong>{' '}{tx('on any page to jump to a screen by typing its name.')}</p>
           {error && <div className="error" role="alert">{error}</div>}
-          {saved && <p className="hint" role="status">Saved for your account – it follows you to any computer.</p>}
+          {saved && <p className="hint" role="status">{tx('Saved for your account – it follows you to any computer.')}</p>}
         </div>
       )}
     </div>

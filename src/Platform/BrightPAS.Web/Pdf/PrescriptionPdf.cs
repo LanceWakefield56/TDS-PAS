@@ -12,7 +12,7 @@ namespace BrightPAS.Web.Pdf;
 /// </summary>
 public sealed class PrescriptionPdf : IPrescriptionPdf
 {
-    private static readonly CultureInfo Nz = CultureInfo.GetCultureInfo("en-NZ");
+    private static CultureInfo Nz => BrightPAS.Core.Regional.Culture; // 0.44.0: the organisation's country and currency
     private static string D(DateOnly d) => d.ToString("d MMM yyyy", Nz);
 
     public byte[] Render(PrescriptionPdfModel m)

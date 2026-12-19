@@ -12,6 +12,7 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
 
     public DbSet<Organisation.Organisation> Organisations => Set<Organisation.Organisation>();
     public DbSet<Site> Sites => Set<Site>();
+    public DbSet<StaffSite> StaffSites => Set<StaffSite>(); // 0.68.0
     public DbSet<Facility> Facilities => Set<Facility>();
     public DbSet<Location> Locations => Set<Location>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
@@ -22,6 +23,22 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
     public DbSet<ProcedureItem> Procedures => Set<ProcedureItem>();
     public DbSet<SystemSetting> Settings => Set<SystemSetting>();
     public DbSet<KeyEscrowRecord> KeyEscrow => Set<KeyEscrowRecord>();
+    public DbSet<Localisation.Translation> Translations => Set<Localisation.Translation>();
+    public DbSet<Fhir.FhirClient> FhirClients => Set<Fhir.FhirClient>(); // 0.47.0
+    public DbSet<Fhir.FhirToken> FhirTokens => Set<Fhir.FhirToken>();
+    public DbSet<Fhir.FhirJti> FhirJtis => Set<Fhir.FhirJti>();
+    public DbSet<Cluster.ServerNode> ServerNodes => Set<Cluster.ServerNode>(); // 0.49.0
+    public DbSet<Cluster.ClusterLease> ClusterLeases => Set<Cluster.ClusterLease>();
+    public DbSet<Cluster.SharedCacheEntry> SharedCache => Set<Cluster.SharedCacheEntry>();
+    public DbSet<Privacy.PrivacyRequest> PrivacyRequests => Set<Privacy.PrivacyRequest>(); // 0.50.0
+    public DbSet<Resilience.RecoverySystem> RecoverySystems => Set<Resilience.RecoverySystem>(); // 0.85.0
+    public DbSet<Resilience.RecoveryIncident> RecoveryIncidents => Set<Resilience.RecoveryIncident>();
+    public DbSet<Resilience.RecoveryEvent> RecoveryEvents => Set<Resilience.RecoveryEvent>();
+    public DbSet<Resilience.RestoreDrill> RestoreDrills => Set<Resilience.RestoreDrill>();
+    public DbSet<Resilience.AlertRule> AlertRules => Set<Resilience.AlertRule>();
+    public DbSet<Access.StaffCredential> StaffCredentials => Set<Access.StaffCredential>(); // 0.86.0
+    public DbSet<Access.AccessReview> AccessReviews => Set<Access.AccessReview>();
+    public DbSet<Access.AccessReviewItem> AccessReviewItems => Set<Access.AccessReviewItem>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -53,6 +70,115 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
             e.Property(x => x.Value).HasMaxLength(500);
             e.Property(x => x.UpdatedBy).HasMaxLength(100);
         });
+        b.Entity<Fhir.FhirClient>(e =>
+        {
+            e.ToTable("FhirClients");
+            e.Property(x => x.Name).HasMaxLength(100); e.Property(x => x.ClientId).HasMaxLength(64); e.HasIndex(x => x.ClientId).IsUnique();
+            e.Property(x => x.SecretHash).HasMaxLength(64); e.Property(x => x.PublicKeyPem).HasMaxLength(4000); e.Property(x => x.Scopes).HasMaxLength(1000);
+            e.Property(x => x.CreatedBy).HasMaxLength(100);
+        });
+        b.Entity<Fhir.FhirToken>(e =>
+        {
+            e.ToTable("FhirTokens"); e.HasKey(x => x.TokenHash);
+            e.Property(x => x.TokenHash).HasMaxLength(64); e.Property(x => x.Scopes).HasMaxLength(1000); e.HasIndex(x => x.ExpiresAt);
+        });
+        b.Entity<Fhir.FhirJti>(e =>
+        {
+            e.ToTable("FhirJtis"); e.HasKey(x => x.Id); e.Property(x => x.Id).HasMaxLength(200); e.HasIndex(x => x.ExpiresAt);
+        });
+        b.Entity<Cluster.ServerNode>(e =>
+        {
+            e.ToTable("ServerNodes"); e.HasKey(x => x.Name);
+            e.Property(x => x.Name).HasMaxLength(100); e.Property(x => x.Role).HasMaxLength(20); e.Property(x => x.Version).HasMaxLength(40);
+        });
+        b.Entity<Cluster.ClusterLease>(e =>
+        {
+            e.ToTable("ClusterLeases"); e.HasKey(x => x.Name);
+            e.Property(x => x.Name).HasMaxLength(40); e.Property(x => x.Holder).HasMaxLength(100);
+        });
+        b.Entity<Cluster.SharedCacheEntry>(e =>
+        {
+            e.ToTable("SharedCache"); e.HasKey(x => x.Key);
+            e.Property(x => x.Key).HasMaxLength(200); e.Property(x => x.Value).HasMaxLength(8000); e.HasIndex(x => x.ExpiresAt);
+        });
+        // 0.85.0 (ADR 0102): resilience – recovery order, recoveries, drills, alert rules.
+        b.Entity<Resilience.RecoverySystem>(e =>
+        {
+            e.ToTable("RecoverySystems");
+            e.Property(x => x.Kind).HasMaxLength(10); e.Property(x => x.Name).HasMaxLength(120); e.Property(x => x.Owner).HasMaxLength(120);
+            e.Property(x => x.Fallback).HasMaxLength(1000); e.Property(x => x.Routes).HasMaxLength(1000); e.Property(x => x.Status).HasMaxLength(12);
+            e.Property(x => x.StatusBy).HasMaxLength(100); e.HasIndex(x => x.Order);
+        });
+        b.Entity<Resilience.RecoveryIncident>(e =>
+        {
+            e.ToTable("RecoveryIncidents");
+            e.Property(x => x.Number).HasMaxLength(12); e.Property(x => x.Title).HasMaxLength(200); e.Property(x => x.Kind).HasMaxLength(20);
+            e.Property(x => x.StartedBy).HasMaxLength(100); e.Property(x => x.EndedBy).HasMaxLength(100); e.Property(x => x.Summary).HasMaxLength(2000);
+            e.HasIndex(x => x.Number).IsUnique(); e.HasIndex(x => x.StartedAt);
+        });
+        b.Entity<Resilience.RecoveryEvent>(e =>
+        {
+            e.ToTable("RecoveryEvents");
+            e.Property(x => x.Kind).HasMaxLength(12); e.Property(x => x.By).HasMaxLength(100); e.Property(x => x.Note).HasMaxLength(1000);
+            e.HasIndex(x => new { x.IncidentId, x.At });
+            e.HasOne<Resilience.RecoveryIncident>().WithMany().HasForeignKey(x => x.IncidentId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<Resilience.RestoreDrill>(e =>
+        {
+            e.ToTable("RestoreDrills");
+            e.Property(x => x.Kind).HasMaxLength(40); e.Property(x => x.By).HasMaxLength(100); e.Property(x => x.Notes).HasMaxLength(1000);
+            e.HasIndex(x => x.StartedAt);
+        });
+        b.Entity<Resilience.AlertRule>(e =>
+        {
+            e.ToTable("AlertRules");
+            e.Property(x => x.Name).HasMaxLength(120); e.Property(x => x.Metric).HasMaxLength(80); e.Property(x => x.Op).HasMaxLength(2);
+            e.Property(x => x.Severity).HasMaxLength(10);
+        });
+        // 0.86.0 (ADR 0103): smart cards / badges and access reviews.
+        b.Entity<Access.StaffCredential>(e =>
+        {
+            e.ToTable("StaffCredentials");
+            e.Property(x => x.Kind).HasMaxLength(10); e.Property(x => x.UserName).HasMaxLength(100); e.Property(x => x.ValueHash).HasMaxLength(64);
+            e.Property(x => x.Hint).HasMaxLength(8); e.Property(x => x.PinHash).HasMaxLength(200); e.Property(x => x.Label).HasMaxLength(100);
+            e.Property(x => x.CreatedBy).HasMaxLength(100);
+            e.HasIndex(x => new { x.Kind, x.ValueHash }).IsUnique(); e.HasIndex(x => x.UserName);
+        });
+        b.Entity<Access.AccessReview>(e =>
+        {
+            e.ToTable("AccessReviews");
+            e.Property(x => x.Number).HasMaxLength(12); e.Property(x => x.Name).HasMaxLength(200); e.Property(x => x.Scope).HasMaxLength(12);
+            e.Property(x => x.StartedBy).HasMaxLength(100); e.Property(x => x.Status).HasMaxLength(10); e.Property(x => x.ClosedBy).HasMaxLength(100);
+            e.HasIndex(x => x.Number).IsUnique();
+        });
+        b.Entity<Access.AccessReviewItem>(e =>
+        {
+            e.ToTable("AccessReviewItems");
+            e.Property(x => x.UserName).HasMaxLength(100); e.Property(x => x.DisplayName).HasMaxLength(200); e.Property(x => x.Roles).HasMaxLength(1000);
+            e.Property(x => x.Reviewer).HasMaxLength(100); e.Property(x => x.Decision).HasMaxLength(12); e.Property(x => x.RemoveRoles).HasMaxLength(1000);
+            e.Property(x => x.Note).HasMaxLength(500); e.Property(x => x.DecidedBy).HasMaxLength(100);
+            e.HasIndex(x => new { x.ReviewId, x.UserName }).IsUnique();
+            e.HasOne<Access.AccessReview>().WithMany().HasForeignKey(x => x.ReviewId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<Privacy.PrivacyRequest>(e =>
+        {
+            e.ToTable("PrivacyRequests");
+            e.Property(x => x.Kind).HasMaxLength(20); e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.RequestedBy).HasMaxLength(200); e.Property(x => x.Details).HasMaxLength(2000);
+            e.Property(x => x.ExtensionReason).HasMaxLength(500); e.Property(x => x.Outcome).HasMaxLength(2000);
+            e.Property(x => x.CreatedBy).HasMaxLength(100); e.Property(x => x.ClosedBy).HasMaxLength(100);
+            e.HasIndex(x => x.PatientId); e.HasIndex(x => new { x.Status, x.DueOn });
+        });
+        b.Entity<Localisation.Translation>(e =>
+        {
+            e.ToTable("Translations");
+            e.HasKey(x => new { x.Language, x.TextHash });
+            e.Property(x => x.Language).HasMaxLength(16);
+            e.Property(x => x.TextHash).HasMaxLength(64);
+            e.Property(x => x.Text).HasMaxLength(4000);
+            e.Property(x => x.Value).HasMaxLength(4000);
+            e.Property(x => x.UpdatedBy).HasMaxLength(100);
+        });
         b.Entity<KeyEscrowRecord>(e =>
         {
             e.ToTable("KeyEscrow");
@@ -80,7 +206,18 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
             e.Property(x => x.Postcode).HasMaxLength(10);
             e.Property(x => x.Phone).HasMaxLength(30);
             e.Property(x => x.Email).HasMaxLength(200);
+            e.Property(x => x.Code).HasMaxLength(12);
+            e.Property(x => x.TimeZone).HasMaxLength(64);
+            e.Property(x => x.Currency).HasMaxLength(3);
             e.HasMany(x => x.Facilities).WithOne().HasForeignKey(x => x.SiteId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<StaffSite>(e =>
+        {
+            e.ToTable("StaffSites");
+            e.Property(x => x.UserName).HasMaxLength(256);
+            e.HasIndex(x => new { x.UserName, x.SiteId }).IsUnique();
+            e.HasOne<Site>().WithMany().HasForeignKey(x => x.SiteId).OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<Facility>(e =>

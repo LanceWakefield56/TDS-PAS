@@ -95,6 +95,16 @@ public static partial class PasLogging
         {
             var feature = ctx.Features.Get<IExceptionHandlerPathFeature>();
             var reference = Reference(ctx);
+            // 0.78.0 (ADR 0095): input the database or the maths cannot take (a date past year 9999, a number too big, text longer than
+            // the field, a link to a record that is not there) is the sender's mistake, not a crash: a plain 400, logged as a warning.
+            if (BadInput(feature?.Error) is { } bad)
+            {
+                log.LogWarning("Refused bad input {Reference} on {Method} {Path}: {Kind}", reference, ctx.Request.Method,
+                    SafePath(feature?.Path is { } bp ? new PathString(bp) : ctx.Request.Path), feature?.Error?.GetType().Name);
+                ctx.Response.StatusCode = bad.Status;
+                await ctx.Response.WriteAsJsonAsync(new { error = "BadInput", message = bad.Message, reference, errors = new[] { bad.Message } });
+                return;
+            }
             log.LogError(feature?.Error, "Unexpected error {Reference} on {Method} {Path} for {User}", reference, ctx.Request.Method,
                 SafePath(feature?.Path is { } p ? new PathString(p) : ctx.Request.Path), ctx.User.Identity?.Name ?? "anonymous");
             ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
@@ -121,6 +131,32 @@ public static partial class PasLogging
             else if (log.IsEnabled(LogLevel.Debug))
                 log.LogDebug("{Method} {Path} answered {Status} in {Ms} ms", ctx.Request.Method, SafePath(ctx.Request.Path), status, sw.ElapsedMilliseconds);
         });
+    }
+
+    /// <summary>0.78.0: errors caused by what was sent rather than by BrightPAS (found by the attack robot's fuzzing).</summary>
+    public static (int Status, string Message)? BadInput(Exception? ex)
+    {
+        const string Check = "Some of the information is not valid (a date, number or text that is out of range). Please check it and try again.";
+        switch (ex)
+        {
+            case null: return null;
+            case KeyNotFoundException k: return (StatusCodes.Status404NotFound, k.Message.Length is > 0 and < 80 && !k.Message.Contains("key", StringComparison.Ordinal) ? k.Message : "Not found.");
+            case BadHttpRequestException:
+            case System.Text.Json.JsonException:
+            case FormatException:
+            case OverflowException:
+            case ArgumentException:
+                return (StatusCodes.Status400BadRequest, Check);
+            case Microsoft.EntityFrameworkCore.DbUpdateException { InnerException: Microsoft.Data.SqlClient.SqlException sql }:
+                return sql.Number switch
+                {
+                    2627 or 2601 => (StatusCodes.Status409Conflict, "That already exists. Please use a different name or code."),
+                    547 => (StatusCodes.Status400BadRequest, "That refers to a record that does not exist, or breaks a rule for this field."),
+                    2628 or 8152 or 8115 or 242 or 517 or 8114 or 220 or 232 => (StatusCodes.Status400BadRequest, Check),
+                    _ => null,
+                };
+            default: return null;
+        }
     }
 
     public sealed record LogLine(string Time, string Level, string Source, string Text);

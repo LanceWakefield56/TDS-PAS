@@ -86,19 +86,21 @@ public static class ModuleEndpoints
         var g = app.MapGroup("/api/theatre").RequireModule(TheatreModule.Id);
         g.MapGet("/locations", async (TheatreService svc) => Results.Ok(await svc.BookableLocationsAsync())).RequireAuthorization(Permissions.TheatreView);
         // 0.40.0: patient detail on lists follows the person's role (ListPrivacy); full-detail loads are logged.
-        g.MapGet("/sessions", async (DateOnly from, DateOnly? to, ClaimsPrincipal u, HttpContext http, TheatreService svc, BrightPAS.Core.Data.PasDbContext core, BrightPAS.Core.Audit.AuditWriter audit) =>
+        g.MapGet("/sessions", async (DateOnly from, DateOnly? to, ClaimsPrincipal u, HttpContext http, TheatreService svc, BrightPAS.Core.Data.PasDbContext core, BrightPAS.Core.Audit.AuditWriter audit, HospitalService hospitals) =>
         {
             var p = await ListPrivacy.ForAsync(u, core);
             var sessions = await svc.SessionsAsync(from, to ?? from);
+            if (await hospitals.AllowedLocationsAsync(u) is { } allowed) sessions = [.. sessions.Where(s => allowed.Contains(s.LocationId))]; // 0.68.0
             await LogListViewAsync(audit, u, http, p, sessions, from, to ?? from);
             return Results.Ok(sessions.Select(p.Apply));
         }).RequireAuthorization(Permissions.TheatreView);
         // 0.40.0: one booking, for the calendar / My day detail panel. Opening it is logged as a view of the patient (when details are shown).
-        g.MapGet("/bookings/{id:guid}", async (Guid id, ClaimsPrincipal u, HttpContext http, TheatreService svc, BrightPAS.Core.Data.PasDbContext core, BrightPAS.Core.Audit.AuditWriter audit) =>
+        g.MapGet("/bookings/{id:guid}", async (Guid id, ClaimsPrincipal u, HttpContext http, TheatreService svc, BrightPAS.Core.Data.PasDbContext core, BrightPAS.Core.Audit.AuditWriter audit, HospitalService hospitals) =>
         {
             var found = await svc.BookingWithSessionAsync(id);
             if (found is null) return Results.NotFound();
             var (session, booking) = found.Value;
+            if (await hospitals.AllowedLocationsAsync(u) is { } allowed && !allowed.Contains(session.LocationId)) return Results.NotFound(); // 0.78.0: not another hospital's booking
             var p = await ListPrivacy.ForAsync(u, core);
             var full = p.FullFor(session);
             if (full) await audit.WriteAsync(Me(u), "View", "TheatreBooking", id.ToString(), booking.PatientId.ToString(), workstation: AuthEndpoints.Workstation(http));

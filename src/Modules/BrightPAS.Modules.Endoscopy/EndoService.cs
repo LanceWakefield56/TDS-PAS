@@ -429,7 +429,7 @@ public sealed class EndoService(EndoDbContext db, MediaStore store, SettingsServ
     /// <summary>Starts a recording from the capture station: chunks are appended as they arrive so nothing is lost if the browser closes.</summary>
     public async Task<(Media? Row, string? Error)> StartVideoAsync(Guid procedureId, string contentType, string user, CancellationToken ct = default)
     {
-        var type = contentType.Split(';')[0].Trim().ToLowerInvariant();
+        var type = (contentType ?? "").Split(';')[0].Trim().ToLowerInvariant();
         if (type is not ("video/webm" or "video/mp4")) return (null, "The browser must record WebM or MP4 video.");
         var p = await OpenAsync(procedureId, ct, allowSigned: true);
         var m = new Media

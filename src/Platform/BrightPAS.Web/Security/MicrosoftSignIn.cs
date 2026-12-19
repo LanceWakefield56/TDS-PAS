@@ -7,7 +7,6 @@ using BrightPAS.Identity;
 using BrightPAS.Modules.Reminders;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -27,7 +26,7 @@ public sealed record MicrosoftSettingsEdit(bool Enabled, string? TenantId, strin
 /// <para>MFA: by default BrightPAS still asks for its own authenticator code. An administrator can choose to accept Microsoft's MFA
 /// instead – only when Microsoft says MFA was done for this sign-in (the "amr" claim contains "mfa").</para>
 /// </summary>
-public sealed class MicrosoftSignInService(SettingsService settings, ISecretProtector secrets, IHttpClientFactory http, IMemoryCache cache, TimeProvider clock)
+public sealed class MicrosoftSignInService(SettingsService settings, ISecretProtector secrets, IHttpClientFactory http, BrightPAS.Web.Cluster.DbDistributedCache cache, TimeProvider clock)
 {
     public const string Provider = "Microsoft";
     public const string EnabledKey = "auth.microsoft.enabled";
@@ -84,7 +83,7 @@ public sealed class MicrosoftSignInService(SettingsService settings, ISecretProt
         var state = Random(32);
         var verifier = Random(48);
         var nonce = Random(24);
-        cache.Set("ms-signin:" + state, new Pending(verifier, nonce, clock.GetUtcNow().AddMinutes(10)), TimeSpan.FromMinutes(10));
+        await cache.SetAsync("ms-signin:" + state, System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new Pending(verifier, nonce, clock.GetUtcNow().AddMinutes(10))), new Microsoft.Extensions.Caching.Distributed.DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10) }, ct); // 0.49.0: shared, so any server in a farm can finish it
         var challenge = Base64UrlEncoder.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
         var q = new Dictionary<string, string?>
         {
@@ -109,8 +108,9 @@ public sealed class MicrosoftSignInService(SettingsService settings, ISecretProt
     {
         if (string.IsNullOrEmpty(code) || string.IsNullOrEmpty(state)) return (null, "Microsoft did not return a sign-in code.");
         var key = "ms-signin:" + state;
-        if (!cache.TryGetValue(key, out Pending? p) || p is null || p.Expires < clock.GetUtcNow()) return (null, "The sign-in took too long or was started elsewhere – try again.");
-        cache.Remove(key); // one use only
+        var taken = await cache.TakeAsync(key, ct); // one use only, across servers
+        var p = taken is null ? null : System.Text.Json.JsonSerializer.Deserialize<Pending>(taken);
+        if (p is null || p.Expires < clock.GetUtcNow()) return (null, "The sign-in took too long or was started elsewhere – try again.");
         var s = await GetAsync(ct);
         var secret = secrets.Unprotect(await settings.GetAsync(SecretKey, ct) ?? "");
         if (!s.Enabled || s.TenantId is null || s.ClientId is null || s.PublicUrl is null || string.IsNullOrEmpty(secret)) return (null, "Microsoft sign-in is not set up.");

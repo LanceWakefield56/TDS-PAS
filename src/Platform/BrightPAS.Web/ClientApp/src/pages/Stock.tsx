@@ -4,6 +4,7 @@ import { api, downloadPost, errText, formatDate, money, nzDateTime, Perm, Patien
 import { useSession } from '../App';
 import PatientPicker from '../components/PatientPicker';
 import Modal from '../components/Modal';
+import { tx } from '../i18n';
 
 /** Consumables and implants, implant records for recalls, and purchasing (orders, goods receipt, invoices, Xero bills). */
 export default function Stock() {
@@ -17,7 +18,7 @@ export default function Stock() {
   };
   return (
     <div className="stack-lg">
-      <div className="page-head"><h1>Stock, implants &amp; purchasing</h1><p className="muted">Stock levels, lots and expiry; implants recorded against patients for recalls; orders, goods receipt and supplier invoices for Xero.</p></div>
+      <div className="page-head"><h1>{tx('Stock, implants & purchasing')}</h1><p className="muted">{tx('Stock levels, lots and expiry; implants recorded against patients for recalls; orders, goods receipt and supplier invoices for Xero.')}</p></div>
       {error && <p className="error" role="alert">{error}</p>}{msg && <p className="ok-text" role="status">{msg}</p>}
       <section className="card stack">
         <div className="tabs" role="tablist">{[['stock', 'Stock'], ['implants', 'Implants'], ['orders', 'Orders']].map(([k, t]) =>
@@ -50,28 +51,28 @@ function StockList({ act }: { act: Act }) {
   const f = (k: string, label: string, type = 'text') => <label>{label}<input type={type} value={edit[k] ?? ''} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} /></label>;
   return (
     <div className="stack">
-      <div className="row"><label className="check"><input type="checkbox" checked={low} onChange={(e) => setLow(e.target.checked)} /> Only items at or below reorder level</label>
-        {can(Perm.StockManage) && <button className="btn btn-light" onClick={async () => { const r = await act(() => api('/api/assets/orders/reorder', { body: {} }), (x) => x.created.length ? `Draft orders: ${x.created.join('; ')}. Approve them on Orders.` : 'Nothing needs reordering.'); if (r) load(); }}>Draft orders for low stock</button>}
-        {can(Perm.AssetsManage) && <button className="btn btn-light" onClick={() => setEdit({ code: '', name: '', unit: 'each', isImplant: false, supplierId: '', supplierCode: '', reorderLevel: 0, reorderQuantity: 0, unitCost: 0, accountCode: '', isActive: true })}>Add stock item</button>}</div>
-      {edit && <Modal title={edit.id ? `Edit ${edit.name}` : 'New stock item'} onClose={() => setEdit(null)}><div className="form-grid">
+      <div className="row"><label className="check"><input type="checkbox" checked={low} onChange={(e) => setLow(e.target.checked)} />{' '}{tx('Only items at or below reorder level')}</label>
+        {can(Perm.StockManage) && <button className="btn btn-light" onClick={async () => { const r = await act(() => api('/api/assets/orders/reorder', { body: {} }), (x) => x.created.length ? `Draft orders: ${x.created.join('; ')}. Approve them on Orders.` : 'Nothing needs reordering.'); if (r) load(); }}>{tx('Draft orders for low stock')}</button>}
+        {can(Perm.AssetsManage) && <button className="btn btn-light" onClick={() => setEdit({ code: '', name: '', unit: 'each', isImplant: false, supplierId: '', supplierCode: '', reorderLevel: 0, reorderQuantity: 0, unitCost: 0, accountCode: '', isActive: true })}>{tx('Add stock item')}</button>}</div>
+      {edit && <Modal title={edit.id ? `Edit ${edit.name}` : tx('New stock item')} onClose={() => setEdit(null)}><div className="form-grid">
         {f('code', 'Stock code')}{f('name', 'Name')}{f('unit', 'Unit (each, box…)')}
-        <label>Supplier<select value={edit.supplierId ?? ''} onChange={(e) => setEdit({ ...edit, supplierId: e.target.value })}><option value="">—</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        <label>{tx('Supplier')}<select value={edit.supplierId ?? ''} onChange={(e) => setEdit({ ...edit, supplierId: e.target.value })}><option value="">—</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         {f('supplierCode', "Supplier's product code")}{f('reorderLevel', 'Reorder when down to', 'number')}{f('reorderQuantity', 'Order quantity', 'number')}{f('unitCost', 'Unit cost ($ ex GST)', 'number')}{f('accountCode', 'Xero account code')}
-        <label className="check"><input type="checkbox" checked={edit.isImplant} onChange={(e) => setEdit({ ...edit, isImplant: e.target.checked })} /> Implant (recorded against the patient)</label>
-        <label className="check"><input type="checkbox" checked={edit.isActive} onChange={(e) => setEdit({ ...edit, isActive: e.target.checked })} /> Active</label></div>
-        <div className="row"><button className="btn btn-primary" onClick={save}>Save</button><button className="btn btn-light" onClick={() => setEdit(null)}>Cancel</button></div></Modal>}
-      {!rows ? <p>Loading…</p> : rows.length === 0 ? <p className="muted">No stock items.</p> : (
-        <table className="results"><thead><tr><th>Item</th><th>On hand</th><th>On order</th><th>Reorder at</th><th>Next expiry</th></tr></thead>
-          <tbody>{rows.map((r) => <tr key={r.id} className={sel?.id === r.id ? 'selected' : ''}><td><button className="btn btn-link" onClick={() => open(r)}>{r.code} {r.name}</button><div className="small muted">{r.supplier}{r.isImplant && ' · implant'}</div></td>
-            <td>{r.onHand} {r.unit}{r.belowReorder && <> <span className="pill bad">Low</span></>}</td><td>{r.onOrder || ''}</td><td>{r.reorderLevel || '—'}</td><td>{r.nextExpiry ? formatDate(r.nextExpiry) : '—'}</td></tr>)}</tbody></table>)}
+        <label className="check"><input type="checkbox" checked={edit.isImplant} onChange={(e) => setEdit({ ...edit, isImplant: e.target.checked })} />{' '}{tx('Implant (recorded against the patient)')}</label>
+        <label className="check"><input type="checkbox" checked={edit.isActive} onChange={(e) => setEdit({ ...edit, isActive: e.target.checked })} />{' '}{tx('Active')}</label></div>
+        <div className="row"><button className="btn btn-primary" onClick={save}>{tx('Save')}</button><button className="btn btn-light" onClick={() => setEdit(null)}>{tx('Cancel')}</button></div></Modal>}
+      {!rows ? <p>{tx('Loading…')}</p> : rows.length === 0 ? <p className="muted">{tx('No stock items.')}</p> : (
+        <table className="results"><thead><tr><th>{tx('Item')}</th><th>{tx('On hand')}</th><th>{tx('On order')}</th><th>{tx('Reorder at')}</th><th>{tx('Next expiry')}</th></tr></thead>
+          <tbody>{rows.map((r) => <tr key={r.id} className={sel?.id === r.id ? 'selected' : ''}><td><button className="btn btn-link" onClick={() => open(r)}>{r.code} {r.name}</button><div className="small muted">{r.supplier}{r.isImplant && tx(' · implant')}</div></td>
+            <td>{r.onHand} {r.unit}{r.belowReorder && <> <span className="pill bad">{tx('Low')}</span></>}</td><td>{r.onOrder || ''}</td><td>{r.reorderLevel || '—'}</td><td>{r.nextExpiry ? formatDate(r.nextExpiry) : '—'}</td></tr>)}</tbody></table>)}
       {sel && <div className="card subtle stack">
-        <div className="row"><h2>{sel.code} {sel.name}</h2>{can(Perm.AssetsManage) && <button className="btn btn-light btn-small" onClick={() => setEdit({ ...sel, supplierId: sel.supplierId ?? '' })}>Edit</button>}</div>
-        {lots.length === 0 ? <p className="muted">None in stock.</p> : <table className="results compact"><thead><tr><th>Lot</th><th>Expiry</th><th>On hand</th><th>Received</th></tr></thead>
+        <div className="row"><h2>{sel.code} {sel.name}</h2>{can(Perm.AssetsManage) && <button className="btn btn-light btn-small" onClick={() => setEdit({ ...sel, supplierId: sel.supplierId ?? '' })}>{tx('Edit')}</button>}</div>
+        {lots.length === 0 ? <p className="muted">{tx('None in stock.')}</p> : <table className="results compact"><thead><tr><th>{tx('Lot')}</th><th>{tx('Expiry')}</th><th>{tx('On hand')}</th><th>{tx('Received')}</th></tr></thead>
           <tbody>{lots.map((l) => <tr key={l.id}><td>{l.lot}</td><td>{l.expiry ? formatDate(l.expiry) : '—'}</td><td>{l.onHand}</td><td>{formatDate(l.receivedOn)}</td></tr>)}</tbody></table>}
-        {can(Perm.StockManage) && !sel.isImplant && <div className="row"><label>Quantity used<input type="number" value={use.quantity} onChange={(e) => setUse({ ...use, quantity: e.target.value })} /></label>
-          <label>Reason / case<input value={use.reason} onChange={(e) => setUse({ ...use, reason: e.target.value })} /></label>
-          <button className="btn btn-light" onClick={async () => { if (await act(() => api('/api/assets/stock/use', { body: { stockItemId: sel.id, quantity: Number(use.quantity), reason: use.reason || null } }), 'Stock taken (earliest expiry first).')) { load(); open(sel); } }}>Take from stock</button></div>}
-        {sel.isImplant && <p className="hint">Implants are taken from stock when recorded against a patient (Implants tab).</p>}
+        {can(Perm.StockManage) && !sel.isImplant && <div className="row"><label>{tx('Quantity used')}<input type="number" value={use.quantity} onChange={(e) => setUse({ ...use, quantity: e.target.value })} /></label>
+          <label>{tx('Reason / case')}<input value={use.reason} onChange={(e) => setUse({ ...use, reason: e.target.value })} /></label>
+          <button className="btn btn-light" onClick={async () => { if (await act(() => api('/api/assets/stock/use', { body: { stockItemId: sel.id, quantity: Number(use.quantity), reason: use.reason || null } }), 'Stock taken (earliest expiry first).')) { load(); open(sel); } }}>{tx('Take from stock')}</button></div>}
+        {sel.isImplant && <p className="hint">{tx('Implants are taken from stock when recorded against a patient (Implants tab).')}</p>}
       </div>}
     </div>
   );
@@ -95,19 +96,19 @@ function Implants({ act }: { act: Act }) {
   return (
     <div className="stack">
       <PatientPicker value={patient} onChange={setPatient} />
-      {patient && can(Perm.StockManage) && <div className="card subtle stack"><h2>Record an implant for {patient.familyName.toUpperCase()}, {patient.givenNames}</h2><div className="form-grid">
-        <label>Implant<select value={form.stockItemId} onChange={(e) => setForm({ ...form, stockItemId: e.target.value })}><option value="">Choose…</option>{items.map((i) => <option key={i.id} value={i.id}>{i.code} {i.name}</option>)}</select></label>
-        <label>Lot / batch<input value={form.lot} onChange={(e) => setForm({ ...form, lot: e.target.value })} /></label>
-        <label>Serial number<input value={form.serialNumber} onChange={(e) => setForm({ ...form, serialNumber: e.target.value })} /></label>
-        <label>Manufacturer<input value={form.manufacturer} onChange={(e) => setForm({ ...form, manufacturer: e.target.value })} /></label>
-        <label>Site<input value={form.site} onChange={(e) => setForm({ ...form, site: e.target.value })} placeholder="e.g. Left inguinal" /></label>
-        <label>Date<input type="date" value={form.implantedOn} onChange={(e) => setForm({ ...form, implantedOn: e.target.value })} /></label></div>
-        <div><button className="btn btn-primary" onClick={record}>Record implant</button></div></div>}
-      <div className="card subtle row"><label>Recall – implant<select value={recall.stockItemId} onChange={(e) => setRecall({ ...recall, stockItemId: e.target.value })}><option value="">Choose…</option>{items.map((i) => <option key={i.id} value={i.id}>{i.code} {i.name}</option>)}</select></label>
-        <label>Lot (optional)<input value={recall.lot} onChange={(e) => setRecall({ ...recall, lot: e.target.value })} /></label>
-        <button className="btn btn-light" disabled={!recall.stockItemId} onClick={findRecall}>Find patients</button></div>
-      {rows && (rows.length === 0 ? <p className="muted">No implants recorded.</p> : (
-        <table className="results"><thead><tr><th>Date</th><th>Patient</th><th>Implant</th><th>Lot / serial</th><th>Site</th></tr></thead>
+      {patient && can(Perm.StockManage) && <div className="card subtle stack"><h2>{tx('Record an implant for')}{' '}{patient.familyName.toUpperCase()}, {patient.givenNames}</h2><div className="form-grid">
+        <label>{tx('Implant')}<select value={form.stockItemId} onChange={(e) => setForm({ ...form, stockItemId: e.target.value })}><option value="">{tx('Choose…')}</option>{items.map((i) => <option key={i.id} value={i.id}>{i.code} {i.name}</option>)}</select></label>
+        <label>{tx('Lot / batch')}<input value={form.lot} onChange={(e) => setForm({ ...form, lot: e.target.value })} /></label>
+        <label>{tx('Serial number')}<input value={form.serialNumber} onChange={(e) => setForm({ ...form, serialNumber: e.target.value })} /></label>
+        <label>{tx('Manufacturer')}<input value={form.manufacturer} onChange={(e) => setForm({ ...form, manufacturer: e.target.value })} /></label>
+        <label>{tx('Site')}<input value={form.site} onChange={(e) => setForm({ ...form, site: e.target.value })} placeholder={tx('e.g. Left inguinal')} /></label>
+        <label>{tx('Date')}<input type="date" value={form.implantedOn} onChange={(e) => setForm({ ...form, implantedOn: e.target.value })} /></label></div>
+        <div><button className="btn btn-primary" onClick={record}>{tx('Record implant')}</button></div></div>}
+      <div className="card subtle row"><label>{tx('Recall – implant')}<select value={recall.stockItemId} onChange={(e) => setRecall({ ...recall, stockItemId: e.target.value })}><option value="">{tx('Choose…')}</option>{items.map((i) => <option key={i.id} value={i.id}>{i.code} {i.name}</option>)}</select></label>
+        <label>{tx('Lot (optional)')}<input value={recall.lot} onChange={(e) => setRecall({ ...recall, lot: e.target.value })} /></label>
+        <button className="btn btn-light" disabled={!recall.stockItemId} onClick={findRecall}>{tx('Find patients')}</button></div>
+      {rows && (rows.length === 0 ? <p className="muted">{tx('No implants recorded.')}</p> : (
+        <table className="results"><thead><tr><th>{tx('Date')}</th><th>{tx('Patient')}</th><th>{tx('Implant')}</th><th>{tx('Lot / serial')}</th><th>{tx('Site')}</th></tr></thead>
           <tbody>{rows.map((r) => <tr key={r.id}><td>{formatDate(r.implantedOn)}</td><td><a href={`/patients/${r.patientId}`}>{r.patient}</a></td><td>{r.item}<div className="small muted">{r.manufacturer}</div></td><td>{r.lot}{r.serialNumber && ` / ${r.serialNumber}`}</td><td>{r.site}</td></tr>)}</tbody></table>))}
     </div>
   );
@@ -131,35 +132,35 @@ function Orders({ act }: { act: Act }) {
   const xero = async () => { try { const name = await downloadPost('/api/assets/xero/bills', { markExported: true }); act(async () => name, `Downloaded ${name} – import it in Xero (Bills to pay › Import).`); await load(); } catch (x: any) { act(async () => { throw x; }); } };
   return (
     <div className="stack">
-      {can(Perm.PurchasingApprove) && <div><button className="btn btn-light" onClick={xero}>Download matched invoices for Xero</button></div>}
-      {!rows ? <p>Loading…</p> : rows.length === 0 ? <p className="muted">No orders yet. Use "Draft orders for low stock" on the Stock tab.</p> : (
-        <table className="results"><thead><tr><th>Order</th><th>Supplier</th><th>Status</th><th>Total ex GST</th><th>Created</th></tr></thead>
+      {can(Perm.PurchasingApprove) && <div><button className="btn btn-light" onClick={xero}>{tx('Download matched invoices for Xero')}</button></div>}
+      {!rows ? <p>{tx('Loading…')}</p> : rows.length === 0 ? <p className="muted">{tx('No orders yet. Use "Draft orders for low stock" on the Stock tab.')}</p> : (
+        <table className="results"><thead><tr><th>{tx('Order')}</th><th>{tx('Supplier')}</th><th>{tx('Status')}</th><th>{tx('Total ex GST')}</th><th>{tx('Created')}</th></tr></thead>
           <tbody>{rows.map((o) => <tr key={o.id} className={sel?.id === o.id ? 'selected' : ''}><td><button className="btn btn-link" onClick={() => setSel(o)}>{o.number}</button></td><td>{o.supplier}</td>
-            <td>{o.status === 'PartReceived' ? 'Part received' : o.status}</td><td>{money(o.totalExGst)}</td><td>{nzDateTime(o.createdAt)} · {o.createdBy}</td></tr>)}</tbody></table>)}
+            <td>{o.status === 'PartReceived' ? tx('Part received') : o.status}</td><td>{money(o.totalExGst)}</td><td>{nzDateTime(o.createdAt)} · {o.createdBy}</td></tr>)}</tbody></table>)}
       {sel && <div className="card subtle stack">
         <h2>{sel.number} – {sel.supplier}</h2>
-        <table className="results compact"><thead><tr><th>Item</th><th>Ordered</th><th>Unit cost</th><th>Received</th>{['Approved', 'Sent', 'PartReceived'].includes(sel.status) && can(Perm.StockManage) && <th>Receive now</th>}</tr></thead>
+        <table className="results compact"><thead><tr><th>{tx('Item')}</th><th>{tx('Ordered')}</th><th>{tx('Unit cost')}</th><th>{tx('Received')}</th>{['Approved', 'Sent', 'PartReceived'].includes(sel.status) && can(Perm.StockManage) && <th>{tx('Receive now')}</th>}</tr></thead>
           <tbody>{sel.items.map((l: any) => { const r = receipt[l.id] ?? { quantity: '', lot: '', expiry: '' }; return <tr key={l.id}><td>{l.code} {l.name}</td><td>{l.quantity}</td><td>{money(l.unitCost)}</td><td>{l.quantityReceived}</td>
             {['Approved', 'Sent', 'PartReceived'].includes(sel.status) && can(Perm.StockManage) && <td><div className="row">
-              <input aria-label={`Quantity received of ${l.name}`} type="number" value={r.quantity} onChange={(e) => setReceipt({ ...receipt, [l.id]: { ...r, quantity: e.target.value } })} placeholder="Qty" />
-              <input aria-label={`Lot of ${l.name}`} value={r.lot} onChange={(e) => setReceipt({ ...receipt, [l.id]: { ...r, lot: e.target.value } })} placeholder="Lot" />
-              <input aria-label={`Expiry of ${l.name}`} type="date" value={r.expiry} onChange={(e) => setReceipt({ ...receipt, [l.id]: { ...r, expiry: e.target.value } })} /></div></td>}</tr>; })}</tbody></table>
+              <input aria-label={tx('Quantity received of {0}', l.name)} type="number" value={r.quantity} onChange={(e) => setReceipt({ ...receipt, [l.id]: { ...r, quantity: e.target.value } })} placeholder={tx('Qty')} />
+              <input aria-label={tx('Lot of {0}', l.name)} value={r.lot} onChange={(e) => setReceipt({ ...receipt, [l.id]: { ...r, lot: e.target.value } })} placeholder={tx('Lot')} />
+              <input aria-label={tx('Expiry of {0}', l.name)} type="date" value={r.expiry} onChange={(e) => setReceipt({ ...receipt, [l.id]: { ...r, expiry: e.target.value } })} /></div></td>}</tr>; })}</tbody></table>
         <div className="row">
-          {sel.status === 'Draft' && can(Perm.PurchasingApprove) && <button className="btn btn-primary" onClick={() => status('Approved')}>Approve order</button>}
-          {sel.status === 'Approved' && can(Perm.StockManage) && <button className="btn btn-light" onClick={() => status('Sent')}>Mark as sent to supplier</button>}
-          {['Approved', 'Sent', 'PartReceived'].includes(sel.status) && can(Perm.StockManage) && <button className="btn btn-primary" onClick={receive}>Receive goods</button>}
-          {['Draft', 'Approved', 'Sent'].includes(sel.status) && can(Perm.StockManage) && <button className="btn btn-light" onClick={() => status('Cancelled')}>Cancel order</button>}
+          {sel.status === 'Draft' && can(Perm.PurchasingApprove) && <button className="btn btn-primary" onClick={() => status('Approved')}>{tx('Approve order')}</button>}
+          {sel.status === 'Approved' && can(Perm.StockManage) && <button className="btn btn-light" onClick={() => status('Sent')}>{tx('Mark as sent to supplier')}</button>}
+          {['Approved', 'Sent', 'PartReceived'].includes(sel.status) && can(Perm.StockManage) && <button className="btn btn-primary" onClick={receive}>{tx('Receive goods')}</button>}
+          {['Draft', 'Approved', 'Sent'].includes(sel.status) && can(Perm.StockManage) && <button className="btn btn-light" onClick={() => status('Cancelled')}>{tx('Cancel order')}</button>}
         </div>
-        {sel.invoices.length > 0 && <ul className="plain">{sel.invoices.map((i: any) => <li key={i.id}>Invoice {i.invoiceNumber} {money(i.amountExGst)} ex GST – {i.matched ? <span className="pill green">Matched</span> : <span className="pill bad">Not matched</span>} {i.matchNote}
+        {sel.invoices.length > 0 && <ul className="plain">{sel.invoices.map((i: any) => <li key={i.id}>{tx('Invoice')}{' '}{i.invoiceNumber} {money(i.amountExGst)}{' '}{tx('ex GST –')}{' '}{i.matched ? <span className="pill green">{tx('Matched')}</span> : <span className="pill bad">{tx('Not matched')}</span>} {i.matchNote}
           {i.exportedToXeroAt && ` · sent to Xero ${nzDateTime(i.exportedToXeroAt)}`}
-          {!i.matched && can(Perm.PurchasingApprove) && <span className="row"><input aria-label="Why the difference is accepted" value={accept} onChange={(e) => setAccept(e.target.value)} placeholder="Why the difference is OK" />
-            <button className="btn btn-link" onClick={async () => { if (await act(() => api(`/api/assets/invoices/${i.id}/accept`, { body: { reason: accept } }), 'Difference accepted.')) await load(); }}>Accept difference</button></span>}</li>)}</ul>}
+          {!i.matched && can(Perm.PurchasingApprove) && <span className="row"><input aria-label={tx('Why the difference is accepted')} value={accept} onChange={(e) => setAccept(e.target.value)} placeholder={tx('Why the difference is OK')} />
+            <button className="btn btn-link" onClick={async () => { if (await act(() => api(`/api/assets/invoices/${i.id}/accept`, { body: { reason: accept } }), 'Difference accepted.')) await load(); }}>{tx('Accept difference')}</button></span>}</li>)}</ul>}
         {['PartReceived', 'Received'].includes(sel.status) && can(Perm.PurchasingApprove) && <div className="form-grid">
-          <label>Supplier invoice number<input value={inv.invoiceNumber} onChange={(e) => setInv({ ...inv, invoiceNumber: e.target.value })} /></label>
-          <label>Invoice date<input type="date" value={inv.invoiceDate} onChange={(e) => setInv({ ...inv, invoiceDate: e.target.value })} /></label>
-          <label>Due date<input type="date" value={inv.dueDate} onChange={(e) => setInv({ ...inv, dueDate: e.target.value })} /></label>
-          <label>Total excluding GST ($)<input type="number" value={inv.amountExGst} onChange={(e) => setInv({ ...inv, amountExGst: e.target.value })} /></label>
-          <div><button className="btn btn-primary" onClick={invoice}>Record and match invoice</button></div></div>}
+          <label>{tx('Supplier invoice number')}<input value={inv.invoiceNumber} onChange={(e) => setInv({ ...inv, invoiceNumber: e.target.value })} /></label>
+          <label>{tx('Invoice date')}<input type="date" value={inv.invoiceDate} onChange={(e) => setInv({ ...inv, invoiceDate: e.target.value })} /></label>
+          <label>{tx('Due date')}<input type="date" value={inv.dueDate} onChange={(e) => setInv({ ...inv, dueDate: e.target.value })} /></label>
+          <label>{tx('Total excluding GST ($)')}<input type="number" value={inv.amountExGst} onChange={(e) => setInv({ ...inv, amountExGst: e.target.value })} /></label>
+          <div><button className="btn btn-primary" onClick={invoice}>{tx('Record and match invoice')}</button></div></div>}
       </div>}
     </div>
   );

@@ -235,7 +235,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [identity].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261102052650_InitialIdentity', N'10.0.14');
+    VALUES (N'20261102052650_InitialIdentity', N'10.0.16');
 END;
 
 COMMIT;
@@ -256,7 +256,50 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [identity].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261108040601_IndexesIntegrity', N'10.0.14');
+    VALUES (N'20261108040601_IndexesIntegrity', N'10.0.16');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [identity].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219091008_Passkeys086'
+)
+BEGIN
+    ALTER TABLE [identity].[AspNetUsers] ADD [LastFullSignInAt] datetimeoffset NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [identity].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219091008_Passkeys086'
+)
+BEGIN
+    CREATE TABLE [identity].[AspNetUserPasskeys] (
+        [CredentialId] varbinary(1024) NOT NULL,
+        [UserId] uniqueidentifier NOT NULL,
+        [Data] nvarchar(max) NOT NULL,
+        CONSTRAINT [PK_AspNetUserPasskeys] PRIMARY KEY ([CredentialId]),
+        CONSTRAINT [FK_AspNetUserPasskeys_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [identity].[AspNetUsers] ([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [identity].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219091008_Passkeys086'
+)
+BEGIN
+    CREATE INDEX [IX_AspNetUserPasskeys_UserId] ON [identity].[AspNetUserPasskeys] ([UserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [identity].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219091008_Passkeys086'
+)
+BEGIN
+    INSERT INTO [identity].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261219091008_Passkeys086', N'10.0.16');
 END;
 
 COMMIT;

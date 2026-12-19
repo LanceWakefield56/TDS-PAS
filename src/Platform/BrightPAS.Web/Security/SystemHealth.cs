@@ -107,7 +107,7 @@ public sealed class SystemHealthService(SettingsService settings, PasDbContext d
     private string Ago(DateTimeOffset d)
     {
         var span = clock.GetUtcNow() - d;
-        var at = BrightPAS.Core.NzTime.ToNz(d).ToString("d MMM yyyy HH:mm", CultureInfo.GetCultureInfo("en-NZ"));
+        var at = BrightPAS.Core.NzTime.ToNz(d).ToString("d MMM yyyy HH:mm", BrightPAS.Core.Regional.Culture);
         return span.TotalHours < 1 ? $"{at} ({(int)span.TotalMinutes} min ago)" : span.TotalDays < 2 ? $"{at} ({(int)span.TotalHours} h ago)" : $"{at} ({(int)span.TotalDays} days ago)";
     }
 
@@ -147,6 +147,14 @@ public sealed class SystemHealthService(SettingsService settings, PasDbContext d
         else if (now - restore > TimeSpan.FromDays(8)) items.Add(new(Backups, "Restore test", "warn", $"Last passed {Ago(restore.Value)}.", "Check the 'BrightPAS\\Restore test' scheduled task (every Sunday)."));
         else items.Add(new(Backups, "Restore test", "ok", $"Passed {Ago(restore.Value)}. {restoreDetail}", null));
 
+        // 0.78.0 (ADR 0095): the Galactica Vault – only whether it is working; where it is stays known to administrators alone.
+        var vault = When(await settings.GetAsync("vault.lastRun", ct));
+        var vaultResult = await settings.GetAsync("vault.lastResult", ct);
+        if (vault is null) items.Add(new(Backups, "Galactica Vault", "warn", "The sealed last-resort copy of the data is not set up.", "On the server run BrightPAS-Setup.exe → 14 (Galactica Vault). It survives even if the servers and backups are encrypted by ransomware."));
+        else if (vaultResult != "ok") items.Add(new(Backups, "Galactica Vault", "fail", $"The last capsule failed {Ago(vault.Value)}: {vaultResult}", "Check the 'BrightPAS\\Nightly archive' scheduled task and the Setup vault log."));
+        else if (now - vault > TimeSpan.FromHours(26)) items.Add(new(Backups, "Galactica Vault", "warn", $"Last capsule {Ago(vault.Value)}.", "Check the 'BrightPAS\\Nightly archive' scheduled task."));
+        else items.Add(new(Backups, "Galactica Vault", "ok", $"Last sealed capsule {Ago(vault.Value)}: {await settings.GetAsync("vault.lastTables", ct)} tables, {await settings.GetAsync("vault.lastRows", ct)} rows. Only the private key in the safe can open it.", null));
+
         const string Enc = "Encryption";
         bool? tde = null;
         if (db.Database.IsSqlServer())
@@ -171,6 +179,64 @@ public sealed class SystemHealthService(SettingsService settings, PasDbContext d
         var keysPath = config["DataProtection:KeysPath"];
         if (string.IsNullOrWhiteSpace(keysPath)) items.Add(new(Enc, "Key storage", env.IsDevelopment() ? "info" : "warn", "Encryption keys are not kept in a fixed folder.", "Run Setup (install) so the keys folder is configured."));
 
+        const string Servers = "Servers";
+        try
+        {
+            var nodes = await db.ServerNodes.AsNoTracking().Where(n => n.LastSeenAt > now.AddMinutes(-10)).OrderBy(n => n.Name).ToListAsync(ct);
+            var farm = BrightPAS.Core.Cluster.ClusterState.Farm;
+            foreach (var n in nodes)
+            {
+                var stale = now - n.LastSeenAt > TimeSpan.FromMinutes(2);
+                items.Add(new(Servers, n.Name, stale ? "warn" : "ok",
+                    $"{(n.Role == "web" ? "Screens only" : n.RunsBackground ? "Screens and background jobs" : "Screens (ready to take over background jobs)")}; version {n.Version}; last seen {Ago(n.LastSeenAt)}.",
+                    stale ? "This server has stopped reporting. Check it is running; another server takes over background jobs automatically." : null));
+            }
+            var runners = nodes.Count(n => n.RunsBackground && now - n.LastSeenAt < TimeSpan.FromMinutes(2));
+            if (farm && runners == 0) items.Add(new(Servers, "Background jobs", "fail", "No server is running the background jobs (messages, reminders, folder watchers).", "Check at least one server has Cluster:Role = all and can reach the database."));
+            if (!farm && nodes.Count(n => now - n.LastSeenAt < TimeSpan.FromMinutes(2)) > 1)
+                items.Add(new(Servers, "More than one server", "fail", "Several servers are using this database in single-server mode, so background jobs may run twice (for example duplicate text messages).", "Set Cluster:Mode = farm in appsettings.Production.json on every server (see the install guide, H66)."));
+            if (nodes.Select(n => n.Version).Distinct().Count() > 1)
+                items.Add(new(Servers, "Versions", "warn", "Servers are running different BrightPAS versions.", "Upgrade every server to the same version."));
+            if (farm && OperatingSystem.IsWindows() && string.IsNullOrEmpty(config["DataProtection:CertificateThumbprint"]))
+                items.Add(new(Servers, "Shared keys", "warn", "Web farm mode, but the encryption keys are protected for this server only.", "Install the same certificate on every server and set DataProtection:CertificateThumbprint, with DataProtection:KeysPath on a shared folder."));
+        }
+        catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or InvalidOperationException) { /* table not there yet */ }
+
+        // 0.85.0 (ADR 0102): recovery mode, overdue drills and alert rules that are firing.
+        const string Res = "Resilience";
+        try
+        {
+            if (await settings.GetAsync(ResilienceService.RecoveryModeKey, ct) == "on")
+                items.Add(new(Res, "Recovery mode", "warn", "Recovery mode is on: parts of BrightPAS not yet restored say \"coming back soon\".", "Administration → Resilience: mark systems restored in order, then end the recovery."));
+            if (await db.RecoverySystems.AnyAsync(ct))
+            {
+                var lastDrill = await db.RestoreDrills.MaxAsync(d => (DateTimeOffset?)d.StartedAt, ct);
+                var every = int.TryParse(await settings.GetAsync(ResilienceService.DrillEveryDaysKey, ct), NumberStyles.Integer, CultureInfo.InvariantCulture, out var e) ? e : 90;
+                var overdue = lastDrill is null || now - lastDrill > TimeSpan.FromDays(every);
+                items.Add(new(Res, "Recovery drills", overdue ? "warn" : "ok", lastDrill is { } ld ? $"Last drill {Ago(ld)} (every {every} days)." : "No disaster recovery drill recorded yet.",
+                    overdue ? "Practise a restore or failover and record it (Administration → Resilience → Drills)." : null));
+            }
+            else items.Add(new(Res, "Recovery order", "warn", "The business has not chosen which systems come back first after an outage or attack.", "Administration → Resilience: load the suggested list and change it."));
+            foreach (var r in await db.AlertRules.AsNoTracking().Where(r => r.IsActive && r.FiringSince != null).ToListAsync(ct))
+                items.Add(new(Res, "Alert: " + r.Name, r.Severity == "Critical" ? "fail" : "warn", $"{r.Metric} = {r.LastValue?.ToString("0.##", CultureInfo.InvariantCulture)} since {Ago(r.FiringSince!.Value)}.", "Look into it; the alert clears itself when the number is back in range."));
+        }
+        catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or InvalidOperationException) { /* tables not there yet */ }
+
+        // 0.86.0 (ADR 0103): access reviews – one at least every 6 months, and none left past its due date.
+        try
+        {
+            var lastReview = await db.AccessReviews.MaxAsync(r => (DateTimeOffset?)r.StartedAt, ct);
+            var late = await db.AccessReviews.AsNoTracking().Where(r => r.Status == "Open").ToListAsync(ct);
+            var today = BrightPAS.Core.NzTime.NzDate(now);
+            if (late.FirstOrDefault(r => r.DueDate < today) is { } lr)
+                items.Add(new("Security and access", "Access review", "warn", $"{lr.Number} was due {lr.DueDate:d MMM yyyy} and is still open.", "Administration → Security and access → Access reviews: finish the decisions and close it."));
+            else
+                items.Add(new("Security and access", "Access review", lastReview is null || now - lastReview > TimeSpan.FromDays(183) ? "warn" : "ok",
+                    lastReview is { } lv ? $"Last access review started {Ago(lv)}." : "No access review yet: nobody has checked that everyone still needs their access.",
+                    lastReview is null || now - lastReview > TimeSpan.FromDays(183) ? "Start one at least every 6 months (Administration → Security and access)." : null));
+        }
+        catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or InvalidOperationException) { /* table not there yet */ }
+
         const string Other = "System";
         var lic = licence.Status;
         items.Add(new(Other, "Licence", lic.Health switch { LicenceHealth.Valid => "ok", LicenceHealth.ExpiringSoon => "warn", _ => "fail" },
@@ -191,6 +257,14 @@ public sealed class SystemHealthService(SettingsService settings, PasDbContext d
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
         items.AddRange(PatientGatewayService.Health(await PatientGatewayService.ReadAsync(settings, ct), now)); // 0.42: certificate expiry 60 days ahead
         items.Add(new(Other, "Version", "info", $"BrightPAS {typeof(SystemHealthService).Assembly.GetName().Version?.ToString(3)} on {Environment.MachineName}.", null));
+        // 0.78.0 (ADR 0095): the program files are the ones BrightPAS shipped (signed list), so nothing planted or patched is running.
+        var integrity = ProgramIntegrity.Result(env.ContentRootPath);
+        items.Add(integrity.Status switch
+        {
+            "ok" => new("Security", "Program files unchanged", "ok", integrity.Detail, null),
+            "unsigned" => new("Security", "Program files unchanged", "warn", integrity.Detail, "Development or test build – live servers must run a signed release from Setup."),
+            _ => new("Security", "Program files unchanged", "fail", integrity.Detail, "Treat as a security incident: a program file was changed, removed or added. Re-install the release with Setup and tell IT security."),
+        });
         return items;
     }
 }
@@ -215,5 +289,35 @@ public static class SystemHealthEndpoints
             var (pem, fp) = await svc.SetUpAsync(r.Passphrase, u.Identity?.Name ?? "?");
             return Results.Ok(new { fingerprint = fp, fileName = $"BrightPAS-recovery-key-{fp}-{clock.GetUtcNow():yyyyMMdd}.pem", privateKey = pem });
         });
+    }
+}
+
+/// <summary>0.78.0: checks the program folder against the vendor-signed list of files (integrity.sig), at most once an hour.</summary>
+public static class ProgramIntegrity
+{
+    private static (DateTimeOffset At, string Status, string Detail)? _last;
+    private static readonly Lock Gate = new();
+
+    public static (string Status, string Detail) Result(string folder, bool force = false)
+    {
+        lock (Gate)
+        {
+            if (!force && _last is { } l && DateTimeOffset.UtcNow - l.At < TimeSpan.FromHours(1)) return (l.Status, l.Detail);
+            var (status, detail) = Check(folder);
+            _last = (DateTimeOffset.UtcNow, status, detail);
+            return (status, detail);
+        }
+    }
+
+    private static (string, string) Check(string folder)
+    {
+        var sig = Path.Combine(folder, BrightPAS.Licensing.IntegrityManifest.FileName);
+        if (!File.Exists(sig)) return ("unsigned", "This copy has no signed list of program files.");
+        var v = BrightPAS.Licensing.LicenceCodec.VerifyIntegrity(File.ReadAllText(sig), BrightPAS.Licensing.VendorKeys.BuiltIn());
+        if (v.Value is null) return ("fail", "The signed list of program files is not genuine: " + v.Error);
+        var problems = v.Value.Check(folder);
+        return problems.Count == 0
+            ? ("ok", $"All {v.Value.Files.Count} program files match release {v.Value.Version} (signed by {v.Key!.Name}).")
+            : ("fail", $"{problems.Count} program file(s) differ from release {v.Value.Version}: {string.Join(", ", problems.Take(8))}{(problems.Count > 8 ? " …" : "")}");
     }
 }

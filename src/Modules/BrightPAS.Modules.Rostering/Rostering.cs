@@ -674,6 +674,17 @@ public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimePro
     /// Timesheet for payroll (Xero): one row per staff member and earnings rate with hours per day, plus a detail sheet.
     /// Confirmed (not tentative) timed shifts only; all-day entries (office days, study days) are listed in the detail with 0 hours.
     /// </summary>
+    /// <summary>0.79.0: hours per person per day (confirmed, timed shifts) for finance/HR systems.</summary>
+    public async Task<IReadOnlyList<(string Name, string PayrollId, DateOnly Date, decimal Hours, string? Area)>> TimeLinesAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
+    {
+        var staff = await db.Staff.AsNoTracking().ToDictionaryAsync(s => s.Id, ct);
+        var shifts = await db.Shifts.AsNoTracking().Where(x => x.Date >= from && x.Date <= to && !x.IsTentative && !x.AllDay).ToListAsync(ct);
+        return shifts.GroupBy(x => new { x.StaffId, x.Date })
+            .Select(g => (Name: staff.GetValueOrDefault(g.Key.StaffId)?.Name ?? "?", PayrollId: staff.GetValueOrDefault(g.Key.StaffId)?.PayrollCode ?? "", g.Key.Date,
+                Hours: g.Sum(x => Hours(false, x.Start, x.End, x.BreakMinutes)), Area: string.Join("; ", g.Select(x => x.Area).Where(a => !string.IsNullOrEmpty(a)).Distinct()) is { Length: > 0 } ar ? ar : null))
+            .Where(x => x.Hours > 0).OrderBy(x => x.Name, StringComparer.Ordinal).ThenBy(x => x.Date).ToList();
+    }
+
     public async Task<(string Timesheet, string Detail, int People, decimal Hours)> PayrollAsync(DateOnly from, DateOnly to, string user, CancellationToken ct = default)
     {
         var staff = await db.Staff.AsNoTracking().ToDictionaryAsync(s => s.Id, ct);

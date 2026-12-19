@@ -322,7 +322,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [followup].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261123104055_InitialFollowUp', N'10.0.14');
+    VALUES (N'20261123104055_InitialFollowUp', N'10.0.16');
 END;
 
 COMMIT;

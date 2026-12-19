@@ -286,6 +286,10 @@ namespace BrightPAS.Modules.Patients.Migrations
                     b.Property<bool>("IsTestPatient")
                         .HasColumnType("bit");
 
+                    b.Property<string>("Language")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
                     b.Property<Guid?>("MergedIntoId")
                         .HasColumnType("uniqueidentifier");
 
@@ -295,6 +299,10 @@ namespace BrightPAS.Modules.Patients.Migrations
 
                     b.Property<string>("Mrn")
                         .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("NationalId")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
@@ -333,6 +341,10 @@ namespace BrightPAS.Modules.Patients.Migrations
 
                     b.HasIndex("Mrn")
                         .IsUnique();
+
+                    b.HasIndex("NationalId")
+                        .IsUnique()
+                        .HasFilter("[NationalId] IS NOT NULL");
 
                     b.HasIndex("Nhi")
                         .IsUnique()

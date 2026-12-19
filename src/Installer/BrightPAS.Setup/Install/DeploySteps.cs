@@ -272,7 +272,10 @@ public sealed class AppDatabaseLoginStep : IInstallStep
             EXEC sp_addrolemember 'db_datawriter', @l;
             """, ct, ("@l", login), ("@q", Quote(login)));
         c.Log.Debug($"Database user [{login}] has db_datareader + db_datawriter only (no schema rights).");
-        return StepResult.Done($"Database login [{login}] ready (read/write data only).");
+        // 0.78.0: lock SQL Server down on every install and upgrade (ADR 0095).
+        var locked = await new DatabaseLockdown(c.Options, c.Log).LockdownAsync(login, ct);
+        c.Log.Info(locked.Message);
+        return StepResult.Done($"Database login [{login}] ready (read/write data only). {locked.Message}");
     }
 
     private static string Quote(string name) => "[" + name.Replace("]", "]]") + "]";
@@ -384,6 +387,9 @@ public sealed class DeployWebFilesStep : IInstallStep
         if (ra.ExitCode != 0) return StepResult.Fail($"Could not repair access to the BrightPAS folders: {ra.Output}");
 
         Directory.CreateDirectory(w.InstallDir);
+        // 0.85.0: keep the program being replaced so "Setup.exe rollback" can put it back.
+        try { AppRollback.SavePrevious(w.InstallDir, c.Log); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { c.Log.Warn($"Could not keep a copy of the current version for roll-back: {ex.Message}"); }
         c.Log.Detail($"Package: {pkg} ({new FileInfo(pkg).Length / 1024:N0} KB)");
         int copied;
         try { copied = await WebFiles.ExtractWithRetryAsync(pkg, w.InstallDir, c.Log, ct); }

@@ -1,0 +1,22 @@
+# ADR 0103 – Security and access (0.86.0)
+
+## Status
+Accepted (19 Dec 2026). Build-list C4 (SCIM), C5 (access reviews), C6 (signed installers and scanning), C10 (key vault), plus passkeys and smart cards. Lance (18 Dec) "great just keep going through all of that".
+
+## Context
+Sign-in was password + authenticator code (or Microsoft 365 / OIDC). Accounts were made by hand, nobody was prompted to check who still needs access, unused accounts stayed open, installers were not code-signed and encryption keys rotated only on the 90-day default.
+
+## Decision
+Part of the base system (permissions, no licence): `access.view`, `access.review`, `access.manage` (System Administrator all three; Quality manager view + review). Tables: identity schema version 3 adds `AspNetUserPasskeys` and `AspNetUsers.LastFullSignInAt` (migration Passkeys086 – the v3 shortening of key columns is NOT applied, existing columns are kept); core gets StaffCredentials, AccessReviews, AccessReviewItems (migration Access086). Every option is off by default.
+- **Passkeys (WebAuthn):** ASP.NET Identity's built-in PasskeyHandler – user verification required, origin checked. Ceremony state is sealed with the server keys for 5 minutes and accepted once per server. A passkey sign-in counts as a full MFA sign-in. Each person adds and removes their own under My sign-in; administrators can remove all of a person's passkeys.
+- **Smart cards:** client certificate sign-in at `/api/auth/card`. The certificate must be in date, chain to a root the server trusts, not be revoked (online check, can be turned off) and be registered to an active account. Only a SHA-256 of the thumbprint is stored. IIS must be set to accept client certificates (guide H103).
+- **Badge tap-and-go:** on site only (never from outside), badge number + 4–8 digit PIN (PBKDF2), and only within the shift (default 12 h, 1–16) after that person's last full sign-in; wrong PINs count towards the normal lock-out. Badge numbers are stored only as SHA-256.
+- **User sync (SCIM 2.0, RFC 7643/7644):** `/scim/v2` Users and Groups (= roles), ServiceProviderConfig, ResourceTypes. Bearer token shown once, SHA-256 stored, constant-time check, rate limited; off until switched on. New accounts get a chosen starting role and a random password nobody knows (they sign in with Microsoft 365 or a passkey). DELETE and active=false deactivate – accounts are never removed. Roles that can change who can do what (System Administrator and roles with admin-type permissions) cannot be given by sync; creating or deleting roles is refused.
+- **Access reviews:** a campaign (everyone or privileged only) lists each active account with roles and last sign-in. Reviewers decide Keep / Remove roles / Deactivate (never their own row). Closing the review applies the decisions through the normal user administration (last System Administrator protected); undecided rows are left as they are and listed. System health warns when a review is overdue or none started for 6 months.
+- **Privileged accounts:** accounts whose roles hold users/modules/organisation/integration/database/access/resilience management or all-hospitals access, with MFA, passkeys and last sign-in.
+- **Auto-lock:** accounts not used for N days (14–730; 0 = off, the default) are deactivated by a 6-hourly job and audited; the last System Administrator is never locked.
+- **Encryption keys:** key list, "change key now" (IKeyManager.CreateNewKey) and an interval (default 90 days) checked by the same job. Optional Azure Key Vault: `DataProtection:KeyVaultKeyUri` wraps the key ring with a Key Vault key; `KeyVault:Uri` loads secrets (e.g. the connection string) from Key Vault, using the server's managed identity or Azure sign-in (DefaultAzureCredential).
+- **Release:** `build-release.sh` writes `BrightPAS-Vulnerability-Report-<v>.txt` (NuGet + npm audit; the release already stops on findings) and signs Setup.exe, the licence manager and BrightPAS DLLs when `SIGN_PFX`/`SIGN_PASSWORD` are set (signtool or osslsigncode, timestamped); otherwise it writes NOT-CODE-SIGNED.txt.
+
+## Consequences
+Upgrades sign in exactly as before. Not done (honest limits): no code-signing certificate yet (Lance must buy one), the independent penetration test is still external, smart-card sign-in needs IIS client-certificate settings and was only tested by unit/integration tests (no real card reader in the cloud), no hardware-key attestation checks, SCIM supports only `eq` filters and no bulk, and access reviews do not email managers.

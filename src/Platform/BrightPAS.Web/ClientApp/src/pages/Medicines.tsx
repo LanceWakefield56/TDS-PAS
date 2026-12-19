@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { api, ApiError, errText, formatDate, nzDateTime, Perm } from '../api';
 import { useSession } from '../App';
 import Modal from '../components/Modal';
+import { tx } from '../i18n';
 
 const errs = (e: unknown) => (e instanceof ApiError && e.body?.errors ? e.body.errors as string[] : [errText(e)]);
 const num = (v: string) => (v.trim() === '' ? null : Number(v));
@@ -16,10 +17,10 @@ export const ResultPill = ({ result, reason }: { result: string | null | undefin
 
 /** What a medicine check found – shown while charting and after. */
 export function Findings({ findings }: { findings: { severity: string; text: string; kind?: string }[] }) {
-  if (findings.length === 0) return <p className="notice" role="status">No problems found.</p>;
+  if (findings.length === 0) return <p className="notice" role="status">{tx('No problems found.')}</p>;
   return (
     <ul className="plain med-findings">{findings.map((f, i) => (
-      <li key={i} className={`med-finding sev-${f.severity.toLowerCase()}`}><span className={`pill ${sevClass(f.severity)}`}>{f.severity === 'Stop' ? 'Stop' : f.severity === 'Warn' ? 'Check' : 'Note'}</span> {f.text}</li>))}
+      <li key={i} className={`med-finding sev-${f.severity.toLowerCase()}`}><span className={`pill ${sevClass(f.severity)}`}>{f.severity === 'Stop' ? tx('Stop') : f.severity === 'Warn' ? 'Check' : 'Note'}</span> {f.text}</li>))}
     </ul>
   );
 }
@@ -55,25 +56,25 @@ export function MedicinePicker({ value, onChange, patientId, episodeId, givenAt 
   };
   const scan = async () => {
     if (!value.barcode.trim()) return;
-    try { const m = await api<any>(`/api/medicines/barcode/${encodeURIComponent(value.barcode.trim())}`); onChange({ ...value, medicine: m.name, medicineId: m.id, route: m.defaultRoute ?? value.route }); setNote(`Barcode: ${m.name}`); }
-    catch { setNote('This barcode is not in the medicines list – type the medicine.'); }
+    try { const m = await api<any>(`/api/medicines/barcode/${encodeURIComponent(value.barcode.trim())}`); onChange({ ...value, medicine: m.name, medicineId: m.id, route: m.defaultRoute ?? value.route }); setNote(tx('Barcode: {0}', m.name)); }
+    catch { setNote(tx('This barcode is not in the medicines list – type the medicine.')); }
   };
   const stop = check?.findings?.some((f: any) => f.severity === 'Stop');
   return (
     <>
-      <label>Scan barcode (optional)<input value={value.barcode} onChange={(e) => onChange({ ...value, barcode: e.target.value })} onBlur={() => void scan()} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void scan(); } }} autoComplete="off" /></label>
-      <label>Medicine<input list="med-options" value={value.medicine} onChange={(e) => { const o = options.find((x) => x.name === e.target.value); if (o) pick(o.name); else onChange({ ...value, medicine: e.target.value, medicineId: null }); }} autoComplete="off" />
+      <label>{tx('Scan barcode (optional)')}<input value={value.barcode} onChange={(e) => onChange({ ...value, barcode: e.target.value })} onBlur={() => void scan()} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void scan(); } }} autoComplete="off" /></label>
+      <label>{tx('Medicine')}<input list="med-options" value={value.medicine} onChange={(e) => { const o = options.find((x) => x.name === e.target.value); if (o) pick(o.name); else onChange({ ...value, medicine: e.target.value, medicineId: null }); }} autoComplete="off" />
         <datalist id="med-options">{options.map((o) => <option key={o.id} value={o.name}>{o.ingredients}</option>)}</datalist></label>
       {note && <p className="hint">{note}</p>}
       {check && (
         <div className="med-check-box" aria-live="polite">
-          <div className="row-between"><strong>Medicine check{checking ? ' …' : ''}</strong>
-            <span className="small muted">{check.weightKg ? `Weight ${check.weightKg} kg (${check.weightSource})` : 'Weight not known'}{check.ruleSetVersion ? ` · rules v${check.ruleSetVersion}` : ''}{check.mode === 'Advise' ? ' · advice only' : ''}</span></div>
-          {check.mode === 'Off' ? <p className="muted small">Medicine checks are switched off.</p> : <Findings findings={check.findings} />}
-          {check.ingredients?.length > 0 && <p className="small">NZ Formulary: {check.ingredients.map((i: string, n: number) => <span key={i}>{n > 0 && ' · '}<a href={`/medicines?tab=nzf&q=${encodeURIComponent(i)}`} target="_blank" rel="noreferrer">{i}</a></span>)}</p>}
+          <div className="row-between"><strong>{tx('Medicine check')}{checking ? ' …' : ''}</strong>
+            <span className="small muted">{check.weightKg ? tx('Weight {0} kg ({1})', check.weightKg, check.weightSource) : tx('Weight not known')}{check.ruleSetVersion ? tx(' · rules v{0}', check.ruleSetVersion) : ''}{check.mode === 'Advise' ? tx(' · advice only') : ''}</span></div>
+          {check.mode === 'Off' ? <p className="muted small">{tx('Medicine checks are switched off.')}</p> : <Findings findings={check.findings} />}
+          {check.ingredients?.length > 0 && <p className="small">{tx('NZ Formulary:')}{' '}{check.ingredients.map((i: string, n: number) => <span key={i}>{n > 0 && ' · '}<a href={`/medicines?tab=nzf&q=${encodeURIComponent(i)}`} target="_blank" rel="noreferrer">{i}</a></span>)}</p>}
           <div className="row">
-            <label className="small">Weight (kg) if different<input type="number" step="0.1" min="0" value={value.weightKg} onChange={(e) => onChange({ ...value, weightKg: e.target.value })} /></label>
-            {stop && <label className="grow">Reason to give it anyway{check.mode === 'Enforce' ? ' (needed)' : ''}<input value={value.overrideReason} onChange={(e) => onChange({ ...value, overrideReason: e.target.value })} placeholder="e.g. tolerated before – allergy letter on file" /></label>}
+            <label className="small">{tx('Weight (kg) if different')}<input type="number" step="0.1" min="0" value={value.weightKg} onChange={(e) => onChange({ ...value, weightKg: e.target.value })} /></label>
+            {stop && <label className="grow">{tx('Reason to give it anyway')}{check.mode === 'Enforce' ? tx(' (needed)') : ''}<input value={value.overrideReason} onChange={(e) => onChange({ ...value, overrideReason: e.target.value })} placeholder={tx('e.g. tolerated before – allergy letter on file')} /></label>}
           </div>
         </div>
       )}
@@ -101,16 +102,16 @@ export function PatientMedicines({ patientId }: { patientId: string }) {
   const notable = checks.filter((c) => c.result === 'Overridden' || c.result === 'Stopped').slice(0, 5);
   return (
     <section className="card stack">
-      <h2>Medicine safety</h2>
+      <h2>{tx('Medicine safety')}</h2>
       {errors.length > 0 && <div className="error" role="alert"><ul>{errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
-      {allergies.length === 0 ? <p className="muted">No allergy alerts.</p> : (
-        <table className="results compact"><thead><tr><th>Allergy alert</th><th>Checked as</th>{can(Perm.PatientAlerts) && <th>Link to a medicine or group</th>}</tr></thead>
+      {allergies.length === 0 ? <p className="muted">{tx('No allergy alerts.')}</p> : (
+        <table className="results compact"><thead><tr><th>{tx('Allergy alert')}</th><th>{tx('Checked as')}</th>{can(Perm.PatientAlerts) && <th>{tx('Link to a medicine or group')}</th>}</tr></thead>
           <tbody>{allergies.map((a) => (
             <tr key={a.alertId}>
               <td>{a.description}</td>
-              <td>{a.term ? <><span className="pill blue">{a.term.startsWith('group:') ? a.term.slice(6) + ' group' : a.term}</span>{can(Perm.PatientAlerts) && <button className="btn btn-link" onClick={() => void unlink(a.alertId)}>Unlink</button>}</> : <span className="small muted">by the words in the alert</span>}</td>
+              <td>{a.term ? <><span className="pill blue">{a.term.startsWith('group:') ? a.term.slice(6) + ' group' : a.term}</span>{can(Perm.PatientAlerts) && <button className="btn btn-link" onClick={() => void unlink(a.alertId)}>{tx('Unlink')}</button>}</> : <span className="small muted">{tx('by the words in the alert')}</span>}</td>
               {can(Perm.PatientAlerts) && <td>
-                <input aria-label={`Link ${a.description}`} list={`allergen-${a.alertId}`} value={term[a.alertId] ?? ''} placeholder="e.g. penicillins, amoxicillin" onChange={(e) => {
+                <input aria-label={tx('Link {0}', a.description)} list={`allergen-${a.alertId}`} value={term[a.alertId] ?? ''} placeholder={tx('e.g. penicillins, amoxicillin')} onChange={(e) => {
                   const o = (options[a.alertId] ?? []).find((x) => x.label === e.target.value);
                   if (o) void link(a.alertId, o.term); else void find(a.alertId, e.target.value);
                 }} />
@@ -118,10 +119,10 @@ export function PatientMedicines({ patientId }: { patientId: string }) {
               </td>}
             </tr>))}</tbody></table>
       )}
-      <p className="hint">Linking an allergy means the medicine checks don't depend on how the alert is worded. Allergy groups (e.g. penicillins) also catch the rest of the group.</p>
+      <p className="hint">{tx('Linking an allergy means the medicine checks don\'t depend on how the alert is worded. Allergy groups (e.g. penicillins) also catch the rest of the group.')}</p>
       {notable.length > 0 && <>
-        <h3>Recent stops and overrides</h3>
-        <ul className="plain">{notable.map((c) => <li key={c.id}><ResultPill result={c.result} /> {c.medicine} {c.dose} {c.route} · {nzDateTime(c.checkedAt)} · {c.checkedBy}{c.overrideReason && <> – reason: {c.overrideReason}</>}</li>)}</ul>
+        <h3>{tx('Recent stops and overrides')}</h3>
+        <ul className="plain">{notable.map((c) => <li key={c.id}><ResultPill result={c.result} /> {c.medicine} {c.dose} {c.route} · {nzDateTime(c.checkedAt)} · {c.checkedBy}{c.overrideReason && <>{' '}{tx('– reason:')}{' '}{c.overrideReason}</>}</li>)}</ul>
       </>}
     </section>
   );
@@ -137,8 +138,8 @@ export default function Medicines() {
   const tabs = TABS.filter(([k]) => (k === 'import' ? can(Perm.MedicinesCatalogue) : k === 'report' ? can(Perm.MedicinesRules) || can(Perm.MedicinesApprove) : true));
   return (
     <div className="stack-lg">
-      <div className="page-head"><h1>Medicines</h1>
-        <p className="muted">TDS's medicines list and the medicine rules every charted medicine is checked against: allergies, dose limits, what has already been given and interactions. BrightPAS suggests; the clinician decides.</p></div>
+      <div className="page-head"><h1>{tx('Medicines')}</h1>
+        <p className="muted">{tx('TDS\'s medicines list and the medicine rules every charted medicine is checked against: allergies, dose limits, what has already been given and interactions. BrightPAS suggests; the clinician decides.')}</p></div>
       <div className="tabs" role="tablist">{tabs.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setParams({ tab: k })}>{t}</button>)}</div>
       {tab === 'list' && <MedicineList />}
       {tab === 'nzf' && <NzfTab initial={params.get('q') ?? ''} />}
@@ -175,10 +176,10 @@ function MedicineList() {
     const body = { name: edit.name, nzmtId: edit.nzmtId || null, form: edit.form || null, defaultRoute: edit.defaultRoute || null, onFormulary: edit.onFormulary, isActive: edit.isActive,
       ingredients: edit.ingredients.filter((i) => i.ingredient.trim()).map((i) => ({ ingredient: i.ingredient, amount: num(String(i.amount)), unit: String(i.amount).trim() ? i.unit : null, perMl: num(String(i.perMl)) })),
       gtins: edit.gtins.split(/[\s,;]+/).filter(Boolean) };
-    try { if (edit.id) await api(`/api/medicines/catalogue/${edit.id}`, { method: 'PUT', body }); else await api('/api/medicines/catalogue', { body }); setMsg('Saved.'); setEdit(null); await load(); }
+    try { if (edit.id) await api(`/api/medicines/catalogue/${edit.id}`, { method: 'PUT', body }); else await api('/api/medicines/catalogue', { body }); setMsg(tx('Saved.')); setEdit(null); await load(); }
     catch (e) { setErrors(errs(e)); }
   };
-  const starter = async () => { setErrors([]); try { const r = await api<any>('/api/medicines/catalogue/starter', { body: {} }); setMsg(`${r.added} medicine(s) added from the starter list. Check the strengths match TDS's stock.`); await load(); } catch (e) { setErrors(errs(e)); } };
+  const starter = async () => { setErrors([]); try { const r = await api<any>('/api/medicines/catalogue/starter', { body: {} }); setMsg(tx('{0} medicine(s) added from the starter list. Check the strengths match TDS\'s stock.', r.added)); await load(); } catch (e) { setErrors(errs(e)); } };
   const setIng = (i: number, p: any) => edit && setEdit({ ...edit, ingredients: edit.ingredients.map((x, j) => (j === i ? { ...x, ...p } : x)) });
   return (
     <div className="stack">
@@ -186,42 +187,42 @@ function MedicineList() {
       {msg && <p className="notice" role="status">{msg}</p>}
       <section className="card stack">
         <div className="row">
-          <label className="grow">Find<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="name, ingredient, brand, NZMT id or barcode" /></label>
-          <label className="check"><input type="checkbox" checked={formulary} onChange={(e) => setFormulary(e.target.checked)} /> TDS list only</label>
-          <label className="check"><input type="checkbox" checked={inactive} onChange={(e) => setInactive(e.target.checked)} /> Include inactive</label>
-          {can(Perm.MedicinesCatalogue) && <button className="btn btn-light" onClick={() => { setEdit({ ...blankMed, ingredients: [...blankMed.ingredients] }); setMsg(null); }}>Add a medicine</button>}
+          <label className="grow">{tx('Find')}<input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('name, ingredient, brand, NZMT id or barcode')} /></label>
+          <label className="check"><input type="checkbox" checked={formulary} onChange={(e) => setFormulary(e.target.checked)} />{' '}{tx('TDS list only')}</label>
+          <label className="check"><input type="checkbox" checked={inactive} onChange={(e) => setInactive(e.target.checked)} />{' '}{tx('Include inactive')}</label>
+          {can(Perm.MedicinesCatalogue) && <button className="btn btn-light" onClick={() => { setEdit({ ...blankMed, ingredients: [...blankMed.ingredients] }); setMsg(null); }}>{tx('Add a medicine')}</button>}
         </div>
-        {!rows ? <p>Loading…</p> : rows.length === 0 ? (
-          <div className="stack"><p className="muted">No medicines found.</p>{can(Perm.MedicinesCatalogue) && !q && <div><button className="btn btn-primary" onClick={() => void starter()}>Load the starter list</button> <span className="hint">About 45 common day-surgery medicines with strengths, plus brand and older names.</span></div>}</div>
+        {!rows ? <p>{tx('Loading…')}</p> : rows.length === 0 ? (
+          <div className="stack"><p className="muted">{tx('No medicines found.')}</p>{can(Perm.MedicinesCatalogue) && !q && <div><button className="btn btn-primary" onClick={() => void starter()}>{tx('Load the starter list')}</button> <span className="hint">{tx('About 45 common day-surgery medicines with strengths, plus brand and older names.')}</span></div>}</div>
         ) : (
-          <table className="results compact"><thead><tr><th>Medicine</th><th>Ingredients</th><th>Route</th><th>From</th><th></th></tr></thead>
+          <table className="results compact"><thead><tr><th>{tx('Medicine')}</th><th>{tx('Ingredients')}</th><th>{tx('Route')}</th><th>{tx('From')}</th><th></th></tr></thead>
             <tbody>{rows.map((m) => (
-              <tr key={m.id}><td><strong>{m.name}</strong>{!m.isActive && <span className="pill grey">inactive</span>}{m.onFormulary && <span className="pill blue">TDS list</span>}</td><td className="small">{m.ingredients}</td><td>{m.defaultRoute ?? '—'}</td><td className="small">{m.source}{m.nzmtId && ` · ${m.nzmtId}`}</td>
-                <td>{can(Perm.MedicinesCatalogue) && <button className="btn btn-link" onClick={() => void open(m.id)}>Edit</button>}</td></tr>))}</tbody></table>
+              <tr key={m.id}><td><strong>{m.name}</strong>{!m.isActive && <span className="pill grey">{tx('inactive')}</span>}{m.onFormulary && <span className="pill blue">{tx('TDS list')}</span>}</td><td className="small">{m.ingredients}</td><td>{m.defaultRoute ?? '—'}</td><td className="small">{m.source}{m.nzmtId && ` · ${m.nzmtId}`}</td>
+                <td>{can(Perm.MedicinesCatalogue) && <button className="btn btn-link" onClick={() => void open(m.id)}>{tx('Edit')}</button>}</td></tr>))}</tbody></table>
         )}
       </section>
       {edit && (
-        <Modal title={edit.id ? 'Edit medicine' : 'Add a medicine'} onClose={() => setEdit(null)}>
+        <Modal title={edit.id ? tx('Edit medicine') : tx('Add a medicine')} onClose={() => setEdit(null)}>
           <div className="form-grid">
-            <label>Name, strength and form<input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Paracetamol 500 mg tablet" /></label>
-            <label>Form<input value={edit.form} onChange={(e) => setEdit({ ...edit, form: e.target.value })} placeholder="tablet, injection…" /></label>
-            <label>Usual route<select value={edit.defaultRoute} onChange={(e) => setEdit({ ...edit, defaultRoute: e.target.value })}>{ROUTES.map((r) => <option key={r} value={r}>{r || '—'}</option>)}</select></label>
-            <label>NZMT id (optional)<input value={edit.nzmtId} onChange={(e) => setEdit({ ...edit, nzmtId: e.target.value })} /></label>
-            <label>Barcodes (GTIN, comma separated)<input value={edit.gtins} onChange={(e) => setEdit({ ...edit, gtins: e.target.value })} /></label>
+            <label>{tx('Name, strength and form')}<input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder={tx('Paracetamol 500 mg tablet')} /></label>
+            <label>{tx('Form')}<input value={edit.form} onChange={(e) => setEdit({ ...edit, form: e.target.value })} placeholder={tx('tablet, injection…')} /></label>
+            <label>{tx('Usual route')}<select value={edit.defaultRoute} onChange={(e) => setEdit({ ...edit, defaultRoute: e.target.value })}>{ROUTES.map((r) => <option key={r} value={r}>{r || '—'}</option>)}</select></label>
+            <label>{tx('NZMT id (optional)')}<input value={edit.nzmtId} onChange={(e) => setEdit({ ...edit, nzmtId: e.target.value })} /></label>
+            <label>{tx('Barcodes (GTIN, comma separated)')}<input value={edit.gtins} onChange={(e) => setEdit({ ...edit, gtins: e.target.value })} /></label>
           </div>
-          <div className="row"><label className="check"><input type="checkbox" checked={edit.onFormulary} onChange={(e) => setEdit({ ...edit, onFormulary: e.target.checked })} /> On the TDS list</label>
-            <label className="check"><input type="checkbox" checked={edit.isActive} onChange={(e) => setEdit({ ...edit, isActive: e.target.checked })} /> Active</label></div>
-          <h3>Ingredients and strength</h3>
-          <p className="hint">Strength per tablet, capsule or vial – or for liquids the amount in "per mL" millilitres (10 mg/mL: 10 mg per 1 mL; 1 g in 100 mL: 1000 mg per 100 mL).</p>
-          <table className="results compact"><thead><tr><th>Ingredient</th><th>Amount</th><th>Unit</th><th>Per mL</th><th></th></tr></thead>
+          <div className="row"><label className="check"><input type="checkbox" checked={edit.onFormulary} onChange={(e) => setEdit({ ...edit, onFormulary: e.target.checked })} />{' '}{tx('On the TDS list')}</label>
+            <label className="check"><input type="checkbox" checked={edit.isActive} onChange={(e) => setEdit({ ...edit, isActive: e.target.checked })} />{' '}{tx('Active')}</label></div>
+          <h3>{tx('Ingredients and strength')}</h3>
+          <p className="hint">{tx('Strength per tablet, capsule or vial – or for liquids the amount in "per mL" millilitres (10 mg/mL: 10 mg per 1 mL; 1 g in 100 mL: 1000 mg per 100 mL).')}</p>
+          <table className="results compact"><thead><tr><th>{tx('Ingredient')}</th><th>{tx('Amount')}</th><th>{tx('Unit')}</th><th>{tx('Per mL')}</th><th></th></tr></thead>
             <tbody>{edit.ingredients.map((i, n) => (
-              <tr key={n}><td><input aria-label="Ingredient" value={i.ingredient} onChange={(e) => setIng(n, { ingredient: e.target.value })} /></td>
-                <td><input aria-label="Amount" type="number" step="any" value={i.amount} onChange={(e) => setIng(n, { amount: e.target.value })} /></td>
-                <td><select aria-label="Unit" value={i.unit} onChange={(e) => setIng(n, { unit: e.target.value })}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select></td>
-                <td><input aria-label="Per mL" type="number" step="any" value={i.perMl} onChange={(e) => setIng(n, { perMl: e.target.value })} placeholder="solid" /></td>
-                <td>{edit.ingredients.length > 1 && <button className="btn btn-link danger" onClick={() => setEdit({ ...edit, ingredients: edit.ingredients.filter((_, j) => j !== n) })}>Remove</button>}</td></tr>))}</tbody></table>
-          <div><button className="btn btn-light btn-small" onClick={() => setEdit({ ...edit, ingredients: [...edit.ingredients, { ingredient: '', amount: '', unit: 'mg', perMl: '' }] })}>Add an ingredient</button></div>
-          <div className="row"><button className="btn btn-primary" onClick={() => void save()}>Save medicine</button><button className="btn btn-light" onClick={() => setEdit(null)}>Cancel</button></div>
+              <tr key={n}><td><input aria-label={tx('Ingredient')} value={i.ingredient} onChange={(e) => setIng(n, { ingredient: e.target.value })} /></td>
+                <td><input aria-label={tx('Amount')} type="number" step="any" value={i.amount} onChange={(e) => setIng(n, { amount: e.target.value })} /></td>
+                <td><select aria-label={tx('Unit')} value={i.unit} onChange={(e) => setIng(n, { unit: e.target.value })}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select></td>
+                <td><input aria-label={tx('Per mL')} type="number" step="any" value={i.perMl} onChange={(e) => setIng(n, { perMl: e.target.value })} placeholder={tx('solid')} /></td>
+                <td>{edit.ingredients.length > 1 && <button className="btn btn-link danger" onClick={() => setEdit({ ...edit, ingredients: edit.ingredients.filter((_, j) => j !== n) })}>{tx('Remove')}</button>}</td></tr>))}</tbody></table>
+          <div><button className="btn btn-light btn-small" onClick={() => setEdit({ ...edit, ingredients: [...edit.ingredients, { ingredient: '', amount: '', unit: 'mg', perMl: '' }] })}>{tx('Add an ingredient')}</button></div>
+          <div className="row"><button className="btn btn-primary" onClick={() => void save()}>{tx('Save medicine')}</button><button className="btn btn-light" onClick={() => setEdit(null)}>{tx('Cancel')}</button></div>
         </Modal>
       )}
     </div>
@@ -254,7 +255,7 @@ function MedicineImport() {
     setBusy(true); setErrors([]); setMsg(null);
     try {
       const r = await api<any>('/api/medicines/import', { body: { fileName: file.name, text: file.text, mapping: { ...map, nzmtColumn: map.nzmtColumn || null, formColumn: map.formColumn || null, routeColumn: map.routeColumn || null, ingredientColumn: map.ingredientColumn || null, amountColumn: map.amountColumn || null, unitColumn: map.unitColumn || null, perMlColumn: map.perMlColumn || null, gtinColumn: map.gtinColumn || null } } });
-      setMsg(`${r.rows} rows: ${r.added} added, ${r.updated} updated, ${r.deactivated} made inactive, ${r.skipped} skipped.${r.problems ? ' Some lines need a look – see below.' : ''}`); load();
+      setMsg(tx('{0} rows: {1} added, {2} updated, {3} made inactive, {4} skipped.{5}', r.rows, r.added, r.updated, r.deactivated, r.skipped, r.problems ? ' Some lines need a look – see below.' : '')); load();
     } catch (e) { setErrors(errs(e)); } finally { setBusy(false); }
   };
   return (
@@ -262,25 +263,25 @@ function MedicineImport() {
       {errors.length > 0 && <div className="error" role="alert"><ul>{errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
       {msg && <p className="notice" role="status">{msg}</p>}
       <section className="card stack">
-        <h2>Import a medicines file</h2>
-        <p className="hint">The NZ Universal List of Medicines (NZULM) is free: ask NZULM for the monthly files, then import them here each month with a saved column layout. TDS's own list can be imported the same way (Source: TDS). CSV, tab or pipe separated, first row headings.</p>
-        <label>File<input type="file" accept=".csv,.txt,.tsv" onChange={(e) => void choose(e.target.files?.[0])} /></label>
+        <h2>{tx('Import a medicines file')}</h2>
+        <p className="hint">{tx('The NZ Universal List of Medicines (NZULM) is free: ask NZULM for the monthly files, then import them here each month with a saved column layout. TDS\'s own list can be imported the same way (Source: TDS). CSV, tab or pipe separated, first row headings.')}</p>
+        <label>{tx('File')}<input type="file" accept=".csv,.txt,.tsv" onChange={(e) => void choose(e.target.files?.[0])} /></label>
         {peek && <>
           <div className="form-grid">
-            {profiles.length > 0 && <label>Use a saved layout<select value="" onChange={(e) => useProfile(e.target.value)}><option value="">Choose…</option>{profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
-            <label>Source<select value={map.source} onChange={(e) => setMap({ ...map, source: e.target.value })}><option value="NZULM">NZULM</option><option value="TDS">TDS's own list (added to the TDS list)</option></select></label>
-            <label>Layout name<input value={map.name} onChange={(e) => setMap({ ...map, name: e.target.value })} /></label>
+            {profiles.length > 0 && <label>{tx('Use a saved layout')}<select value="" onChange={(e) => useProfile(e.target.value)}><option value="">{tx('Choose…')}</option>{profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
+            <label>{tx('Source')}<select value={map.source} onChange={(e) => setMap({ ...map, source: e.target.value })}><option value="NZULM">{tx('NZULM')}</option><option value="TDS">{tx('TDS\'s own list (added to the TDS list)')}</option></select></label>
+            <label>{tx('Layout name')}<input value={map.name} onChange={(e) => setMap({ ...map, name: e.target.value })} /></label>
             {FIELDS.map(([k, t]) => <label key={k}>{t}<select value={map[k] ?? ''} onChange={(e) => setMap({ ...map, [k]: e.target.value })}><option value="">—</option>{peek.headers.map((h: string) => <option key={h}>{h}</option>)}</select></label>)}
           </div>
-          <div className="row"><label className="check"><input type="checkbox" checked={map.deactivateMissing} onChange={(e) => setMap({ ...map, deactivateMissing: e.target.checked })} /> Make medicines from this source that are not in the file inactive (full monthly file)</label>
-            <label className="check"><input type="checkbox" checked={map.saveProfile} onChange={(e) => setMap({ ...map, saveProfile: e.target.checked })} /> Save this layout</label></div>
-          <div className="table-scroll" tabIndex={0} role="region" aria-label="First rows of the file"><table className="results compact"><thead><tr>{peek.headers.map((h: string) => <th key={h}>{h}</th>)}</tr></thead>
+          <div className="row"><label className="check"><input type="checkbox" checked={map.deactivateMissing} onChange={(e) => setMap({ ...map, deactivateMissing: e.target.checked })} />{' '}{tx('Make medicines from this source that are not in the file inactive (full monthly file)')}</label>
+            <label className="check"><input type="checkbox" checked={map.saveProfile} onChange={(e) => setMap({ ...map, saveProfile: e.target.checked })} />{' '}{tx('Save this layout')}</label></div>
+          <div className="table-scroll" tabIndex={0} role="region" aria-label={tx('First rows of the file')}><table className="results compact"><thead><tr>{peek.headers.map((h: string) => <th key={h}>{h}</th>)}</tr></thead>
             <tbody>{peek.sample.map((r: string[], i: number) => <tr key={i}>{r.map((c, j) => <td key={j} className="small">{c}</td>)}</tr>)}</tbody></table></div>
-          <div><button className="btn btn-primary" disabled={busy || !map.nameColumn} onClick={() => void run()}>{busy ? 'Importing…' : `Import ${file?.name}`}</button></div>
+          <div><button className="btn btn-primary" disabled={busy || !map.nameColumn} onClick={() => void run()}>{busy ? tx('Importing…') : tx('Import {0}', file?.name)}</button></div>
         </>}
       </section>
-      <section className="card"><h2>Imports</h2>
-        {runs.length === 0 ? <p className="muted">None yet.</p> : <table className="results compact"><thead><tr><th>When</th><th>File</th><th>Source</th><th>Rows</th><th>Added</th><th>Updated</th><th>Inactive</th><th>Notes</th></tr></thead>
+      <section className="card"><h2>{tx('Imports')}</h2>
+        {runs.length === 0 ? <p className="muted">{tx('None yet.')}</p> : <table className="results compact"><thead><tr><th>{tx('When')}</th><th>{tx('File')}</th><th>{tx('Source')}</th><th>{tx('Rows')}</th><th>{tx('Added')}</th><th>{tx('Updated')}</th><th>{tx('Inactive')}</th><th>{tx('Notes')}</th></tr></thead>
           <tbody>{runs.map((r) => <tr key={r.id}><td>{nzDateTime(r.importedAt)}</td><td>{r.fileName}</td><td>{r.source}</td><td>{r.rows}</td><td>{r.added}</td><td>{r.updated}</td><td>{r.deactivated}</td><td className="small">{r.problems ? r.problems.split('\n').slice(0, 3).join(' · ') : '—'}</td></tr>)}</tbody></table>}
       </section>
     </div>
@@ -300,12 +301,12 @@ function OtherNames() {
   const shown = rows.filter((r) => !filter || r.ingredient.includes(filter.toLowerCase()) || r.alias.includes(filter.toLowerCase()));
   return (
     <section className="card stack">
-      <p className="hint">Brand, older and overseas names (Panadol, lignocaine, acetaminophen) so allergy alerts and the patient's own medicines list are read correctly.</p>
+      <p className="hint">{tx('Brand, older and overseas names (Panadol, lignocaine, acetaminophen) so allergy alerts and the patient\'s own medicines list are read correctly.')}</p>
       {errors.length > 0 && <div className="error" role="alert"><ul>{errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
-      {can(Perm.MedicinesCatalogue) && <div className="row"><label>Ingredient<input value={f.ingredient} onChange={(e) => setF({ ...f, ingredient: e.target.value })} /></label><label>Other name<input value={f.alias} onChange={(e) => setF({ ...f, alias: e.target.value })} /></label><button className="btn btn-light" disabled={!f.ingredient || !f.alias} onClick={() => void add()}>Add</button></div>}
-      <label>Find<input value={filter} onChange={(e) => setFilter(e.target.value)} /></label>
-      <table className="results compact"><thead><tr><th>Ingredient</th><th>Other name</th>{can(Perm.MedicinesCatalogue) && <th></th>}</tr></thead>
-        <tbody>{shown.slice(0, 300).map((r) => <tr key={r.alias}><td>{r.ingredient}</td><td>{r.alias}</td>{can(Perm.MedicinesCatalogue) && <td><button className="btn btn-link danger" onClick={() => void remove(r.alias)}>Remove</button></td>}</tr>)}</tbody></table>
+      {can(Perm.MedicinesCatalogue) && <div className="row"><label>{tx('Ingredient')}<input value={f.ingredient} onChange={(e) => setF({ ...f, ingredient: e.target.value })} /></label><label>{tx('Other name')}<input value={f.alias} onChange={(e) => setF({ ...f, alias: e.target.value })} /></label><button className="btn btn-light" disabled={!f.ingredient || !f.alias} onClick={() => void add()}>{tx('Add')}</button></div>}
+      <label>{tx('Find')}<input value={filter} onChange={(e) => setFilter(e.target.value)} /></label>
+      <table className="results compact"><thead><tr><th>{tx('Ingredient')}</th><th>{tx('Other name')}</th>{can(Perm.MedicinesCatalogue) && <th></th>}</tr></thead>
+        <tbody>{shown.slice(0, 300).map((r) => <tr key={r.alias}><td>{r.ingredient}</td><td>{r.alias}</td>{can(Perm.MedicinesCatalogue) && <td><button className="btn btn-link danger" onClick={() => void remove(r.alias)}>{tx('Remove')}</button></td>}</tr>)}</tbody></table>
     </section>
   );
 }
@@ -337,89 +338,89 @@ function MedicineRules() {
     groups: sel.groups.map((g: any) => ({ code: g.code, name: g.name, allergyClass: g.allergyClass, sameGroupSeverity: g.sameGroupSeverity, members: list(g.membersText), keywords: list(g.keywordsText) })),
   } }), 'Draft saved.');
   const t = (key: string, i: number, f: string, v: any, label: string, type = 'text') => <input aria-label={label} type={type} step={type === 'number' ? 'any' : undefined} disabled={!editable} value={v ?? ''} onChange={(e) => upd(key, i, { [f]: type === 'number' ? num(e.target.value) : e.target.value })} />;
-  const sev = (key: string, i: number, f: string, v: string, opts = SEV) => <select aria-label="Severity" disabled={!editable} value={v} onChange={(e) => upd(key, i, { [f]: e.target.value })}>{opts.map((s) => <option key={s}>{s}</option>)}</select>;
+  const sev = (key: string, i: number, f: string, v: string, opts = SEV) => <select aria-label={tx('Severity')} disabled={!editable} value={v} onChange={(e) => upd(key, i, { [f]: e.target.value })}>{opts.map((s) => <option key={s}>{s}</option>)}</select>;
   return (
     <div className="stack">
       {errors.length > 0 && <div className="error" role="alert"><ul>{errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
       {msg && <p className="notice" role="status">{msg}</p>}
       <section className="card stack">
-        {sets.length === 0 ? <><p className="muted">No medicine rules yet – only allergies to the same medicine are checked.</p>
-          {canRules && <div><button className="btn btn-primary" onClick={() => void run(async () => { await api('/api/medicines/rules/example', { body: {} }); const s = await loadSets(); await open(s[0].id); }, 'Example rules added as a draft – check every line against current NZ references before approval.')}>Start from the example rules</button></div>}</> : (
-          <table className="results compact"><thead><tr><th>Version</th><th>Name</th><th>Status</th><th>Approved</th><th></th></tr></thead>
+        {sets.length === 0 ? <><p className="muted">{tx('No medicine rules yet – only allergies to the same medicine are checked.')}</p>
+          {canRules && <div><button className="btn btn-primary" onClick={() => void run(async () => { await api('/api/medicines/rules/example', { body: {} }); const s = await loadSets(); await open(s[0].id); }, 'Example rules added as a draft – check every line against current NZ references before approval.')}>{tx('Start from the example rules')}</button></div>}</> : (
+          <table className="results compact"><thead><tr><th>{tx('Version')}</th><th>{tx('Name')}</th><th>{tx('Status')}</th><th>{tx('Approved')}</th><th></th></tr></thead>
             <tbody>{sets.map((s) => <tr key={s.id}><td>v{s.version}</td><td>{s.name}</td><td><span className={`pill ${s.status === 'Approved' ? 'green' : s.status === 'Draft' ? 'amber' : 'grey'}`}>{s.status}</span></td>
               <td className="small">{s.approvedBy ? `${s.approvedBy} (${s.approvedRole}) ${nzDateTime(s.approvedAt)} – ${s.approvalNote}` : '—'}</td>
-              <td><div className="row"><button className="btn btn-link" onClick={() => void open(s.id)}>Open</button>{canRules && s.status !== 'Draft' && <button className="btn btn-link" onClick={() => void run(async () => { const r = await api<any>(`/api/medicines/rules/${s.id}/copy`, { body: {} }); await loadSets(); await open(r.id); }, 'New draft made.')}>New draft from this</button>}</div></td></tr>)}</tbody></table>
+              <td><div className="row"><button className="btn btn-link" onClick={() => void open(s.id)}>{tx('Open')}</button>{canRules && s.status !== 'Draft' && <button className="btn btn-link" onClick={() => void run(async () => { const r = await api<any>(`/api/medicines/rules/${s.id}/copy`, { body: {} }); await loadSets(); await open(r.id); }, 'New draft made.')}>{tx('New draft from this')}</button>}</div></td></tr>)}</tbody></table>
         )}
       </section>
       {sel && (
         <section className="card stack">
-          <h2>v{sel.version} – {sel.status}{sel.isExample && ' (example rules)'}</h2>
-          {sel.isExample && sel.status === 'Draft' && <p className="warn-box">Example rules, not clinically approved: check every dose limit, group and interaction against the NZ Formulary and data sheets before approving.</p>}
+          <h2>v{sel.version} – {sel.status}{sel.isExample && tx(' (example rules)')}</h2>
+          {sel.isExample && sel.status === 'Draft' && <p className="warn-box">{tx('Example rules, not clinically approved: check every dose limit, group and interaction against the NZ Formulary and data sheets before approving.')}</p>}
           <div className="form-grid">
-            <label>Name<input disabled={!editable} value={sel.name} onChange={(e) => setSel({ ...sel, name: e.target.value })} /></label>
-            <label>Notes<input disabled={!editable} value={sel.notes ?? ''} onChange={(e) => setSel({ ...sel, notes: e.target.value })} /></label>
+            <label>{tx('Name')}<input disabled={!editable} value={sel.name} onChange={(e) => setSel({ ...sel, name: e.target.value })} /></label>
+            <label>{tx('Notes')}<input disabled={!editable} value={sel.notes ?? ''} onChange={(e) => setSel({ ...sel, notes: e.target.value })} /></label>
           </div>
           <div className="tabs" role="tablist">{[['dose', `Dose limits (${sel.doseRules.length})`], ['groups', `Groups (${sel.groups.length})`], ['cross', `Cross-reactions (${sel.crossReactions.length})`], ['inter', `Interactions (${sel.interactions.length})`]].map(([k, l]) =>
             <button key={k} role="tab" aria-selected={part === k} className={part === k ? 'on' : ''} onClick={() => setPart(k)}>{l}</button>)}</div>
           {part === 'dose' && <>
-            <p className="hint">Limits per dose, per 24 hours (all doses of the ingredient, every product), per kg, and the shortest time between doses. Ages: from (inclusive) to under (exclusive) – adults are 16 and over.</p>
-            <div className="table-scroll" tabIndex={0} role="region" aria-label="Dose limits"><table className="results compact">
-              <thead><tr><th>Code</th><th>Ingredient</th><th>Route</th><th>Age from</th><th>Age under</th><th>kg from</th><th>kg under</th><th>Unit</th><th>Max dose</th><th>Max 24 h</th><th>Max dose /kg</th><th>Max 24 h /kg</th><th>Hours apart</th><th>If over</th><th>Note</th>{editable && <th></th>}</tr></thead>
+            <p className="hint">{tx('Limits per dose, per 24 hours (all doses of the ingredient, every product), per kg, and the shortest time between doses. Ages: from (inclusive) to under (exclusive) – adults are 16 and over.')}</p>
+            <div className="table-scroll" tabIndex={0} role="region" aria-label={tx('Dose limits')}><table className="results compact">
+              <thead><tr><th>{tx('Code')}</th><th>{tx('Ingredient')}</th><th>{tx('Route')}</th><th>{tx('Age from')}</th><th>{tx('Age under')}</th><th>{tx('kg from')}</th><th>{tx('kg under')}</th><th>{tx('Unit')}</th><th>{tx('Max dose')}</th><th>{tx('Max 24 h')}</th><th>{tx('Max dose /kg')}</th><th>{tx('Max 24 h /kg')}</th><th>{tx('Hours apart')}</th><th>{tx('If over')}</th><th>{tx('Note')}</th>{editable && <th></th>}</tr></thead>
               <tbody>{sel.doseRules.map((r: any, i: number) => (
                 <tr key={i}><td>{t('doseRules', i, 'code', r.code, 'Code')}</td><td>{t('doseRules', i, 'ingredient', r.ingredient, 'Ingredient')}</td>
-                  <td><select aria-label="Route" disabled={!editable} value={r.route ?? ''} onChange={(e) => upd('doseRules', i, { route: e.target.value || null })}>{ROUTES.map((x) => <option key={x} value={x}>{x || 'Any'}</option>)}</select></td>
+                  <td><select aria-label={tx('Route')} disabled={!editable} value={r.route ?? ''} onChange={(e) => upd('doseRules', i, { route: e.target.value || null })}>{ROUTES.map((x) => <option key={x} value={x}>{x || tx('Any')}</option>)}</select></td>
                   <td>{t('doseRules', i, 'minAgeYears', r.minAgeYears, 'Age from', 'number')}</td><td>{t('doseRules', i, 'maxAgeYears', r.maxAgeYears, 'Age under', 'number')}</td>
                   <td>{t('doseRules', i, 'minWeightKg', r.minWeightKg, 'Weight from', 'number')}</td><td>{t('doseRules', i, 'maxWeightKg', r.maxWeightKg, 'Weight under', 'number')}</td>
-                  <td><select aria-label="Unit" disabled={!editable} value={r.unit} onChange={(e) => upd('doseRules', i, { unit: e.target.value })}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select></td>
+                  <td><select aria-label={tx('Unit')} disabled={!editable} value={r.unit} onChange={(e) => upd('doseRules', i, { unit: e.target.value })}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select></td>
                   <td>{t('doseRules', i, 'maxSingle', r.maxSingle, 'Max dose', 'number')}</td><td>{t('doseRules', i, 'maxDaily', r.maxDaily, 'Max 24 hours', 'number')}</td>
                   <td>{t('doseRules', i, 'maxSinglePerKg', r.maxSinglePerKg, 'Max dose per kg', 'number')}</td><td>{t('doseRules', i, 'maxDailyPerKg', r.maxDailyPerKg, 'Max 24 hours per kg', 'number')}</td>
                   <td>{t('doseRules', i, 'minIntervalHours', r.minIntervalHours, 'Hours apart', 'number')}</td><td>{sev('doseRules', i, 'severity', r.severity, ['Stop', 'Warn'])}</td>
-                  <td>{t('doseRules', i, 'note', r.note, 'Note')}</td>{editable && <td><button className="btn btn-link danger" onClick={() => del('doseRules', i)}>Remove</button></td>}</tr>))}</tbody>
+                  <td>{t('doseRules', i, 'note', r.note, 'Note')}</td>{editable && <td><button className="btn btn-link danger" onClick={() => del('doseRules', i)}>{tx('Remove')}</button></td>}</tr>))}</tbody>
             </table></div>
             {editable && <NzfSuggest ruleSetId={sel.id} onAdd={(rows) => setSel({ ...sel, doseRules: [...sel.doseRules.filter((d: any) => !rows.some((x) => x.code === d.code)), ...rows] })} />}
-            {editable && <div><button className="btn btn-light btn-small" onClick={() => setSel({ ...sel, doseRules: [...sel.doseRules, { code: '', ingredient: '', route: null, minAgeYears: 16, maxAgeYears: null, minWeightKg: null, maxWeightKg: null, unit: 'mg', maxSingle: null, maxDaily: null, maxSinglePerKg: null, maxDailyPerKg: null, minIntervalHours: null, severity: 'Stop', reference: '', note: '' }] })}>Add a dose limit</button></div>}
+            {editable && <div><button className="btn btn-light btn-small" onClick={() => setSel({ ...sel, doseRules: [...sel.doseRules, { code: '', ingredient: '', route: null, minAgeYears: 16, maxAgeYears: null, minWeightKg: null, maxWeightKg: null, unit: 'mg', maxSingle: null, maxDaily: null, maxSinglePerKg: null, maxDailyPerKg: null, minIntervalHours: null, severity: 'Stop', reference: '', note: '' }] })}>{tx('Add a dose limit')}</button></div>}
           </>}
           {part === 'groups' && <>
-            <p className="hint">Allergy classes (penicillins) and classes used in interactions (QT-prolonging). Members are ingredient names; keywords are extra words that mean the group in an allergy alert ("sulpha").</p>
-            <div className="table-scroll" tabIndex={0} role="region" aria-label="Groups"><table className="results compact">
-              <thead><tr><th>Code</th><th>Name</th><th>Allergy class</th><th>Another member</th><th>Members (comma separated)</th><th>Keywords</th>{editable && <th></th>}</tr></thead>
+            <p className="hint">{tx('Allergy classes (penicillins) and classes used in interactions (QT-prolonging). Members are ingredient names; keywords are extra words that mean the group in an allergy alert ("sulpha").')}</p>
+            <div className="table-scroll" tabIndex={0} role="region" aria-label={tx('Groups')}><table className="results compact">
+              <thead><tr><th>{tx('Code')}</th><th>{tx('Name')}</th><th>{tx('Allergy class')}</th><th>{tx('Another member')}</th><th>{tx('Members (comma separated)')}</th><th>{tx('Keywords')}</th>{editable && <th></th>}</tr></thead>
               <tbody>{sel.groups.map((g: any, i: number) => (
                 <tr key={i}><td>{t('groups', i, 'code', g.code, 'Group code')}</td><td>{t('groups', i, 'name', g.name, 'Group name')}</td>
-                  <td><input aria-label="Allergy class" type="checkbox" disabled={!editable} checked={g.allergyClass} onChange={(e) => upd('groups', i, { allergyClass: e.target.checked })} /></td>
+                  <td><input aria-label={tx('Allergy class')} type="checkbox" disabled={!editable} checked={g.allergyClass} onChange={(e) => upd('groups', i, { allergyClass: e.target.checked })} /></td>
                   <td>{sev('groups', i, 'sameGroupSeverity', g.sameGroupSeverity)}</td>
-                  <td><textarea aria-label="Members" rows={2} disabled={!editable} value={g.membersText} onChange={(e) => upd('groups', i, { membersText: e.target.value })} /></td>
-                  <td><input aria-label="Keywords" disabled={!editable} value={g.keywordsText} onChange={(e) => upd('groups', i, { keywordsText: e.target.value })} /></td>
-                  {editable && <td><button className="btn btn-link danger" onClick={() => del('groups', i)}>Remove</button></td>}</tr>))}</tbody>
+                  <td><textarea aria-label={tx('Members')} rows={2} disabled={!editable} value={g.membersText} onChange={(e) => upd('groups', i, { membersText: e.target.value })} /></td>
+                  <td><input aria-label={tx('Keywords')} disabled={!editable} value={g.keywordsText} onChange={(e) => upd('groups', i, { keywordsText: e.target.value })} /></td>
+                  {editable && <td><button className="btn btn-link danger" onClick={() => del('groups', i)}>{tx('Remove')}</button></td>}</tr>))}</tbody>
             </table></div>
-            {editable && <div><button className="btn btn-light btn-small" onClick={() => setSel({ ...sel, groups: [...sel.groups, { code: '', name: '', allergyClass: true, sameGroupSeverity: 'Stop', membersText: '', keywordsText: '' }] })}>Add a group</button></div>}
+            {editable && <div><button className="btn btn-light btn-small" onClick={() => setSel({ ...sel, groups: [...sel.groups, { code: '', name: '', allergyClass: true, sameGroupSeverity: 'Stop', membersText: '', keywordsText: '' }] })}>{tx('Add a group')}</button></div>}
           </>}
           {part === 'cross' && <>
-            <p className="hint">An allergy to the first group that may also apply to the second.</p>
-            <table className="results compact"><thead><tr><th>Allergy to</th><th>May react to</th><th>How serious</th><th>Message</th>{editable && <th></th>}</tr></thead>
+            <p className="hint">{tx('An allergy to the first group that may also apply to the second.')}</p>
+            <table className="results compact"><thead><tr><th>{tx('Allergy to')}</th><th>{tx('May react to')}</th><th>{tx('How serious')}</th><th>{tx('Message')}</th>{editable && <th></th>}</tr></thead>
               <tbody>{sel.crossReactions.map((x: any, i: number) => (
                 <tr key={i}><td>{t('crossReactions', i, 'fromGroup', x.fromGroup, 'Allergy group')}</td><td>{t('crossReactions', i, 'toGroup', x.toGroup, 'May react to group')}</td><td>{sev('crossReactions', i, 'severity', x.severity)}</td>
-                  <td>{t('crossReactions', i, 'message', x.message, 'Message')}</td>{editable && <td><button className="btn btn-link danger" onClick={() => del('crossReactions', i)}>Remove</button></td>}</tr>))}</tbody></table>
-            {editable && <div><button className="btn btn-light btn-small" onClick={() => setSel({ ...sel, crossReactions: [...sel.crossReactions, { fromGroup: '', toGroup: '', severity: 'Warn', message: '' }] })}>Add a cross-reaction</button></div>}
+                  <td>{t('crossReactions', i, 'message', x.message, 'Message')}</td>{editable && <td><button className="btn btn-link danger" onClick={() => del('crossReactions', i)}>{tx('Remove')}</button></td>}</tr>))}</tbody></table>
+            {editable && <div><button className="btn btn-light btn-small" onClick={() => setSel({ ...sel, crossReactions: [...sel.crossReactions, { fromGroup: '', toGroup: '', severity: 'Warn', message: '' }] })}>{tx('Add a cross-reaction')}</button></div>}
           </>}
           {part === 'inter' && <>
-            <p className="hint">Each side is an ingredient or group:CODE. The same group on both sides means any two different members. Checked against medicines given in the last 24 hours and the patient's own medicines list.</p>
-            <div className="table-scroll" tabIndex={0} role="region" aria-label="Interactions"><table className="results compact">
-              <thead><tr><th>Code</th><th>Medicine</th><th>With</th><th>How serious</th><th>Effect</th><th>Advice</th>{editable && <th></th>}</tr></thead>
+            <p className="hint">{tx('Each side is an ingredient or group:CODE. The same group on both sides means any two different members. Checked against medicines given in the last 24 hours and the patient\'s own medicines list.')}</p>
+            <div className="table-scroll" tabIndex={0} role="region" aria-label={tx('Interactions')}><table className="results compact">
+              <thead><tr><th>{tx('Code')}</th><th>{tx('Medicine')}</th><th>{tx('With')}</th><th>{tx('How serious')}</th><th>{tx('Effect')}</th><th>{tx('Advice')}</th>{editable && <th></th>}</tr></thead>
               <tbody>{sel.interactions.map((x: any, i: number) => (
                 <tr key={i}><td>{t('interactions', i, 'code', x.code, 'Interaction code')}</td><td>{t('interactions', i, 'termA', x.termA, 'Medicine')}</td><td>{t('interactions', i, 'termB', x.termB, 'With')}</td>
                   <td>{sev('interactions', i, 'severity', x.severity)}</td><td>{t('interactions', i, 'effect', x.effect, 'Effect')}</td><td>{t('interactions', i, 'advice', x.advice, 'Advice')}</td>
-                  {editable && <td><button className="btn btn-link danger" onClick={() => del('interactions', i)}>Remove</button></td>}</tr>))}</tbody>
+                  {editable && <td><button className="btn btn-link danger" onClick={() => del('interactions', i)}>{tx('Remove')}</button></td>}</tr>))}</tbody>
             </table></div>
-            {editable && <div><button className="btn btn-light btn-small" onClick={() => setSel({ ...sel, interactions: [...sel.interactions, { code: '', termA: '', termB: '', severity: 'Warn', effect: '', advice: '', reference: '' }] })}>Add an interaction</button></div>}
+            {editable && <div><button className="btn btn-light btn-small" onClick={() => setSel({ ...sel, interactions: [...sel.interactions, { code: '', termA: '', termB: '', severity: 'Warn', effect: '', advice: '', reference: '' }] })}>{tx('Add an interaction')}</button></div>}
           </>}
-          {editable && <div className="row"><button className="btn btn-primary" onClick={() => void save()}>Save draft</button>
-            <button className="btn btn-link danger" onClick={() => void run(async () => { await api(`/api/medicines/rules/${sel.id}`, { method: 'DELETE' }); setSel(null); await loadSets(); }, 'Draft deleted.')}>Delete draft</button></div>}
+          {editable && <div className="row"><button className="btn btn-primary" onClick={() => void save()}>{tx('Save draft')}</button>
+            <button className="btn btn-link danger" onClick={() => void run(async () => { await api(`/api/medicines/rules/${sel.id}`, { method: 'DELETE' }); setSel(null); await loadSets(); }, 'Draft deleted.')}>{tx('Delete draft')}</button></div>}
           {sel.status === 'Draft' && canApprove && (
             <div className="card subtle stack">
-              <h3>Clinical approval</h3>
-              <p className="hint">Approving makes this version the one every charted medicine is checked against and retires the current one. Save any changes first.</p>
-              <label>Approval record (who checked the rules, against which references, and where it was agreed)<input value={note} onChange={(e) => setNote(e.target.value)} /></label>
-              <div><button className="btn btn-warn" disabled={!note.trim()} onClick={() => void run(async () => { await api(`/api/medicines/rules/${sel.id}/approve`, { body: { note } }); await loadSets(); await open(sel.id); setNote(''); }, 'Rules approved.')}>Approve version {sel.version}</button></div>
+              <h3>{tx('Clinical approval')}</h3>
+              <p className="hint">{tx('Approving makes this version the one every charted medicine is checked against and retires the current one. Save any changes first.')}</p>
+              <label>{tx('Approval record (who checked the rules, against which references, and where it was agreed)')}<input value={note} onChange={(e) => setNote(e.target.value)} /></label>
+              <div><button className="btn btn-warn" disabled={!note.trim()} onClick={() => void run(async () => { await api(`/api/medicines/rules/${sel.id}/approve`, { body: { note } }); await loadSets(); await open(sel.id); setNote(''); }, 'Rules approved.')}>{tx('Approve version')}{' '}{sel.version}</button></div>
             </div>
           )}
         </section>
@@ -434,22 +435,22 @@ function MedicineSettings() {
   const [errors, setErrors] = useState<string[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => { api('/api/medicines/settings').then(setS).catch((e) => setErrors(errs(e))); }, []);
-  if (!s) return <p>{errors.join(' ') || 'Loading…'}</p>;
+  if (!s) return <p>{errors.join(' ') || tx('Loading…')}</p>;
   const edit = can(Perm.MedicinesApprove);
-  const save = async () => { setErrors([]); setMsg(null); try { await api('/api/medicines/settings', { method: 'PUT', body: { mode: s.mode, checkRegularMedicines: s.checkRegularMedicines, duplicateWithinMinutes: Number(s.duplicateWithinMinutes) } }); setMsg('Settings saved.'); } catch (e) { setErrors(errs(e)); } };
+  const save = async () => { setErrors([]); setMsg(null); try { await api('/api/medicines/settings', { method: 'PUT', body: { mode: s.mode, checkRegularMedicines: s.checkRegularMedicines, duplicateWithinMinutes: Number(s.duplicateWithinMinutes) } }); setMsg(tx('Settings saved.')); } catch (e) { setErrors(errs(e)); } };
   return (
     <section className="card stack">
       {errors.length > 0 && <div className="error" role="alert"><ul>{errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
       {msg && <p className="notice" role="status">{msg}</p>}
-      <p>{s.approvedVersion ? <>Rules in use: <strong>version {s.approvedVersion}</strong>, approved {nzDateTime(s.approvedAt)}.</> : <strong>No approved rules yet – only allergies to the same medicine are checked.</strong>}</p>
-      <fieldset className="stack"><legend>How strict</legend>
+      <p>{s.approvedVersion ? <>{tx('Rules in use:')}{' '}<strong>{tx('version')}{' '}{s.approvedVersion}</strong>{tx(', approved')}{' '}{nzDateTime(s.approvedAt)}.</> : <strong>{tx('No approved rules yet – only allergies to the same medicine are checked.')}</strong>}</p>
+      <fieldset className="stack"><legend>{tx('How strict')}</legend>
         {[['Advise', 'Advise – show what the checks find, never block'], ['Enforce', 'Enforce – a "Stop" needs a reason before the medicine can be recorded'], ['Off', 'Off – no checks']].map(([v, l]) =>
           <label key={v} className="check"><input type="radio" name="mode" disabled={!edit} checked={s.mode === v} onChange={() => setS({ ...s, mode: v })} /> {l}</label>)}
       </fieldset>
-      <label className="check"><input type="checkbox" disabled={!edit} checked={s.checkRegularMedicines} onChange={(e) => setS({ ...s, checkRegularMedicines: e.target.checked })} /> Check interactions with the medicines the patient listed in the questionnaire</label>
-      <label>Same medicine again within (minutes) is flagged as a possible double dose<input type="number" min="0" max="1440" disabled={!edit} value={s.duplicateWithinMinutes} onChange={(e) => setS({ ...s, duplicateWithinMinutes: e.target.value })} /></label>
-      {s.updatedBy && <p className="small muted">Last changed by {s.updatedBy}, {nzDateTime(s.updatedAt)}.</p>}
-      {edit && <div><button className="btn btn-primary" onClick={() => void save()}>Save settings</button></div>}
+      <label className="check"><input type="checkbox" disabled={!edit} checked={s.checkRegularMedicines} onChange={(e) => setS({ ...s, checkRegularMedicines: e.target.checked })} />{' '}{tx('Check interactions with the medicines the patient listed in the questionnaire')}</label>
+      <label>{tx('Same medicine again within (minutes) is flagged as a possible double dose')}<input type="number" min="0" max="1440" disabled={!edit} value={s.duplicateWithinMinutes} onChange={(e) => setS({ ...s, duplicateWithinMinutes: e.target.value })} /></label>
+      {s.updatedBy && <p className="small muted">{tx('Last changed by')}{' '}{s.updatedBy}, {nzDateTime(s.updatedAt)}.</p>}
+      {edit && <div><button className="btn btn-primary" onClick={() => void save()}>{tx('Save settings')}</button></div>}
     </section>
   );
 }
@@ -458,19 +459,19 @@ function MedicineReport() {
   const [r, setR] = useState<any>(null);
   const [errors, setErrors] = useState<string[]>([]);
   useEffect(() => { api('/api/medicines/report').then(setR).catch((e) => setErrors(errs(e))); }, []);
-  if (!r) return <p>{errors.join(' ') || 'Loading…'}</p>;
+  if (!r) return <p>{errors.join(' ') || tx('Loading…')}</p>;
   const n = (k: string) => r.byResult[k] ?? 0;
   return (
     <div className="stack">
       <section className="card stack">
-        <h2>{formatDate(r.from)} to {formatDate(r.to)}</h2>
-        <p>{n('Clear') + n('Warnings') + n('Overridden') + n('Stopped') + n('NotChecked')} medicines checked · {n('Clear')} clear · {n('Warnings')} with warnings · {n('Stopped')} stopped · {n('Overridden')} given despite a stop.</p>
-        <p className="small muted">Warnings and stops by kind: {Object.entries(r.byKind).map(([k, v]) => `${k} ${v}`).join(' · ') || 'none'}.</p>
+        <h2>{formatDate(r.from)}{' '}{tx('to')}{' '}{formatDate(r.to)}</h2>
+        <p>{n('Clear') + n('Warnings') + n('Overridden') + n('Stopped') + n('NotChecked')}{' '}{tx('medicines checked ·')}{' '}{n('Clear')}{' '}{tx('clear ·')}{' '}{n('Warnings')}{' '}{tx('with warnings ·')}{' '}{n('Stopped')}{' '}{tx('stopped ·')}{' '}{n('Overridden')}{' '}{tx('given despite a stop.')}</p>
+        <p className="small muted">{tx('Warnings and stops by kind:')}{' '}{Object.entries(r.byKind).map(([k, v]) => `${k} ${v}`).join(' · ') || tx('none')}.</p>
       </section>
-      <section className="card"><h2>Stops and overrides</h2>
-        {r.notable.length === 0 ? <p className="muted">None.</p> : (
-          <table className="results compact"><thead><tr><th>When</th><th>Patient</th><th>Medicine</th><th>Result</th><th>Why it stopped</th><th>Reason given</th></tr></thead>
-            <tbody>{r.notable.map((c: any) => <tr key={c.id}><td>{nzDateTime(c.checkedAt)}<div className="small muted">{c.checkedBy}</div></td><td><Link to={`/patients/${c.patientId}`}>{c.patient ?? 'patient'}</Link><div className="small muted">{c.nhi ?? ''}</div></td>
+      <section className="card"><h2>{tx('Stops and overrides')}</h2>
+        {r.notable.length === 0 ? <p className="muted">{tx('None.')}</p> : (
+          <table className="results compact"><thead><tr><th>{tx('When')}</th><th>{tx('Patient')}</th><th>{tx('Medicine')}</th><th>{tx('Result')}</th><th>{tx('Why it stopped')}</th><th>{tx('Reason given')}</th></tr></thead>
+            <tbody>{r.notable.map((c: any) => <tr key={c.id}><td>{nzDateTime(c.checkedAt)}<div className="small muted">{c.checkedBy}</div></td><td><Link to={`/patients/${c.patientId}`}>{c.patient ?? tx('patient')}</Link><div className="small muted">{c.nhi ?? ''}</div></td>
               <td>{c.medicine} {c.dose} {c.route}</td><td><ResultPill result={c.result} /></td><td className="small">{c.findings.join(' ')}</td><td className="small">{c.overrideReason ?? '—'}</td></tr>)}</tbody></table>
         )}
       </section>
@@ -492,21 +493,21 @@ function NzfSuggest({ ruleSetId, onAdd }: { ruleSetId: string; onAdd: (rows: any
   };
   return (
     <div className="card subtle stack">
-      <div className="row"><strong>Suggest dose limits from the NZ Formulary</strong>
-        <label className="check"><input type="checkbox" checked={children} onChange={(e) => setChildren(e.target.checked)} /> include children (NZFC)</label>
-        <button className="btn btn-light btn-small" disabled={busy} onClick={() => void load()}>{busy ? 'Reading…' : 'Show suggestions for the TDS list'}</button></div>
-      <p className="hint">For each medicine on the TDS list: the highest limit the current NZF gives for each route and age or weight band (across its indications). Tick the ones to add, then check each against the NZF text shown, and Save draft.</p>
+      <div className="row"><strong>{tx('Suggest dose limits from the NZ Formulary')}</strong>
+        <label className="check"><input type="checkbox" checked={children} onChange={(e) => setChildren(e.target.checked)} />{' '}{tx('include children (NZFC)')}</label>
+        <button className="btn btn-light btn-small" disabled={busy} onClick={() => void load()}>{busy ? tx('Reading…') : tx('Show suggestions for the TDS list')}</button></div>
+      <p className="hint">{tx('For each medicine on the TDS list: the highest limit the current NZF gives for each route and age or weight band (across its indications). Tick the ones to add, then check each against the NZF text shown, and Save draft.')}</p>
       {errors.length > 0 && <div className="error" role="alert"><ul>{errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
-      {rows && (rows.length === 0 ? <p className="muted">No suggestions – import the NZF first (NZ Formulary tab), or the TDS list is empty.</p> : <>
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="NZ Formulary suggestions"><table className="results compact">
-          <thead><tr><th>Add</th><th>Code</th><th>Ingredient</th><th>Route</th><th>Ages</th><th>Weight</th><th>Max dose</th><th>Max 24 h</th><th>/kg</th><th>/kg 24 h</th><th>Hours apart</th><th>NZF says</th></tr></thead>
+      {rows && (rows.length === 0 ? <p className="muted">{tx('No suggestions – import the NZF first (NZ Formulary tab), or the TDS list is empty.')}</p> : <>
+        <div className="table-scroll" tabIndex={0} role="region" aria-label={tx('NZ Formulary suggestions')}><table className="results compact">
+          <thead><tr><th>{tx('Add')}</th><th>{tx('Code')}</th><th>{tx('Ingredient')}</th><th>{tx('Route')}</th><th>{tx('Ages')}</th><th>{tx('Weight')}</th><th>{tx('Max dose')}</th><th>{tx('Max 24 h')}</th><th>{tx('/kg')}</th><th>{tx('/kg 24 h')}</th><th>{tx('Hours apart')}</th><th>{tx('NZF says')}</th></tr></thead>
           <tbody>{rows.map((x) => { const r = x.rule; return (
-            <tr key={r.code}><td><input type="checkbox" aria-label={`Add ${r.code}`} checked={!!picked[r.code]} onChange={(e) => setPicked({ ...picked, [r.code]: e.target.checked })} /></td>
-              <td>{r.code}{x.existing && <div className="small muted">TDS has rules for this</div>}</td><td>{r.ingredient}</td><td>{r.route}</td><td>{r.minAgeYears ?? ''}–{r.maxAgeYears ? `<${r.maxAgeYears}` : ''}</td>
+            <tr key={r.code}><td><input type="checkbox" aria-label={tx('Add {0}', r.code)} checked={!!picked[r.code]} onChange={(e) => setPicked({ ...picked, [r.code]: e.target.checked })} /></td>
+              <td>{r.code}{x.existing && <div className="small muted">{tx('TDS has rules for this')}</div>}</td><td>{r.ingredient}</td><td>{r.route}</td><td>{r.minAgeYears ?? ''}–{r.maxAgeYears ? `<${r.maxAgeYears}` : ''}</td>
               <td>{r.minWeightKg ?? ''}{(r.minWeightKg || r.maxWeightKg) ? '–' : ''}{r.maxWeightKg ? `<${r.maxWeightKg}` : ''}</td>
               <td>{r.maxSingle ?? ''} {r.maxSingle ? r.unit : ''}</td><td>{r.maxDaily ?? ''} {r.maxDaily ? r.unit : ''}</td><td>{r.maxSinglePerKg ?? ''}</td><td>{r.maxDailyPerKg ?? ''}</td><td>{r.minIntervalHours ?? ''}</td>
               <td className="small">{x.source}</td></tr>); })}</tbody></table></div>
-        <div><button className="btn btn-primary btn-small" onClick={() => { onAdd(rows.filter((x) => picked[x.rule.code]).map((x) => x.rule)); setRows(null); }}>Add ticked to the draft</button></div>
+        <div><button className="btn btn-primary btn-small" onClick={() => { onAdd(rows.filter((x) => picked[x.rule.code]).map((x) => x.rule)); setRows(null); }}>{tx('Add ticked to the draft')}</button></div>
       </>)}
     </div>
   );
@@ -544,42 +545,42 @@ function NzfTab({ initial }: { initial: string }) {
       await load();
     } catch { setErrors(['Could not reach BrightPAS – check the network and try again.']); } finally { setBusy(''); }
   };
-  const saveSettings = async () => { setErrors([]); setMsg(null); try { await api('/api/medicines/nzf/settings', { method: 'PUT', body: { nzfUrl: info.settings.nzfUrl || null, nzfcUrl: info.settings.nzfcUrl || null, autoDownload: info.settings.autoDownload, watchFolder: info.settings.watchFolder || null } }); setMsg('Settings saved.'); await load(); } catch (e) { setErrors(errs(e)); } };
-  if (!info) return <p>{errors.join(' ') || 'Loading…'}</p>;
+  const saveSettings = async () => { setErrors([]); setMsg(null); try { await api('/api/medicines/nzf/settings', { method: 'PUT', body: { nzfUrl: info.settings.nzfUrl || null, nzfcUrl: info.settings.nzfcUrl || null, autoDownload: info.settings.autoDownload, watchFolder: info.settings.watchFolder || null } }); setMsg(tx('Settings saved.')); await load(); } catch (e) { setErrors(errs(e)); } };
+  if (!info) return <p>{errors.join(' ') || tx('Loading…')}</p>;
   const current = info.releases.filter((r: any) => r.isCurrent);
   return (
     <div className="stack">
       {errors.length > 0 && <div className="error" role="alert"><ul>{errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
       {msg && <p className="notice" role="status">{msg}</p>}
       <section className="card stack">
-        <h2>NZ Formulary in BrightPAS</h2>
-        <p className="hint">Three ways to bring in the PDFs: import a downloaded file here, put it in the watched folder (imported within the hour, then moved to "imported"), or let BrightPAS download it each month. The NZF (adults) and NZFC (children) PDFs are released on the first working day of each month. BrightPAS reads the monographs – indications, contra-indications, cautions, renal and hepatic impairment, pregnancy, breast-feeding, adverse effects, dosing and preparations – shows them while charting, gives NZF dosing where TDS has no dose limit, and suggests dose limits for the rules. The NZF has no interaction data, so interactions stay in TDS's rules. Check the NZF terms of use before using it outside TDS.</p>
-        {current.length === 0 ? <p><strong>Not imported yet.</strong></p> : <table className="results compact"><thead><tr><th>Edition</th><th>Release</th><th>Monographs</th><th>Dosing lines</th><th>Imported</th></tr></thead>
-          <tbody>{current.map((r: any) => <tr key={r.id}><td>{r.edition}</td><td>{r.releaseNumber} – {r.releaseDate ? formatDate(r.releaseDate) : '?'}</td><td>{r.monographs}</td><td>{r.doses}</td><td className="small">{nzDateTime(r.importedAt)} by {r.importedBy}</td></tr>)}</tbody></table>}
+        <h2>{tx('NZ Formulary in BrightPAS')}</h2>
+        <p className="hint">{tx('Three ways to bring in the PDFs: import a downloaded file here, put it in the watched folder (imported within the hour, then moved to "imported"), or let BrightPAS download it each month. The NZF (adults) and NZFC (children) PDFs are released on the first working day of each month. BrightPAS reads the monographs – indications, contra-indications, cautions, renal and hepatic impairment, pregnancy, breast-feeding, adverse effects, dosing and preparations – shows them while charting, gives NZF dosing where TDS has no dose limit, and suggests dose limits for the rules. The NZF has no interaction data, so interactions stay in TDS\'s rules. Check the NZF terms of use before using it outside TDS.')}</p>
+        {current.length === 0 ? <p><strong>{tx('Not imported yet.')}</strong></p> : <table className="results compact"><thead><tr><th>{tx('Edition')}</th><th>{tx('Release')}</th><th>{tx('Monographs')}</th><th>{tx('Dosing lines')}</th><th>{tx('Imported')}</th></tr></thead>
+          <tbody>{current.map((r: any) => <tr key={r.id}><td>{r.edition}</td><td>{r.releaseNumber} – {r.releaseDate ? formatDate(r.releaseDate) : '?'}</td><td>{r.monographs}</td><td>{r.doses}</td><td className="small">{nzDateTime(r.importedAt)}{' '}{tx('by')}{' '}{r.importedBy}</td></tr>)}</tbody></table>}
         {can(Perm.MedicinesCatalogue) && <>
-          <label className="btn btn-light file-pick">{busy || 'Import an NZF or NZFC PDF…'}<input type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={(e) => void upload(e.target.files?.[0])} className="sr-only" /></label>
+          <label className="btn btn-light file-pick">{busy || tx('Import an NZF or NZFC PDF…')}<input type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={(e) => void upload(e.target.files?.[0])} className="sr-only" /></label>
           <div className="form-grid">
-            <label>NZF PDF address (for monthly download)<input value={info.settings.nzfUrl ?? ''} onChange={(e) => setInfo({ ...info, settings: { ...info.settings, nzfUrl: e.target.value } })} placeholder="https://…" /></label>
-            <label>NZFC PDF address<input value={info.settings.nzfcUrl ?? ''} onChange={(e) => setInfo({ ...info, settings: { ...info.settings, nzfcUrl: e.target.value } })} placeholder="https://…" /></label>
-            <label>Folder to watch for NZF PDFs (share or USB, optional)<input value={info.settings.watchFolder ?? ''} onChange={(e) => setInfo({ ...info, settings: { ...info.settings, watchFolder: e.target.value } })} placeholder="\\server\share\NZF" /></label>
+            <label>{tx('NZF PDF address (for monthly download)')}<input value={info.settings.nzfUrl ?? ''} onChange={(e) => setInfo({ ...info, settings: { ...info.settings, nzfUrl: e.target.value } })} placeholder={tx('https://…')} /></label>
+            <label>{tx('NZFC PDF address')}<input value={info.settings.nzfcUrl ?? ''} onChange={(e) => setInfo({ ...info, settings: { ...info.settings, nzfcUrl: e.target.value } })} placeholder={tx('https://…')} /></label>
+            <label>{tx('Folder to watch for NZF PDFs (share or USB, optional)')}<input value={info.settings.watchFolder ?? ''} onChange={(e) => setInfo({ ...info, settings: { ...info.settings, watchFolder: e.target.value } })} placeholder={tx('\\\\server\\share\\NZF')} /></label>
           </div>
-          <label className="check"><input type="checkbox" checked={info.settings.autoDownload} onChange={(e) => setInfo({ ...info, settings: { ...info.settings, autoDownload: e.target.checked } })} /> Download and import automatically on the first working day of each month (next: {formatDate(info.nextDue)})</label>
-          {info.settings.lastCheckedAt && <p className="small muted">Last checked {nzDateTime(info.settings.lastCheckedAt)}{info.settings.lastProblem ? ` – ${info.settings.lastProblem}` : ' – fine'}.</p>}
-          <div><button className="btn btn-primary" onClick={() => void saveSettings()}>Save NZF settings</button></div>
+          <label className="check"><input type="checkbox" checked={info.settings.autoDownload} onChange={(e) => setInfo({ ...info, settings: { ...info.settings, autoDownload: e.target.checked } })} />{' '}{tx('Download and import automatically on the first working day of each month (next:')}{' '}{formatDate(info.nextDue)})</label>
+          {info.settings.lastCheckedAt && <p className="small muted">{tx('Last checked')}{' '}{nzDateTime(info.settings.lastCheckedAt)}{info.settings.lastProblem ? ` – ${info.settings.lastProblem}` : tx(' – fine')}.</p>}
+          <div><button className="btn btn-primary" onClick={() => void saveSettings()}>{tx('Save NZF settings')}</button></div>
         </>}
       </section>
       <section className="card stack">
-        <label>Find a medicine in the NZF<input value={q} onChange={(e) => { setQ(e.target.value); setMono(null); }} placeholder="e.g. paracetamol" /></label>
+        <label>{tx('Find a medicine in the NZF')}<input value={q} onChange={(e) => { setQ(e.target.value); setMono(null); }} placeholder={tx('e.g. paracetamol')} /></label>
         {!mono && <ul className="plain">{list.slice(0, 40).map((m) => <li key={m.id}><button className="btn btn-link" onClick={async () => setMono(await api(`/api/medicines/nzf/monographs/${m.id}`))}>{m.name}</button> <span className="pill grey">{m.edition}</span></li>)}</ul>}
         {mono && (
           <div className="stack">
-            <div className="row-between"><h2>{mono.name}{mono.synonyms && <span className="muted"> ({mono.synonyms})</span>} <span className="pill blue">{mono.edition} {mono.release}</span></h2><button className="btn btn-light btn-small" onClick={() => setMono(null)}>Back to the list</button></div>
+            <div className="row-between"><h2>{mono.name}{mono.synonyms && <span className="muted"> ({mono.synonyms})</span>} <span className="pill blue">{mono.edition} {mono.release}</span></h2><button className="btn btn-light btn-small" onClick={() => setMono(null)}>{tx('Back to the list')}</button></div>
             {mono.sections.map((x: any) => <div key={x.title}><h3>{x.title}</h3><p className="nzf-text">{x.text}</p></div>)}
-            {mono.doses.length > 0 && <><h3>Dosing</h3>
-              <div className="table-scroll" tabIndex={0} role="region" aria-label="NZF dosing"><table className="results compact"><thead><tr><th>Indication</th><th>Route</th><th>Who</th><th>Dose</th></tr></thead>
+            {mono.doses.length > 0 && <><h3>{tx('Dosing')}</h3>
+              <div className="table-scroll" tabIndex={0} role="region" aria-label={tx('NZF dosing')}><table className="results compact"><thead><tr><th>{tx('Indication')}</th><th>{tx('Route')}</th><th>{tx('Who')}</th><th>{tx('Dose')}</th></tr></thead>
                 <tbody>{mono.doses.map((d: any, i: number) => <tr key={i}><td className="small">{d.indication}</td><td className="small">{d.route}</td><td className="small">{d.population}</td><td className="small">{d.dose}</td></tr>)}</tbody></table></div></>}
-            {mono.preparations.length > 0 && <><h3>Preparations</h3><ul className="plain small">{mono.preparations.map((p: any, i: number) => <li key={i}>{p.form} – {p.strength}{p.subsidy && <span className="muted"> ({p.subsidy})</span>}</li>)}</ul></>}
-            <p className="hint">From the New Zealand Formulary (nzf.org.nz). Always check the current NZF and the Medicine Data Sheet.</p>
+            {mono.preparations.length > 0 && <><h3>{tx('Preparations')}</h3><ul className="plain small">{mono.preparations.map((p: any, i: number) => <li key={i}>{p.form} – {p.strength}{p.subsidy && <span className="muted"> ({p.subsidy})</span>}</li>)}</ul></>}
+            <p className="hint">{tx('From the New Zealand Formulary (nzf.org.nz). Always check the current NZF and the Medicine Data Sheet.')}</p>
           </div>
         )}
       </section>

@@ -64,6 +64,43 @@ namespace BrightPAS.Modules.Consent.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AdmissionClinician")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("AdmissionInterpreter")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("AdmissionItemsCovered")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<byte[]>("AdmissionSignature")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<bool>("AdmissionSignedOnPaper")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AdmissionSignerName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTimeOffset?>("AnaestheticConfirmedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("AnaestheticConfirmedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("AnaestheticNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("AnaesthetistName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
                     b.Property<Guid>("BookingId")
                         .HasColumnType("uniqueidentifier");
 
@@ -135,6 +172,9 @@ namespace BrightPAS.Modules.Consent.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<bool?>("ObserversAgreed")
+                        .HasColumnType("bit");
+
                     b.Property<DateTimeOffset?>("OpenedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -184,6 +224,10 @@ namespace BrightPAS.Modules.Consent.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("TissueWish")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<string>("TokenHash")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
@@ -226,7 +270,15 @@ namespace BrightPAS.Modules.Consent.Migrations
                     b.Property<int>("Id")
                         .HasColumnType("int");
 
+                    b.Property<string>("AdmissionItems")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<int>("LinkDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MinDaysBefore")
                         .HasColumnType("int");
 
                     b.Property<int>("NextNumber")
@@ -240,6 +292,9 @@ namespace BrightPAS.Modules.Consent.Migrations
                         .HasColumnType("nvarchar(300)");
 
                     b.Property<bool>("RequireBeforeConfirm")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("RequireConfirmBeforeTheatre")
                         .HasColumnType("bit");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
@@ -257,10 +312,13 @@ namespace BrightPAS.Modules.Consent.Migrations
                         new
                         {
                             Id = 1,
+                            AdmissionItems = "condition,options,risks,recovery,costs,who,tissue,questions",
                             LinkDays = 14,
+                            MinDaysBefore = 1,
                             NextNumber = 1,
                             PrepareDaysAhead = 28,
-                            RequireBeforeConfirm = false
+                            RequireBeforeConfirm = false,
+                            RequireConfirmBeforeTheatre = false
                         });
                 });
 

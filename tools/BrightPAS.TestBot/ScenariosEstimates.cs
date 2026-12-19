@@ -112,7 +112,7 @@ public sealed partial class Scenarios
         await page.GotoAsync($"{bot.O.Url}/estimates/{_estimateId}");
         await page.GetByRole(AriaRole.Button, new() { Name = "Email…", Exact = true }).ClickAsync();
         await page.GetByLabel("I have checked this is the right patient and the right email address.").CheckAsync();
-        var download = await page.RunAndWaitForDownloadAsync(() => page.GetByRole(AriaRole.Button, new() { Name = "Create Outlook draft" }).ClickAsync());
+        var download = await page.RunAndWaitForDownloadAsync(() => page.GetByRole(AriaRole.Button, new() { Name = "Create Outlook draft" }).ClickAsync(), new() { Timeout = 60000 });
         var path = await download.PathAsync();
         var eml = Readable(await File.ReadAllTextAsync(path));
         var ok = eml.Contains("X-Unsent: 1", StringComparison.Ordinal) && eml.Contains("application/pdf", StringComparison.Ordinal) && eml.Contains("DDMMYY", StringComparison.Ordinal) && !eml.Contains("010170", StringComparison.Ordinal);

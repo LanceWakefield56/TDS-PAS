@@ -24,6 +24,8 @@ public sealed record InstallOptions
     public bool Offline { get; init; }
     /// <summary>0.38: permission to install Microsoft SQL Server Express (and accept its licence terms) when this server has no SQL Server.</summary>
     public bool InstallSqlExpress { get; init; }
+    /// <summary>0.79: move a local SQL Server to a private port. Null = keep; 0 = pick an uncommon port at random; otherwise that port.</summary>
+    public int? SqlPrivatePort { get; init; }
     /// <summary>0.42: a licence file whose modules decide which tables are created (the licence itself is still loaded in BrightPAS).</summary>
     public string? LicenceFile { get; init; }
     /// <summary>0.42: create every module's tables whatever the licence says.</summary>
@@ -79,7 +81,9 @@ public sealed record StepResult(StepOutcome Outcome, string Message)
 /// <summary>Everything a step needs; external effects go through replaceable interfaces so steps are testable.</summary>
 public sealed class InstallContext(InstallOptions options, ISystemProbe probe, IProcessRunner processes, IInstallLog log, TimeProvider clock, WebDeployOptions? web = null, string? setupFolder = null, IDownloader? downloader = null)
 {
-    public InstallOptions Options { get; } = options;
+    public InstallOptions Options { get; set; } = options;
+    /// <summary>0.79: Setup installed SQL Server Express in this run (it then always goes on a private port).</summary>
+    public bool InstalledSqlExpress { get; set; }
     public ISystemProbe Probe { get; } = probe;
     public IProcessRunner Processes { get; } = processes;
     public IInstallLog Log { get; } = log;

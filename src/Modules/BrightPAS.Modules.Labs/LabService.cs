@@ -252,6 +252,60 @@ public sealed class LabService(LabsDbContext db, PatientsDbContext patients, Aud
         return null;
     }
 
+    /// <summary>Files a report from the hospital's own laboratory (LIS, 0.59.0) into the results inbox. A corrected report replaces the earlier one
+    /// with the same accession number. Returns the new report's id.</summary>
+    public async Task<Guid> FileLocalAsync(LocalLabReport r, string user, CancellationToken ct = default)
+    {
+        var p = await patients.Patients.AsNoTracking().SingleAsync(x => x.Id == r.PatientId, ct);
+        var now = clock.GetUtcNow();
+        var msg = new LabMessage
+        {
+            ReceivedAt = now,
+            Source = "LIS",
+            ControlId = Clip($"{r.Accession}-{now:yyyyMMddHHmmssfff}", 50),
+            SendingFacility = Clip(r.Laboratory, 100),
+            MessageType = "LIS",
+            Raw = Clip($"Filed from the hospital laboratory: {r.Accession} {r.TestName}", 1000),
+            Outcome = LabMessageOutcome.Accepted,
+            ReceivedBy = user
+        };
+        db.Messages.Add(msg);
+        var report = new LabReport
+        {
+            MessageId = msg.Id,
+            PatientId = p.Id,
+            MatchStatus = LabMatchStatus.Matched,
+            PatientNhi = p.Nhi,
+            PatientMrn = p.Mrn,
+            PatientFamilyName = Clip(p.FamilyName, 100),
+            PatientGivenNames = Clip(p.GivenNames, 150),
+            PatientDateOfBirth = p.DateOfBirth,
+            Laboratory = Clip(r.Laboratory, 100),
+            AccessionNumber = Clip(r.Accession, 50),
+            PlacerOrderNumber = Clip(r.Accession, 50),
+            TestCode = Clip(r.TestCode, 50),
+            TestName = Clip(r.TestName, 200),
+            RequestedBy = r.RequestedBy is null ? null : Clip(r.RequestedBy, 150),
+            CollectedAt = r.CollectedAt,
+            ReportedAt = r.ReportedAt,
+            ResultStatus = r.Corrected ? LabResultStatus.Corrected : LabResultStatus.Final,
+            Comment = r.Comment is null ? null : Clip(r.Comment, 4000),
+            ReceivedAt = now,
+            Observations = [.. r.Observations.Select((o, i) => new LabObservation
+            {
+                Sequence = i + 1, Code = Clip(o.Code, 50), Name = Clip(o.Name, 200), ValueType = o.Numeric ? "NM" : "TX", Value = Clip(o.Value, 4000),
+                Units = o.Units is null ? null : Clip(o.Units, 50), ReferenceRange = o.Range is null ? null : Clip(o.Range, 60), Flag = o.Flag is null ? null : Clip(o.Flag, 5)
+            })]
+        };
+        report.IsAbnormal = report.Observations.Any(o => o.IsAbnormal);
+        foreach (var e in await db.Reports.Where(x => x.Laboratory == report.Laboratory && x.AccessionNumber == report.AccessionNumber && x.SupersededById == null && x.PatientId == p.Id).ToListAsync(ct))
+            e.SupersededById = report.Id;
+        db.Reports.Add(report);
+        await db.SaveChangesAsync(ct);
+        await audit.WriteAsync(user, "LabResultReceived", "LabReport", report.Id.ToString(), p.Id.ToString(), reason: $"{report.Laboratory} {report.TestName} ({report.ResultStatus})", ct: ct);
+        return report.Id;
+    }
+
     public Task<int> UnacknowledgedCountAsync(CancellationToken ct = default) =>
         db.Reports.CountAsync(r => r.SupersededById == null && r.AcknowledgedAt == null && r.PatientId != null, ct);
 
@@ -293,3 +347,7 @@ public sealed class LabService(LabsDbContext db, PatientsDbContext patients, Aud
         return TimeZoneInfo.Utc;
     }
 }
+
+public sealed record LocalObservation(string Code, string Name, bool Numeric, string Value, string? Units, string? Range, string? Flag);
+public sealed record LocalLabReport(Guid PatientId, string Laboratory, string Accession, string TestCode, string TestName, string? RequestedBy, DateTimeOffset? CollectedAt,
+    DateTimeOffset? ReportedAt, bool Corrected, string? Comment, IReadOnlyList<LocalObservation> Observations);

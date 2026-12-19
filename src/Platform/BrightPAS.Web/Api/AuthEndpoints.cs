@@ -74,9 +74,14 @@ public static class AuthEndpoints
             return Results.Ok();
         });
 
-        app.MapGet("/api/me", async (ClaimsPrincipal user, HttpContext http, BrightPAS.Web.Licensing.LicenceCache licence, BrightPAS.Web.Licensing.ModuleSetupService setup, BrightPAS.Core.Setup.SettingsService settings, UiPreferencesService ui) => Results.Ok(new
+        app.MapGet("/api/me", async (ClaimsPrincipal user, HttpContext http, BrightPAS.Web.Licensing.LicenceCache licence, BrightPAS.Web.Licensing.ModuleSetupService setup, BrightPAS.Core.Setup.SettingsService settings, UiPreferencesService ui, BrightPAS.Web.Integration.DowntimeGate downtime, BrightPAS.Web.Security.RecoveryGate recovery) => Results.Ok(new
         {
+            recovering = await recovery.OnAsync(), // 0.85.0: recovery mode banner
+            trainingCopy = await settings.GetAsync("training.copy") == "on", // 0.85.0: Setup training-copy
+
+            downtime = (await downtime.StateAsync()) is { ReadOnly: true } dt ? new { dt.Reason } : null, // 0.66.0
             ui = await ui.ForAsync(user.Identity!.Name!),
+            regional = RegionalService.Current(), // 0.44.0
             demo = await settings.GetAsync("demo.banner") == "true",
             external = BrightPAS.Web.Security.RemoteAccessService.IsExternal(http),
             moduleSetup = await setup.SetUpModulesAsync(),
@@ -102,9 +107,16 @@ public static class AuthEndpoints
         return r.Succeeded && r.Principal.FindFirstValue(PasAuthentication.StageClaim) == stage ? r.Principal.Identity?.Name : null;
     }
 
-    public static async Task CompleteSignInAsync(HttpContext http, PasUser user, PasClaimsFactory claims)
+    /// <param name="full">True for a full MFA sign-in (password + code, passkey, smart card, Microsoft 365); false for a badge tap.</param>
+    public static async Task CompleteSignInAsync(HttpContext http, PasUser user, PasClaimsFactory claims, bool full = true)
     {
         await http.SignOutAsync(PasAuthentication.PendingScheme);
+        // 0.86.0: remember when this person last signed in fully – a badge tap is only allowed within the shift after one.
+        var users = http.RequestServices.GetRequiredService<UserManager<PasUser>>();
+        var now = http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
+        user.LastSignInAt = now;
+        if (full) user.LastFullSignInAt = now;
+        await users.UpdateAsync(user);
         var principal = await claims.CreateAsync(user, PasAuthentication.Scheme);
         ((ClaimsIdentity)principal.Identity!).AddClaim(new Claim(PasAuthentication.SessionClaim, Guid.NewGuid().ToString("N")));
         await http.SignInAsync(PasAuthentication.Scheme, principal,

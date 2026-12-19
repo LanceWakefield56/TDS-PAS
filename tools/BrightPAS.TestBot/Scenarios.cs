@@ -43,6 +43,7 @@ public sealed partial class Scenarios(Bot bot, Sims sims) : IAsyncDisposable
 
     private async Task Step(string device, string check, Func<Task<(Outcome, string)>> run)
     {
+        if (bot.O.Area is { } only && device != "Test patient" && !only.Split('|').Any(a => device.Contains(a, StringComparison.OrdinalIgnoreCase))) return;
         Console.WriteLine($"  · {device}: {check}");
         try
         {
@@ -104,6 +105,39 @@ public sealed partial class Scenarios(Bot bot, Sims sims) : IAsyncDisposable
         await ClaimsStepsAsync();
         await TasksStepsAsync();
         await LookStepsAsync();
+        await LanguageStepsAsync();
+        await EdStepsAsync();
+        await BedsStepsAsync();
+        await OutpatientStepsAsync();
+        await PharmacyStepsAsync();
+        await RadiologyStepsAsync();
+        await LisStepsAsync();
+        await RevenueStepsAsync();
+        await DrgStepsAsync();
+        await EmpiStepsAsync();
+        await AnalyticsStepsAsync();
+        await PublicHealthStepsAsync();
+        await ServicesStepsAsync();
+        await RecordsStepsAsync();
+        await DicomStepsAsync();
+        await OrdersStepsAsync();
+        await SpecialtiesStepsAsync();
+        await MedicineStepsAsync();
+        await PacksStepsAsync();
+        await AppsStepsAsync();
+        await CareStepsAsync();
+        await InteropStepsAsync();
+        await InsightStepsAsync();
+        await PerformanceStepsAsync();
+        await AdoptionStepsAsync();
+        await LabRequestStepsAsync();
+        await TrainingSuiteStepsAsync();
+        await EngagementStepsAsync();
+        await EquityStepsAsync();
+        await SmartStepsAsync();
+        await ClinicalSafetyStepsAsync();
+        await ResilienceStepsAsync();
+        await AccessStepsAsync();
         await Step("Exports", "Payroll export for Xero is encrypted, and the timesheet file is in the expected shape", PayrollAsync);
         await Step("Exports", "Letter as a password-protected PDF", PdfAsync);
     }
@@ -298,8 +332,8 @@ public sealed partial class Scenarios(Bot bot, Sims sims) : IAsyncDisposable
         R.Gallery("/my/:token — patient phone", shot);
         foreach (var n in await Usability.CheckAsync(p, null, 0, desktop: false)) R.Add("screens", "patient", "/my (patient portal, phone)", n.Check, n.Outcome, n.Detail, n.Outcome == Outcome.Warn ? shot : null);
         foreach (var n in await Usability.LeaksAsync(p)) R.Add("screens", "patient", "/my (patient portal, phone)", n.Check, n.Outcome, n.Detail, shot);
-        await p.Locator("textarea").FillAsync("Robot test: can I bring a support person on the day?");
-        await p.GetByRole(AriaRole.Button, new() { Name = "Send", Exact = true }).ClickAsync();
+        await p.Locator("form:has-text('Ask us or request a change') textarea").FillAsync("Robot test: can I bring a support person on the day?");
+        await p.Locator("form:has-text('Ask us or request a change')").GetByRole(AriaRole.Button, new() { Name = "Send", Exact = true }).ClickAsync();
         await p.Locator("text=Thank you").First.WaitForAsync(new() { Timeout = 10000 });
         var seen = false;
         for (var i = 0; i < 10 && !seen; i++) { if (i > 0) await Task.Delay(1000); seen = (await staff.GetAsync("/api/portal/requests")).Text.Contains("support person", StringComparison.Ordinal); }

@@ -170,6 +170,7 @@ public sealed class EstimateService(EstDbContext db, PatientsDbContext patients,
     public async Task<SaveResult> SaveAsync(Guid? id, EstimateForm f, bool issue, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
+        if (f?.Inputs is null || f.Inputs.IsBroken) return new(null, ["The estimate lines are missing."], null, 0);
         if (f.Multiplier is not (1m or 2m)) errors.Add("The multiplier must be 100% or 200%.");
         if (f.PlannedMinutes is < 0 or > 1440) errors.Add("Check the planned minutes.");
         if (f.FacilityOverride is < 0 || f.SurgeonOverride is < 0 || f.AnaesthetistOverride is < 0) errors.Add("Manual fees cannot be negative.");
@@ -470,6 +471,7 @@ public sealed class EstimateService(EstDbContext db, PatientsDbContext patients,
 
     public async Task<(Guid? Id, string? Error)> SaveAsTemplateAsync(Guid? templateId, string? name, string? description, EstimateForm f, string user, CancellationToken ct = default)
     {
+        if (f?.Inputs is null || f.Inputs.IsBroken) return (null, "The estimate lines are missing.");
         if (f.ProcedureId is null) return (null, "Choose a procedure first.");
         EstTemplate t;
         if (templateId is null)

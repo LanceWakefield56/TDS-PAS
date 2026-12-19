@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { tx } from '../i18n';
 
 type Pt = { x: number; y: number };
 type Shape = { tool: 'pen' | 'arrow' | 'circle' | 'text'; color: string; pts: Pt[]; text?: string };
@@ -22,7 +23,7 @@ export default function Annotator({ src, onSave, onCancel }: { src: string; onSa
   useEffect(() => {
     const i = new Image();
     i.onload = () => { img.current = i; const c = canvas.current!; c.width = i.naturalWidth; c.height = i.naturalHeight; draw([]); };
-    i.onerror = () => setError('The picture could not be loaded.');
+    i.onerror = () => setError(tx('The picture could not be loaded.'));
     i.src = src;
   }, [src]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -51,7 +52,7 @@ export default function Annotator({ src, onSave, onCancel }: { src: string; onSa
   const pos = (e: React.PointerEvent): Pt => { const c = canvas.current!; const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) * c.width / r.width, y: (e.clientY - r.top) * c.height / r.height }; };
   const down = (e: React.PointerEvent) => {
     const p = pos(e);
-    if (tool === 'text') { if (text.trim()) setShapes([...shapes, { tool, color, pts: [p], text: text.trim() }]); else setError('Type the label first, then click where it goes.'); return; }
+    if (tool === 'text') { if (text.trim()) setShapes([...shapes, { tool, color, pts: [p], text: text.trim() }]); else setError(tx('Type the label first, then click where it goes.')); return; }
     (e.target as Element).setPointerCapture(e.pointerId);
     setDraft({ tool, color, pts: [p, p] });
   };
@@ -63,18 +64,18 @@ export default function Annotator({ src, onSave, onCancel }: { src: string; onSa
     catch (e: any) { setError(e?.message ?? 'Not saved.'); } finally { setBusy(false); }
   };
   return (
-    <div className="annotator" role="dialog" aria-label="Draw on picture">
+    <div className="annotator" role="dialog" aria-label={tx('Draw on picture')}>
       <div className="annotator-panel stack">
         <div className="row">
           {(['arrow', 'circle', 'pen', 'text'] as const).map((t) => <button key={t} className={tool === t ? 'btn btn-primary btn-small' : 'btn btn-light btn-small'} aria-pressed={tool === t} onClick={() => setTool(t)}>{{ arrow: 'Arrow', circle: 'Circle', pen: 'Pen', text: 'Text' }[t]}</button>)}
-          {tool === 'text' && <input aria-label="Label text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Label, e.g. polyp 1" />}
+          {tool === 'text' && <input aria-label={tx('Label text')} value={text} onChange={(e) => setText(e.target.value)} placeholder={tx('Label, e.g. polyp 1')} />}
           <span className="row">{COLOURS.map(([c, n]) => <button key={c} className={`swatch${color === c ? ' on' : ''} swatch-${n.toLowerCase()}`} aria-label={n} aria-pressed={color === c} onClick={() => setColor(c)} />)}</span>
-          <button className="btn btn-light btn-small" disabled={shapes.length === 0} onClick={() => setShapes(shapes.slice(0, -1))}>Undo</button>
+          <button className="btn btn-light btn-small" disabled={shapes.length === 0} onClick={() => setShapes(shapes.slice(0, -1))}>{tx('Undo')}</button>
         </div>
         {error && <p className="error-text" role="alert">{error}</p>}
-        <canvas ref={canvas} className="annotator-canvas" onPointerDown={down} onPointerMove={move} onPointerUp={up} aria-label="Picture to draw on" />
-        <div className="row"><button className="btn btn-primary" disabled={busy || shapes.length === 0} onClick={save}>Save annotated copy</button><button className="btn btn-light" onClick={onCancel}>Cancel</button>
-          <span className="small muted">The original picture is kept unchanged.</span></div>
+        <canvas ref={canvas} className="annotator-canvas" onPointerDown={down} onPointerMove={move} onPointerUp={up} aria-label={tx('Picture to draw on')} />
+        <div className="row"><button className="btn btn-primary" disabled={busy || shapes.length === 0} onClick={save}>{tx('Save annotated copy')}</button><button className="btn btn-light" onClick={onCancel}>{tx('Cancel')}</button>
+          <span className="small muted">{tx('The original picture is kept unchanged.')}</span></div>
       </div>
     </div>
   );

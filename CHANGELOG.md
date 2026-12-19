@@ -1,4 +1,363 @@
-# Changelog
+﻿# Changelog
+
+## 0.86.0 – (not yet released) – **Security and access**
+- **Passkeys (base system, ADR 0103, guide H103):** sign in with a fingerprint, face or device PIN – nothing to type and nothing to phish. Each person adds their own under My sign-in.
+- **Smart cards and badge tap-and-go:** staff smart card (certificate) sign-in; on site, a badge tap plus a short PIN gets staff back in during the shift after a full sign-in.
+- **User sync (SCIM 2.0):** Microsoft Entra ID, Okta and others create accounts, update names, add people to roles and switch accounts off when staff leave. Admin-type roles are never given by sync.
+- **Access reviews:** managers confirm everyone still needs their access; closing the review carries out the decisions. Privileged accounts listed; unused accounts can be locked automatically.
+- **Encryption keys:** change keys now or on a schedule; optional Azure Key Vault for keys and secrets.
+- **Each release:** a vulnerability scan report, and code signing when the certificate is supplied.
+- All new options are off by default. Demo data, tests (AccessWebTests) and robot area "Security and access" (3 steps).
+
+## 0.85.0 – (not yet released) – **Resilience**
+- **Critical systems recovery order (base system, ADR 0102, guide H102):** the hospital chooses which BrightPAS areas and outside systems come back first after an outage or cyber attack – tier, targets, owner, paper fallback – with a printable runbook.
+- **Recovery mode:** during a recovery, parts not yet restored say "coming back soon" with the fallback, and come back one by one as they are marked restored; a log and a report against the targets.
+- **Disaster recovery drills:** restores, failovers, vault restores and rehearsals recorded against the targets; Always On replica state where available.
+- **Upgrades without downtime:** take a web server out of the load balancer (/health/ready), upgrade it, bring it back; Setup keeps the previous version and `Setup.exe rollback` puts it back.
+- **Monitoring:** /metrics for monitoring tools (token, on site only) and alert rules shown on System health.
+- **Training copy:** `Setup.exe training-copy` restores the latest backup with made-up patient details, interfaces off and a TRAINING COPY banner.
+- Demo data, tests (ResilienceWebTests, ResilienceSetupTests) and robot area "Resilience" (3 steps).
+
+## 0.84.0 – (not yet released) – **Clinical safety**
+- **Medicines reconciliation (licence "medrec", ADR 0101, guide H101):** home medicines with their source, a decision for each on admission and discharge (reason needed to change, hold or stop), gaps against the chart, discharge medicines list, file import, report.
+- **Safeguarding (licence "safeguarding"):** family violence and child protection screening with encrypted notes only the safeguarding lead reads, a discreet safety alert, screens due this week; restraint and seclusion register with less restrictive options, timed checks, debriefs and reports.
+- **Clinical photos (licence "clinicalphotos"):** wound and clinical photos from a phone into the record – location data removed, encrypted, consent recorded, wound sizes and trend, withdrawn never deleted.
+- **Theatre utilisation (licence "theatreutil"):** used vs scheduled time, late starts, overruns, unused time, turnaround and cancellations by list, surgeon and theatre; delay reasons; suggested list order with predicted finish.
+- Demo data, tests (SafetyTests, SafetyWebTests) and robot area "Clinical safety" (6 steps).
+
+## 0.83.0 – (not yet released) – **AI and devices**
+- **AI assistant (licence "aiassist", ADR 0100, guide H100):** summarise a record, answer a question, draft a note or match orders, with the record items each answer rests on; built-in (no AI), on-site or cloud (de-identified) engines; the asker accepts, edits or rejects; usage report.
+- **Smart pumps (licence "pumps"):** drug library with soft and hard limits, infusion orders worked out to a rate, second check past a soft limit, HL7 programming message or file, pump events checked against the order (a different rate raises an alarm).
+- **Alarm routing (licence "alarms"):** rules by source, ward and alarm type; first, second and third person with escalation; My alarms, ward board and report; nurse calls and pump alarms flow in.
+- **Dispensing cabinets (licence "cabinets"):** pockets, removals, witnessed controlled-drug waste, overrides and count differences reviewed by pharmacy, refill list, cabinet files in and patient list out.
+- Build list: the old 0.83 was split – clinical safety (G4, G6, G7, G10) is now 0.84; later releases move on by one (research is 0.88–0.89).
+- Demo data, tests (SmartTests, SmartWebTests) and robot area "AI and devices" (5 steps).
+
+## 0.82.0 – (not yet released) – **Equity, funding and workplace**
+- **Funding eligibility (licence "eligibility", ADR 0099, guide H99):** eligibility checks following the NZ Eligibility Direction (visa expiry needed and tracked), checks running out soon, non-resident accounts with insurer guarantee, deposit, invoice and payment, and "cleared to book".
+- **Equity (licence "equity"):** whānau contacts, iwi/hapū/marae, ethnicity reviews, prioritised ethnicity (HISO 10001 order), data quality checks and an equity report of did-not-attend rates by group.
+- **Australian billing (licence "aubilling"):** Prescribed List items and uses, health fund terminal claims (HICAPS, Tyro, Easyclaim) answered by hand or from the terminal file, PBS co-payments and safety-net tally.
+- **Ward audits (licence "wardaudits"):** hand hygiene, chart and environment audits on a tablet with scores, actions, a summary for the quality team and a hand hygiene CSV.
+- **Visitors (licence "visitors"):** visiting rules per ward, sign-in/out, screening, outbreak limits (from infection control), allowed with a reason, contact tracing export.
+- **Staff health (licence "staffhealth"):** vaccinations, needlestick/exposure reports with follow-ups, mask fit tests, due list; new role "Occupational health" (demo user occhealth).
+- Demo data, tests (EquityTests, EquityWebTests) and robot area "Equity, funding and workplace" (7 steps).
+
+## 0.81.0 – (not yet released) – **Patient engagement**
+- **E-signature (licence "esign", ADR 0098, guide H98):** send any document in the record for signing, in person on a signature pad or by a portal link (date of birth check, lock-out after 5 wrong tries); signers in order; a signed copy with a signing certificate page is added to the record.
+- **Contact centre (licence "contact"):** call log with call-backs, web chat from the patient portal, SMS/email campaigns sent through the Reminders queue (preferences and STOP opt-outs respected).
+- **Proxy access (licence "proxy", needs the portal):** family, carers, parents and attorneys get their own portal link with chosen parts, evidence, an end date and revoke; every use audited.
+- **Medical certificates (licence "medcerts"):** six kinds, PDF with number, optional release to the portal, void with a reason.
+- **Record requests (licence "recordreq"):** third-party requests with authority, due date, fee, documents and withheld pages, a second-person check and a password-protected release pack.
+- **US certification readiness** page (Administration): a self-check, not certification.
+- Build list: the old 0.81 was split – equity, funding and workplace (G1, G2, G3, G8, G13, G15) is now 0.82; later releases move on by one (research is 0.87–0.88).
+- Demo data: signed and waiting signing requests, calls, chats, a draft campaign, a proxy, two certificates and a record request. Tests: EngagementTests, EngagementWebTests. Robot: "Patient engagement" (screens, e-sign by link, proxy, certificate, contact centre, record request).
+
+## 0.80.0 – (not yet released) – **Blood tests, booking and the training suite**
+- **Lab requests (licence "labrequests", ADR 0097, guide H97):** NZ-style request forms with a barcode (NHI, HPI, ACC/funding, copies to the GP), tube labels for the label printer, custom request sheets from CSV, electronic orders as HL7 files or into the own lab, results matched back by request number, copies to print, release to the patient portal, standing orders with a recall list.
+- **Laboratory (LIS):** reference ranges by age and sex, delta checks and test panels.
+- **Booking (licence "selfbook"):** short-notice list to fill cancelled times; patients book free clinic times in the portal and specialists' rooms book by NHI, date of birth and family name (both off by default).
+- **Training suite (licence "training"):** tutorials inside the real screens – Show me (demo), Guide me (highlighted, checked step by step) and Practice (on the practice patient); learning paths by role; ability tests with hands-on tasks and questions, retakes and PDF certificates; a manager view of team progress.
+- Build list: the old 0.80 was split – e-signature, contact centre, ONC readiness and the 16 Dec gaps are now 0.81; later releases move on by one (research is 0.86–0.87).
+- Demo data: laboratories, sheets, requests (one with results back and a GP copy), standing INR order, online clinic, short-notice patients, tutorials done, a passed test with a certificate and one not yet passed. Tests: LabRequestsTests, LabRequestsWebTests, TrainingSuiteWebTests. Robot: "Blood tests and booking" and "Training suite" (demo, guided tutorial, test task, certificates); new robot option `--area`.
+
+## 0.79.0 – (not yet released) – **People-proofing, service and adoption**
+- **SQL Server on a private port (ADR 0096, guide H96):** Setup moves a local SQL Server off 1433 to an uncommon port, forces encryption, turns SQL Browser off and lets only the BrightPAS server through the firewall (Setup menu 16, `--sql-port`). System health checks it.
+- **Harder attack tests:** code guessing locks accounts, forged session cookies refused, protected exports and vault capsules resist password guessing; attack robot checks forged sessions and closed SQL ports.
+- **Security awareness (licence "awareness"):** 7 short lessons with quizzes, practice phishing emails, "Report something suspicious" for everyone, unusual-activity alerts, a warning before leaving BrightPAS by a link, reminders when lessons are due.
+- **Training (licence "training"):** courses by role with quizzes and refresh dates, starter courses, who-has-done-what.
+- **IT helpdesk (licence "helpdesk"):** tickets with targets; suspicious reports become high-priority security tickets.
+- **Data migration (licence "migration"):** check an old-system patient file, import, undo within 30 days.
+- **Finance, HR and payroll links (licence "erp"):** journal and worked-hours files for Oracle, SAP, Workday or CSV.
+- Demo data: lessons done and overdue, a practice email opened by one person and reported by another, a phone-scam report, an alert, starter courses, three tickets, a checked migration file. Tests: AdoptionTests, AdoptionWebTests, AttackTests.BruteForce, installer and vault tests; robot area "Security awareness, training, helpdesk, migration and finance links".
+
+## 0.78.0 – (not yet released) – **Security hardening and test robots**
+- **Attack tests (ADR 0095, guide H95), run every build:** every role tried against everything above it; every endpoint fuzzed with hostile input (no crashes, leaks or slow answers); password guessing, sprays, session cookies, sign-out, headers, request floods; one hospital trying to see another's patients; no way from the website to the Galactica Vault.
+- **Attack robot for installed servers** (`--only attack`) and **GUI flows robot** (`--only flows`: menus, tabs, pop-ups, Back, focus).
+- **Hardening found by the robots:** bad input answers politely (400/404/409) instead of crashing; API flood limit; record-level hospital checks for ED visits and theatre bookings; menus regrouped; "Open patient" hidden without permission.
+- **SQL Server lockdown by Setup:** risky features off, server audit, least-privilege website account (no backup, schema changes or audit deletes), sa disabled when safe; TDE offered after install; encrypted backups.
+- **Galactica Vault:** nightly write-once encrypted copy of patient, finance and key data in its own format, own keys on a USB vault card, hash-chained, unreachable from the website; verify and restore from Setup.
+- **Tamper checks:** signed list of program files checked at start and on System health; screens minified without source maps.
+
+## 0.77.0 – (not yet released) – **Quality, costing and population health**
+- **Five new modules (ADR 0094, guide H94), each its own licence:** Data quality, Benchmarking, Patient-level costing, Registry submissions, Population health.
+- **Data quality:** every licensed dataset checked for missing, wrong and contradictory values; a score per check, dataset and run, with the records to fix.
+- **Benchmarking:** peer and national figures loaded from files, shown beside our own indicator figures for the same period as better, similar or worse.
+- **Costing:** cost rates per theatre minute, case, bed-day, admission, ED visit and hour; each case costed line by line and compared with its invoice.
+- **Registries:** joint replacement, hernia and colonoscopy cases found from theatre lists, questions answered and checked, opt-outs left out, ready cases sent as a file.
+- **Population health:** screening, follow-up and vaccine programmes (starter set: bowel, cervical, breast, flu 65+, colonoscopy after polyp removal) with overdue lists; a simple, explained risk score; social needs tracked to referral; outreach lists with contact results, downloaded without test patients.
+- **Electronic public health reporting:** lab results looked through for notifiable organisms and drafted as notifications (by hand, or hourly when switched on – off by default); drafts sent as HL7 v2 lab reports or a FHIR bundle.
+- Demo data: a data quality run, demo peer figures, six cost rates and a costing run, registry cases with one answered, starter programmes, two social needs and a bowel screening outreach list. Tests: services and web API with role checks. Robot: scores, comparison, costing, registry batch, overdue and outreach lists, lab check and electronic sending.
+
+## 0.76.0 – (not yet released) – **Reporting platform**
+- **Four new modules (ADR 0093, guide H93), each its own licence:** Report builder, Data warehouse and BI, Data governance, Government returns (other countries).
+- **Report builder:** pick a dataset (patients, theatre cases, admissions, ED attendances, invoices), columns and filters, or group by a column (dates by day, month or year) with counts, totals or averages; save and share reports; export to CSV or Excel. Names, numbers and dates of birth only for people allowed to see them.
+- **Data warehouse:** daily counts and money totals from every licensed module in one table, reloaded safely; nightly load (off by default); Power BI and Tableau connection files.
+- **Data governance:** a catalogue of datasets (classification, owner, retention, lawful basis); restricted datasets need an access request approved by someone else.
+- **Government returns:** admitted patient returns in Australian, UK and US layouts (demonstration layouts – check against the official specification), every field checked, downloaded and recorded when sent.
+- Demo data: three saved reports, a catalogue with restricted invoices (finance approved, quality waiting), 30 days in the warehouse, an Australian return. Tests: engine, services, web API with role checks. Robot: report built on screen, guards, warehouse load, return.
+
+## 0.75.0 – (not yet released) – **Interoperability**
+- **Three new modules (ADR 0092, guide H92), each its own licence:** National record exchange, Terminology service, openEHR.
+- **Record exchange:** share a patient or discharge summary (FHIR document) – downloaded as a protected file, or sent to the national exchange once set up; patient opt-outs; summaries received from other providers are matched by NHI or national number and listed for a clinician to review.
+- **Terminology:** code systems, loading codes from files, search, look-up with broader and narrower codes, value sets, maps (e.g. local code to ICD-10), and checks.
+- **openEHR:** an EHR id per patient; allergy list and vital signs compositions (FLAT JSON) to download or send to your repository.
+- Demo data: a small demo code set (marked not official), a shared summary, two received summaries, an opt-out, two compositions. Tests: services, web API with role checks. Robot: summary and opt-out, received summaries, code check and translation on screen, openEHR composition.
+
+## 0.74.0 – (not yet released) – **Flow, community and care**
+- **Four new modules (ADR 0091, guide H91), each its own licence:** Patient flow command centre, Home care and virtual wards, End of life (deaths and donation), Chaplaincy (volunteers and feedback).
+- **Command centre:** beds, ED, today's clinics and home care on one screen; BrightPAS suggests an escalation level (Normal, Busy, Pressure, Critical) and the duty manager sets it with a reason and actions.
+- **Home care and virtual wards:** enrol patients, plan visits and calls, home readings with warning signs, escalate back to hospital.
+- **End of life:** advance care plans, resuscitation decisions with review dates, recording a death, the mortuary register (porters can update it but can't see the clinical record), organ, tissue and eye donation referrals.
+- **Chaplaincy and feedback:** chaplain requests and visits, volunteer register with safety checks and hours, compliments and survey responses with totals.
+- Demo data for all four. Tests: services, web API with role checks. Robot: escalation level set on screen, home reading warning, porter and mortuary, compliment and chaplain request.
+
+## 0.73.0 – (not yet released) – **Apps and devices**
+- **Three new modules (ADR 0090, guide H90), each its own licence:** Staff app, Patient kiosk, Nurse call (with locations and wearables).
+- **Staff app:** secure messages between staff, on-call rota with a backup, pages to whoever is on call that must be acknowledged – passed to the backup after 2, 5 or 15 minutes by priority. Switchboard view for rota keepers. Works on phones through the installable app.
+- **Patient kiosk:** new Kiosk device role; patients check in with family name and date of birth on `/kiosk/screen`, today's clinic appointments are marked arrived, and they're told where to go. Staff see today's check-ins, places and directions, and interpreter bookings.
+- **Nurse call:** calls waiting and response times, where tagged staff, patients and equipment were last seen, wearable readings with warning signs; systems or files send event lines.
+- Demo data: transfusion and other demo times now follow the clock, so the latest observation is always the newest whatever time the demo is made.
+- Demo data for all three (kiosk user "kiosk"). Tests: services, web API with role checks. Robot: page acknowledged on screen, kiosk check-in, nurse call.
+
+## 0.72.0 – (not yet released) – **Surgical and clinic packs**
+- **New module "Specialty packs" (ADR 0089, guide H89, licence "packs"):** twelve packs of forms and scores, built from one catalogue, kept in the patient's record.
+- **Packs:** gynaecology (pregnancy check, prolapse stage), general surgery (Clavien-Dindo), endoscopy (Boston bowel prep, caecum, withdrawal time), urology (IPSS), orthopaedics (Oxford knee and hip), ENT (SNOT-22), eye (vision and eye pressure), plastics (flap check), vascular (ABPI), paediatrics (weight-based pain relief dose), dental (DMFT tooth chart), physiotherapy (pain, Timed Up and Go, knee bend).
+- Warning signs for each (e.g. eye pressure over 21, ABPI under 0.8, flap concern, falls risk). Recent list per pack. Managers can turn packs off.
+- Blood bank: the latest transfusion observations now always show the newest (the list could show an older one).
+- Demo data for seven packs. Tests: sums, answer checks, packs turned off, web API with role checks. Robot: physio review on screen; demo ABPI; bowel prep score.
+
+## 0.71.0 – (not yet released) – **Medical specialties 2**
+- **Four new modules (ADR 0088, guide H88), each its own licence:** Renal dialysis, Blood bank and transfusion, Cardiology, General medicine scores.
+- **Renal dialysis:** dialysis patients (access, dry weight, days, chair), today's list, sessions with weights, blood pressure, URR and Kt/V, and warnings for weight gain, dry weight, low clearance and blood pressure.
+- **Blood bank:** group and screen (72 hours, flags a group that differs from an earlier sample), blood stock with expiry, only compatible units offered, two-person bedside check of the wristband and unit number before starting, observations with reaction signs, stop or return.
+- **Cardiology:** ECG, echo, angiogram, PCI, pacemaker and other tests with LVEF and AF warnings; implanted devices with checks due; CHA₂DS₂-VASc, HAS-BLED and HEART scores.
+- **Medicine scores:** CURB-65, ABCD², Child-Pugh, eGFR (CKD-EPI 2021) and Wells PE kept in the patient's record.
+- Sepsis advice says "quick SOFA score" in full.
+- CSSD was already covered by the Assets module. Demo data for all four. Tests: maths, services, web API with role checks. Robot: transfusion observations on screen; dialysis list, blood stock, device checks, CURB-65.
+
+## 0.70.0 – (not yet released) – **Medical specialties 1**
+- **Four new modules (ADR 0087, guide H87), each its own licence:** Maternity, Intensive care, Oncology, Mental health.
+- **Maternity:** book a pregnancy (due date from the last period or a scan), antenatal visits that flag high blood pressure, possible pre-eclampsia, fetal heart and size concerns, births with blood loss, Apgar, weight and preterm warnings; caseload and births list.
+- **Intensive care:** ICU board, daily SOFA score worked out from the day's worst values (rising scores flagged), fluids in and out with today's balance, discharge.
+- **Oncology:** chemotherapy regimen library, treatment plans with doses worked out from body surface area, a second clinician checks every plan before the first cycle, cycles with dose changes and toxicity, MDT discussions, cycles due.
+- **Mental health:** episodes with legal status and review dates, observation level, risk assessments with review dates, HoNOS scores, leave and return; caseload shows what is due.
+- Demo data for all four. Tests: clinical maths, each service, the web API with role checks. Robot: ICU fluid on screen; antenatal warnings, chemotherapy second check rule, mental health reviews.
+
+## 0.69.0 – (not yet released) – **Orders and decision support**
+- **New module (ADR 0086, guide H86, licence "orders").** Menu: Orders and alerts.
+- **One place to order** tests, imaging, medicines and care. Lab, imaging and medicine orders with a catalogue code go straight to the laboratory, radiology and pharmacy modules when they are licensed; the rest wait on a worklist.
+- **Order sets** (e.g. pre-assessment bloods, knee arthroscopy day of surgery) and **care pathways** with day-by-day steps, overdue steps and recorded variances.
+- **Decision support:** VTE, falls, sepsis screen and readmission (LACE) assessments with scores and advice; high risk (and amber/red sepsis) raises an alert that a clinician acknowledges with what was done. Today's theatre patients show when VTE and falls checks are due. Rules are simplified from published tools: check against local policy.
+- Tests: scoring rules, sets, orders, pathways, alerts; over the web: orders reaching the lab, sepsis alert and acknowledgement, permissions. Robot: acknowledge the demo VTE alert; sepsis red flags alert and a CRP order sent to the lab.
+
+## 0.68.0 – (not yet released) – **Multi-hospital**
+- **ADR 0085, guide H85.** Administration › Hospitals (base system, no new licence).
+- **Each hospital's own time zone and currency** (empty = the organisation's, so one-hospital installs are unchanged). Clocks and money for a hospital use its own settings (SiteClock).
+- **Staff by hospital:** choose which hospitals each person works at and their home hospital. Staff with none set work everywhere.
+- **Separate lists by hospital** (off by default): theatre lists and the ED board show only the hospitals a person works at; administrators see all.
+- **Use and licence report per hospital:** staff, sign-ins, theatres, theatre lists, bookings and ED visits, with licence use.
+- Demo: Richmond clinic as a second hospital and a closed Sydney example (Australia/Sydney, AUD).
+- Imaging study detail no longer repeats "BrightPAS" in brackets for pictures filed automatically.
+- Robot fixes: endoscopy tower test moved to port 11119 (11113 is the imaging DICOM node), DICOM echo check, records destruction waits for the approval.
+
+## 0.67.0 – (not yet released) – **Full DICOM services**
+- **New module (ADR 0084, guide H84, licence "dicom")**, working with Imaging (PACS).
+- **BrightPAS as a DICOM node:** registered modalities, PACS and viewers can echo, send pictures, query (patient and study level), retrieve (C-MOVE and C-GET), take the Modality Worklist and report performed steps (MPPS). Unknown systems are refused. Optional TLS.
+- **Calling other systems:** echo a node, send a study, look up studies on another PACS and bring them into BrightPAS.
+- **DICOMweb** (QIDO-RS, WADO-RS, STOW-RS) for signed-in staff, off until switched on.
+- **Reports as DICOM structured reports**, and **de-identified copies** of a study for teaching or research (encrypted download).
+- Activity log of every DICOM conversation (90 days) and the performed steps list.
+- Tests: settings and nodes, MPPS rules, query levels, worklist, SR, de-identification; over the network: echo, store, find, get, MPPS, unknown caller refused, DICOMweb. Robot: X-ray room echo/store/find, activity and performed steps, echo of the reporting workstation.
+
+## 0.66.0 – (not yet released) – **Records and continuity**
+- **New module (ADR 0083, guide H83, licence "records").**
+- **Scanning:** print a cover sheet for the patient; scans uploaded or dropped into a scan folder are filed to that patient's documents automatically by the code on the sheet. Others wait in the scan inbox to be filed or rejected. Files are checked, stored encrypted and duplicates refused.
+- **Downtime:** declare planned or unplanned downtime; read-only downtime stops all changes with a clear message and a red banner. Paper records made during downtime are listed to enter afterwards.
+- **Downtime packs:** a password-protected ZIP of inpatients, today's theatre lists, the ED board, diets and alerts written every few minutes to a folder (off until set), or downloaded on demand.
+- **Retention:** keeping rules by country (NZ, Australia, UK, US starters), a daily review of records due, keep longer, archive (protected ZIP), and destruction with two people – switched off by default – with a destruction register.
+- Tests: cover-sheet filing, duplicates and file checks, read-only downtime, recovery list, packs, retention dates, keep/archive/two-person destruction. Robot: scan by cover sheet, read-only downtime, archive and destruction.
+
+## 0.65.0 – (not yet released) – **Supply and support services**
+- **New module (ADR 0082, guide H82, licence "services")** with a new default role **Support services** (demo account `support`).
+- **Ward supplies:** central store and ward cupboards, items with barcodes (GTIN checked) loaded from CSV, par levels; a ward count makes a top-up requisition for everything below par; the store prints a pick list, picks (what it can supply) and delivers, which adds to the ward's stock.
+- **Porters and cleaning:** jobs with priority, who is doing it, start and finish; response time against targets (porter 30, cleaning 60 minutes by default) and the share on time. With bed management, every bed left "Being cleaned" becomes a cleaning job and finishing it frees the bed.
+- **Meals and diets:** one current diet order per patient with IDDSI food (3–7) and drink (0–4) levels and food allergies for the kitchen; the kitchen meal list by ward with a count per diet.
+- **Patient transport and ambulance handover:** bookings with needs (stretcher, oxygen, escort…), provider reference, collected and arrived; ambulance arrivals with the crew's ISBAR handover and the time to handover against a 30-minute target.
+- Tests: count and top-up, pick and deliver, GTIN check, job times and medians, diet replacement and levels, transport order, handover times, merge. Robot: top-up and delivery, bed cleaning frees the bed, minced diet, ambulance handover.
+
+## 0.64.0 – (not yet released) – **Public health, infection control and immunisation**
+- **New module (ADR 0081, guide H81, licence "publichealth")**, the first of the grouped releases.
+- **Notifiable diseases:** country starter lists (NZ, Australia, UK) with how fast each must be notified. Notifications get a number and a due time; overdue ones are marked. Record them as notified by phone (the person spoken to is required), email, online form or a notification file, then acknowledged or withdrawn with a reason. Test patients are never put in the file.
+- **Infection control:** alert organisms (colonised or infected, hospital-acquired), isolation with contact, droplet or airborne precautions and an infection alert on the patient until isolation ends, clearing with a reason, outbreaks, and figures.
+- **Contact tracing:** patients who shared a ward with the case are found from the bed history and tracked through screening.
+- **Immunisations:** doses checked (number of doses, dates, batch and expiry), history from elsewhere, national register file (NIR, AIR, NIMS) and the register's answer read back; rejected doses corrected and resent.
+- Tests: notification times, sending, file, withdrawal; isolation alerts, outbreaks, contacts, clearing, merge; immunisation checks, register file and answers. Robot: phone notification, contact tracing, flu vaccine.
+
+## 0.63.0 – (not yet released) – **Analytics and dashboards**
+- **New module: Analytics (ADR 0080, guide H80, licence "analytics"):** one place to see how the hospital is doing day by day. 21 measures from the licensed modules: new patients, theatre cases, list use and day-of-surgery cancellations, ED arrivals, stays under 6 hours and wait to be seen, bed occupancy, admissions and discharges, outpatient attendance and did-not-attend, imaging exams and report time, lab requests and turnaround, items dispensed, charges and claim payments, casemix episodes and weight.
+- **Daily figures** are worked out each night (after 02:00 by default) and kept for 3 years; managers can work a period out again after correcting records.
+- **Board:** totals or daily averages for the period with the period before and a small trend; a tile opens its daily values. **Targets** turn tiles green, amber or red.
+- **Dashboards:** everyone keeps their own; managers share them. **Export** the figures as CSV (protected ZIP).
+- Tests: periods, re-runs, targets by direction, tiles, dashboards, export, nightly run. Robot: shared overview with a fortnight of figures, a target and working the week out again, a personal dashboard.
+
+## 0.62.0 – (not yet released) – **Master patient index (EMPI)**
+- **New module: Master patient index (ADR 0079, guide H79, licence "empi"):** keeps the numbers other systems use for a patient (other campuses, community labs, GP and regional systems) and links them to one BrightPAS record.
+- **Matching:** each incoming identity is scored against the register on health number, birth date, names (including sound-alike spellings and swapped names), sex, postcode and phone. Possible matches go to a review list with the reasons; "not the same person" is remembered. Automatic linking of high scores is off by default and always needs the health number to match.
+- **Duplicates in the register:** a scan finds records that are probably the same person; "same person" asks for a merge, which a second person approves in Identity checks.
+- **Look up** a patient from another system's number, with all their numbers. Identities arrive through the API (for interfaces) or a CSV file.
+- **Security update:** Microsoft ASP.NET Core and EF Core packages updated to 10.0.16 (a moderate advisory for Identity EF Core 10.0.14).
+- Tests: match scores, automatic linking, review, not-the-same, link and unlink by hand, files, duplicate scan into the merge check, cross-reference, figures, merge. Robot: link a misspelt lab identity; find a duplicate registration and ask to merge.
+
+## 0.61.0 – (not yet released) – **DRG groupers and casemix**
+- **New module: DRG and casemix (ADR 0078, guide H78, licence "drg"):** groups inpatient episodes to DRGs with cost weights for funding and comparison. Grouper versions per country (AR-DRG, MS-DRG, HRG, WIESNZ) with the price for one cost weight; the hospital loads its licensed DRG table and grouping rules from CSV files.
+- **Episodes** come from Coding when both are licensed (Bring in coded episodes), or are added by hand. The first matching rule gives the DRG; the weight is adjusted for same-day, short and long stays, and funding is worked out. Each episode shows how its DRG was reached; episodes that cannot be grouped say why.
+- **Official grouper programs:** export episodes for the official grouper and read its results back.
+- **Figures:** total cost weight, casemix index, funding, outliers, top DRGs with average against expected stay, cost weight by MDC.
+- Demo data uses a small illustrative table, marked "Demo table – not official".
+- Tests: rule order, complications, age, same-day / short / long stay weights, table and rule files, version in use, official grouper files, refresh from coding, figures, merge. Robot: group a waiting episode and see why another cannot be grouped; casemix figures.
+
+## 0.60.0 – (not yet released) – **Revenue cycle by country**
+- **New module: Revenue cycle (ADR 0077, guide H77, licence "revenue"):** billing for hospitals outside New Zealand. Payers per country (government, insurers) with their claim file format and filing limit; fee schedules by code set (US CPT/HCPCS, Australian MBS, local codes).
+- **Charges and claims:** charges per patient with diagnoses (ICD-10), provider and member numbers; days left to file shown. Make claims groups open charges; each claim is checked before it is sent (US NPI, ICD-10 and CPT formats, billing NPI and tax id; Australian MBS item and provider number; member numbers by country) and claims with problems are held back.
+- **Claim files:** US X12 837P, Australian Medicare CSV or a generic CSV, downloaded through the secure export.
+- **Remittance:** read an X12 835 or CSV file; claims become paid, part paid or denied with the reason in plain words. Denied claims can be appealed, corrected and resent, written off or passed to the patient.
+- **Figures:** claims by state, paid, denied, denial reasons and ageing.
+- New Zealand billing and claims are unchanged.
+- Tests: checks by country, claim file contents, remittance, appeal and resend, figures, merge. Robot: make claims and a claim file, appeal a denied claim.
+
+## 0.59.0 – (not yet released) – **Laboratory (LIS)**
+- **New module: Laboratory (ADR 0076, guide H76, licence "lis"):** the hospital's own laboratory. Test orders with one or more tests; the nurse records the specimen as collected; the lab receives it (or rejects it with a reason such as haemolysed); results are entered on the bench or imported from an analyser file; a scientist authorises them.
+- **Flags:** low, high and critical from each test's limits. A critical result can only be authorised once the person told is recorded. Amendments after authorising need a reason and keep the old value.
+- **Quality control:** control runs with Westgard limits (2 SD warning, 3 SD fail; a fail needs a note). Optional setting (off by default): only authorise after a passing control run today.
+- **Worklists** (to collect, to receive, bench, to authorise) with turnaround targets and overdue work first. **Figures:** turnaround, late results, rejected specimens and reasons, QC fails.
+- **Works with Laboratory results:** when both are licensed, authorised results file into the results inbox for the doctor to acknowledge.
+- New default role **Laboratory scientist** (demo account `scientist`).
+- Radiology: the "Close" button after booking is now "Done" (the robot found two buttons named Close).
+- Tests: flags and limits, order steps, rejection, critical authorisation, amendments, analyser file, QC gate, figures, merge. Robot: collect, receive–results–critical authorise, failed QC needs a note.
+
+## 0.58.0 – (not yet released) – **Radiology (RIS)**
+- **New module: Radiology (ADR 0075, guide H75, licence "radiology"):** imaging orders from wards, clinics, ED and outside referrers with a clinical question and priority; a radiologist vets each order (accept with a protocol, or say why not); radiology books it into a room that does that type of imaging, with no double booking; the patient arrives and the radiographer records the examination (dose, contrast, pregnancy check).
+- **Reports:** findings and conclusion; a critical result must record who was told and when; addenda are added with the time and never change the report.
+- **Pregnancy check:** before X-ray, CT and other ionising examinations for people of birth sex female aged 12–55 (setting, on by default).
+- **Reporting list** with targets per priority (routine 48 h, urgent 4 h, immediate 1 h) and overdue reports at the top. **Figures:** orders, waits, time to report, late reports, critical results, by type of imaging.
+- **Works with Imaging (PACS):** when both are licensed, booking an order puts it on the imaging worklist so the images file to the patient.
+- New default roles **Radiographer** and **Radiologist** (demo accounts `radiographer`, `radiologist`).
+- Tests: order steps, vetting, room and overlap rules, pregnancy check, dose and contrast, critical report, addenda, turnaround, figures, settings, merge. Robot: vet, book–arrive–examine, critical report.
+
+## 0.57.0 – (not yet released) – **Pharmacy**
+- **New module: Pharmacy (ADR 0074, guide H74, licence "pharmacy"):** pharmacy stock in the store and in ward, theatre and clinic cupboards, by batch and expiry date. Receive, move, waste (with a reason) and count stock; every change is recorded. Stock is used first-expiry-first-out and expired stock is never used.
+- **Controlled drugs:** a named second person for every movement, and a controlled drug register per medicine and location with the running balance.
+- **Requests:** wards, discharge, clinics, ED and theatre ask for a patient's medicine; a pharmacist checks it (or says why not), pharmacy dispenses it and it is marked collected. Urgent requests go to the top; late ones are flagged.
+- **Alerts:** below the reorder level, expiring soon, expired. **Figures:** requests, dispensed, time to dispense, waste, most dispensed.
+- New default role **Pharmacist** (demo account `pharmacist`).
+- Tests: stock rules (batches, first-expiry-first-out, waste, counts, expiry, reorder), controlled drug witness and register, request steps, figures, settings, merge. Robot: check and dispense, a ward request, the controlled drug register.
+
+## 0.56.0 – (not yet released) – **Outpatients and telehealth**
+- **New module: Outpatients (ADR 0073, guide H73, licence "outpatients"):** clinics and clinic sessions, and a clinic day screen showing every appointment – booked, arrived, in consult, completed, did not attend or cancelled.
+- **Book, arrive, see, outcome:** reception books new, follow-up or procedure visits into free times (in person, video or phone); patients arrive; the clinician starts the visit and records the outcome – discharged, follow-up in a number of weeks, waiting list, admission requested, or referred on.
+- **Telehealth:** video visits get their own private room and a link built from the hospital's own video service (set in Settings). Opening a link is recorded.
+- **Follow-ups due:** patients due back in the next weeks, overdue ones highlighted.
+- **Beds link:** when both modules are licensed, "admission requested" asks for a bed automatically.
+- **Figures:** appointments, attended, did-not-attend rate, video and phone share, new vs follow-up, outcomes.
+- Tests: session rules, booking and clashes, visit steps, follow-ups, figures, settings, patient merge. Robot: clinic visit with outcome, and booking a video visit.
+
+## 0.55.0 – (not yet released) – **Bed management and admissions**
+- **New module: Beds & admissions (ADR 0072, guide H72, licence "beds"):** the bed board shows every ward and bed – free, occupied, being cleaned or closed – who is in each bed, how long they have been in, and their expected discharge date. Wards over the busy level (default 85 %) are highlighted.
+- **Admit, move, discharge:** ask for a bed (from ED, planned, theatre, clinic, transfer or direct, with specialty, consultant and needs such as a single room), place the patient in a free bed or admit straight away, move them to another bed, set the expected date home, and discharge (home, another hospital, care facility, hospice, self-discharge, died). A bed goes to "being cleaned" when a patient leaves and back to free when marked clean. Every step is recorded.
+- **Waiting for a bed:** the list of patients waiting, longest first, flagged after a set number of hours (default 4).
+- **ED link:** when both modules are licensed, a decision to admit in ED asks for a bed automatically, and placing that patient in a bed closes the ED visit as admitted.
+- **Figures:** admissions, discharges, average stay, median wait for a bed, discharges before 11 am, occupancy from the midnight count, and where patients went.
+- Tests: the bed rules from request to discharge, board counts and flags, figures (stays, waits, midnights), settings, patient merge. Robot: bed board, and placing the ED patient in a bed closes the ED visit.
+
+## 0.54.0 – (not yet released) – **Emergency department**
+- **New module: Emergency department (ADR 0071, guide H71, licence "ed"):** the ED board shows everyone in the department – triage category, bay, clinician, status and time in ED – with category 1 at the top, then patients not yet triaged, then the rest. Waits longer than the category target, triage not done within 10 minutes, and stays over the time-in-department target are highlighted.
+- **Book in, triage, bay, seen, admit, depart:** reception books patients in (how they arrived and why); nurses triage (1–5, re-triage recorded) and place them in a bay; the clinician who saw them and when; decision to admit to a team or ward; how they left (home, admitted, transferred, left without being seen, left against advice, died).
+- **Figures:** attendances, % within the stay target, median stay, left without being seen, admitted, and seen in time for each category, for any period.
+- **Settings:** triage scale and target minutes per category (default Australasian Triage Scale), stay target (default 6 hours), bays. Guided set-up in Modules.
+- Tests: visit rules in order, board order and flags, figures, settings checks, patient merge. Robot: board and booking in + triage on screen.
+
+## 0.53.0 – (not yet released) – **Pre-admission consent, confirmed on admission**
+- **Two steps (ADR 0070, guide H70):** what the patient signs at home is now called the **pre-admission consent** (preliminary). On the day it must be **confirmed on admission**: the clinician doing the procedure goes through it with the patient and the patient signs again (on the screen or on a printed copy). BrightPAS records who confirmed it and when.
+- **NZ consent rules built in:** confirming needs every right-6 point ticked (condition, options including doing nothing, risks, recovery, costs, who is doing it and any students or observers, tissue, questions answered – the list is set per country in Consent › Settings), a note of the discussion, and a tick that the patient can consent right now (otherwise delay the procedure). Students/observers agreed or declined, the patient's wish about tissue and any interpreter are recorded and printed on the PDF.
+- **Anaesthetist's own consent:** the anaesthetist records their discussion separately; flagged on the day for a general anaesthetic or sedation if missing.
+- **Time to decide:** flagged when the pre-admission consent was signed less than a set number of days before the procedure (default 1).
+- **Theatre:** the theatre list and day board warn "Consent not confirmed on admission". New optional setting (off by default): a patient cannot go into theatre until the consent is confirmed on admission. The theatre checklist item is now "Consent confirmed on admission".
+- Tests: re-signing required, every refusal (not able to consent, missing points, no clinician, no note, no signature), anaesthetic consent, too-late flag, per-country list, theatre gate. Robot confirms on admission with the full checklist.
+
+## 0.52.0 – (not yet released) – **Scheduled batch jobs (extract, transform, load)**
+- **Messaging › Batch jobs (ADR 0069, guide H69):** copy rows on a schedule from another database (SELECT) or from CSV/Excel files dropped in a folder, through a mapping, to any interface – one message per row or one CSV/Excel file. Every few minutes, daily at a set time (daylight saving handled) or on demand; run history with rows read, sent and rejected and why. Runs on one server in a web farm.
+- Robot: the Arabic right-to-left check waits for the page to turn (it read the direction too early).
+- Tests: folder rows mapped to HL7 one message each, Excel rows into one CSV, bad files set aside, schedule checks, daily time across daylight saving.
+
+## 0.51.0 – (not yet released) – **Integration engine: CSV, Excel, Word and PDF**
+- **New formats in the messaging engine (ADR 0068, guide H68):** CSV and other delimited text (comma, tab, pipe, semicolon), Excel (.xlsx), Word (.docx) and PDF, beside HL7 v2, FHIR, JSON, CDA/XML, X12 and DICOM. Folder interfaces read and write these files; no Microsoft Office is needed on the server.
+- **Rows map like repeating segments:** `row[*].Result` can become one OBX per row, one FHIR entry per row or one JSON array item per row – and the other way round (e.g. JSON results to a CSV file).
+- Excel dates are read as dates; Word tables become tab-separated lines; PDFs are read from their text layer and written as plain documents. Oversized or malformed files are refused safely.
+- Tests: separators, quotes and line breaks, CSV ↔ HL7 and JSON → CSV mappings, Excel and Word round trips, Excel dates, zip-bomb refusal.
+
+## 0.50.0 – (not yet released) – **Compliance map and privacy requests**
+- **Administration › Compliance (ADR 0067, guide H67):** 17 security and privacy controls mapped to ISO/IEC 27001:2022, the NZ Information Security Manual, the Australian ISM, the NHS Data Security and Protection Toolkit and HIPAA, each with how BrightPAS meets it, who is responsible and its live state on this system (backups, encryption, audit copy, break-glass reviews, overdue privacy requests…). Download for the assessor as an encrypted CSV.
+- **Administration › Privacy requests:** record requests for a copy, correction, deletion or restriction and privacy complaints; the due date follows the country's law (NZ 20 working days – weekends, the Christmas break and national holidays skipped; AU and US 30 days; UK one month); extensions need a reason; closing needs an outcome; overdue ones are flagged.
+- **Patient's copy:** for an access request, an encrypted file with the patient's record and who has viewed or changed it.
+- Tests: NZ working days (Easter, Mondayised ANZAC, King's Birthday, Labour Day, Christmas break), other countries' periods, controls map access and contents, privacy request rules and audit.
+
+## 0.49.0 – (not yet released) – **Several web servers, hospital number prefix, load test**
+- **Web farm (ADR 0066, guide H66):** two or more BrightPAS web servers can share one database behind a load balancer. Background jobs (messages, reminders, folder watchers, interfaces) run on one server at a time and move to another within about 90 seconds if it stops – never twice. Sign-ins with Microsoft 365 or single sign-on finish on whichever server answers. Encryption keys can be shared with a certificate. One server works exactly as before.
+- **System health › Servers:** every server, its role and version, and warnings when no server runs background jobs, when several servers use one database without farm mode, or versions differ.
+- **Hospital number prefix** (Regional settings): new hospital numbers can start with the organisation's own letters instead of TDS. Existing numbers stay; search finds both.
+- **Load test tool** (BrightPAS-LoadTest): many simulated staff using everyday screens at once, with speed per screen and a pass/fail target.
+- Tests: background lease taken, renewed and handed over; shared sign-in state used once; single-server jobs unchanged; servers on System health; prefix rules.
+
+## 0.48.0 – (not yet released) – **Government-ready security: single sign-on, audit copy, data residency, accessibility**
+- **Single sign-on with any identity provider (ADR 0065, guide H65):** Okta, Google Workspace, Keycloak, AD FS, NHS CIS2 and other OpenID Connect services, next to the Microsoft 365 button. Same safety rules: never creates accounts, links only by a verified email, roles stay in BrightPAS, BrightPAS's own code still asked unless the provider's MFA is trusted. Off by default.
+- **Audit copy to the security team's monitoring (SIEM):** every audit event, once and in order, as syslog (TLS) or as files in a folder. Ids only – no names or clinical text – and each event's hash so the copy can be checked. Administration › Security › Audit copy.
+- **Administration › Data residency:** every outside connection, what it sends and where it goes. "Keep patient information in <country>" switches cloud AI and cloud speech services off and stops them being switched on.
+- **Accessibility statement** (header link): what BrightPAS does to meet WCAG 2.2 AA, known gaps and how to report a problem.
+- Tests: single sign-on settings, good/forged/replayed/unverified sign-ins, audit copy to a folder and to a syslog server, syslog format, data residency access and switch.
+
+## 0.47.0 – (not yet released) – **FHIR R4 and SMART on FHIR**
+- **FHIR R4 read API (ADR 0064, guide H64)** at `/fhir/r4`: Patient, Practitioner, Organization, Location, AllergyIntolerance and (with Theatre) Appointment – read and search, JSON (application/fhir+json), CapabilityStatement at `/fhir/r4/metadata`. Patients carry MRN, NHI or the country's national number (Medicare/IHI, NHS number, MBI) with the standard identifier systems, preferred language, and merged records point to the surviving one.
+- **SMART on FHIR Backend Services:** other systems get one-hour tokens from `/fhir/r4/auth/token` by signing a JWT with their own key (RS384/ES384, replay-protected) or, if they cannot, with a client secret. Discovery at `/fhir/r4/.well-known/smart-configuration`. Each system only gets the resources ticked for it.
+- **Administration › FHIR access:** switch the API on (off by default), add systems (paste their public key, or get a secret shown once), see when each was last used, switch one off (its tokens stop at once).
+- Every patient a system reads is in the audit log under the system's name. No searching the whole register: a patient search needs a name, identifier or date of birth.
+- Fix (found by the robot): screen formats and words (`/api/regional`, `/api/i18n`) now have their own generous request limit and are cached, so busy wards behind one internet address no longer get "too many requests".
+- Tests: signed-key and secret sign-in, scopes narrowed, replayed and wrongly signed assertions refused, patient read and search, audit entries, switching a system off, API off by default.
+
+## 0.46.0 – (not yet released) – **Patient documents in the patient's language, right-to-left screens**
+- **Preferred language per patient (ADR 0063, guide H63):** recorded at registration and in Edit contact; shown on the patient page.
+- **Consent forms and statements print in the patient's language** when Administration › Regional settings › "Patient documents in the patient's language" is on (off by default). Spanish (Spain, Mexico), French, German, Portuguese (Brazil) and Te Reo Māori are ready; dates use the language's month names; money stays in the organisation's currency. Clinical text written by staff (information sheets, answers) prints as written. Chinese, Japanese, Korean, Hindi and Arabic print in English until fonts for those scripts are added.
+- Document texts are in the same catalogues as the screens, so Administration › Languages (download/upload for a translator) covers them too, and the organisation's own translations win.
+- **Right-to-left:** the screen layout now mirrors properly in Arabic (margins, borders, alignment, pop-up panels use logical sides).
+- Statement and estimate PDFs show money in the organisation's currency (were always "$"). PDF footers name the country's privacy law (HIPC, Privacy Act 1988, UK GDPR, HIPAA).
+- Fix: outside New Zealand, Edit contact no longer insists on a 4-digit postcode or an NZ GP practice number.
+- Tests: document texts per language (with placeholders), when documents switch language, a Spanish statement renders, patients' language saved, changed and checked.
+
+## 0.45.0 – (not yet released) – **Country packs: New Zealand, Australia, United Kingdom, United States**
+- **Country packs (ADR 0062, guide H62):** choosing the country on Administration › Regional settings now also brings its rules. New Zealand works exactly as before.
+- **Health numbers checked by country:** Australia – Medicare number (check digit, issue number) or IHI (16 digits, Luhn); UK – NHS number (modulus 11); US – Medicare Beneficiary Identifier (MBI format). Patient registration asks for the country's number (the NHI field shows only in New Zealand), refuses wrong ones in plain words, warns about the same number twice, and patient search finds it.
+- **Postcodes by country:** 4 digits (NZ, AU), UK postcodes (e.g. SW1A 1AA), US ZIP codes (10001 or 10001-1234).
+- **Phone numbers:** local numbers are turned into international form with the country's code (+64, +61, +44, +1); text messages go to the country's mobiles.
+- **Words on English screens:** "NHI" becomes the country's number (Medicare, NHS no., MBI), "Postcode" becomes "ZIP code" in the US, and "call 111" becomes the country's emergency number (000, 999, 911).
+- Regional settings show the country pack (health number, postcode, phone code, emergency number).
+- Tests: every country's health number, postcode and phone rules (published test numbers), emergency numbers.
+
+## 0.44.0 – (not yet released) – **Money, tax and time zone by country**
+- **Administration › Regional settings (ADR 0061, guide H61):** country (New Zealand, Australia, United Kingdom, United States), currency (19 offered), the name of the sales tax (GST, VAT, Sales tax…) and the time zone. Picking a country fills in its usual values. New Zealand is the default – nothing changes until someone saves.
+- Money on screens, patient pages, statements, estimates, letters and messages uses the organisation's currency (e.g. £1,234.50, or NZ$ when the currency is not the country's own).
+- Dates and times everywhere follow the organisation's time zone, with daylight saving (still called "NZ time" in the code; same rules).
+- English screens say the tax by its own name (VAT instead of GST in the UK); statement and estimate PDFs too.
+- Formats are read by the sign-in and patient pages before sign-in (`GET /api/regional`, formats only, rate-limited, through the patient gateway too). Every web server re-reads the settings each minute.
+- One time zone for the whole organisation for now; a time zone per hospital comes with multi-hospital (0.49).
+- Tests: currency symbols and decimals per country, date order per country, daylight saving in Sydney and London, wrong values refused in plain words, only administrators change the settings, formats readable before sign-in.
+
+## 0.43.0 – (not yet released) – **Languages**
+- **Screens in 16 languages (ADR 0060, guide H60):** English (New Zealand, Australia, UK, US), Te Reo Māori, Spanish (Spain and Mexico), French, German, Portuguese (Brazil), Chinese (Simplified and Traditional), Japanese, Korean, Hindi and Arabic (right to left). Pick yours under **Display & help**; it follows you to any computer. The sign-in page and every patient page (questionnaire, check-in, e-consent, payment, portal) have their own language choice and start in the browser's language.
+- **Starting language** for everyone who has not chosen (Administration › Look & tips).
+- **Machine drafts, clearly marked:** menus, sign-in, common buttons and all patient pages come translated; a note says it is a machine translation until a translator has checked it. US English uses American spelling and "OR" for theatre.
+- **Administration › Languages:** how much of each language is translated; download every screen text for a translator (CSV, opens in Excel) and upload the finished file; find and fix a single text. Your translations win over the drafts.
+- Dates and numbers follow the chosen language (still New Zealand time; money stays NZ dollars until 0.44).
+- Error messages from the server are shown translated where the same sentence is in the language.
+- Tests: translations saved, changed and removed per language; wrong language and lost placeholders refused; starting language and personal choice; only administrators change translations; the translations address is public, rate-limited and allowed through the patient gateway. Test robot: **Languages** steps (nurse switches to French and back, sign-in in Spanish and right-to-left Arabic, Languages page).
 
 ## 0.42.0 – (not yet released) – **Patient gateway, guided Setup by site size, licensed-only tables**
 - **Name back to BrightPAS – Patient & Hospital Management System:** the BrightHMS rename from 0.39 is reversed everywhere – screens (sign-in shows "Patient & Hospital Management System"), installer (`BrightPAS-Setup-<version>.exe`), IIS site and app pool, Windows services, default database `BrightPAS`, licence label, test robot (demo authenticator key `BRIGHTPASDEMOKEY` again), code projects and documents. Licence files with the BrightHMS label still load. Servers with a BrightHMS test install: uninstall it with its own Setup first, then install BrightPAS fresh.

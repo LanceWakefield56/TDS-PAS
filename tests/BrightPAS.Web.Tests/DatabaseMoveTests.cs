@@ -63,7 +63,7 @@ public class DatabaseMoveTests(InstallerScriptWebFactory factory) : IClassFixtur
         try
         {
             if (_seeded) return;
-            FellowOakDicom.DicomSetupBuilder.UseServiceProvider(factory.Services); // the demo X-rays use fo-dicom's process-wide provider
+            FellowOakDicom.DicomSetupBuilder.UseServiceProvider(BrightPAS.Web.Integration.DicomRuntime.Shared); // the demo X-rays use fo-dicom's process-wide provider
             await using var scope = factory.Services.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<DemoDataSeeder>().RunAsync();
             _seeded = true;

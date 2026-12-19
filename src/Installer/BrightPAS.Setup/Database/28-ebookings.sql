@@ -257,7 +257,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [ebookings].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261125085651_InitialEBookings', N'10.0.14');
+    VALUES (N'20261125085651_InitialEBookings', N'10.0.16');
 END;
 
 COMMIT;

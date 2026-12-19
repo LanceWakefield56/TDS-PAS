@@ -1,4 +1,4 @@
-# Data Dictionary
+﻿# Data Dictionary
 
 Schema `core` (platform). Sensitivity: **P** = public/configuration, **I** = internal, **R** = restricted (patient-identifiable). An Excel version will be generated from the model as the system grows.
 
@@ -62,10 +62,122 @@ Setup writes backup and encryption results to core.Settings: backup.lastFull, ba
 
 0.42.0 (ADR 0059) – no new tables. Setup writes the patient gateway and site answers to core.Settings: gateway.mode (single/gateway), gateway.port, gateway.address (the gateway's IP), gateway.clientThumbprint (SHA-256 of the gateway's client certificate), gateway.clientCertExpires, gateway.serverCertExpires, patients.publicUrl (address patients' links start with), setup.size, setup.role.<server>, setup.activeDirectory, setup.offSiteAccess, setup.sites. Which tables exist depends on the licence (BrightPAS.Shared.ModuleTables): core, identity, patients, reporting and maintenance always; each module's schema only when licensed (or when it already exists).
 
+## core.Translations (0.43.0)
+The organisation's own translations of screen texts (ADR 0060), entered on Administration › Languages or uploaded from a translator's CSV; they win over the machine drafts built into the web app.
+Columns: Language (PK part, e.g. fr-FR, max 16), TextHash (PK part, SHA-256 hex of the English text), Text (the English text, max 4000), Value (the translation, max 4000), UpdatedAt, UpdatedBy. No patient or staff information.
+
+## core.FhirClients, core.FhirTokens, core.FhirJtis (0.47.0)
+Systems allowed to read through the FHIR API (ADR 0064). FhirClients: Id, Name, ClientId (unique, sent by the system), SecretHash (SHA-256, only for secret clients), PublicKeyPem (private_key_jwt), Scopes (space-separated, e.g. system/Patient.read), IsActive, CreatedAt/By, LastUsedAt. FhirTokens: TokenHash (PK, SHA-256), ClientId, Scopes, ExpiresAt (one hour; removed a day later). FhirJtis: Id (client id + JWT jti, PK), ExpiresAt – stops a signed assertion being used twice. Setting fhir.enabled = on/off (default off). **Restricted:** secrets are stored only as hashes.
+
+## core.PrivacyRequests (0.50.0)
+ADR 0067. Id, Kind (Access/Correction/Deletion/Restriction/Complaint/Other), PatientId (optional, patients.Patients.Id – no FK), RequestedBy (who asked and on what authority), Details, ReceivedOn, DueOn (by country: NZ 20 working days, AU/US 30 days, UK one month), ExtendedTo, ExtensionReason, Status (Open/Extended/Completed/Refused/Withdrawn), Outcome, CreatedAt/By, ClosedAt/By. **Restricted:** may name the patient's representative.
+
+## core.ServerNodes, core.ClusterLeases, core.SharedCache (0.49.0)
+ADR 0066. ServerNodes: Name (PK, server name or Cluster:NodeName), Role (all/web), Version, StartedAt, LastSeenAt (heartbeat every 30 s; rows unseen for 7 days removed), RunsBackground. ClusterLeases: Name (PK, "background"), Holder (server name), ExpiresAt (90 s, renewed every 30 s). SharedCache: Key (PK, e.g. oidc-signin:<state>), Value (varbinary, ≤ 8000; sign-in hand-off state – no patient data), ExpiresAt (minutes). Setting patients.mrnPrefix (hospital number prefix, default TDS).
+
+## aw – Security awareness (0.79.0)
+ADR 0096. Completions (UserName, LessonKey, Score, Total, Passed, At); Campaigns (Name, Template, Audience, Status Draft/Sent/Closed, CreatedBy/At, SentAt) and Targets (CampaignId, UserName, Email, Token – the practice link, Code PR-XXXXXX, SentAt, OpenedAt, ReportedAt); Reports (Kind, Details, PracticeCode, IsPractice, ReportedBy, At, Status, Outcome, CheckedBy, TicketNumber); Alerts (UserName, Kind, Detail, Count, At, Status, ClosedBy, Note); Settings (one row: RefreshMonths, AlertsOn, ViewsPerHour, ExportsPerHour, FailedSignInsPerHour, LastScan).
+
+## lms – Training (0.79.0)
+Courses (Code unique, Title, Summary, Body, QuestionsJson, Roles comma list – blank = everyone, RefreshMonths – 0 = once, Active, UpdatedBy/At); Completions (CourseId, UserName, Score, Total, Passed, At). 0.80.0 (ADR 0097): TutorialRuns (UserName, TutorialKey, Mode Watch/Guided/Practice/Test, StepsDone, StepsTotal, Completed, AttemptId, At); AbilityAttempts (UserName, DisplayName, TestKey, TestTitle, StartedAt, FinishedAt, QuizScore/Total, TasksDone/Total, Percent, Passed, CertificateNo CERT-000001 unique, ValidUntil); Settings (one row: RetakeWaitHours, CertificateMonths, UpdatedBy/At). Tutorials and tests themselves are defined in code (TrainingSuite.cs).
+
+## core/identity – Security and access (0.86.0)
+ADR 0103 (base system). identity.AspNetUserPasskeys (CredentialId PK varbinary(1024), UserId, Data – JSON public key, sign count, name, created; ASP.NET Identity schema v3) and AspNetUsers.LastFullSignInAt (last password+code, passkey, smart card or Microsoft 365 sign-in; a badge tap needs one within the shift). core.StaffCredentials (Kind card/badge, UserName, ValueHash – SHA-256 of thumbprint or badge number, Hint – last 4, PinHash – PBKDF2, Label, IsActive, CreatedAt/By, LastUsedAt, FailedPins; unique Kind+ValueHash); core.AccessReviews (Number AR000001 unique, Name, Scope all/privileged, StartedAt/By, DueDate, Status Open/Closed, ClosedAt/By); core.AccessReviewItems (ReviewId, UserName, DisplayName, Roles, LastSignInAt, Privileged, Reviewer, Decision Keep/RemoveRoles/Deactivate, RemoveRoles, Note, DecidedBy/At, Applied). Settings: security.passkeys, security.smartcard, security.cardRevocationCheck, security.badge, security.badgeShiftHours, security.autoLockDays, security.keyRotationDays, security.keysRotatedAt, scim.on, scim.tokenHash (SHA-256), scim.startRole.
+
+## core – Resilience (0.85.0)
+ADR 0102 (base system, schema core). RecoverySystems (Kind area/outside, Name, Tier 1–3, Order, RtoMinutes, RpoMinutes, Owner, Fallback, Routes – API addresses held back in recovery mode, Status Up/Down/Restoring/Restored, StatusAt/By, IsActive); RecoveryIncidents (Number RC000001 unique, Title, Kind Outage/Cyber attack/Rehearsal, IsRehearsal, StartedAt/By, EndedAt/By, Summary); RecoveryEvents (IncidentId, SystemId, At, Kind Started/Down/Restoring/Restored/Up/Note/Ended, By, Note); RestoreDrills (Kind, StartedAt, Minutes, DataLossMinutes, Passed, By, Notes); AlertRules (Name, Metric, Op > or <, Threshold, Severity Warning/Critical, IsActive, FiringSince, LastValue, CheckedAt); ServerNodes.Draining. Settings: resilience.recoveryMode, resilience.drillEveryDays, metrics.tokenHash (SHA-256), training.copy (set only in a training copy).
+
+## mrec – Medicines reconciliation (0.84.0)
+ADR 0101. HomeMeds (PatientId, Medicine, Dose, Route, Frequency, Source Patient/Whanau/GeneralPractice/Pharmacy/NationalRecord/Other, LastTaken, Notes, IsActive, RecordedAt/By); Reconciliations (PatientId, Stage Admission/Discharge, SourcesChecked, Notes, CompletedAt/By); Items (ReconciliationId, HomeMedId, Medicine, Dose, Decision Continue/Change/Withhold/Stop/New, Reason).
+
+## sg – Safeguarding (0.84.0)
+ADR 0101. Screenings (PatientId, Kind FamilyViolence/ChildProtection, Asked, NotAsked NotAlone/Declined/TooUnwell/NeedsInterpreter/Other, Disclosed, Risk None/Low/Medium/High, Actions, NotesCipher – encrypted, At, By); Restraints (Number RS000001, PatientId, Kind Physical/Mechanical/Environmental/Seclusion, Ward, Reason, LessRestrictiveTried, AuthorisedBy, StartedAt/By, EndedAt, EndNote, Injury, DebriefAt/By, Debrief); Checks (EventId, At, By, Breathing, Circulation, Comfort, Note); Settings (minAge, rescreenMonths, checkMinutes); Counter.
+
+## cph – Clinical photos (0.84.0)
+ADR 0101. Wounds (PatientId, Kind Wound/PressureInjury/SurgicalSite/Skin/Burn/Other, Site, Stage, FoundOn, HealedOn, CreatedAt/By); Photos (PatientId, WoundId, Kind, BodySite, ContentType, Cipher – encrypted, metadata removed, Sha256, Bytes, Consent Verbal/Written/BestInterests, LengthMm, WidthMm, DepthMm, Note, TakenAt/By, Withdrawn, WithdrawnReason/By).
+
+## tu – Theatre utilisation (0.84.0)
+ADR 0101. Delays (SessionId, BookingId, Minutes, Reason PatientNotReady/SurgeonLate/AnaesthetistLate/EquipmentOrTrays/BedOrWard/Staffing/PreviousCaseOverran/Other, Note, At, By); Settings (targetPercent, turnaroundMinutes, lateGraceMinutes). Utilisation itself is worked out from theatre.Bookings TheatreIn/TheatreOut.
+
+## aia – AI assistant (0.83.0)
+ADR 0100. Requests (Number AI000001, PatientId, Kind Summary/Question/DraftNote/DraftOrders, Question, Answer, Sources – "n|kind|date|text" lines, Unsupported, Engine, Mode BuiltIn/OnSite/Cloud, DeIdentified, Status Draft/Accepted/Rejected, FinalText, Feedback, At, By, DecidedAt/By); Settings (mode, url, model, key – encrypted, privacy, kind.*); Counter.
+
+## pump – Smart pumps (0.83.0)
+ADR 0100. Library (Drug, CareArea, Concentration per mL, ConcentrationText, Unit MlPerHour/McgPerKgPerMin/MgPerHour/UnitsPerHour/McgPerMin/MgPerKgPerHour, SoftMin, SoftMax, HardMin, HardMax, IsActive, UpdatedAt/By); Pumps (Serial, Model, Ward, Bed, IsActive, LastSeenAt); Orders (Number PO000001, PatientId, DrugId, Drug, ConcentrationText, Dose, Unit, WeightKg, RateMlPerHour, VolumeMl, Ward, PumpSerial, Status Ordered/Sent/Running/Paused/Stopped/Completed/Cancelled, LimitWarning, OverrideReason, CheckedBy, VolumeInfused, OrderedAt/By, SentAt, EndedAt); Events (OrderId, PumpSerial, At, Kind, Rate, VolumeInfused, Message, Mismatch); Counter.
+
+## alm – Alarm routing (0.83.0)
+ADR 0100. Rules (Name, Source NurseCall/Pump/Monitor/Bed/Other, TypeContains, Ward, Priority High/Medium/Low, First, Second, Third – role or user:name, EscalateAfterSeconds, IsActive, UpdatedAt); Alarms (Number AL000001, Source, Type, Ward, Bed, PatientId, Device, Message, Priority, RuleId, Level, SentTo, Status Sent/Acknowledged/Escalated/Cleared/NoRoute, RaisedAt, LevelAt, AckAt/By, ClearedAt/By); Deliveries (AlarmId, Level, To, At); Counter.
+
+## adc – Dispensing cabinets (0.83.0)
+ADR 0100. Cabinets (Name, Ward, Vendor Omnicell/Pyxis/Swisslog/Other, IsRobot, IsActive, LastFileAt); Pockets (CabinetId, Pocket, Medicine, Controlled, Par, Stock, UpdatedAt); Transactions (CabinetId, PocketId, Action Remove/Return/Waste/Refill/Count, Quantity, PatientId, Override, OverrideReason, Witness, Counted, Expected, ExternalRef, At, By, Reviewed, ReviewedBy, ReviewNote).
+
+## elig – Funding eligibility (0.82.0)
+ADR 0099. Checks (PatientId, Basis, Outcome Eligible/NotEligible/Unsure, DocumentNumber, VisaExpires, CheckedOn, ValidUntil, Notes, At, By); Accounts (Number NR000001, PatientId, Country, Insurer, PolicyNumber, InsurerContact, GuaranteeRef, Estimate, Deposit, DepositPaid, Invoiced, Paid, Status, AccCovered, Notes, CreatedAt, UpdatedAt/By); Counter.
+
+## eq – Equity (0.82.0)
+ADR 0099. Whanau (PatientId, Name, Role, Phone, Email, Iwi, IsPrimary – one per patient, Notes, IsActive, UpdatedAt); Iwi (PatientId, Iwi, Hapu, Marae, Order – up to 5); EthnicityReviews (PatientId, SelfIdentified, ReviewedOn, By).
+
+## aub – Australian billing (0.82.0)
+ADR 0099. PlItems (BillingCode, Name, Sponsor, Benefit, IsDemo, IsActive); PlUses (PatientId, ItemId, UsedOn, Quantity, Serial, Surgeon, Benefit, ClaimRef); TerminalClaims (Number HC000001, PatientId, Terminal Hicaps/Tyro/Easyclaim, Fund, MemberNumber, MemberRef, Items, Fee, Benefit, Gap, Status Pending/Approved/Declined/Cancelled, ResponseCode/Text, TerminalRef, At, AnsweredAt); PbsDispenses (PatientId, Medicine, Quantity, Repeats, Concessional, SafetyNet, Dpmq, PatientCharge, Government, DispensedOn); Settings (pbs.general, pbs.concessional, pbs.safetynet.*); Counter.
+
+## wa – Ward audits (0.82.0)
+ADR 0099. Runs (Number WA000001, Template handhygiene/chart/environment, Ward, StartedAt, FinishedAt, Score, Possible, Auditor, Notes); Responses (RunId, Question, Answer Yes/No/NotApplicable, Comment); HandHygiene (RunId, Moment 1–5, Role, Action Rub/Wash/Missed, Gloves); Actions (RunId, Text, Owner, DueOn, DoneAt/By); Counter.
+
+## vis – Visitors (0.82.0)
+ADR 0099. Rules (Ward, OpenFrom, OpenTo, MaxPerPatient, MaxOnWard, OutbreakMaxPerPatient, OutbreakOn, Screening, Note, UpdatedAt); Visits (Ward, PatientId, VisitorName, Phone, Relationship, In, Out, Screened, Allowed, RefusedReason, OutsideHours, By).
+
+## sh – Staff health (0.82.0)
+ADR 0099. Vaccinations (StaffKey, Vaccine, Dose, GivenOn, Immune, Declined, DeclineReason, Evidence, NextDueOn, At, By); Exposures (Number EX000001, StaffKey, StaffName, HappenedAt, Kind, Location, Description, SourcePatientId, SourceKnown, FirstAidDone, AccClaim, Closed, At); ExposureFollowUps (ExposureId, Step, DueOn, DoneOn, Result); FitTests (StaffKey, Mask, Size, Result Pass/Fail, FitFactor, TestedOn, DueOn); Counter. Role "Occupational health" (staffhealth.manage).
+
+## esg – E-signature (0.81.0)
+ADR 0098. SignRequests (Number ES000001, PatientId, DocumentId, Title, Status Waiting/Signed/Cancelled, SignedDocumentId, CreatedAt/By, CompletedAt, CancelReason); Signers (RequestId, Order, Name, Role Patient/Staff/Witness/Interpreter/Guardian, Via InPerson/Portal, TokenHash, TokenExpiresAt – 14 days, SignedAt, TypedName, Workstation, RecordedBy, FailedAttempts, LockedUntil).
+
+## cc – Contact centre (0.81.0)
+ADR 0098. Calls (Number, Direction, PatientId, CallerName, Phone, Reason Booking/Results/Billing/Clinical/Prescription/Complaint/General, Notes, Outcome, Status Open/CallBack/Done, CallBackBy, AssignedTo, Seconds, At, TakenBy, ClosedAt/By); ChatThreads (PatientId, StartedBy, Topic, Status Waiting/Open/Closed, AssignedTo, StartedAt, LastAt, ClosedAt); ChatMessages (ThreadId, FromPatient, By, Text, At); Campaigns (Name, Channel Sms/Email, Message, Audience, Status Draft/Sent, Targets, Sent, Skipped, CreatedAt/By, SentAt/By); CampaignTargets (CampaignId, PatientId, To, Status, At).
+
+## prx – Proxy portal access (0.81.0)
+ADR 0098. Grants (PatientId, Name, Relationship, Mobile, Email, Authority PatientConsent/Parent/EnduringPowerOfAttorney/WelfareGuardian/Other, Evidence, Scopes – appointments,results,messages,forms,billing,documents, ExpiresOn – at most 12 months, TokenHash, FailedAttempts, LockedUntil, LastUsedAt, Uses, Status Active/Revoked, CreatedAt/By, RevokedAt/By, RevokeReason).
+
+## mc – Medical certificates (0.81.0)
+ADR 0098. Certificates (Number, PatientId, Kind UnfitForWork/LightDuties/FitToReturn/UnfitForStudy/CarersLeave/FitToFly, From, To, Reason, ShowReason, Restrictions, CaringFor, ClinicianName, Registration, SharedToPortal, IssuedAt/By, VoidedAt/By, VoidReason).
+
+## rr – Record requests (0.81.0)
+ADR 0098. Requests (Number, PatientId, RequesterType Lawyer/Police/Insurer/Acc/Coroner/OtherProvider/Employer/Other, RequesterName, Organisation, Contact, Authority PatientConsent/Warrant/Statutory/CourtOrder/Other, AuthorityRef, Scope, ReceivedOn, DueOn, Status Received/Checking/AwaitingFee/Ready/Released/Refused/Withdrawn, Fee, FeePaid, PaidOn, RefusalReason, ReleasedAt/By, CreatedAt/By, CheckedBy); Items (RequestId, DocumentId, Title, Include, WithholdPages, WithholdReason).
+
+## lreq – Lab requests (0.80.0)
+ADR 0097. Destinations (Code, Name, Kind Print/Hl7File/OwnLab, Folder, ReceivingApp, ReceivingFacility, IsActive); Sheets (Code, Name, DestinationId, ItemsJson – section/code/name/tube per test, ImportedFrom, IsActive, UpdatedBy/At); Requests (Number RQ000001 – also the barcode and HL7 placer number, PatientId, DestinationId, SheetId, TestsJson, Priority, Fasting, Funding Public/Private/Acc/Insurer/Overseas, AccClaim, InsurerRef, ClinicalNotes, RequesterName, RequesterHpi, CopiesJson (up to 5), Status, CreatedBy/At, SentAt, SentFile, StandingOrderId, CancelReason); StandingOrders (Number, PatientId, TestsJson, DestinationId, EveryDays, Remaining, NextDue, EndsOn, Reason, requester, Active, CreatedBy/At, LastMade); Copies (RequestId, ReportId, ToName, ToHpi, ToEdi, Status, CreatedAt, SentAt, FileName); Releases (ReportId, PatientId, ReleasedBy/At, Note – what the patient sees in the portal); Settings (one row: NextNumber, Facility, DefaultDestinationId, MakeDaysAhead, CopiesFolder). **Restricted:** patient clinical information.
+
+## sbk – Online booking and short-notice list (0.80.0)
+ADR 0097. OnlineClinics (ClinicId, ForPatients, ForRooms, NewPatients, DaysAhead, MinNoticeHours, Note); ShortNotice (PatientId, Kind Clinic/Theatre, ClinicId, Surgeon, Procedure, Minutes, NoticeHours, Days – weekday digits, Note, Status, AddedBy/At, LastOfferAt); Offers (EntryId, Slot, SessionId, Time, By/At, Outcome, AppointmentId); Bookings (AppointmentId, PatientId, Via patient/rooms, By, At); Settings (one row: PatientsOn, RoomsOn – both off by default).
+
+## hd – IT helpdesk (0.79.0)
+Tickets (Number HD-000001 unique, Subject, Details, Category, Priority, Status, RaisedBy, AssignedTo, CreatedAt, DueAt, ResolvedAt, Resolution, SupportInfo – browser and page); TicketNotes (TicketId, By, At, Text, Internal – IT only).
+
+## mig – Data migration (0.79.0)
+Batches (FileName, Status Checked/Imported/Undone, Rows, Ready, Duplicates, Errors, Imported, Problems, Content – cleared after import, CheckedBy/At, ImportedBy/At); Rows (BatchId, PatientId, Mrn, OldId) – what an undo removes.
+
+## erp – Finance, HR and payroll links (0.79.0)
+Settings (one row: System Oracle/Sap/Workday/Generic, Company, Currency, Receivables/Sales/Tax/Bank accounts, CostCentre, JournalSource, TimeCode); Exports (Kind Journal/Time, System, FromDay, ToDay, Lines, Total, FileName, CreatedBy/At).
+
+## core.Settings – Galactica Vault (0.78.0)
+`vault.lastRun`, `vault.lastResult`, `vault.lastRows`, `vault.lastTables`, `vault.keyId` – written by Setup's nightly archive; shown on System health. The vault folder path is never stored in the database.
+
+## core.Settings – single sign-on, audit copy, data residency (0.48.0)
+0.48.0 (ADR 0065) – no new tables. auth.oidc.enabled, auth.oidc.button, auth.oidc.issuer, auth.oidc.clientId, auth.oidc.clientSecret (**Restricted:** encrypted with the data protection key), auth.oidc.publicUrl, auth.oidc.trustMfa, auth.oidc.scopes; audit.forward.mode (off/file/syslog), audit.forward.folder, audit.forward.host, audit.forward.port, audit.forward.tls, audit.forward.lastSequence (last audit Sequence sent), audit.forward.lastSentAt, audit.forward.lastError; residency.strict (on/off, default off). Users signed in with single sign-on get an AspNetUserLogins row with provider "OIDC" and key "<issuer>|<sub>".
+
+## core.Settings – regional keys (0.44.0)
+| Key | Value |
+|---|---|
+| regional.country | NZ, AU, GB or US (default NZ) |
+| regional.currency | ISO 4217 code, e.g. NZD, AUD, GBP, USD (default: the country's) |
+| regional.timeZone | IANA or Windows time zone name, e.g. Pacific/Auckland (default: the country's) |
+| regional.patientDocuments | on/off (0.46.0, default off): print patient documents in the patient's preferred language |
+| regional.taxName | Name of the sales tax shown on screens and documents, e.g. GST, VAT (max 20) |
+
 ## core.Settings – look and tips keys (0.38.0)
 | Key | Value |
 |---|---|
-| ui.defaults | JSON {theme: auto/light/dark/bold, textSize: normal/large/larger, tips: true/false} – the starting look (Administration › Look & tips) |
+| ui.defaults | JSON {theme: auto/light/dark/bold, textSize: normal/large/larger, tips: true/false, language (0.43.0): e.g. en-NZ, fr-FR or null} – the starting look and language (Administration › Look & tips) |
 | ui.user.<32 hex> | JSON, same shape – one person's own choice; the key is the first 32 hex characters of SHA-256 of the upper-cased user name (no name in the key) |
 
 On PostgreSQL (0.38.0 preview) every text column is citext and every DateTimeOffset is stored as UTC (timestamp with time zone); otherwise the tables are the same as on SQL Server.
@@ -113,6 +225,8 @@ Standard ASP.NET Core Identity tables (`AspNetUsers`, `AspNetRoles`, `AspNetUser
 | Id | uniqueidentifier | No | Primary key | I | FHIR Patient.id |
 | Mrn | nvarchar(20) | No | TDS record number, unique (TDS0000001…) | R | Patient.identifier (local) |
 | Nhi | nchar(7) | Yes | NHI, validated (HISO 10046), unique when present | R | Patient.identifier (NHI); HL7 PID-3 |
+| Language | nvarchar(16) | Yes | 0.46.0: preferred language (e.g. es-MX); consent and statement PDFs print in it when regional.patientDocuments is on | I | Patient.communication.language |
+| NationalId | nvarchar(20) | Yes | 0.45.0: national health number outside New Zealand (AU Medicare/IHI, UK NHS number, US MBI), checked by the country pack, stored without spaces, unique when present | R | Patient.identifier |
 | FamilyName / GivenNames / PreferredName | nvarchar | No/No/Yes | Names as given (macrons kept) | R | Patient.name; PID-5 |
 | FamilyNameSearch / GivenNamesSearch | nvarchar | No | Upper-case, macron-free search keys | R | – |
 | DateOfBirth | date | No | Date of birth | R | Patient.birthDate; PID-7; NMDS |
@@ -363,7 +477,9 @@ Sensitivity: **R** restricted (patient data), **I** internal, **S** secret (encr
 
 | Table | Key columns and meaning |
 |---|---|
-| msg.Interfaces | Id, Code (unique), Name, Direction (Inbound/Outbound), Transport (MllpListen, MllpSend, FolderWatch, FolderWrite, HttpPost, HttpReceive, DicomListen, SqlQuery, SqlWrite, Monitored), Format (Hl7v2, Fhir, Json, Dicom, Xml, X12, Text), Handler (None, LabResults), Host, Port, FolderPath, Url, AeTitle, SqlText, PollSeconds, WatermarkColumn, **Secret** (S – auth header / REST key / SQL connection string, encrypted), SystemKey (monitored modules), IsActive, AlertAfterFailures, SilentAlertHours, Notes, Created/Updated At/By; 0.35.0: UseTls, CertificateThumbprint, PeerThumbprint (thumbprints only – keys stay in the Windows store). **I** |
+| msg.Interfaces | Id, Code (unique), Name, Direction (Inbound/Outbound), Transport (MllpListen, MllpSend, FolderWatch, FolderWrite, HttpPost, HttpReceive, DicomListen, SqlQuery, SqlWrite, Monitored), Format (Hl7v2, Fhir, Json, Dicom, Xml, X12, Text; 0.51.0: Csv, Xlsx, Docx, Pdf), Handler (None, LabResults), Host, Port, FolderPath, Url, AeTitle, SqlText, PollSeconds, WatermarkColumn, **Secret** (S – auth header / REST key / SQL connection string, encrypted), SystemKey (monitored modules), IsActive, AlertAfterFailures, SilentAlertHours, Notes, Created/Updated At/By; 0.35.0: UseTls, CertificateThumbprint, PeerThumbprint (thumbprints only – keys stay in the Windows store). **I** |
+| msg.BatchJobs | 0.52.0 (ADR 0069): Id, Name, SourceKind (sql/folder), ConnectionInterfaceId (SQL interface whose connection is used), SqlText, FolderPath, FileFormat (Csv/Xlsx), MappingId, DestinationInterfaceId, OneFile, EveryMinutes, DailyAt (HH:mm local), IsActive, NextRunAt, LastRunAt, LastStatus, CreatedAt/By. **I** |
+| msg.BatchRuns | 0.52.0: Id, JobId, StartedAt, FinishedAt, RowsRead, RowsSent, RowsRejected, Status, Detail (first 20 reasons – may quote row values), StartedBy. **I** |
 | msg.AllowedClients | InterfaceId → Interfaces; Address (IP), AeTitle (DICOM devices), Description. **I** |
 | msg.States | InterfaceId (PK/FK); Watermark, LastPolledAt, LastRows, LastError (SQL polling). **I** |
 | msg.Messages | Id, InterfaceId, Direction, Status (Received, Processed, Queued, Sending, Sent, Failed, DeadLetter, Filtered, Recorded, Rejected), MessageType, ControlId, Reference (accession/order/letter), PatientId → patients.Patients, Nhi, **Content** (R, encrypted), Sha256, SizeBytes, Attempts, NextAttemptAt, LastError, AckCode, AckText, ParentId → Messages (routed/replayed from), FlowId → Flows, CreatedAt/By, CompletedAt. **R** |
@@ -644,3 +760,190 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 | (0.39 campus columns) | Campus on settings, unit handover notes, loan items; roster Shifts and Templates | SiteId → core.Sites; blank = every campus. Settings.SiteId unique (row with none = default) |
 
 0.32.0 also adds: Settings – NextRefundNumber, NextPlanNumber, AutoStatementDay, AutoSendStatements, OverdueFirstDays, OverdueSecondDays, IncludeShortfalls, PlanReminderDays, LastAutomationOn; Links – PlanId → Plans; Payments – TransactionId, Refunded; Allocations – Refunded.
+
+## 0.53.0 – Pre-admission consent, confirmed on admission (schema `consent`)
+- **consent.Consents** adds: AdmissionSignerName, AdmissionSignature (encrypted PNG), AdmissionSignedOnPaper, AdmissionClinician (clinician doing the procedure), AdmissionItemsCovered (keys gone through), AdmissionInterpreter, ObserversAgreed (null = not asked), TissueWish, AnaesthetistName, AnaestheticNote, AnaestheticConfirmedAt/By. Status Signed = pre-admission consent; Confirmed = confirmed on admission (ConfirmedAt/By).
+- **consent.Settings** adds: RequireConfirmBeforeTheatre (off), AdmissionItems (default condition,options,risks,recovery,costs,who,tissue,questions – per country), MinDaysBefore (default 1).
+
+## 0.54.0 – Emergency department (schema `ed`, licence "ed")
+- **ed.Attendances:** Number (ED000001…, unique), PatientId, SiteId (optional), ArrivedAt, ArrivalMode (WalkIn/Ambulance/Helicopter/Police/Referral/Other), PresentingComplaint, TriageCategory (1–5), TriagedAt/By, TriageNote, Bay, Clinician, SeenAt/By, Status (Waiting/InTreatment/AwaitingBed/Departed), DecisionAt, ReferredTo (team, ward or hospital), Outcome (Discharged/Admitted/Transferred/LeftWithoutBeingSeen/LeftAgainstAdvice/Died), OutcomeNote, DepartedAt/By, CreatedAt/By.
+- **ed.Settings** (one row): NextNumber, ScaleName (default Australasian Triage Scale), TargetMinutes (comma list for categories 1–5, default 0,10,30,60,120), StayTargetHours (default 6), Bays (comma list), UpdatedAt/By.
+
+## 0.55.0 – Bed management and admissions (schema `beds`, licence "beds")
+- **beds.Wards:** Code (unique, upper case), Name, SiteId (optional), Specialty, IsActive, SortOrder.
+- **beds.Beds:** WardId, Code (unique per ward), Features, State (Available/Occupied/Cleaning/Closed), ClosedReason, StateSince, IsActive, SortOrder.
+- **beds.Admissions:** Number (AD000001…, unique), PatientId, Source (Emergency/Elective/Theatre/Clinic/Transfer/Direct), EdAttendanceId (ED visit, optional), Specialty, Consultant, Reason, Needs, Status (Requested/Admitted/Discharged/Cancelled), RequestedAt/By, WardId, BedId, AdmittedAt/By, ExpectedDischarge (date), DischargedAt/By, Destination (Home/OtherHospital/CareFacility/Hospice/SelfDischarge/Died/Other), DischargeNote, CancelReason.
+- **beds.Moves:** AdmissionId, FromBedId (null on admission), ToBedId, At, By, Reason – the ADT history.
+- **beds.Settings** (one row): NextNumber, RequestWaitHours (default 4), OccupancyWarnPercent (default 85), UpdatedAt/By.
+
+## 0.56.0 – Outpatients and telehealth (schema `opd`, licence "outpatients")
+- **opd.Clinics:** Code (unique, upper case), Name, Specialty, Clinician, Location, SiteId (optional), DefaultMode (InPerson/Video/Phone), NewMinutes (default 30), FollowUpMinutes (default 15), IsActive.
+- **opd.Sessions:** ClinicId, Date, Start, End, Clinician, Status (Open/Cancelled), CancelReason, CreatedAt/By.
+- **opd.Appointments:** Number (OP000001…, unique), SessionId, ClinicId, PatientId, StartsAt, Minutes, Kind (New/FollowUp/Procedure), Mode, Reason, VideoRoom, Status (Booked/Arrived/InConsult/Completed/DidNotAttend/Cancelled), ArrivedAt, SeenAt/By, CompletedAt/By, Outcome (Discharged/FollowUp/AddedToWaitingList/AdmissionRequested/ReferredOn), FollowUpWeeks, OutcomeNote, CancelReason, CreatedAt/By, UpdatedAt/By.
+- **opd.Settings** (one row): NextNumber, VideoUrlTemplate (https, contains {room}), FollowUpLookAheadDays (default 28), UpdatedAt/By.
+
+## 0.57.0 – Pharmacy (schema `pharm`, licence "pharmacy")
+- **pharm.Items:** Code (unique, upper case), Name, Form, Strength, Unit, PackSize, IsControlled, ReorderLevel (units in a pharmacy store), MedicineId (optional, medicines catalogue), IsActive.
+- **pharm.Locations:** Code (unique), Name, Kind (Pharmacy/Ward/Theatre/Clinic/Other), SiteId (optional), IsActive.
+- **pharm.Batches:** ItemId, BatchNumber (unique per item, upper case), Expiry.
+- **pharm.Stock:** LocationId, ItemId, BatchId (unique per location), Quantity.
+- **pharm.Movements:** At, By, Witness (controlled drugs), Kind (Receive/Transfer/Dispense/Waste/AdjustUp/AdjustDown), ItemId, BatchId, FromLocationId, ToLocationId, Quantity (positive), FromBalance/ToBalance (item total at that location after the movement – the controlled drug register), PatientId, RequestId, Reference (supplier/order or request number), Note (reason).
+- **pharm.Requests:** Number (PH000001…, unique), PatientId, ItemId, Quantity, Directions, Source (Ward/Discharge/Outpatient/Emergency/Theatre/Other), Urgent, LocationId (stock taken from), Status (Requested/Checked/Dispensed/Collected/Rejected/Cancelled), RequestedAt/By, CheckedAt/By, CheckNote, DispensedAt/By, Witness, CollectedAt/By, CancelReason.
+- **pharm.Settings** (one row): NextNumber, ExpiryWarnDays (default 90), RequireCheck (default on), TurnaroundMinutes (default 120), UpdatedAt/By.
+
+## 0.77.0 – Quality, costing and population health (schemas `dq`, `bench`, `cost`, `reg`, `pop`; licences "dataquality", "benchmarking", "costing", "registries", "pophealth")
+- **dq.Runs:** FromDay, ToDay, Score, Checked, Failed, At, By. **C** · **dq.Results:** RunId, Dataset, Rule, Name, Kind (Complete/Valid/Consistent), Checked, Failed, Score, Examples (record numbers to fix). **R**
+- **bench.Benchmarks:** Indicator, PeerGroup, FromDay (unique together), ToDay, Value (per 100), Better (Lower/Higher), Source, IsDemo, ImportedAt/By. **P**
+- **cost.Rates:** Code (unique), Name, Driver (TheatreMinute/TheatreCase/BedDay/Admission/EdAttendance/EdHour), Rate, Pool, Active, UpdatedAt/By. **C** · **cost.Runs:** FromDay, ToDay, Events, Cost, Revenue, At, By. **C** · **cost.Results:** RunId, PatientId, Kind (Theatre/Admission/Emergency), Reference, Day, Label, Lines, Cost, Revenue. **R**
+- **reg.Submissions:** Registry (JOINT/HERNIA/ENDO), PatientId, BookingId, Procedure, OperationDate, Answers (JSON), Status (Draft/Ready/Sent/Excluded), Problems, ExcludedReason, CreatedAt/By, UpdatedAt/By, SentAt/By, Batch. **R**
+- **pop.Programmes:** Code (unique), Name, Kind (Screening/FollowUp/Vaccine), Sex (Female/Male/null), MinAge, MaxAge, IntervalMonths, DoneWords, AfterWords, IsActive, UpdatedAt/By. **C** · **pop.Done:** PatientId, Programme, Day, Where, At, By. **R** · **pop.Needs:** PatientId, Need (Housing/Food/Transport/Money/Isolation/Safety/Caring/Other), Status (Open/Referred/Resolved), ReferredTo, Notes, CreatedAt/By, UpdatedAt/By. **R** · **pop.Lists:** Name, Programme, CreatedAt/By. **C** · **pop.Items:** ListId, PatientId (unique together), Reason, Status (ToContact/Contacted/Booked/Declined/Unreachable), Attempts, Notes, UpdatedAt/By. **R**
+- **ph.Notifications (0.77 additions):** Source (Clinician/Lab), SourceRef (lab number/test + condition, so a result is notified once). · **ph.Settings (0.77 additions):** AutoFromLabs (off by default), ElectronicFormat (HL7v2/FHIR), LabsScannedAt.
+
+## 0.76.0 – Reporting platform (schemas `rpt`, `dw`, `gov`, `ret`; licences "reports", "warehouse", "governance", "returns")
+- **rpt.Reports:** Name, Dataset, Definition (JSON), Owner, Shared, CreatedAt, UpdatedAt. **C** · **rpt.Runs:** ReportId, Dataset, Rows, Exported, At, By. **C**
+- **dw.Settings** (one row): NightlyLoad (default off), DaysBack (7), LoadHour (2), LastLoadedFor. **C** · **dw.Facts:** Day, Dataset, Dimension, Member (unique together), Count, Amount (aggregates, no patient detail). **C** · **dw.Loads:** FromDay, ToDay, Facts, StartedAt, FinishedAt, By, Problems. **C**
+- **gov.Catalogue:** Dataset (key), Classification (Public/Internal/Confidential/Restricted), Owner, Steward, RetentionYears, LawfulBasis, Notes, UpdatedAt/By. **C** · **gov.Requests:** Dataset, RequestedBy, Purpose, Status (Pending/Approved/Declined/Withdrawn), RequestedAt, DecidedBy/At, ExpiresOn, Note. **C**
+- **ret.Returns:** Format (AU-APC/UK-APC/US-IP), FromDay, ToDay, Status (Draft/Ready/Submitted/Withdrawn), Records, ProblemCount, Problems, FileText (patient-level return file), CreatedAt/By, SubmittedAt/By, Reference. **R**
+
+## 0.75.0 – Interoperability (schemas `xchg`, `term`, `ehr`; licences "exchange", "terminology", "openehr")
+- **xchg.Settings** (one row): Network (NzHie/AuMyHealthRecord/UkGpConnect/UsTefca/Other), Endpoint (https), Enabled (default off). **C** · **xchg.OptOuts:** PatientId (unique), Reason, At, By. **R**
+- **xchg.Shares:** PatientId, Kind (Summary/Discharge), Destination, Document (FHIR Bundle JSON), Status (Ready/Sent/Failed/Withdrawn), CreatedAt/By, SentAt, Error. **R**
+- **xchg.Received:** PatientId (when matched), MatchedBy (NHI/National number/Manual/None), Source, Document, Summary (plain lines), Status (New/Reviewed/Rejected), ReceivedAt/By, ReviewedAt/By, Note. **R**
+- **term.Systems:** Code (unique, e.g. SNOMED), Name, Uri, Version, IsDemo. **P** · **term.Concepts:** SystemId, Code (unique per system), Display, Parent (code), Active. **P** · **term.ValueSets:** Name (unique), Purpose. **P** · **term.Members:** ValueSetId, SystemId, Code. **P** · **term.Maps:** FromSystemId, FromCode, ToSystemId, ToCode, Relationship (Equivalent/Broader/Narrower/Related). **P**
+- **ehr.Settings** (one row): CdrUrl (https), Enabled (default off), SystemId. **C** · **ehr.Ehrs:** PatientId (unique), EhrId (unique). **R** · **ehr.Compositions:** PatientId, Template, Json (FLAT), Status (Ready/Sent/Failed), CreatedAt/By, SentAt, Uid, Error. **R**
+
+## 0.74.0 – Flow, community and care (schemas `flow`, `comm`, `eol`, `pastoral`; licences "flow", "community", "endoflife", "pastoral")
+- **flow.Escalations:** Level (Normal/Busy/Pressure/Critical), Reason, Actions, At, By. The newest row is the current level. **I**
+- **comm.Enrolments:** PatientId, Kind (VirtualWard/HomeCare), Programme, StartedOn, EndedOn, Status (Active/Escalated/Discharged; one not discharged per patient), Plan, EscalationPlan, Lead. **R** · **comm.Contacts:** EnrolmentId, Kind (HomeVisit/Phone/Video), DueAt, DoneAt/By, Note. **R** · **comm.Readings:** EnrolmentId, Kind (HeartRate/SpO2/Temperature/RespRate/Systolic/Weight), Value, At, Warning, By. **R**
+- **eol.CarePlans:** PatientId (unique), Wishes, PreferredPlace, Spokesperson, DocumentRef, ReviewedOn. **R** · **eol.ResusOrders:** PatientId, Decision (ForCpr/NotForCpr), Limits, Reason, DiscussedWith, MadeBy/At, ReviewOn, Status (Active/Ended), EndedBy/At, EndReason. **R**
+- **eol.Deaths:** PatientId (unique), DiedAt, Place, Expected, VerifiedBy/At, CoronerReferred, CertifiedBy, MortuaryIn, MortuaryPlace, ReleasedAt, ReleasedTo, Notes. **R** · **eol.Donations:** PatientId, Kind (Organ/Tissue/Eye), ReferredAt/By, Coordinator, Outcome (Pending/Proceeded/NotSuitable/Declined), Note. **R**
+- **pastoral.Requests:** PatientId, Faith, Request, Urgent, Status (Open/Visited/Closed), RequestedAt/By, VisitedAt/By, Note. **R** · **pastoral.Volunteers:** Name, Phone, Roles, CheckedOn, CheckExpires, IsActive. **P** · **pastoral.Shifts:** VolunteerId, Date, Hours, Area. **I** · **pastoral.Feedback:** Kind (Compliment/Survey), Area, Rating (1–5), WouldRecommend, Comment, StaffNamed, PatientId (optional), At, By. **R**
+
+## 0.73.0 – Apps and devices (schemas `sapp`, `kiosk`, `ncall`; licences "staffapp", "kiosk", "nursecall")
+- **sapp.Conversations:** Subject, PatientId, CreatedAt/By, LastAt. **sapp.Members:** ConversationId, UserName (unique per conversation), LastReadAt. **sapp.Messages:** ConversationId, At, By, Text. **R**
+- **sapp.OnCall:** Team, Date (unique per team), UserName, Backup, UpdatedAt/By. **I**
+- **sapp.Pages:** Team, To, Priority (Routine/Urgent/Emergency), Message, PatientId, CallBack, Status (Sent/Acknowledged/Escalated/Cancelled), SentAt/By, AckAt/By, EscalatedTo/At. **R**
+- **kiosk.Places:** Name (unique), Directions, Match (clinic name text), IsActive. **P** · **kiosk.CheckIns:** PatientId, At, Kiosk, Detail, Arrived, PlaceName. **R** · **kiosk.Interpreters:** PatientId, Language, NeededAt, Minutes, For, InPerson, Status (Requested/Booked/Done/Cancelled), Interpreter. **R**
+- **ncall.Calls:** Location, Kind (Call/Bathroom/StaffAssist/Emergency), RaisedAt, AnsweredAt/By, Source. **I** · **ncall.Tags:** Code (unique), Kind (Staff/Patient/Equipment), Label, PatientId, IsActive, Zone, SeenAt. **I** · **ncall.Sightings:** TagId, Zone, At. **I** · **ncall.Readings:** PatientId, Kind (HeartRate/SpO2/Temperature/RespRate), Value, At, Device, Warning. **R**
+
+## 0.72.0 – Surgical and clinic packs (schema `pack`; licence "packs")
+- **pack.Records:** PatientId, Pack (gynae/gensurg/endoscopy/urology/ortho/ent/eye/plastics/vascular/paeds/dental/physio), Form, Answers (JSON), Score, Result, Warnings, Note, At, By. **R**
+- **pack.Settings:** Pack (key), IsOn, UpdatedAt/By. Packs are on unless a row turns them off. **P**
+
+## 0.71.0 – Medical specialties 2 (schemas `ren`, `bb`, `card`, `med`; licences "renal", "bloodbank", "cardiology", "medicine")
+- **ren.Patients:** PatientId (unique), Modality (Haemodialysis/Haemodiafiltration/Peritoneal), Access, DryWeightKg, Days (Mon,Wed,Fri), Shift, Chair, Notes, Status (Active/Transplanted/Stopped/Died), UpdatedAt/By.
+- **ren.Sessions:** RenalPatientId, Date (unique per patient), Chair, PreWeightKg, PostWeightKg, Minutes, PreSystolic, PostSystolic, PreUrea, PostUrea, Urr, KtV, Complications, Warnings, At, By.
+- **bb.Groups:** PatientId, BloodGroup (e.g. O Neg), AntibodiesFound, Antibodies, SampleAt, ValidUntil (+72 h), SpecialRequirements, At, By.
+- **bb.Units:** UnitNumber (unique), Product (RedCells/Plasma/Platelets/Cryoprecipitate), BloodGroup, Expires, Status (Available/Reserved/Issued/Transfused/Returned/Discarded), PatientId, Note, ReceivedAt/By.
+- **bb.Transfusions:** PatientId, UnitId, UnitNumber, Product, Indication, Status (Issued/Started/Completed/Stopped/Returned), IssuedAt/By, CheckedBy, SecondCheckBy, StartedAt, EndedAt, VolumeMl, Reaction, Note.
+- **bb.Observations:** TransfusionId, At, Stage (Before/15 minutes/Hourly/End), Temperature, Pulse, Systolic, RespRate, Warnings, By.
+- **card.Procedures:** PatientId, Kind (Ecg/Echo/ExerciseTest/Holter/Angiogram/Pci/Pacemaker/Icd/Cardioversion/Ablation), Date, Rhythm, Lvef, Findings, Operator, Warnings, At, By.
+- **card.Devices:** PatientId, Kind, Maker, Model, Serial, Implanted, MriConditional, CheckMonths, LastCheck, NextCheck, IsActive, Note, UpdatedAt/By.
+- **card.Scores / med.Scores:** PatientId, Kind, Answers (JSON), Score or Value, Result, Advice, At, By.
+
+## 0.70.0 – Medical specialties 1 (schemas `mat`, `icu`, `onc`, `mh`; licences "maternity", "icu", "oncology", "mentalhealth")
+- **mat.Pregnancies:** PatientId, LastPeriod, DueDate, DatedByScan, Gravida, Parity, Carer, RiskFactors, Status (Antenatal/Delivered/Ended), EndReason, CreatedAt/By.
+- **mat.Visits:** PregnancyId, Date, GestationDays, Systolic, Diastolic, FundalHeightCm, FetalHeartRate, UrineProtein (0–4), ReducedMovements, Note, Warnings, At, By.
+- **mat.Births:** PregnancyId, BornAt, GestationDays, Mode (Vaginal/Assisted/Caesarean), BabySex, WeightGrams, Apgar1, Apgar5, BloodLossMl, Note, BabyPatientId (patients.Patients), Warnings, RecordedAt/By.
+- **icu.Stays:** PatientId, Bed, Reason, AdmittedAt/By, Status (Admitted/Discharged/Died), EndedAt/By, Destination.
+- **icu.Scores:** StayId, Day (unique per stay), the day's worst PaO2/FiO2, Ventilated, Platelets, Bilirubin, MeanArterialPressure, Vasopressors (0–3), Gcs, Creatinine, UrineMlPerDay; parts Respiration, Coagulation, Liver, Cardiovascular, Neurological, Renal and Total; At, By.
+- **icu.Fluids:** StayId, At, Ml (+ in, − out), What, By.
+- **onc.Regimens / onc.RegimenDrugs:** Name (unique), Tumour, Cycles, IntervalDays, IsActive, UpdatedAt/By; drugs (Drug, Dose, PerSquareMetre, Route, Days, Sort).
+- **onc.Plans:** PatientId, RegimenId, RegimenName, Intent, HeightCm, WeightKg, BodySurfaceArea, StartOn, Cycles, IntervalDays, Status (Active/Completed/Stopped), EndReason, CreatedAt/By, ApprovedAt/By (second clinician).
+- **onc.Cycles:** PlanId, Number (unique per plan), Date, Status (Given/Delayed/Reduced/Omitted), DosePercent, ToxicityGrade (0–5), Toxicity, Note, At, By.
+- **onc.Mdts:** PatientId, Date, Tumour, Question, Outcome, Attendees, At, By.
+- **mh.Episodes:** PatientId, StartedOn, Team, LegalStatus, LegalReviewDue, Observation (General/Intermittent/Continuous), KeyWorker, Status (Open/Closed), ClosedAt, CloseReason, CreatedAt/By.
+- **mh.Risks:** EpisodeId, SelfHarm, Others, Vulnerability (Low/Medium/High), Plan, ReviewBy, At, By.
+- **mh.Honos:** EpisodeId, Items (12 scores, comma list), Total, Stage (Admission/Review/Discharge), At, By.
+- **mh.Leave:** EpisodeId, From, Until, Conditions, ApprovedBy, ReturnedAt, ReturnNote.
+
+## 0.69.0 – Orders and decision support (schema `ord`, licence "orders")
+- **ord.Sets / ord.SetItems:** order sets (Name unique, Description, Specialty, IsActive) and their items (Kind Lab/Imaging/Medicine/Nursing/Referral/Diet/Other, Code = catalogue code in LIS/RIS/pharmacy, Text, Detail, Selected, Sort).
+- **ord.Orders:** Number (OR000001, unique), PatientId, Kind, Code, Text, Detail, Priority (Routine/Urgent/Stat), Status (Requested/Sent/Done/Cancelled), SetId, OrderedAt/By, SentTo (lis/radiology/pharmacy), SentId, SentNumber, SendNote, EndedAt/By, EndReason.
+- **ord.Pathways / ord.PathwaySteps:** pathway (Name unique, Description, IsActive) and steps (Day, Text, Sort). Steps are fixed once a patient is on the pathway.
+- **ord.PatientPathways / ord.StepRecords:** PatientId, PathwayId, StartedOn, Status (Active/Completed/Stopped), Started/Ended by/at, EndReason; step records (StepId, Variance, Note, At, By; one per step).
+- **ord.Assessments:** PatientId, Kind (Vte/Falls/Sepsis/Readmission), At, By, Answers (JSON), Score, Level (Low/Medium/High), Advice.
+- **ord.Alerts:** PatientId, Kind, Level, Message, AssessmentId, RaisedAt, AckAt/By, AckNote.
+- **ord.Settings** (one row): AlertsOn (on), AssessmentHours (24), SendToModules (on), NextNumber.
+
+## 0.68.0 – Multi-hospital (schema `core`)
+- **core.Sites** gains Code (12, unique when set), TimeZone (IANA name, empty = organisation's), Currency (ISO code, empty = organisation's).
+- **core.StaffSites:** UserName, SiteId (core.Sites), IsHome. Unique (UserName, SiteId). No rows = works at every hospital.
+- **core.Settings** `hospitals.separate` = on/off (off).
+
+## 0.67.0 – Full DICOM services (schema `dcm`, licence "dicom")
+- **dcm.Nodes:** Name, AeTitle (unique, 16), Host, Port, UseTls, MaySend, MayQuery, MayRetrieve, IsActive, LastEchoAt/Ok/Message, UpdatedAt/By.
+- **dcm.Mpps:** SopInstanceUid (unique), AccessionNumber, StudyInstanceUid, Modality, PatientId (DICOM patient ID text), Description, Station (AE), Status (InProgress/Completed/Discontinued), StartedAt, EndedAt, Images, Reason, RequestId (imaging.Requests).
+- **dcm.Activity:** At, Direction (In/Out), Operation, Party (AE and address or user), Ok, Count, Detail. Kept 90 days.
+- **dcm.Settings** (one row): Enabled (off), AeTitle (BRIGHTPAS), Port (11113), Tls, Certificate, DicomWeb (off), WorklistModalities, UpdatedAt/By.
+
+## 0.66.0 – Records and continuity (schema `rec`, licence "records")
+- **rec.CoverSheets:** Code (BP- + 8, unique), PatientId, Category, Title, CreatedAt/By, UsedByItemId.
+- **rec.ScanItems:** FileName, ContentType, SizeBytes, Sha256 (unique), Source (upload/folder), Content (**Restricted:** encrypted), Status (Waiting/Filed/Rejected), CoverCode, PatientId, DocumentId (documents), Note, ReceivedAt/By, DoneAt/By.
+- **rec.Downtimes:** Kind (Planned/Unplanned), Reason, ReadOnly, StartedAt/By, EndedAt/By, Notes.
+- **rec.RecoveryItems:** DowntimeId, PatientId, What, AddedAt/By, DoneAt/By.
+- **rec.RetentionRules:** Country, Name, Basis (LastContact/UntilAge), Years, Source, IsActive.
+- **rec.Reviews:** PatientId (unique), LastContact, DueOn, Rule, Status (Due/Keep/Archived/DestroyRequested/Destroyed), Reason, KeepUntil, ArchivedAt/By, RequestedAt/By, ApprovedAt/By, DestroyedAt, Register (MRN, initials, birth year), UpdatedAt.
+- **rec.Settings** (one row): ScanFolder, PackMinutes (0 = off), PackFolder, PackKeep (24), PackPassword (**Restricted:** encrypted), LastPackAt/File/Error, DestructionAllowed (off), LastReviewAt, UpdatedAt/By.
+
+## 0.65.0 – Supply and support services (schema `svc`, licence "services")
+- **svc.Stores:** Code (unique), Name, IsCentral (one), IsActive.
+- **svc.Items:** Code (unique), Name, Unit, Gtin (GS1, check digit checked), UnitCost, IsActive.
+- **svc.Pars:** StoreId, ItemId (unique pair), Par, OnHand, CountedAt/By.
+- **svc.Requisitions:** Number (RQ-nnnnnn), StoreId, Status (Requested/Picked/Delivered/Cancelled), TopUp, RequestedAt/By, PickedAt/By, DeliveredAt/By, Note.
+- **svc.RequisitionLines:** RequisitionId, ItemId, Quantity, Supplied.
+- **svc.Jobs:** Number (PT-/CL-nnnnnn), Kind (Porter/Cleaning), PatientId, BedId (beds.Beds, no FK), From, To, Task, Detail, Priority, Status (Requested/Assigned/Started/Done/Cancelled), RequestedAt/By, AssignedTo/At, StartedAt, DoneAt, CancelReason.
+- **svc.Diets:** PatientId, Diet, FoodLevel (IDDSI 3–7), DrinkLevel (IDDSI 0–4), Allergies, Notes, Ward, Bed, OrderedAt/By, EndedAt/By (one current per patient).
+- **svc.Transports:** Number (TR-nnnnnn), PatientId, From, To, Mode, Needs, PickupAt, Status (Requested/Booked/Collected/Arrived/Cancelled), Provider, ProviderReference, Notes, timestamps, CancelReason.
+- **svc.Handovers:** PatientId (or PatientName), Service, Incident, ArrivedAt, HandedOverAt, Summary (ISBAR), ReceivedBy, RecordedBy.
+- **svc.Settings** (one row): PorterTargetMinutes 30, CleaningTargetMinutes 60, HandoverTargetMinutes 30, number counters, UpdatedAt/By.
+
+## 0.64.0 – Public health, infection control and immunisation (schema `ph`, licence "publichealth")
+- **ph.Conditions:** Code (unique), Name, Urgency (Immediate/Within24Hours/Within7Days), Precaution (Standard/Contact/Droplet/Airborne), IsActive.
+- **ph.Notifications:** Number (PH-nnnnnn), PatientId, ConditionId, Certainty, OnsetDate, DiagnosedAt, DueBy, Notes, Status (Draft/Sent/Acknowledged/Withdrawn), CreatedAt/By, SentAt/By, SentHow, AuthorityReference, AcknowledgedAt, WithdrawnReason.
+- **ph.Infections:** PatientId, Organism, Kind (Colonised/Infection), HospitalAcquired, Site, Ward, DetectedAt, Precaution, IsolationFrom/To, AlertId (patients.Alerts), ClearedAt/Reason, OutbreakId, CreatedAt/By.
+- **ph.Outbreaks:** Name, Organism, Wards, Actions, DeclaredAt/By, ClosedAt/By.
+- **ph.Contacts:** InfectionId, PatientId (unique per infection), Where, From, To, Status (ToScreen/Screened/Negative/Positive/NotNeeded), UpdatedAt/By.
+- **ph.Vaccines:** Code (unique), Name, Protects, Doses, IsActive.
+- **ph.Immunisations:** PatientId, VaccineId, Dose, GivenOn, Batch, Expiry, Site, GivenHere, GivenBy, Notes, Register (NotSent/Sent/Accepted/Rejected/NotForRegister), RegisterReference, RegisterMessage, SentAt, CreatedAt/By.
+- **ph.Settings** (one row): Authority, AuthorityPhone, AuthorityEmail, Register (NIR), IsolationAlerts (on), LastNumber, UpdatedAt/By.
+
+## 0.63.0 – Analytics (schema `analytics`, licence "analytics")
+- **analytics.Snapshots:** MeasureKey, Day (NZ date), Value (18,2), TakenAt; unique per measure and day. Numbers only, no patient details.
+- **analytics.Targets:** MeasureKey (key), Goal, Warn (optional warning level), UpdatedAt/By.
+- **analytics.Dashboards:** Name, Measures (keys in order, comma separated), Owner, IsShared, CreatedAt, UpdatedAt.
+- **analytics.Settings** (one row): SnapshotHour (2), KeepDays (1095), LastRunAt, UpdatedAt/By.
+
+## 0.62.0 – Master patient index (schema `empi`, licence "empi")
+- **empi.Sources:** Code (unique), Name, Authority (OID or URI), IsActive.
+- **empi.Identities:** SourceId, LocalId (unique per source), FamilyName, GivenNames, DateOfBirth, Sex (F/M/U), HealthId, Postcode, Phone, PatientId (linked patient), State (Unlinked/Review/AutoLinked/Linked), Score, ReceivedAt, LinkedAt/By.
+- **empi.Candidates:** IdentityId (identity–patient pair) or OtherPatientId (register duplicate), PatientId, Score, Reasons, Status (Open/Linked/NotSame/MergeRequested), FoundAt, DecidedAt/By, Note.
+- **empi.Settings** (one row): AutoLink (default off), AutoLinkScore (18, at least 17), ReviewScore (8), UpdatedAt/By.
+
+## 0.61.0 – DRG groupers and casemix (schema `drg`, licence "drg")
+- **drg.Versions:** Code (unique, e.g. AR-DRG 11.0), Name, Country, Currency, BasePrice (price for one cost weight), IsDemo, IsActive, Notes.
+- **drg.Groups:** VersionId, Code (unique per version), Title, Mdc, Weight, SameDayWeight, Alos, LowTrim, HighTrim (days), PerDiem (weight per day over the high trim point).
+- **drg.Rules:** VersionId, Sequence (first match wins), DrgCode, Diagnoses (principal diagnosis code starts, ; separated), Procedures (code starts), Complications (code starts), MinComplications, AgeFrom, AgeTo.
+- **drg.Episodes:** Source (coding/manual), SourceId (coded episode, unique), PatientId, Reference, AdmissionDate, DischargeDate, Sex, AgeYears, Separation (Home/Transfer/Died/Other), PrincipalDiagnosis, OtherDiagnoses, Procedures (codes without dots, ; separated), State (ToGroup/Grouped/Ungroupable), VersionId, DrgCode, DrgTitle, Mdc, Los, Band (SameDay/ShortStay/Inlier/LongStay), Weight, Funding, Trace, GroupedBy ("external" for official grouper results), GroupedAt, CreatedAt/By.
+- **drg.Settings** (one row): ActiveVersionId, UpdatedAt/By.
+
+## 0.60.0 – Revenue cycle (schema `rcm`, licence "revenue")
+- **rcm.Payers:** Code (unique), Name, Country, Kind (Government/Insurer/Accident/Employer/Other), Format (Csv/AuMedicare/UsX12837P), PayerNumber, TimelyFilingDays (90), MemberIsNationalId, IsActive.
+- **rcm.Fees:** Country, CodeSystem (CPT/HCPCS/MBS/local), Code (unique per country and code set), Description, Amount, Currency, IsActive.
+- **rcm.Charges:** PatientId, PayerId, FeeId, ServiceDate, Units, Amount, Diagnoses (ICD-10, comma separated), Clinician, ProviderNumber (NPI or AU provider number), MemberNumber, Status (Open/Claimed/Paid/Denied/WrittenOff/PatientPays), ClaimId, CreatedAt/By.
+- **rcm.Claims:** Number (CL000001…, unique), PatientId, PayerId, Status (Draft/Submitted/Paid/PartPaid/Denied/Appealed/WrittenOff/PatientPays), Total, Paid, Adjusted, MemberNumber, BatchId, CreatedAt, SubmittedAt, SettledAt, DenialCode (CARC), DenialText, Notes, Submissions.
+- **rcm.Batches:** Number (B000001…, unique), PayerId, Format, Claims, Total, FileName, Content (the claim file), CreatedAt/By.
+- **rcm.Settings** (one row): NextClaim, NextBatch, BillingNumber (NPI), BillingName, TaxId, FilingWarnDays (14), UpdatedAt/By.
+
+## 0.59.0 – Laboratory (LIS) (schema `lis`, licence "lis")
+- **lis.Tests:** Code (unique), Name, Department, Specimen, Container, IsText, Unit, Decimals, RefLow, RefHigh, CriticalLow, CriticalHigh, TurnaroundHours, IsActive.
+- **lis.Orders:** Number (lab number LB000001…, unique), PatientId, Priority (Routine/Urgent/Stat), Source, ClinicalNotes, Requester, Status (Requested/Collected/Received/Resulted/Authorised/Rejected/Cancelled), RequestedAt/By, CollectedAt/By, ReceivedAt/By, RejectReason, AuthorisedAt/By, Comment, Critical, CriticalToldTo, CriticalToldAt, Amendments (time-stamped lines), CancelReason, FiledReportId (labs.Reports when filed).
+- **lis.Results:** OrderId, TestId (unique per order), Value, Text, Flag (N/L/H/LL/HH), EnteredAt/By, Source (bench/analyser/amended).
+- **lis.Qc:** TestId, Level, Target, Sd, Value, Outcome (Pass/Warn/Fail), Note, At, By.
+- **lis.Settings** (one row): NextNumber, RequireQc (default off), UrgentHours (2), StatHours (1), UpdatedAt/By.
+
+## 0.58.0 – Radiology (RIS) (schema `ris`, licence "radiology")
+- **ris.Rooms:** Code (unique), Name, Modality (DICOM code), SiteId (optional), IsActive.
+- **ris.Exams:** Code (unique), Name, Modality, BodyPart, Minutes (room time), UsesContrast, IsActive.
+- **ris.Orders:** Number (accession RA000001…, unique), PatientId, ExamId, Priority (Routine/Urgent/Stat), Source (Inpatient/Outpatient/Emergency/Theatre/External), ClinicalQuestion, Referrer, Status (Requested/Vetted/Booked/Arrived/Performed/Reported/Rejected/Cancelled), RequestedAt/By, VettedAt/By, Protocol, RejectReason, RoomId, BookedFor, Minutes, ArrivedAt, PerformedAt/By, Dose, DoseUnit, ContrastGiven, Pregnancy (NotNeeded/NotPregnant/PregnantAgreed), PerformNote, Findings, Conclusion, Critical, CriticalToldTo, CriticalToldAt, ReportedAt/By, Addenda (time-stamped lines), AddendumAt, CancelReason, ImagingAccession (PACS request made at booking).
+- **ris.Settings** (one row): NextNumber, RequireVetting (default on), RequirePregnancyCheck (default on), RoutineReportHours (48), UrgentReportHours (4), StatReportHours (1), UpdatedAt/By.

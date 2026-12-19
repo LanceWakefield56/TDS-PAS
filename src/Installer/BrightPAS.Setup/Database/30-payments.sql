@@ -278,7 +278,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [payments].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261128013718_InitialPayments', N'10.0.14');
+    VALUES (N'20261128013718_InitialPayments', N'10.0.16');
 END;
 
 COMMIT;
@@ -565,7 +565,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [payments].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261128063437_PaymentsExtras', N'10.0.14');
+    VALUES (N'20261128063437_PaymentsExtras', N'10.0.16');
 END;
 
 COMMIT;

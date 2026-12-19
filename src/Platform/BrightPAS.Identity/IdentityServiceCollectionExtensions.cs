@@ -25,12 +25,15 @@ public static class IdentityServiceCollectionExtensions
                 o.Lockout.AllowedForNewUsers = true;
                 o.User.RequireUniqueEmail = false;
                 o.SignIn.RequireConfirmedAccount = false;
+                // 0.86.0: schema version 3 adds the passkeys table (AspNetUserPasskeys).
+                o.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
             })
             .AddRoles<PasRole>()
             .AddEntityFrameworkStores<PasIdentityDbContext>()
             .AddDefaultTokenProviders()
             .AddPasswordValidator<PasPasswordValidator>();
 
+        services.AddScoped<PasskeyHandler<PasUser>>();
         services.AddScoped<RoleSeeder>();
         services.AddScoped<PasClaimsFactory>();
         services.AddScoped<MfaService>();
