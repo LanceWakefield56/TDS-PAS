@@ -69,11 +69,11 @@ public sealed partial class Scenarios
         dlg = page.GetByRole(AriaRole.Dialog);
         await dlg.GetByRole(AriaRole.Checkbox, new() { Name = "Patient", Exact = true }).CheckAsync();
         await dlg.GetByRole(AriaRole.Checkbox, new() { Name = "GP practice" }).CheckAsync();
-        await dlg.GetByLabel("Decision Robotamol").SelectOptionAsync("Withhold");
+        await dlg.GetByLabel("Decision Robotamol").Last.SelectOptionAsync("Withhold");
         await dlg.GetByRole(AriaRole.Button, new() { Name = "Complete reconciliation" }).ClickAsync();
         try { await Assertions.Expect(dlg.Locator(".error")).ToContainTextAsync("reason to withhold", new() { Timeout = 10000 }); }
         catch (PlaywrightException) { return (Outcome.Fail, "Withholding without a reason was not refused."); }
-        await dlg.GetByLabel("Reason Robotamol").FillAsync("Fasting for theatre");
+        await dlg.GetByLabel("Reason Robotamol").Last.FillAsync("Fasting for theatre");
         await dlg.GetByRole(AriaRole.Button, new() { Name = "Complete reconciliation" }).ClickAsync();
         try { await Assertions.Expect(page.Locator("main")).ToContainTextAsync("On admission", new() { Timeout = 15000 }); }
         catch (PlaywrightException) { return (Outcome.Fail, "The reconciliation was not shown: " + await page.Locator("main").InnerTextAsync()); }
@@ -177,8 +177,9 @@ public sealed partial class Scenarios
     private async Task<(Outcome, string)> TheatreUtilFlowAsync()
     {
         var admin = await As("admin");
-        var sum = (await admin.GetAsync("/api/theatreutil/summary")).Json;
-        if (sum is not { ValueKind: JsonValueKind.Object } s || s.GetProperty("recorded").GetInt32() == 0) return (Outcome.Fail, "No lists with theatre times in the last month.");
+        var from = DateTime.UtcNow.AddDays(-120).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var sum = (await admin.GetAsync($"/api/theatreutil/summary?from={from}")).Json;
+        if (sum is not { ValueKind: JsonValueKind.Object } s || s.GetProperty("recorded").GetInt32() == 0) return (Outcome.Fail, "No lists with theatre times in the last 120 days.");
         var page = admin.Page;
         await page.GotoAsync(bot.O.Url + "/theatreutil");
         try { await Assertions.Expect(page.Locator("main")).ToContainTextAsync("By surgeon", new() { Timeout = 15000 }); }

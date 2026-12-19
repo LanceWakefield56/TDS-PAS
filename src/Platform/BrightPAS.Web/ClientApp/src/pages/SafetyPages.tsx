@@ -33,7 +33,8 @@ function Range({ from, to, setFrom, setTo }: { from: string; to: string; setFrom
   return <><label>{tx('From')}<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label><label>{tx('To')}<input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label></>;
 }
 
-const monthAgo = () => { const d = new Date(todayIso() + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 30); return d.toISOString().slice(0, 10); };
+const daysAgo = (n: number) => { const d = new Date(todayIso() + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+const monthAgo = () => daysAgo(30);
 const num = (v: string) => (v.trim() === '' ? null : Number(v));
 const label = (s: string) => s.replace(/([a-z])([A-Z])/g, '$1 $2');
 
@@ -539,7 +540,7 @@ export function TheatreUtil() {
 }
 
 function UtilSummary() {
-  const [from, setFrom] = useState(monthAgo());
+  const [from, setFrom] = useState(daysAgo(90));
   const [to, setTo] = useState(todayIso());
   const [s, setS] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);

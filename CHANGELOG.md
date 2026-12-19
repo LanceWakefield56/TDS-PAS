@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 0.84.0 – (not yet released) – **Clinical safety**
+- **Medicines reconciliation (licence "medrec", ADR 0101, guide H101):** home medicines with their source, a decision for each on admission and discharge (reason needed to change, hold or stop), gaps against the chart, discharge medicines list, file import, report.
+- **Safeguarding (licence "safeguarding"):** family violence and child protection screening with encrypted notes only the safeguarding lead reads, a discreet safety alert, screens due this week; restraint and seclusion register with less restrictive options, timed checks, debriefs and reports.
+- **Clinical photos (licence "clinicalphotos"):** wound and clinical photos from a phone into the record – location data removed, encrypted, consent recorded, wound sizes and trend, withdrawn never deleted.
+- **Theatre utilisation (licence "theatreutil"):** used vs scheduled time, late starts, overruns, unused time, turnaround and cancellations by list, surgeon and theatre; delay reasons; suggested list order with predicted finish.
+- Demo data, tests (SafetyTests, SafetyWebTests) and robot area "Clinical safety" (6 steps).
+
 ## 0.83.0 – (not yet released) – **AI and devices**
 - **AI assistant (licence "aiassist", ADR 0100, guide H100):** summarise a record, answer a question, draft a note or match orders, with the record items each answer rests on; built-in (no AI), on-site or cloud (de-identified) engines; the asker accepts, edits or rejects; usage report.
 - **Smart pumps (licence "pumps"):** drug library with soft and hard limits, infusion orders worked out to a rate, second check past a soft limit, HL7 programming message or file, pump events checked against the order (a different rate raises an alarm).

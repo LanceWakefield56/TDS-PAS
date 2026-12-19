@@ -81,6 +81,18 @@ ADR 0096. Completions (UserName, LessonKey, Score, Total, Passed, At); Campaigns
 ## lms – Training (0.79.0)
 Courses (Code unique, Title, Summary, Body, QuestionsJson, Roles comma list – blank = everyone, RefreshMonths – 0 = once, Active, UpdatedBy/At); Completions (CourseId, UserName, Score, Total, Passed, At). 0.80.0 (ADR 0097): TutorialRuns (UserName, TutorialKey, Mode Watch/Guided/Practice/Test, StepsDone, StepsTotal, Completed, AttemptId, At); AbilityAttempts (UserName, DisplayName, TestKey, TestTitle, StartedAt, FinishedAt, QuizScore/Total, TasksDone/Total, Percent, Passed, CertificateNo CERT-000001 unique, ValidUntil); Settings (one row: RetakeWaitHours, CertificateMonths, UpdatedBy/At). Tutorials and tests themselves are defined in code (TrainingSuite.cs).
 
+## mrec – Medicines reconciliation (0.84.0)
+ADR 0101. HomeMeds (PatientId, Medicine, Dose, Route, Frequency, Source Patient/Whanau/GeneralPractice/Pharmacy/NationalRecord/Other, LastTaken, Notes, IsActive, RecordedAt/By); Reconciliations (PatientId, Stage Admission/Discharge, SourcesChecked, Notes, CompletedAt/By); Items (ReconciliationId, HomeMedId, Medicine, Dose, Decision Continue/Change/Withhold/Stop/New, Reason).
+
+## sg – Safeguarding (0.84.0)
+ADR 0101. Screenings (PatientId, Kind FamilyViolence/ChildProtection, Asked, NotAsked NotAlone/Declined/TooUnwell/NeedsInterpreter/Other, Disclosed, Risk None/Low/Medium/High, Actions, NotesCipher – encrypted, At, By); Restraints (Number RS000001, PatientId, Kind Physical/Mechanical/Environmental/Seclusion, Ward, Reason, LessRestrictiveTried, AuthorisedBy, StartedAt/By, EndedAt, EndNote, Injury, DebriefAt/By, Debrief); Checks (EventId, At, By, Breathing, Circulation, Comfort, Note); Settings (minAge, rescreenMonths, checkMinutes); Counter.
+
+## cph – Clinical photos (0.84.0)
+ADR 0101. Wounds (PatientId, Kind Wound/PressureInjury/SurgicalSite/Skin/Burn/Other, Site, Stage, FoundOn, HealedOn, CreatedAt/By); Photos (PatientId, WoundId, Kind, BodySite, ContentType, Cipher – encrypted, metadata removed, Sha256, Bytes, Consent Verbal/Written/BestInterests, LengthMm, WidthMm, DepthMm, Note, TakenAt/By, Withdrawn, WithdrawnReason/By).
+
+## tu – Theatre utilisation (0.84.0)
+ADR 0101. Delays (SessionId, BookingId, Minutes, Reason PatientNotReady/SurgeonLate/AnaesthetistLate/EquipmentOrTrays/BedOrWard/Staffing/PreviousCaseOverran/Other, Note, At, By); Settings (targetPercent, turnaroundMinutes, lateGraceMinutes). Utilisation itself is worked out from theatre.Bookings TheatreIn/TheatreOut.
+
 ## aia – AI assistant (0.83.0)
 ADR 0100. Requests (Number AI000001, PatientId, Kind Summary/Question/DraftNote/DraftOrders, Question, Answer, Sources – "n|kind|date|text" lines, Unsupported, Engine, Mode BuiltIn/OnSite/Cloud, DeIdentified, Status Draft/Accepted/Rejected, FinalText, Feedback, At, By, DecidedAt/By); Settings (mode, url, model, key – encrypted, privacy, kind.*); Counter.
 

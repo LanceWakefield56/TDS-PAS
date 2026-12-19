@@ -292,9 +292,16 @@ public sealed class SafeguardingService(SgDbContext db, PatientsDbContext patien
         var notes = Sf.Trim(s.Notes, 4000);
         var row = new Screening
         {
-            PatientId = s.PatientId, Kind = s.Kind, Asked = s.Asked, NotAsked = s.Asked ? null : s.NotAsked, Disclosed = s.Disclosed, Risk = s.Risk,
+            PatientId = s.PatientId,
+            Kind = s.Kind,
+            Asked = s.Asked,
+            NotAsked = s.Asked ? null : s.NotAsked,
+            Disclosed = s.Disclosed,
+            Risk = s.Risk,
             Actions = (s.Actions ?? []).Count == 0 ? null : string.Join(", ", s.Actions!.Where(a => !string.IsNullOrWhiteSpace(a))),
-            NotesCipher = notes is null ? null : cipher.Protect(Encoding.UTF8.GetBytes(notes)), At = now, By = user,
+            NotesCipher = notes is null ? null : cipher.Protect(Encoding.UTF8.GetBytes(notes)),
+            At = now,
+            By = user,
         };
         db.Screenings.Add(row);
         await db.SaveChangesAsync(ct);
@@ -380,8 +387,15 @@ public sealed class RestraintService(SgDbContext db, PatientsDbContext patients,
             var c = await db.Counter.SingleAsync(ct);
             var e = new RestraintEvent
             {
-                Number = Sf.Num("RS", c.Next++), PatientId = s.PatientId, Kind = s.Kind, Ward = s.Ward.Trim(), Reason = Sf.Trim(s.Reason, 1000)!,
-                LessRestrictiveTried = Sf.Trim(s.LessRestrictiveTried, 1000)!, AuthorisedBy = s.AuthorisedBy.Trim(), StartedAt = clock.GetUtcNow(), StartedBy = user,
+                Number = Sf.Num("RS", c.Next++),
+                PatientId = s.PatientId,
+                Kind = s.Kind,
+                Ward = s.Ward.Trim(),
+                Reason = Sf.Trim(s.Reason, 1000)!,
+                LessRestrictiveTried = Sf.Trim(s.LessRestrictiveTried, 1000)!,
+                AuthorisedBy = s.AuthorisedBy.Trim(),
+                StartedAt = clock.GetUtcNow(),
+                StartedBy = user,
             };
             db.Restraints.Add(e);
             await db.SaveChangesAsync(ct);
@@ -558,9 +572,21 @@ public sealed class ClinicalPhotoService(CphDbContext db, PatientsDbContext pati
         if (clean is null) return (null, ["The photo file is damaged – take it again."]);
         var photo = new ClinicalPhoto
         {
-            PatientId = u.PatientId, WoundId = u.WoundId, Kind = u.Kind, BodySite = u.BodySite.Trim(), ContentType = type!, Cipher = cipher.Protect(clean),
-            Sha256 = Convert.ToHexString(SHA256.HashData(clean)).ToLowerInvariant(), Bytes = clean.Length, Consent = u.Consent,
-            LengthMm = u.LengthMm, WidthMm = u.WidthMm, DepthMm = u.DepthMm, Note = Sf.Trim(u.Note, 1000), TakenAt = clock.GetUtcNow(), TakenBy = user,
+            PatientId = u.PatientId,
+            WoundId = u.WoundId,
+            Kind = u.Kind,
+            BodySite = u.BodySite.Trim(),
+            ContentType = type!,
+            Cipher = cipher.Protect(clean),
+            Sha256 = Convert.ToHexString(SHA256.HashData(clean)).ToLowerInvariant(),
+            Bytes = clean.Length,
+            Consent = u.Consent,
+            LengthMm = u.LengthMm,
+            WidthMm = u.WidthMm,
+            DepthMm = u.DepthMm,
+            Note = Sf.Trim(u.Note, 1000),
+            TakenAt = clock.GetUtcNow(),
+            TakenBy = user,
         };
         db.Photos.Add(photo);
         await db.SaveChangesAsync(ct);
