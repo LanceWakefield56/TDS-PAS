@@ -48,7 +48,7 @@ public sealed partial class Scenarios
     {
         var s = await PatientPageAsync();
         var page = s.Page;
-        var pick = page.Locator("header select[aria-label='Print location']");
+        var pick = page.Locator("header select[aria-label='Print desk']");
         try { await Assertions.Expect(pick).ToBeVisibleAsync(new() { Timeout = 15000 }); }
         catch (PlaywrightException) { return (Outcome.Fail, "No print location picker in the top bar."); }
         try

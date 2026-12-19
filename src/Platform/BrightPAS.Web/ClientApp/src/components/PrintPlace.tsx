@@ -13,9 +13,9 @@ export default function PrintPlace() {
   const found = data.current && data.current.how === 'address' ? data.current.name : null;
   return (
     <label className="print-place small" title={data.current?.documentPrinter ? tx('Documents: {0}', data.current.documentPrinter) : undefined}>
-      <span className="sr-only">{tx('Print location')}</span>
+      <span className="sr-only">{tx('Print desk')}</span>
       <span aria-hidden="true">🖨</span>{' '}
-      <select value={picked} onChange={(e) => change(e.target.value)} aria-label={tx('Print location')}>
+      <select value={picked} onChange={(e) => change(e.target.value)} aria-label={tx('Print desk')}>
         <option value="">{found ? tx('Here: {0}', found) : tx('Printers: automatic')}</option>
         {data.locations.map((l: any) => <option key={l.code} value={l.code}>{l.name}</option>)}
       </select>
