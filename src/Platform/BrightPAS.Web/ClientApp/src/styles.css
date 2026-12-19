@@ -1021,3 +1021,4 @@ tr.short td { background: var(--danger-bg); }
 .chat-me, .chat-them { max-width: 80%; padding: 0.4rem 0.6rem; border-radius: 8px; }
 .chat-me { margin-left: auto; background: var(--accent-soft, #e3f2fd); }
 .chat-them { margin-right: auto; background: var(--surface-2, #f0f4f8); }
+.clinical-photo { max-width: 100%; max-height: 70vh; display: block; margin: 0 auto; }

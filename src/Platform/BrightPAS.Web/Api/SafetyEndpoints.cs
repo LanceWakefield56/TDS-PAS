@@ -9,7 +9,7 @@ using BrightPAS.Web.Security;
 
 namespace BrightPAS.Web.Api;
 
-/// <summary>Clinical safety (0.84.0, ADR 0101): /api/medrec, /api/safeguarding, /api/clinicalphotos, /api/theatreutil.</summary>
+/// <summary>Clinical safety (0.84.0, ADR 0101): /api/medrec, /api/safeguarding, /api/photos, /api/theatreutil.</summary>
 public static class SafetyEndpoints
 {
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
@@ -117,7 +117,7 @@ public static class SafetyEndpoints
 
     private static void MapPhotos(IEndpointRouteBuilder app)
     {
-        var g = app.MapGroup("/api/clinicalphotos").RequireModule(ClinicalPhotosModule.Id);
+        var g = app.MapGroup("/api/photos").RequireModule(ClinicalPhotosModule.Id);
         g.MapGet("/patients/{id:guid}", async (Guid id, ClinicalPhotoService svc) => Results.Ok(await svc.ForPatientAsync(id))).RequireAuthorization(Permissions.CphAny);
         g.MapPost("/wounds", async (WoundEdit e, ClaimsPrincipal u, ClinicalPhotoService svc) =>
         {

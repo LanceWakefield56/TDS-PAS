@@ -9,7 +9,7 @@ import { DraftLanguageNote } from './LanguagePicker';
 import { AwarenessDue, LinkGuard, ReportSuspicious } from '../pages/AdoptionPages';
 import Tour from './Tour';
 
-const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services', 'records', 'dicom', 'orders', 'maternity', 'icu', 'oncology', 'mentalhealth', 'renal', 'bloodbank', 'cardiology', 'packs', 'staffapp', 'kiosk', 'nursecall', 'medicine', 'flow', 'community', 'endoflife', 'pastoral', 'exchange', 'terminology', 'openehr', 'reports', 'warehouse', 'governance', 'returns', 'dataquality', 'benchmarking', 'costing', 'registries', 'pophealth', 'awareness', 'training', 'helpdesk', 'migration', 'erp', 'labrequests', 'selfbook', 'esign', 'contact', 'proxy', 'medcerts', 'recordreq', 'eligibility', 'equity', 'aubilling', 'wardaudits', 'visitors', 'staffhealth', 'aiassist', 'pumps', 'alarms', 'cabinets'];
+const SETUP_MODULES = ['theatre', 'referrals', 'labs', 'forms', 'billing', 'reminders', 'letters', 'rostering', 'credentialing', 'portal', 'messaging', 'assets', 'emr', 'endoscopy', 'scribe', 'quality', 'devices', 'reporting', 'estimates', 'triage', 'medicines', 'followup', 'claims', 'ebookings', 'consent', 'payments', 'prescribing', 'imaging', 'nursing', 'ed', 'beds', 'outpatients', 'pharmacy', 'radiology', 'lis', 'revenue', 'drg', 'empi', 'analytics', 'publichealth', 'services', 'records', 'dicom', 'orders', 'maternity', 'icu', 'oncology', 'mentalhealth', 'renal', 'bloodbank', 'cardiology', 'packs', 'staffapp', 'kiosk', 'nursecall', 'medicine', 'flow', 'community', 'endoflife', 'pastoral', 'exchange', 'terminology', 'openehr', 'reports', 'warehouse', 'governance', 'returns', 'dataquality', 'benchmarking', 'costing', 'registries', 'pophealth', 'awareness', 'training', 'helpdesk', 'migration', 'erp', 'labrequests', 'selfbook', 'esign', 'contact', 'proxy', 'medcerts', 'recordreq', 'eligibility', 'equity', 'aubilling', 'wardaudits', 'visitors', 'staffhealth', 'aiassist', 'pumps', 'alarms', 'cabinets', 'medrec', 'safeguarding', 'clinicalphotos', 'theatreutil'];
 
 export default function Shell() {
   const { me, signOut, can, mod } = useSession();
@@ -94,12 +94,15 @@ export default function Shell() {
             {mod('portal') && can(Perm.PortalSpecialist) && <NavLink to="/portal" end>{tx('My TDS patients')}</NavLink>}
             {mod('portal') && can(Perm.PortalManage) && <NavLink to="/portal/requests">{tx('Portal requests')}</NavLink>}
           </Group>
-          <Group title={tx('Day of surgery')} paths={['/flow', '/ed', '/visitors', '/alarms', '/pumps', '/wardaudits', '/beds', '/outpatients', '/kiosk', '/theatre', '/emr', '/endoscopy', '/nursing', '/nursecall', '/scribe', '/devices', '/cssd']}>
+          <Group title={tx('Day of surgery')} paths={['/flow', '/ed', '/visitors', '/alarms', '/pumps', '/safeguarding', '/photos', '/theatreutil', '/wardaudits', '/beds', '/outpatients', '/kiosk', '/theatre', '/emr', '/endoscopy', '/nursing', '/nursecall', '/scribe', '/devices', '/cssd']}>
             {mod('flow') && [Perm.FlowView, Perm.FlowManage].some(can) && <NavLink to="/flow">{tx('Command centre')}</NavLink>}
             {mod('ed') && [Perm.EdView, Perm.EdArrive, Perm.EdWrite, Perm.EdManage].some(can) && <NavLink to="/ed">{tx('Emergency department')}</NavLink>}
             {mod('visitors') && [Perm.VisDesk, Perm.VisManage].some(can) && <NavLink to="/visitors">{tx('Visitors')}</NavLink>}
             {mod('alarms') && [Perm.AlmMine, Perm.AlmBoard, Perm.AlmManage].some(can) && <NavLink to="/alarms">{tx('Alarms')}</NavLink>}
             {mod('pumps') && [Perm.PumpOrder, Perm.PumpRun, Perm.PumpManage].some(can) && <NavLink to="/pumps">{tx('Smart pumps')}</NavLink>}
+            {mod('safeguarding') && [Perm.SgScreen, Perm.SgView, Perm.SgRestraint, Perm.SgManage].some(can) && <NavLink to="/safeguarding">{tx('Safeguarding')}</NavLink>}
+            {mod('clinicalphotos') && [Perm.CphView, Perm.CphTake, Perm.CphManage].some(can) && <NavLink to="/photos">{tx('Clinical photos')}</NavLink>}
+            {mod('theatreutil') && [Perm.TuView, Perm.TuRecord, Perm.TuManage].some(can) && <NavLink to="/theatreutil">{tx('Theatre utilisation')}</NavLink>}
             {mod('wardaudits') && [Perm.WaAudit, Perm.WaManage].some(can) && <NavLink to="/wardaudits">{tx('Ward audits')}</NavLink>}
             {mod('beds') && [Perm.BedsView, Perm.BedsRequest, Perm.BedsWrite, Perm.BedsManage].some(can) && <NavLink to="/beds">{tx('Beds & admissions')}</NavLink>}
             {mod('outpatients') && [Perm.OpdView, Perm.OpdBook, Perm.OpdClinical, Perm.OpdManage].some(can) && <NavLink to="/outpatients">{tx('Outpatient clinics')}</NavLink>}
@@ -113,8 +116,9 @@ export default function Shell() {
             {mod('devices') && (can(Perm.DevicesUse) || can(Perm.DevicesManage)) && <NavLink to="/devices">{tx('Monitors & SaferSleep')}</NavLink>}
             {mod('assets') && can(Perm.AssetsView) && <NavLink to="/cssd">{tx('Sterile services (CSSD)')}</NavLink>}
           </Group>
-          <Group title={tx('Clinical services')} paths={['/pharmacy', '/cabinets', '/aiassist', '/radiology', '/lis', '/labrequests', '/medicines', '/prescribing', '/imaging', '/dicom', '/orders']}>
+          <Group title={tx('Clinical services')} paths={['/pharmacy', '/medrec', '/cabinets', '/aiassist', '/radiology', '/lis', '/labrequests', '/medicines', '/prescribing', '/imaging', '/dicom', '/orders']}>
             {mod('pharmacy') && [Perm.PharmView, Perm.PharmRequest, Perm.PharmDispense, Perm.PharmCheck, Perm.PharmManage].some(can) && <NavLink to="/pharmacy">{tx('Pharmacy')}</NavLink>}
+            {mod('medrec') && [Perm.MrecView, Perm.MrecWrite, Perm.MrecManage].some(can) && <NavLink to="/medrec">{tx('Medicines reconciliation')}</NavLink>}
             {mod('cabinets') && [Perm.AdcUse, Perm.AdcManage].some(can) && <NavLink to="/cabinets">{tx('Dispensing cabinets')}</NavLink>}
             {mod('aiassist') && [Perm.AiaUse, Perm.AiaManage].some(can) && <NavLink to="/aiassist">{tx('AI assistant')}</NavLink>}
             {mod('radiology') && [Perm.RisView, Perm.RisRequest, Perm.RisBook, Perm.RisPerform, Perm.RisReport, Perm.RisManage].some(can) && <NavLink to="/radiology">{tx('Radiology')}</NavLink>}

@@ -288,7 +288,7 @@ public static class ModuleSuites
         new("cabinets", "Dispensing cabinets", ["api/cabinets", "api/cabinets/refill", "api/cabinets/exceptions"], [("POST", "api/cabinets/use", "{}"), ("POST", "api/cabinets", "{}")]),
         new("medrec", "Medicines reconciliation", ["api/medrec/report?from=2026-01-01&to=2026-01-31", $"api/medrec/patients/{Guid.Empty}"], [("POST", "api/medrec/reconcile", "{}"), ("POST", "api/medrec/homemeds", "{}")]),
         new("safeguarding", "Safeguarding", ["api/safeguarding/settings", "api/safeguarding/due", "api/safeguarding/restraints"], [("POST", "api/safeguarding/screens", "{}"), ("POST", "api/safeguarding/restraints", "{}")]),
-        new("clinicalphotos", "Clinical photos", [$"api/clinicalphotos/patients/{Guid.Empty}", $"api/clinicalphotos/photos/{Guid.Empty}/image"], [("POST", "api/clinicalphotos/wounds", "{}")]),
+        new("clinicalphotos", "Clinical photos", [$"api/photos/patients/{Guid.Empty}", $"api/photos/photos/{Guid.Empty}/image"], [("POST", "api/photos/wounds", "{}")]),
         new("theatreutil", "Theatre utilisation", ["api/theatreutil/settings", "api/theatreutil/summary?from=2026-01-01&to=2026-01-31"], [("POST", "api/theatreutil/delays", "{}")]),
         new("staffhealth", "Staff health", ["api/staffhealth/staff", "api/staffhealth/due"], [("POST", "api/staffhealth/vaccinations", "{}"), ("POST", "api/staffhealth/fittests", "{}")]),
         new("pophealth", "Population health", ["api/pophealth/programmes", "api/pophealth/outreach"], [("POST", "api/pophealth/programmes", "{}"), ("POST", "api/pophealth/needs", "{}")]),

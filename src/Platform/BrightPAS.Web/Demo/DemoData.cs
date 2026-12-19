@@ -194,6 +194,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await EngagementAsync(ct);
         await EquityAsync(ct);
         await SmartAsync(ct);
+        await SafetyAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -2283,6 +2284,91 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     /// <summary>0.81.0: a signed and a waiting e-signature request, calls, chats and a draft campaign, a carer's portal link, medical certificates and a record request waiting for its check.</summary>
     // 0.82.0 equity, funding and workplace. Times are relative to now (never a weekday or a date).
     /// <summary>0.83.0 AI and devices: an accepted AI summary, a demo pump drug library with a running infusion, alarm rules and alarms, and two cabinets with an override and a count to review.</summary>
+    /// <summary>A small demo photo (a pink-to-red gradient PNG) – real photos come from a phone camera.</summary>
+    private static byte[] DemoPng(int w, int h)
+    {
+        static void Chunk(Stream o, string type, byte[] data)
+        {
+            var len = new[] { (byte)(data.Length >> 24), (byte)(data.Length >> 16), (byte)(data.Length >> 8), (byte)data.Length };
+            o.Write(len);
+            var td = System.Text.Encoding.ASCII.GetBytes(type).Concat(data).ToArray();
+            o.Write(td);
+            var crc = 0xFFFFFFFFu;
+            foreach (var bt in td)
+            {
+                crc ^= bt;
+                for (var k = 0; k < 8; k++) crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
+            }
+            crc ^= 0xFFFFFFFFu;
+            o.Write([(byte)(crc >> 24), (byte)(crc >> 16), (byte)(crc >> 8), (byte)crc]);
+        }
+        using var raw = new MemoryStream();
+        for (var y = 0; y < h; y++)
+        {
+            raw.WriteByte(0);
+            for (var x = 0; x < w; x++)
+            {
+                var d = Math.Sqrt(Math.Pow(x - w / 2.0, 2) + Math.Pow(y - h / 2.0, 2)) / (w / 2.0);
+                raw.Write([(byte)Math.Clamp(250 - 40 * d, 0, 255), (byte)Math.Clamp(120 + 90 * d, 0, 255), (byte)Math.Clamp(130 + 80 * d, 0, 255)]);
+            }
+        }
+        using var z = new MemoryStream();
+        using (var zs = new System.IO.Compression.ZLibStream(z, System.IO.Compression.CompressionLevel.Optimal, true)) raw.WriteTo(zs);
+        using var o = new MemoryStream();
+        o.Write([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+        Chunk(o, "IHDR", [(byte)(w >> 24), (byte)(w >> 16), (byte)(w >> 8), (byte)w, (byte)(h >> 24), (byte)(h >> 16), (byte)(h >> 8), (byte)h, 8, 2, 0, 0, 0]);
+        Chunk(o, "IDAT", z.ToArray());
+        Chunk(o, "IEND", []);
+        return o.ToArray();
+    }
+
+    private async Task SafetyAsync(CancellationToken ct)
+    {
+        // Medicines reconciliation: one patient reconciled on admission (metformin held for fasting), one waiting.
+        var mr = S<BrightPAS.Modules.Safety.MedRecService>();
+        foreach (var (pi, med, dose, freq, src) in new[]
+        {
+            (70, "Metformin", "500 mg", "twice daily", BrightPAS.Modules.Safety.MedSource.Patient), (70, "Cilazapril", "2.5 mg", "daily", BrightPAS.Modules.Safety.MedSource.GeneralPractice),
+            (70, "Atorvastatin", "40 mg", "at night", BrightPAS.Modules.Safety.MedSource.Pharmacy), (71, "Levothyroxine", "100 mcg", "daily", BrightPAS.Modules.Safety.MedSource.Patient),
+            (71, "Omeprazole", "20 mg", "daily", BrightPAS.Modules.Safety.MedSource.Pharmacy),
+        })
+            Ok(await mr.SaveHomeMedAsync(new(null, P(pi).Id, med, dose, "oral", freq, src, _today.AddDays(-1), null), "nurse", ct), "home medicine");
+        var home = await mr.HomeMedsAsync(P(70).Id, ct);
+        Ok((await mr.CompleteAsync(new(P(70).Id, BrightPAS.Modules.Safety.RecStage.Admission, ["Patient", "GP practice"], null,
+            home.Select(h => new BrightPAS.Modules.Safety.RecItemSubmit(h.Id, h.Medicine, null, h.Medicine == "Metformin" ? BrightPAS.Modules.Safety.RecDecision.Withhold : BrightPAS.Modules.Safety.RecDecision.Continue,
+                h.Medicine == "Metformin" ? "Fasting for surgery – restart when eating" : null)).ToList()), "bkowalski", ct)).Errors, "reconciliation");
+
+        // Safeguarding: two screens (one asked, one not – not alone), an open restraint event with a check, and one ended and debriefed.
+        var sg = S<BrightPAS.Modules.Safety.SafeguardingService>();
+        Ok((await sg.RecordAsync(new(P(72).Id, BrightPAS.Modules.Safety.ScreenKind.FamilyViolence, true, null, false, BrightPAS.Modules.Safety.RiskLevel.None, null, null), "nurse", ct)).Errors, "screen");
+        Ok((await sg.RecordAsync(new(P(73).Id, BrightPAS.Modules.Safety.ScreenKind.FamilyViolence, false, BrightPAS.Modules.Safety.NotAskedReason.NotAlone, false, BrightPAS.Modules.Safety.RiskLevel.None, null, "Partner stayed – ask at the next visit."), "nurse", ct)).Errors, "screen");
+        var rs = S<BrightPAS.Modules.Safety.RestraintService>();
+        var (r1, re1) = await rs.StartAsync(new(P(74).Id, BrightPAS.Modules.Safety.RestraintKind.Physical, "Surgical ward", "Delirium after anaesthetic – pulling at the IV line", "Reassurance, low lighting, whānau at the bedside, line covered", "Dr Ben Hall"), "nurse", ct);
+        Ok(re1, "restraint");
+        Ok(await rs.CheckAsync(r1!.Value, new(true, true, true, "Settling"), "nurse", ct), "restraint check");
+        var (r2, re2) = await rs.StartAsync(new(P(75).Id, BrightPAS.Modules.Safety.RestraintKind.Environmental, "Recovery", "Climbing out of bed after sedation", "One-to-one nursing, bed lowered", "Charge nurse"), "nurse2", ct);
+        Ok(re2, "restraint");
+        Ok(await rs.EndAsync(r2!.Value, new("Settled after 10 minutes", false), "nurse2", ct), "restraint end");
+        Ok(await rs.DebriefAsync(r2.Value, "Patient did not remember; family told. Lower the bed earlier next time.", "nurse2", ct), "restraint debrief");
+
+        // Clinical photos: a pressure injury photographed twice, getting smaller.
+        var ph = S<BrightPAS.Modules.Safety.ClinicalPhotoService>();
+        var (w, we) = await ph.SaveWoundAsync(new(null, P(76).Id, BrightPAS.Modules.Safety.PhotoKind.PressureInjury, "Sacrum", "Stage 2", _today.AddDays(-7), null), "nurse", ct);
+        Ok(we, "wound");
+        Ok((await ph.UploadAsync(new(P(76).Id, w, BrightPAS.Modules.Safety.PhotoKind.PressureInjury, "Sacrum", BrightPAS.Modules.Safety.PhotoConsent.Verbal, 32, 24, 3, "First photo"), DemoPng(96, 72), "nurse", ct)).Errors, "photo");
+        Ok((await ph.UploadAsync(new(P(76).Id, w, BrightPAS.Modules.Safety.PhotoKind.PressureInjury, "Sacrum", BrightPAS.Modules.Safety.PhotoConsent.Verbal, 22, 16, 2, "Healing well"), DemoPng(72, 56), "nurse", ct)).Errors, "photo");
+
+        // Theatre utilisation: two delay reasons on the most recent past list (times come from the theatre list itself).
+        var th = S<BrightPAS.Modules.Theatre.TheatreDbContext>();
+        var last = await th.Sessions.AsNoTracking().Where(x => x.Date < _today && !x.IsCancelled && x.Bookings.Any(b => b.TheatreIn != null)).OrderByDescending(x => x.Date).FirstOrDefaultAsync(ct);
+        if (last is not null)
+        {
+            var tu = S<BrightPAS.Modules.Safety.TheatreUtilService>();
+            Ok(await tu.RecordDelayAsync(new(last.Id, null, 12, BrightPAS.Modules.Safety.DelayReason.PatientNotReady, "Consent form not signed"), "nurse2", ct), "delay");
+            Ok(await tu.RecordDelayAsync(new(last.Id, null, 8, BrightPAS.Modules.Safety.DelayReason.EquipmentOrTrays, "Tray from CSSD late"), "nurse2", ct), "delay");
+        }
+    }
+
     private async Task SmartAsync(CancellationToken ct)
     {
         var now = _clock.GetUtcNow();

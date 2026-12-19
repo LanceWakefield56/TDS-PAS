@@ -106,6 +106,7 @@ import LabRequests, { TubeLabels } from './pages/LabRequests';
 import Booking from './pages/Booking';
 import { AuBilling, Eligibility, EquityPage, StaffHealth, Visitors, WardAudits } from './pages/EquityPages';
 import { AiAssist, Alarms, Cabinets, Pumps } from './pages/SmartPages';
+import { ClinicalPhotos, MedRec, Safeguarding, TheatreUtil } from './pages/SafetyPages';
 import { ContactCentre, ESign, MedCerts, OncReadinessPage, PatientSign, ProxyAccess, RecordRequests } from './pages/EngagementPages';
 import { Benchmarking, Costing, DataQuality, PopulationHealth, Registries } from './pages/PerformancePages';
 import Languages from './pages/Languages';
@@ -290,6 +291,10 @@ export default function App() {
           <Route path="/pumps" element={allowed(mod('pumps') && [Perm.PumpOrder, Perm.PumpRun, Perm.PumpManage].some(can), <Pumps />)} />
           <Route path="/alarms" element={allowed(mod('alarms') && [Perm.AlmMine, Perm.AlmBoard, Perm.AlmManage].some(can), <Alarms />)} />
           <Route path="/cabinets" element={allowed(mod('cabinets') && [Perm.AdcUse, Perm.AdcManage].some(can), <Cabinets />)} />
+          <Route path="/medrec" element={allowed(mod('medrec') && [Perm.MrecView, Perm.MrecWrite, Perm.MrecManage].some(can), <MedRec />)} />
+          <Route path="/safeguarding" element={allowed(mod('safeguarding') && [Perm.SgScreen, Perm.SgView, Perm.SgRestraint, Perm.SgManage].some(can), <Safeguarding />)} />
+          <Route path="/photos" element={allowed(mod('clinicalphotos') && [Perm.CphView, Perm.CphTake, Perm.CphManage].some(can), <ClinicalPhotos />)} />
+          <Route path="/theatreutil" element={allowed(mod('theatreutil') && [Perm.TuView, Perm.TuRecord, Perm.TuManage].some(can), <TheatreUtil />)} />
           <Route path="/medcerts" element={allowed(mod('medcerts') && [Perm.McView, Perm.McIssue].some(can), <MedCerts />)} />
           <Route path="/recordreq" element={allowed(mod('recordreq') && [Perm.RrWork, Perm.RrRelease].some(can), <RecordRequests />)} />
           <Route path="/admin/onc" element={allowed(can(Perm.OrganisationManage), <OncReadinessPage />)} />
