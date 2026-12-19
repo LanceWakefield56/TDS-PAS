@@ -432,6 +432,8 @@ public sealed partial class DatabaseMoveService(IServiceScopeFactory scopes, Pas
 
     private static Type ClrTypeOf(IColumn c)
     {
+        // 0.86.0: a JSON column (e.g. identity passkeys' Data) maps a complex type, not a property: it is stored as text.
+        if (c.PropertyMappings.Count == 0) return typeof(string);
         var tm = c.PropertyMappings[0].TypeMapping;
         var t = tm.Converter?.ProviderClrType ?? tm.ClrType;
         return Nullable.GetUnderlyingType(t) ?? t;
