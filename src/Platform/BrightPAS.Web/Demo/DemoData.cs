@@ -195,6 +195,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await EquityAsync(ct);
         await SmartAsync(ct);
         await SafetyAsync(ct);
+        await ResilienceAsync(ct);
         await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
@@ -2320,6 +2321,38 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         Chunk(o, "IDAT", z.ToArray());
         Chunk(o, "IEND", []);
         return o.ToArray();
+    }
+
+    /// <summary>0.85.0: the suggested recovery order, a past rehearsal measured against the targets, two drills and the suggested alert rules.</summary>
+    private async Task ResilienceAsync(CancellationToken ct)
+    {
+        var res = S<BrightPAS.Web.Security.ResilienceService>();
+        await res.LoadSuggestedAsync("admin", ct);
+        var db = S<PasDbContext>();
+        var systems = await db.RecoverySystems.OrderBy(x => x.Order).ToListAsync(ct);
+        var start = _clock.GetUtcNow().AddDays(-30).AddHours(-3);
+        var inc = new BrightPAS.Core.Resilience.RecoveryIncident
+        {
+            Id = Guid.NewGuid(), Number = "RC000001", Title = "Rehearsal: server room power failure", Kind = "Rehearsal", IsRehearsal = true,
+            StartedAt = start, StartedBy = "admin", EndedAt = start.AddHours(5), EndedBy = "admin",
+            Summary = "All tier 1 areas back within target except laboratory (supplier slow to restart the results feed)."
+        };
+        db.RecoveryIncidents.Add(inc);
+        db.RecoveryEvents.Add(new() { IncidentId = inc.Id, At = start, Kind = "Started", By = "admin", Note = "Rehearsal: server room power failure" });
+        var at = start.AddMinutes(10);
+        foreach (var x in systems.Where(x => x.Kind == "area"))
+        {
+            db.RecoveryEvents.Add(new() { IncidentId = inc.Id, SystemId = x.Id, At = start, Kind = "Down", By = "admin" });
+            at = at.AddMinutes(x.Name.StartsWith("Laboratory", StringComparison.Ordinal) ? 95 : 12);
+            db.RecoveryEvents.Add(new() { IncidentId = inc.Id, SystemId = x.Id, At = at, Kind = "Restored", By = "admin" });
+        }
+        db.RecoveryEvents.Add(new() { IncidentId = inc.Id, At = inc.EndedAt.Value, Kind = "Ended", By = "admin", Note = inc.Summary });
+        db.RestoreDrills.Add(new() { Id = Guid.NewGuid(), Kind = "Backup restore", StartedAt = _clock.GetUtcNow().AddDays(-25), Minutes = 48, DataLossMinutes = 15, Passed = true, By = "admin", Notes = "Restored last night's backup and the logs onto the standby server; integrity check passed." });
+        db.RestoreDrills.Add(new() { Id = Guid.NewGuid(), Kind = "Recovery order rehearsal", StartedAt = start, Minutes = 300, DataLossMinutes = 0, Passed = true, By = "admin", Notes = "RC000001." });
+        await db.SaveChangesAsync(ct);
+        var metrics = S<BrightPAS.Web.Security.MetricsService>();
+        await metrics.LoadSuggestedRulesAsync(ct);
+        await metrics.EvaluateAsync(ct);
     }
 
     private async Task SafetyAsync(CancellationToken ct)

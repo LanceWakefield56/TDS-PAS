@@ -44,6 +44,8 @@ export default function Shell() {
         <div className="external-bar" role="status">{tx('You are connected from outside the hospital network – administration screens are only available on site or over the VPN.')}</div>
       )}
       {me?.downtime && <div className="error" role="alert"><strong>{tx('DOWNTIME – BrightPAS is read-only.')}</strong>{' '}{me.downtime.reason}{' '}{tx('Use the downtime pack and paper forms; enter them afterwards.')}</div>}
+      {me?.trainingCopy && <div className="demo-bar" role="status"><strong>{tx('TRAINING COPY')}</strong>{' '}{tx('– patient details are made up and nothing is sent to other systems. Clinical notes are still real: keep them private.')}</div>}
+      {me?.recovering && <div className="external-bar" role="status"><strong>{tx('Recovery in progress.')}</strong>{' '}{tx('Some parts of BrightPAS are coming back soon, in the agreed order. Use the paper fallback for anything that says so.')}</div>}
       {me?.demo && (
         <div className="demo-bar" role="status"><strong>{tx('DEMONSTRATION SYSTEM')}</strong>{' '}{tx('– every patient, staff member and number here is invented. Never enter real patient information.')}</div>
       )}
@@ -195,7 +197,7 @@ export default function Shell() {
             {mod('openehr') && [Perm.EhrView, Perm.EhrCompose, Perm.EhrManage].some(can) && <NavLink to="/openehr">{tx('openEHR')}</NavLink>}
             {mod('reporting') && (can(Perm.ResearchBuild) || can(Perm.ResearchApprove)) && <NavLink to="/research">{tx('De-identified reports')}</NavLink>}
           </Group>
-          <Group title={<>{tx('Administration')}{setupCount > 0 && <span className="count">{setupCount}</span>}</>} paths={['/admin/organisation', '/recordreq', '/admin/onc', '/admin/users', '/admin/roles', '/admin/security', '/admin/health', '/admin/letters', '/admin/licence', '/admin/modules', '/messaging', '/admin/interfaces', '/admin/appearance', '/admin/languages', '/admin/regional', '/admin/hospitals', '/admin/fhir', '/admin/residency', '/admin/compliance', '/privacy/requests', '/admin/database', '/audit', '/theatre/templates', '/triage/rules', '/estimates/admin', '/followup/plans', '/forms/designer']}>
+          <Group title={<>{tx('Administration')}{setupCount > 0 && <span className="count">{setupCount}</span>}</>} paths={['/admin/organisation', '/recordreq', '/admin/onc', '/admin/users', '/admin/roles', '/admin/security', '/admin/health', '/admin/resilience', '/admin/letters', '/admin/licence', '/admin/modules', '/messaging', '/admin/interfaces', '/admin/appearance', '/admin/languages', '/admin/regional', '/admin/hospitals', '/admin/fhir', '/admin/residency', '/admin/compliance', '/privacy/requests', '/admin/database', '/audit', '/theatre/templates', '/triage/rules', '/estimates/admin', '/followup/plans', '/forms/designer']}>
             {can(Perm.OrganisationManage) && <NavLink to="/admin/organisation">{tx('Organisation set-up')}</NavLink>}
             {mod('theatre') && can(Perm.TheatreManage) && <NavLink to="/theatre/templates">{tx('Regular theatre lists')}</NavLink>}
             {mod('triage') && (can(Perm.TriageRules) || can(Perm.TriageApprove)) && <NavLink to="/triage/rules">{tx('Triage rules')}</NavLink>}
@@ -206,6 +208,7 @@ export default function Shell() {
             {can(Perm.UsersManage) && <NavLink to="/admin/roles">{tx('Roles & permissions')}</NavLink>}
             {(can(Perm.UsersManage) || can(Perm.OrganisationManage)) && <NavLink to="/admin/security">{tx('Security & printers')}</NavLink>}
             {can(Perm.UsersManage) && <NavLink to="/admin/health">{tx('System health')}</NavLink>}
+            {[Perm.ResilienceView, Perm.ResilienceRecover, Perm.ResilienceManage].some(can) && <NavLink to="/admin/resilience">{tx('Resilience')}</NavLink>}
             {mod('letters') && can(Perm.LettersTemplates) && <NavLink to="/admin/letters">{tx('Letter templates')}</NavLink>}
             {can(Perm.ModulesManage) && <NavLink to="/admin/licence">{tx('Licence & modules')}{setupCount > 0 && <span className="count">{setupCount}</span>}</NavLink>}
             {mod('messaging') && (can(Perm.MessagingView) || can(Perm.Integration)) && <NavLink to="/messaging">{tx('Messaging & integration')}</NavLink>}

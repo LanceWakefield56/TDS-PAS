@@ -74,8 +74,11 @@ public static class AuthEndpoints
             return Results.Ok();
         });
 
-        app.MapGet("/api/me", async (ClaimsPrincipal user, HttpContext http, BrightPAS.Web.Licensing.LicenceCache licence, BrightPAS.Web.Licensing.ModuleSetupService setup, BrightPAS.Core.Setup.SettingsService settings, UiPreferencesService ui, BrightPAS.Web.Integration.DowntimeGate downtime) => Results.Ok(new
+        app.MapGet("/api/me", async (ClaimsPrincipal user, HttpContext http, BrightPAS.Web.Licensing.LicenceCache licence, BrightPAS.Web.Licensing.ModuleSetupService setup, BrightPAS.Core.Setup.SettingsService settings, UiPreferencesService ui, BrightPAS.Web.Integration.DowntimeGate downtime, BrightPAS.Web.Security.RecoveryGate recovery) => Results.Ok(new
         {
+            recovering = await recovery.OnAsync(), // 0.85.0: recovery mode banner
+            trainingCopy = await settings.GetAsync("training.copy") == "on", // 0.85.0: Setup training-copy
+
             downtime = (await downtime.StateAsync()) is { ReadOnly: true } dt ? new { dt.Reason } : null, // 0.66.0
             ui = await ui.ForAsync(user.Identity!.Name!),
             regional = RegionalService.Current(), // 0.44.0

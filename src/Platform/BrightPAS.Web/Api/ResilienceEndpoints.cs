@@ -56,10 +56,15 @@ public static class ResilienceEndpoints
         var g = app.MapGroup("/api/resilience");
 
         // Every signed-in user: is recovery mode on (for the banner)?
-        g.MapGet("/state", async (ResilienceService svc, CancellationToken ct) =>
+        g.MapGet("/state", async (ResilienceService svc, BrightPAS.Core.Setup.SettingsService settings, CancellationToken ct) =>
         {
             var inc = await svc.CurrentAsync(ct);
-            return Results.Ok(new { recoveryMode = await svc.RecoveryModeAsync(ct), recovery = inc is null ? null : new { inc.Number, inc.Title, inc.Kind, inc.StartedAt } });
+            return Results.Ok(new
+            {
+                recoveryMode = await svc.RecoveryModeAsync(ct),
+                trainingCopy = await settings.GetAsync("training.copy", ct) == "on",
+                recovery = inc is null ? null : new { inc.Number, inc.Title, inc.Kind, inc.StartedAt }
+            });
         }).RequireAuthorization();
 
         g.MapGet("/systems", async (ResilienceService svc, CancellationToken ct) => Results.Ok(new

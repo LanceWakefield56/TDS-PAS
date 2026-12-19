@@ -35,6 +35,9 @@ using BrightPAS.Setup.Support;
 //                            (DMZ server: installs the patient gateway behind Cloudflare Tunnel and tests the link)
 //   Setup.exe gateway-off    (main server: back to a single server; closes the gateway port)
 //   Setup.exe backup-setup … [--copy-user NASUSER]  (no domain: NAS sign-in stored encrypted; password from the prompt or BRIGHTPAS_NAS_PASSWORD)
+//   0.85 (ADR 0102):
+//   Setup.exe training-copy  [--copy-name BrightPAS_Training]  (latest backup into a new database; patient details made up; interfaces off)
+//   Setup.exe rollback       (puts back the program files kept by the last upgrade; the database is not changed)
 //   Common: --verbose (show every detail on screen), --quiet (no prompts)
 //   SQL password for --sql-user without prompts: environment variable BRIGHTPAS_SQL_PASSWORD (never on the command line).
 Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -63,7 +66,9 @@ if (command is null && interactive)
     Console.WriteLine("14. Galactica Vault: set up the hidden, sealed copy of the data");
     Console.WriteLine("15. Galactica Vault: check it / open a capsule after an attack");
     Console.WriteLine("16. Move SQL Server to a private port (encrypted, SQL Browser off)");
-    Console.Write("\nType 1 to 16 and press Enter: ");
+    Console.WriteLine("17. Make a training copy (latest backup, patient details made up)");
+    Console.WriteLine("18. Roll back to the version before the last upgrade");
+    Console.Write("\nType 1 to 18 and press Enter: ");
     var choice = Console.ReadLine()?.Trim();
     command = choice switch
     {
@@ -80,6 +85,8 @@ if (command is null && interactive)
         "13" => "lockdown-database",
         "14" => "vault-setup",
         "16" => "sql-port",
+        "17" => "training-copy",
+        "18" => "rollback",
         "15" => Ui.YesNo("Open a capsule (restore)? Answer no just to check the vault.", false) ? "vault-restore" : "vault-verify",
         _ => "check"
     };
@@ -97,6 +104,8 @@ using var log = new InstallLog(InstallLog.DefaultPath(command switch
     "encrypt-database" => "Encryption",
     "lockdown-database" => "Lockdown",
     "sql-port" => "SqlPort",
+    "training-copy" => "TrainingCopy",
+    "rollback" => "Rollback",
     "vault-setup" or "vault" or "vault-verify" or "vault-restore" => "Vault",
     "restore-keys" => "KeyRecovery",
     "gateway-package" or "gateway-install" or "gateway-off" => "Gateway",
@@ -126,6 +135,8 @@ try
         "vault-verify" => RunVaultVerify(),
         "vault-restore" => await RunVaultRestoreAsync(),
         "sql-port" => await RunSqlPortAsync(),
+        "training-copy" => await RunTrainingCopyAsync(),
+        "rollback" => await RunRollbackAsync(),
         "lockdown-database" => Report(await new DatabaseLockdown(AskDatabase(cli.Install), log).LockdownAsync(cli.Web.AppWindowsLogin ?? cli.Web.AppSqlLogin)),
         "restore-keys" => await RunRestoreKeysAsync(),
         "gateway-package" => await RunGatewayPackageAsync(),
@@ -482,6 +493,37 @@ async Task OfferEncryptionAsync()
     catch (Microsoft.Data.SqlClient.SqlException ex) { log.Warn($"Could not check database encryption: {ex.Message}"); }
 }
 
+async Task<int> RunTrainingCopyAsync()
+{
+    // 0.85.0 (ADR 0102): a training/test copy from the latest backup with made-up patient details.
+    var o = AskDatabase(cli.Install);
+    var name = cli.CopyName;
+    if (interactive) name = Ui.Ask("Name of the training copy database", name ?? o.Database + "_Training");
+    if (interactive && !Ui.YesNo($"The latest backup of {o.Database} will be restored into {name ?? o.Database + "_Training"} (replacing it if it exists). Continue?", true)) { log.Info("Cancelled. Nothing was changed."); return 0; }
+    return Report(await new DatabaseCare(o, log, TimeProvider.System).TrainingCopyAsync(name));
+}
+
+async Task<int> RunRollbackAsync()
+{
+    // 0.85.0 (ADR 0102): put back the program files kept by the last upgrade.
+    var w = cli.Web;
+    var previous = AppRollback.PreviousOf(w.InstallDir);
+    var version = AppRollback.VersionIn(previous);
+    if (version is null) { Ui.Colour(ConsoleColor.Red, $"No earlier version was kept ({previous} not found)."); return 2; }
+    if (interactive && !Ui.YesNo($"Go back to BrightPAS {version}? The website stops for about a minute.", false)) { log.Info("Cancelled. Nothing was changed."); return 0; }
+    if (!OperatingSystem.IsWindows()) { Ui.Colour(ConsoleColor.Red, "Run this on the Windows web server."); return 2; }
+    var runner = new ProcessRunner();
+    var stop = await runner.RunPowerShellAsync(PowerShellScripts.StopSiteForUpdate(w.AppPoolName, w.InstallDir), CancellationToken.None);
+    log.Block("PowerShell output (take site offline)", stop.Output);
+    if (stop.ExitCode != 0) { Ui.Colour(ConsoleColor.Red, "Could not stop the website: " + stop.Output); return 2; }
+    var result = AppRollback.Restore(w.InstallDir, log);
+    var offline = Path.Combine(w.InstallDir, "app_offline.htm");
+    if (File.Exists(offline)) File.Delete(offline);
+    var start = await runner.RunPowerShellAsync($"$ErrorActionPreference='Stop'; Import-Module WebAdministration; Start-WebAppPool -Name '{w.AppPoolName.Replace("'", "''", StringComparison.Ordinal)}'; 'Started.'", CancellationToken.None);
+    log.Block("PowerShell output (start site)", start.Output);
+    return Report(result);
+}
+
 async Task<int> RunSqlPortAsync()
 {
     // 0.79.0 (ADR 0096): move an existing SQL Server on this machine to a private port, then point the website at it.
@@ -822,6 +864,8 @@ internal sealed record Cli(string? Command, InstallOptions Install, WebDeployOpt
     public string? VaultKey { get; init; }
     public string? Capsule { get; init; }
     public string? OutFolder { get; init; }
+    /// <summary>0.85.0: name of the training copy database (default &lt;database&gt;_Training).</summary>
+    public string? CopyName { get; init; }
 }
 
 internal static class CliParser
@@ -829,7 +873,7 @@ internal static class CliParser
     public static Cli Parse(string[] args)
     {
         var gw = new GatewayOptions();
-        string? answers = null, saveAnswers = null, copyUser = null, vaultFolder = null, vaultKey = null, capsule = null, outFolder = null;
+        string? copyName = null, answers = null, saveAnswers = null, copyUser = null, vaultFolder = null, vaultKey = null, capsule = null, outFolder = null;
         string? command = null, url = null;
         var o = new InstallOptions();
         var w = new WebDeployOptions();
@@ -843,9 +887,10 @@ internal static class CliParser
             switch (a)
             {
                 case "check" or "install" or "security-test" or "diagnostics" or "backup" or "backup-setup" or "restore-test" or "encrypt-database" or "lockdown-database" or "restore-keys" or "vault-setup" or "vault" or "vault-verify" or "vault-restore"
-                    or "gateway-package" or "gateway-install" or "gateway-off":
+                    or "gateway-package" or "gateway-install" or "gateway-off" or "sql-port" or "training-copy" or "rollback":
                     command = a; break;
                 case "--answers": answers = Next(); break;
+                case "--copy-name": copyName = Next(); break;
                 case "--save-answers": saveAnswers = Next(); break;
                 case "--licence" or "--license": o = o with { LicenceFile = Next() }; break;
                 case "--all-modules": o = o with { AllModules = true }; break;
@@ -901,7 +946,7 @@ internal static class CliParser
         var pw = Environment.GetEnvironmentVariable("BRIGHTPAS_SQL_PASSWORD");
         if (o.SqlUser is not null && pw is not null) o = o with { SqlPassword = pw };
         return new Cli(command, o, w, quiet, verbose, url, noRate, bk, certFolder, recoveryKey, keysFolder)
-        { Gateway = gw, AnswersFile = answers, SaveAnswersFile = saveAnswers, CopyUser = copyUser, VaultFolder = vaultFolder, VaultKey = vaultKey, Capsule = capsule, OutFolder = outFolder };
+        { Gateway = gw, AnswersFile = answers, SaveAnswersFile = saveAnswers, CopyUser = copyUser, VaultFolder = vaultFolder, VaultKey = vaultKey, Capsule = capsule, OutFolder = outFolder, CopyName = copyName };
     }
 }
 

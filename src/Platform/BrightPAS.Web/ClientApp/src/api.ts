@@ -25,6 +25,8 @@ export interface Me {
   userName: string; displayName: string; roles: string[]; permissions: string[];
   demo?: boolean;
   downtime?: { reason: string | null } | null;
+  recovering?: boolean;
+  trainingCopy?: boolean;
   /** 0.40.0: connected from outside the hospital network (some areas on site only). */
   external?: boolean;
   modules: Record<string, Access>;
@@ -84,6 +86,7 @@ export const Perm = {
   EligCheck: 'eligibility.check', EligManage: 'eligibility.manage', EqView: 'equity.view', EqEdit: 'equity.edit', EqReport: 'equity.report', AubClaim: 'aubilling.claim', AubRecord: 'aubilling.record', AubPbs: 'aubilling.pbs', AubManage: 'aubilling.manage',
   WaAudit: 'wardaudits.audit', WaManage: 'wardaudits.manage', VisDesk: 'visitors.desk', VisManage: 'visitors.manage', ShSelf: 'staffhealth.self', ShManage: 'staffhealth.manage',
   MrecView: 'medrec.view', MrecWrite: 'medrec.write', MrecManage: 'medrec.manage', SgScreen: 'safeguarding.screen', SgView: 'safeguarding.view', SgRestraint: 'safeguarding.restraint', SgManage: 'safeguarding.manage', CphView: 'clinicalphotos.view', CphTake: 'clinicalphotos.take', CphManage: 'clinicalphotos.manage', TuView: 'theatreutil.view', TuRecord: 'theatreutil.record', TuManage: 'theatreutil.manage',
+  ResilienceView: 'resilience.view', ResilienceRecover: 'resilience.recover', ResilienceManage: 'resilience.manage',
   AiaUse: 'aiassist.use', AiaManage: 'aiassist.manage', PumpOrder: 'pumps.order', PumpRun: 'pumps.run', PumpManage: 'pumps.manage', AlmMine: 'alarms.mine', AlmBoard: 'alarms.board', AlmManage: 'alarms.manage', AdcUse: 'cabinets.use', AdcManage: 'cabinets.manage',
   EsgSend: 'esign.send', EsgManage: 'esign.manage', CcWork: 'contact.work', CcManage: 'contact.manage', PrxView: 'proxy.view', PrxManage: 'proxy.manage', McView: 'medcerts.view', McIssue: 'medcerts.issue', RrWork: 'recordreq.work', RrRelease: 'recordreq.release',
   LreqRequest: 'labrequests.request', LreqRelease: 'labrequests.release', LreqManage: 'labrequests.manage', SbkBook: 'selfbook.book', SbkManage: 'selfbook.manage', SbkRooms: 'selfbook.rooms',

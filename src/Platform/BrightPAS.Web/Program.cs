@@ -366,7 +366,7 @@ app.MapGet("/api/setup/status", async (PasDbContext core, Microsoft.AspNetCore.I
     var state = await core.SetupState.SingleOrDefaultAsync(s => s.Id == 1);
     var adminReady = (await users.GetUsersInRoleAsync(DefaultRoles.SystemAdministrator)).Any(u => u.TwoFactorEnabled);
     // Demonstration systems only (never set on a real installation): show the shared demo sign-in details on the sign-in page.
-    var demoSettings = await core.Settings.AsNoTracking().Where(x => x.Key == BrightPAS.Web.Demo.DemoDataSeeder.StateKey || x.Key == "demo.banner").ToDictionaryAsync(x => x.Key, x => x.Value);
+    var demoSettings = await core.Settings.AsNoTracking().Where(x => x.Key == BrightPAS.Web.Demo.DemoDataSeeder.StateKey || x.Key == "demo.banner" || x.Key == "training.copy").ToDictionaryAsync(x => x.Key, x => x.Value);
     var demoState = demoSettings.GetValueOrDefault(BrightPAS.Web.Demo.DemoDataSeeder.StateKey) ?? (demoSettings.GetValueOrDefault("demo.banner") == "true" ? "done" : null);
     object? demo = demoState is null ? null : new
     {
@@ -375,7 +375,7 @@ app.MapGet("/api/setup/status", async (PasDbContext core, Microsoft.AspNetCore.I
         authenticatorSecret = demoState == "done" ? BrightPAS.Web.Demo.DemoAccounts.TotpSecret : null,
         accounts = demoState == "done" ? BrightPAS.Web.Demo.DemoAccounts.All.Select(a => new { a.UserName, a.DisplayName, a.Purpose }) : null
     };
-    return Results.Ok(new { firstAdminNeeded = demoState is null && !adminReady && state?.BootstrapCodeHash is not null && state.BootstrapCodeUsedAt is null, demo });
+    return Results.Ok(new { firstAdminNeeded = demoState is null && !adminReady && state?.BootstrapCodeHash is not null && state.BootstrapCodeUsedAt is null, demo, trainingCopy = demoSettings.GetValueOrDefault("training.copy") == "on" });
 }).AllowAnonymous();
 var setup = app.MapGroup("/api/setup/first-admin").RequireRateLimiting("setup").AllowAnonymous();
 setup.MapPost("/start", async (StartFirstAdmin req, FirstAdminService svc) =>

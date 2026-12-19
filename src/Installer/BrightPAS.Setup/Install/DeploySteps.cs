@@ -387,6 +387,9 @@ public sealed class DeployWebFilesStep : IInstallStep
         if (ra.ExitCode != 0) return StepResult.Fail($"Could not repair access to the BrightPAS folders: {ra.Output}");
 
         Directory.CreateDirectory(w.InstallDir);
+        // 0.85.0: keep the program being replaced so "Setup.exe rollback" can put it back.
+        try { AppRollback.SavePrevious(w.InstallDir, c.Log); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { c.Log.Warn($"Could not keep a copy of the current version for roll-back: {ex.Message}"); }
         c.Log.Detail($"Package: {pkg} ({new FileInfo(pkg).Length / 1024:N0} KB)");
         int copied;
         try { copied = await WebFiles.ExtractWithRetryAsync(pkg, w.InstallDir, c.Log, ct); }
