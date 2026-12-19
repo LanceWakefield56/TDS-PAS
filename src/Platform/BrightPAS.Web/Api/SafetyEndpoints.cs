@@ -155,6 +155,7 @@ public static class SafetyEndpoints
             if (t < f || t.DayNumber - f.DayNumber > 400) return Done("Choose up to 400 days.");
             return Results.Ok(await svc.SummaryAsync(f, t, location, surgeon));
         }).RequireAuthorization(Permissions.TuAny);
+        g.MapGet("/lists", async (DateOnly? date, TheatreUtilService svc, TimeProvider clock) => Results.Ok(await svc.ListsAsync(date ?? NzTime.Today(clock)))).RequireAuthorization(Permissions.TuAny);
         g.MapGet("/sessions/{id:guid}/suggest", async (Guid id, TheatreUtilService svc) => await svc.SuggestAsync(id) is { } s ? Results.Ok(s) : Results.NotFound()).RequireAuthorization(Permissions.TuAny);
         g.MapPost("/sessions/{id:guid}/order", async (Guid id, OrderBody b, ClaimsPrincipal u, TheatreUtilService svc) => Done(await svc.ApplyOrderAsync(id, b.Order ?? [], Me(u)))).RequireAuthorization(Permissions.TuManage);
         g.MapGet("/sessions/{id:guid}/delays", async (Guid id, TheatreUtilService svc) => Results.Ok(await svc.DelaysAsync(id))).RequireAuthorization(Permissions.TuAny);

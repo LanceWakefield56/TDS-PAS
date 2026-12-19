@@ -582,14 +582,14 @@ function ListOrder({ canApply, canDelay }: { canApply: boolean; canDelay: boolea
   const [delay, setDelay] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { api<any[]>(`/api/theatre/sessions?from=${date}&to=${date}`).then((s) => { setSessions(s); setId(s[0]?.id ?? ''); }).catch((e) => setError(errText(e))); }, [date]);
+  useEffect(() => { api<any[]>(`/api/theatreutil/lists?date=${date}`).then((s) => { setSessions(s); setId(s[0]?.id ?? ''); }).catch((e) => setError(errText(e))); }, [date]);
   const load = useCallback(() => { setSug(null); if (id) api(`/api/theatreutil/sessions/${id}/suggest`).then(setSug).catch((e) => setError(errText(e))); }, [id]);
   useEffect(load, [load]);
   const apply = async () => { setError(null); setMsg(null); try { await api(`/api/theatreutil/sessions/${id}/order`, { body: { order: sug.cases.map((c: any) => c.bookingId) } }); setMsg(tx('List order changed.')); load(); } catch (e) { setError(errText(e)); } };
   return (
     <section className="card stack">
       <div className="row"><label>{tx('Date')}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-        <label>{tx('List')}<select value={id} onChange={(e) => setId(e.target.value)}>{(sessions ?? []).map((s) => <option key={s.id} value={s.id}>{s.locationName} {s.startTime?.slice(0, 5)} {s.surgeon}</option>)}</select></label>
+        <label>{tx('List')}<select value={id} onChange={(e) => setId(e.target.value)}>{(sessions ?? []).map((s) => <option key={s.id} value={s.id}>{s.theatre} {s.start?.slice(0, 5)} {s.surgeon}</option>)}</select></label>
         {canDelay && id && <button className="btn btn-light" onClick={() => setDelay(true)}>{tx('Record a delay')}</button>}</div>
       {sessions && sessions.length === 0 && <p className="muted">{tx('No lists on this day.')}</p>}
       <Note error={error} msg={msg} />

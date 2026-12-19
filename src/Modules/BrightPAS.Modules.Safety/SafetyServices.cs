@@ -642,6 +642,7 @@ public sealed record SessionUse(Guid SessionId, DateOnly Date, string Theatre, s
 public sealed record UseGroup(string Name, int Sessions, int Scheduled, int Used, int Percent, int LateStarts, int Overruns, int Unused, int CancelledOnDay);
 public sealed record UseSummary(int Sessions, int Recorded, int Scheduled, int Used, int Percent, int TargetPercent, int LateStarts, int Overruns, int Unused, int CancelledOnDay,
     IReadOnlyList<UseGroup> BySurgeon, IReadOnlyList<UseGroup> ByTheatre, IReadOnlyDictionary<string, int> DelayMinutesByReason, IReadOnlyList<SessionUse> Lists);
+public sealed record ListChoice(Guid Id, string Theatre, TimeOnly Start, TimeOnly End, string Surgeon);
 public sealed record DelaySubmit(Guid SessionId, Guid? BookingId, int Minutes, DelayReason Reason, string? Note);
 public sealed record SuggestedCase(Guid BookingId, int CurrentOrder, int SuggestedOrder, string Patient, string Procedure, string Anaesthetic, int Booked, int? Predicted, string? Reason);
 public sealed record ListSuggestion(Guid SessionId, DateOnly Date, TimeOnly Start, TimeOnly End, IReadOnlyList<SuggestedCase> Cases, TimeOnly PredictedEnd, int PredictedOverrun, bool Changed, bool CanApply);
@@ -725,6 +726,15 @@ public sealed class TheatreUtilService(TuDbContext db, TheatreDbContext theatre,
             rec.GroupBy(x => x.Surgeon).Select(g => Group(g.Key, g.ToList())).OrderBy(g => g.Percent).ToList(),
             rec.GroupBy(x => x.Theatre).Select(g => Group(g.Key, g.ToList())).OrderBy(g => g.Name, StringComparer.Ordinal).ToList(),
             delays.GroupBy(d => d.Reason.ToString()).ToDictionary(g => g.Key, g => g.Sum(d => d.Minutes), StringComparer.Ordinal), lists);
+    }
+
+    /// <summary>The day's lists, for choosing one to suggest an order for (no patient details).</summary>
+    public async Task<IReadOnlyList<ListChoice>> ListsAsync(DateOnly date, CancellationToken ct = default)
+    {
+        var rows = await theatre.Sessions.AsNoTracking().Where(s => s.Date == date && !s.IsCancelled).OrderBy(s => s.StartTime).ToListAsync(ct);
+        var locs = await core.Locations.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Name, ct);
+        var docs = await core.Clinicians.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Name, ct);
+        return rows.Select(s => new ListChoice(s.Id, locs.GetValueOrDefault(s.LocationId, "?"), s.StartTime, s.EndTime, docs.GetValueOrDefault(s.SurgeonId, "?"))).ToList();
     }
 
     public async Task<IReadOnlyList<string>> RecordDelayAsync(DelaySubmit d, string user, CancellationToken ct = default)
