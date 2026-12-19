@@ -36,6 +36,9 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
     public DbSet<Resilience.RecoveryEvent> RecoveryEvents => Set<Resilience.RecoveryEvent>();
     public DbSet<Resilience.RestoreDrill> RestoreDrills => Set<Resilience.RestoreDrill>();
     public DbSet<Resilience.AlertRule> AlertRules => Set<Resilience.AlertRule>();
+    public DbSet<Access.StaffCredential> StaffCredentials => Set<Access.StaffCredential>(); // 0.86.0
+    public DbSet<Access.AccessReview> AccessReviews => Set<Access.AccessReview>();
+    public DbSet<Access.AccessReviewItem> AccessReviewItems => Set<Access.AccessReviewItem>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -131,6 +134,31 @@ public sealed class PasDbContext(DbContextOptions<PasDbContext> options) : DbCon
             e.ToTable("AlertRules");
             e.Property(x => x.Name).HasMaxLength(120); e.Property(x => x.Metric).HasMaxLength(80); e.Property(x => x.Op).HasMaxLength(2);
             e.Property(x => x.Severity).HasMaxLength(10);
+        });
+        // 0.86.0 (ADR 0103): smart cards / badges and access reviews.
+        b.Entity<Access.StaffCredential>(e =>
+        {
+            e.ToTable("StaffCredentials");
+            e.Property(x => x.Kind).HasMaxLength(10); e.Property(x => x.UserName).HasMaxLength(100); e.Property(x => x.ValueHash).HasMaxLength(64);
+            e.Property(x => x.Hint).HasMaxLength(8); e.Property(x => x.PinHash).HasMaxLength(200); e.Property(x => x.Label).HasMaxLength(100);
+            e.Property(x => x.CreatedBy).HasMaxLength(100);
+            e.HasIndex(x => new { x.Kind, x.ValueHash }).IsUnique(); e.HasIndex(x => x.UserName);
+        });
+        b.Entity<Access.AccessReview>(e =>
+        {
+            e.ToTable("AccessReviews");
+            e.Property(x => x.Number).HasMaxLength(12); e.Property(x => x.Name).HasMaxLength(200); e.Property(x => x.Scope).HasMaxLength(12);
+            e.Property(x => x.StartedBy).HasMaxLength(100); e.Property(x => x.Status).HasMaxLength(10); e.Property(x => x.ClosedBy).HasMaxLength(100);
+            e.HasIndex(x => x.Number).IsUnique();
+        });
+        b.Entity<Access.AccessReviewItem>(e =>
+        {
+            e.ToTable("AccessReviewItems");
+            e.Property(x => x.UserName).HasMaxLength(100); e.Property(x => x.DisplayName).HasMaxLength(200); e.Property(x => x.Roles).HasMaxLength(1000);
+            e.Property(x => x.Reviewer).HasMaxLength(100); e.Property(x => x.Decision).HasMaxLength(12); e.Property(x => x.RemoveRoles).HasMaxLength(1000);
+            e.Property(x => x.Note).HasMaxLength(500); e.Property(x => x.DecidedBy).HasMaxLength(100);
+            e.HasIndex(x => new { x.ReviewId, x.UserName }).IsUnique();
+            e.HasOne<Access.AccessReview>().WithMany().HasForeignKey(x => x.ReviewId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<Privacy.PrivacyRequest>(e =>
         {

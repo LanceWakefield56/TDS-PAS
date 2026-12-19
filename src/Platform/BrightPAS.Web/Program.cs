@@ -27,6 +27,11 @@ builder.WebHost.ConfigureKestrel(k => k.AddServerHeader = false);
 // 0.38.0: "Move the database" writes the new connection here (Database:SwitchFile); it is read last so it wins.
 var switchFile = builder.Configuration["Database:SwitchFile"] ?? Path.Combine(builder.Environment.ContentRootPath, BrightPAS.Web.Database.DatabaseMoveService.SwitchFileName);
 builder.Configuration.AddJsonFile(switchFile, optional: true, reloadOnChange: false);
+// 0.86.0 (ADR 0103): optional Azure Key Vault for secrets (connection string, API keys…). Off unless KeyVault:Uri is set. The web server
+// signs in with its managed identity or the Azure sign-in set up on the server (DefaultAzureCredential) – no secret is kept in the file.
+if (builder.Configuration["KeyVault:Uri"] is { Length: > 0 } vaultUri)
+    builder.Configuration.AddAzureKeyVault(new Uri(vaultUri), new Azure.Identity.DefaultAzureCredential());
+
 var dbProvider = BrightPAS.Core.Data.PasDatabase.Parse(builder.Configuration["Database:Provider"]);
 var connectionString = builder.Configuration.GetConnectionString("Pas")
     ?? throw new InvalidOperationException("Connection string 'ConnectionStrings:Pas' is not configured. Run Setup or set it in appsettings.Production.json.");
@@ -48,6 +53,9 @@ if (!string.IsNullOrWhiteSpace(keysPath))
             ?? throw new InvalidOperationException($"DataProtection:CertificateThumbprint {thumb} is not in the computer's Personal certificate store.");
         dp.ProtectKeysWithCertificate(cert);
     }
+    // 0.86.0: or wrap the keys with a key held in Azure Key Vault (works across a web farm and survives losing a server).
+    else if (builder.Configuration["DataProtection:KeyVaultKeyUri"] is { Length: > 0 } kvKey)
+        dp.ProtectKeysWithAzureKeyVault(new Uri(kvKey), new Azure.Identity.DefaultAzureCredential());
     else if (OperatingSystem.IsWindows()) dp.ProtectKeysWithDpapi(protectToLocalMachine: true);
 }
 
@@ -101,6 +109,10 @@ builder.Services.AddScoped<BrightPAS.Web.Security.ResilienceService>(); // 0.85.
 builder.Services.AddScoped<BrightPAS.Web.Security.MetricsService>();
 builder.Services.AddSingleton<BrightPAS.Web.Security.RecoveryGate>();
 if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddBackgroundJob<BrightPAS.Web.Security.AlertRuleWorker>();
+builder.Services.AddScoped<BrightPAS.Web.Security.AccessService>(); // 0.86.0
+builder.Services.AddScoped<BrightPAS.Web.Security.ScimService>();
+builder.Services.AddSingleton<BrightPAS.Web.Security.PasskeyStateSealer>();
+if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddBackgroundJob<BrightPAS.Web.Security.AccessWorker>();
 if (!string.IsNullOrWhiteSpace(keysPath)) builder.Services.AddHostedService<BrightPAS.Web.Security.KeyRecoveryWorker>(); // 0.41.0: sealed key copy for recovery
 // Authenticator codes work once per account; only the automated test host turns this off (it signs one account in many times per window).
 builder.Services.AddSingleton(sp => new BrightPAS.Identity.TotpReplayGuard(sp.GetRequiredService<TimeProvider>()) { Enabled = builder.Configuration.GetValue("Security:TotpReplayProtection", true) });
@@ -266,6 +278,9 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("patient-portal", ctx => RateLimitPartition.GetFixedWindowLimiter("portal:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     // 0.85.0 monitoring tools reading /metrics: per client IP.
+    // 0.86.0 SCIM user sync from an identity provider: per client IP, sized for a full sync.
+    o.AddPolicy("scim", ctx => RateLimitPartition.GetFixedWindowLimiter("scim:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 600, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     o.AddPolicy("metrics", ctx => RateLimitPartition.GetFixedWindowLimiter("metrics:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     // SMS vendor callbacks (replies and delivery receipts): per client IP, sized for vendor bursts.
@@ -465,6 +480,7 @@ app.MapEquityEndpoints(); // 0.82.0
 app.MapSmartEndpoints(); // 0.83.0
 app.MapSafetyEndpoints(); // 0.84.0
 app.MapResilienceEndpoints(); // 0.85.0
+app.MapAccessEndpoints(); // 0.86.0
 BrightPAS.Web.Privacy.OncReadiness.MapOncEndpoints(app);
 app.MapPrescribingEndpoints();
 app.MapFollowUpEndpoints();

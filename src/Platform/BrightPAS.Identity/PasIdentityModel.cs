@@ -9,6 +9,8 @@ public sealed class PasUser : IdentityUser<Guid>
     public bool IsActive { get; set; } = true;
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastSignInAt { get; set; }
+    /// <summary>0.86.0: last sign-in with full MFA (password + code, passkey, smart card or Microsoft 365). A badge tap needs one this shift.</summary>
+    public DateTimeOffset? LastFullSignInAt { get; set; }
     /// <summary>HPI Common Person Number for registered health practitioners, when applicable.</summary>
     public string? HpiCpn { get; set; }
 }

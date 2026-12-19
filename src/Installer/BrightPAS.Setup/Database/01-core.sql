@@ -924,3 +924,115 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219091040_Access086'
+)
+BEGIN
+    CREATE TABLE [core].[AccessReviews] (
+        [Id] uniqueidentifier NOT NULL,
+        [Number] nvarchar(12) NOT NULL,
+        [Name] nvarchar(200) NOT NULL,
+        [Scope] nvarchar(12) NOT NULL,
+        [StartedAt] datetimeoffset NOT NULL,
+        [StartedBy] nvarchar(100) NOT NULL,
+        [DueDate] date NOT NULL,
+        [Status] nvarchar(10) NOT NULL,
+        [ClosedAt] datetimeoffset NULL,
+        [ClosedBy] nvarchar(100) NULL,
+        CONSTRAINT [PK_AccessReviews] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219091040_Access086'
+)
+BEGIN
+    CREATE TABLE [core].[StaffCredentials] (
+        [Id] uniqueidentifier NOT NULL,
+        [Kind] nvarchar(10) NOT NULL,
+        [UserName] nvarchar(100) NOT NULL,
+        [ValueHash] nvarchar(64) NOT NULL,
+        [Hint] nvarchar(8) NOT NULL,
+        [PinHash] nvarchar(200) NULL,
+        [Label] nvarchar(100) NULL,
+        [IsActive] bit NOT NULL,
+        [CreatedAt] datetimeoffset NOT NULL,
+        [CreatedBy] nvarchar(100) NOT NULL,
+        [LastUsedAt] datetimeoffset NULL,
+        [FailedPins] int NOT NULL,
+        CONSTRAINT [PK_StaffCredentials] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219091040_Access086'
+)
+BEGIN
+    CREATE TABLE [core].[AccessReviewItems] (
+        [Id] uniqueidentifier NOT NULL,
+        [ReviewId] uniqueidentifier NOT NULL,
+        [UserName] nvarchar(100) NOT NULL,
+        [DisplayName] nvarchar(200) NOT NULL,
+        [Roles] nvarchar(1000) NOT NULL,
+        [LastSignInAt] datetimeoffset NULL,
+        [Privileged] bit NOT NULL,
+        [Reviewer] nvarchar(100) NULL,
+        [Decision] nvarchar(12) NULL,
+        [RemoveRoles] nvarchar(1000) NULL,
+        [Note] nvarchar(500) NULL,
+        [DecidedBy] nvarchar(100) NULL,
+        [DecidedAt] datetimeoffset NULL,
+        [Applied] bit NOT NULL,
+        CONSTRAINT [PK_AccessReviewItems] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_AccessReviewItems_AccessReviews_ReviewId] FOREIGN KEY ([ReviewId]) REFERENCES [core].[AccessReviews] ([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219091040_Access086'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_AccessReviewItems_ReviewId_UserName] ON [core].[AccessReviewItems] ([ReviewId], [UserName]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219091040_Access086'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_AccessReviews_Number] ON [core].[AccessReviews] ([Number]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219091040_Access086'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_StaffCredentials_Kind_ValueHash] ON [core].[StaffCredentials] ([Kind], [ValueHash]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219091040_Access086'
+)
+BEGIN
+    CREATE INDEX [IX_StaffCredentials_UserName] ON [core].[StaffCredentials] ([UserName]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [core].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261219091040_Access086'
+)
+BEGIN
+    INSERT INTO [core].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261219091040_Access086', N'10.0.16');
+END;
+
+COMMIT;
+GO
+

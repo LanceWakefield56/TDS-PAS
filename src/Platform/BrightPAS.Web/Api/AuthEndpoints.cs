@@ -107,9 +107,16 @@ public static class AuthEndpoints
         return r.Succeeded && r.Principal.FindFirstValue(PasAuthentication.StageClaim) == stage ? r.Principal.Identity?.Name : null;
     }
 
-    public static async Task CompleteSignInAsync(HttpContext http, PasUser user, PasClaimsFactory claims)
+    /// <param name="full">True for a full MFA sign-in (password + code, passkey, smart card, Microsoft 365); false for a badge tap.</param>
+    public static async Task CompleteSignInAsync(HttpContext http, PasUser user, PasClaimsFactory claims, bool full = true)
     {
         await http.SignOutAsync(PasAuthentication.PendingScheme);
+        // 0.86.0: remember when this person last signed in fully – a badge tap is only allowed within the shift after one.
+        var users = http.RequestServices.GetRequiredService<UserManager<PasUser>>();
+        var now = http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
+        user.LastSignInAt = now;
+        if (full) user.LastFullSignInAt = now;
+        await users.UpdateAsync(user);
         var principal = await claims.CreateAsync(user, PasAuthentication.Scheme);
         ((ClaimsIdentity)principal.Identity!).AddClaim(new Claim(PasAuthentication.SessionClaim, Guid.NewGuid().ToString("N")));
         await http.SignInAsync(PasAuthentication.Scheme, principal,
