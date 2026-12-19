@@ -95,7 +95,7 @@ public sealed partial class Crawler(Bot bot)
             if (deep && (firstOfRole || label is null) && (bot.O.Wants("buttons") || bot.O.Wants("forms"))) await ExploreAsync(s, path);
         }
 
-        if (bot.O.Wants("permissions")) await TypedAddressesAsync(s, menu.Select(m => m.Href).ToHashSet());
+        if (bot.O.Wants("permissions")) await TypedAddressesAsync(s, [.. menu.Select(m => m.Href), "/my-sign-in"]); // My sign-in is in the top bar for everyone
     }
 
     private static async Task<string?> FirstPatientAsync(Session s)
