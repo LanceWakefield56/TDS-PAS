@@ -145,8 +145,12 @@ public sealed class StudyService(StdDbContext db, PatientsDbContext patients, Th
 
     public static string Label(ApprovalKind k) => k switch
     {
-        ApprovalKind.Ethics => "Ethics", ApprovalKind.Locality => "Locality", ApprovalKind.MaoriConsultation => "Māori consultation",
-        ApprovalKind.Amendment => "Amendment", ApprovalKind.ProgressReport => "Progress report", _ => "Other",
+        ApprovalKind.Ethics => "Ethics",
+        ApprovalKind.Locality => "Locality",
+        ApprovalKind.MaoriConsultation => "Māori consultation",
+        ApprovalKind.Amendment => "Amendment",
+        ApprovalKind.ProgressReport => "Progress report",
+        _ => "Other",
     };
 
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> SaveAsync(StudyEdit e, string user, CancellationToken ct = default)
@@ -193,8 +197,18 @@ public sealed class StudyService(StdDbContext db, PatientsDbContext patients, Th
         if (s is null)
         {
             var counter = await db.Counter.SingleAsync(ct);
-            s = new Study { Number = "ST" + counter.Next.ToString("D5", CultureInfo.InvariantCulture), ShortTitle = "", Title = "", Sponsor = "", PrincipalInvestigator = "",
-                ConsentVersion = "", CreatedAt = now, CreatedBy = user, UpdatedBy = user };
+            s = new Study
+            {
+                Number = "ST" + counter.Next.ToString("D5", CultureInfo.InvariantCulture),
+                ShortTitle = "",
+                Title = "",
+                Sponsor = "",
+                PrincipalInvestigator = "",
+                ConsentVersion = "",
+                CreatedAt = now,
+                CreatedBy = user,
+                UpdatedBy = user
+            };
             counter.Next++;
             db.Studies.Add(s);
         }

@@ -21,7 +21,7 @@ The rest of sections A–F, grouped by theme. Each release still gets full tests
 - **0.85 Resilience (done 0.85.0, ADR 0102):** disaster recovery (C1), upgrades without downtime (C2), monitoring (C3), test and training copies (C7), critical systems recovery order (the business chooses which systems are critical so those come back first after a cyber attack or outage; recovery runbook follows that order).
 - **0.86 Security and access (done 0.86.0, ADR 0103):** passkeys, smart cards, SCIM (C4), access reviews (C5), signed installers and scanning (C6), key vault (C10).
 - **0.87 Deployment (done 0.87.0, ADR 0104; plus code signing – Azure Trusted Signing support and a self-signed certificate, Lance 19 Dec):** hosted multi-customer version (C8), silent install and admin tool (C9), Citrix and printers (C13), Linux and Kubernetes (C14).
-- **0.88 Research 1:** study register (E1), ethics and governance (E2), research consent (E3), eligible patient finding (E4), participant banner (E5), study visits and billing split (E6), data sovereignty (E13), publications (E14).
+- **0.88 Research 1 (done 0.88.0, ADR 0105):** study register (E1), ethics and governance (E2), research consent (E3), eligible patient finding (E4), participant banner (E5), study visits and billing split (E6), data sovereignty (E13), publications (E14).
 - **0.89 Research 2:** adverse events (E7), trial medicines (E8), biobank (E9), research finance (E10), sponsor exports (E11), trusted research environment (E12), OMOP exports (D10).
 
 ## A. Global plan modules already approved (6 Dec 2026)

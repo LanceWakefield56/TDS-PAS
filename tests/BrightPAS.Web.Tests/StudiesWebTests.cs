@@ -72,8 +72,18 @@ public class StudiesWebTests(PasWebFactory factory) : IClassFixture<PasWebFactor
         Assert.Equal(HttpStatusCode.OK, (await nurse.GetAsync("/api/studies")).StatusCode);
         var study = new
         {
-            shortTitle = "WEBSTUDY", title = "Web study", registry = "Anzctr", registryId = "ACTRN12626000999999", kind = "Interventional", sponsor = "Sponsor", principalInvestigator = "Dr P",
-            status = "SettingUp", targetRecruits = 10, consentVersion = "v1", sex = "Any", maoriData = false,
+            shortTitle = "WEBSTUDY",
+            title = "Web study",
+            registry = "Anzctr",
+            registryId = "ACTRN12626000999999",
+            kind = "Interventional",
+            sponsor = "Sponsor",
+            principalInvestigator = "Dr P",
+            status = "SettingUp",
+            targetRecruits = 10,
+            consentVersion = "v1",
+            sex = "Any",
+            maoriData = false,
         };
         Assert.Equal(HttpStatusCode.Forbidden, (await nurse.PostAsJsonAsync("/api/studies", study)).StatusCode);
         var made = await research.PostAsJsonAsync("/api/studies", study);

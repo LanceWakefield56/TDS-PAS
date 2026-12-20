@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 0.88.0 – (not yet released) – **Research 1**
+- **Research studies (ADR 0105, guide H105, licence "studies"):** a study register linked to ANZCTR, ClinicalTrials.gov and EU registries; ethics, locality and Māori consultation approvals with 60-day end reminders; a study can't recruit without current approvals.
+- **Research consent:** enrol on the current consent form only; a new form version flags everyone for re-consent; withdrawal records how far it goes (no more visits, no more data, remove everything); "happy to be contacted about research" per patient.
+- **Finding patients:** patients booked for theatre who match age, sex and procedure – people who said no are left out, every search is recorded; BrightPAS suggests, the team decides.
+- **Participant banner** on the patient record (study, number, arm, investigator, re-consent needed).
+- **Study visits (licence "studyvisits"):** visits from the protocol schedule with windows; each test marked sponsor or hospital paid; out-of-window visits need a note; billing split report and a "who pays" check for billing staff.
+- **Māori data sovereignty and publications:** CARE statement, governance group, Māori participants, publications acknowledging Māori participation and results shared back.
+- New role Research coordinator (demo user `research`), demo studies, tests (StudiesTests, StudiesWebTests) and robot area "Research" (6 steps).
+
 ## 0.87.0 – (not yet released) – **Deployment**
 - **Code signing (ADR 0104, guide H104):** releases are signed – with Azure Trusted Signing once it is bought, and until then with the BrightPAS self-signed certificate. The public certificate and a short Group Policy guide for hospital IT come with each release.
 - **Silent installs:** `Setup.exe silent-package` makes an Intune / Configuration Manager package (install, uninstall, detection rule) from saved answers. `Setup.exe database` sets up just the database, on Windows or Linux.

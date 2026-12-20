@@ -69,8 +69,14 @@ public sealed class StudyVisitService(StvDbContext db, StdDbContext studies, Pat
             var due = start.AddDays(s.Day);
             db.Visits.Add(new StudyVisit
             {
-                StudyId = p.StudyId, ParticipantId = p.Id, PatientId = p.PatientId, ScheduleVisitId = s.Id, Name = s.Name, Due = due,
-                WindowFrom = due.AddDays(-s.WindowBefore), WindowTo = due.AddDays(s.WindowAfter),
+                StudyId = p.StudyId,
+                ParticipantId = p.Id,
+                PatientId = p.PatientId,
+                ScheduleVisitId = s.Id,
+                Name = s.Name,
+                Due = due,
+                WindowFrom = due.AddDays(-s.WindowBefore),
+                WindowTo = due.AddDays(s.WindowAfter),
                 Items = s.Items.Select(i => new StudyVisitItem { Item = i.Item, PaidBy = i.PaidBy, Price = i.Price }).ToList(),
             });
         }
