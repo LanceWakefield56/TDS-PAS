@@ -61,7 +61,9 @@ public static class StudiesEndpoints
             var (p, errors) = await svc.EndAsync(id, e, Me(u));
             if (p is null) return Done(errors);
             var cancelled = VisitsOn(licence) ? await sp.GetRequiredService<StudyVisitService>().CancelDueAsync(p.Id, Me(u)) : 0;
-            return Results.Ok(new { cancelled });
+            // 0.89.0: samples whose consent has gone are flagged for destruction straight away.
+            var samples = licence.Status.AccessTo(BiobankModule.Id) == ModuleAccess.Full ? await sp.GetRequiredService<BiobankService>().ConsentCheckAsync(Me(u)) : 0;
+            return Results.Ok(new { cancelled, samples });
         }).RequireAuthorization(Permissions.StdEnrolAny);
         g.MapGet("/banner/{patientId:guid}", async (Guid patientId, StudyService svc) => Results.Ok(await svc.BannerAsync(patientId))).RequireAuthorization(Permissions.PatientView);
         g.MapPost("/contact", async (ContactEdit e, ClaimsPrincipal u, StudyService svc) => Done(await svc.SetContactAsync(e, Me(u)))).RequireAuthorization(Permissions.PatientEdit);

@@ -282,7 +282,8 @@ internal static class StdDb
     {
         c.Properties<string>().HaveMaxLength(200);
         foreach (var t in new[] { typeof(TrialRegistry), typeof(StudyKind), typeof(StudyStatus), typeof(StudySex), typeof(ApprovalKind), typeof(ApprovalStatus),
-            typeof(ParticipantStatus), typeof(ConsentMethod), typeof(WithdrawScope), typeof(PaidBy), typeof(VisitStatus) })
+            typeof(ParticipantStatus), typeof(ConsentMethod), typeof(WithdrawScope), typeof(PaidBy), typeof(VisitStatus), typeof(AeSeverity), typeof(Causality), typeof(AeOutcome),
+            typeof(Regulator), typeof(ReportTo), typeof(KitStatus), typeof(SampleKind), typeof(SampleStatus), typeof(BudgetKind), typeof(InvoiceStatus), typeof(TreStatus) })
             c.Properties(t).HaveConversion<string>().HaveMaxLength(30);
         if (db.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
         {

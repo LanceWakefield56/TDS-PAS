@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["studies", "studyvisits", "theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth", "aiassist", "pumps", "alarms", "cabinets", "medrec", "safeguarding", "clinicalphotos", "theatreutil"];
+    public static readonly string[] WithWizard = ["trialsafety", "trialmeds", "biobank", "researchfinance", "researchdata", "studies", "studyvisits", "theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth", "aiassist", "pumps", "alarms", "cabinets", "medrec", "safeguarding", "clinicalphotos", "theatreutil"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -146,6 +146,11 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "theatreutil" => await TheatreUtilChecksAsync(ct),
         "studies" => await StudiesChecksAsync(ct),
         "studyvisits" => await StudyVisitChecksAsync(ct),
+        "trialsafety" => TrialSafetyChecks(),
+        "trialmeds" => await TrialMedChecksAsync(ct),
+        "biobank" => BiobankChecks(),
+        "researchfinance" => ResearchFinanceChecks(),
+        "researchdata" => ResearchDataChecks(),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -911,6 +916,39 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
             new("schedule", "Set each study's visit schedule", "Add the protocol's visits (day and window) and mark each test or procedure as paid by the sponsor or the hospital.", studies.Count == 0 || withSchedule > 0, $"{withSchedule} of {studies.Count} stud(ies) have a schedule.", true, "Open study visits", "/studyvisits", Permissions.StvManage),
         ];
     }
+
+    private static IReadOnlyList<SetupCheck> TrialSafetyChecks() =>
+    [
+        new("who", "Agree who records and reports", "Doctors and nurses record adverse events; research coordinators record what was sent to the sponsor, regulator and ethics committee. The clocks start when the site first knows.", true, "Ready.", false, "Open trial adverse events", "/trialsafety", Permissions.TsafRecord),
+        new("regulator", "Set each study's regulator", "Choose Medsafe, TGA, MHRA or FDA on each serious event so the 7 or 15-day regulator clock shows. BrightPAS keeps the record; the sponsor's own system still sends the report.", true, "Ready.", true, "Open trial adverse events", "/trialsafety", Permissions.TsafReport),
+    ];
+
+    private async Task<IReadOnlyList<SetupCheck>> TrialMedChecksAsync(CancellationToken ct)
+    {
+        var kits = await Svc<BrightPAS.Modules.Studies.TmedDbContext>().Kits.AsNoTracking().CountAsync(ct);
+        return
+        [
+            new("receive", "Receive your trial kits", "Scan or type each kit number as the shipment arrives. Kits stay apart from hospital stock and are never used for other patients.", kits > 0, $"{kits} kit(s) received.", true, "Open trial medicines", "/trialmeds", Permissions.TmedManage),
+            new("unblind", "Agree who may unblind", "Only pharmacists and doctors can unblind a kit in an emergency. Every unblinding is recorded with the reason.", true, "Ready.", false, "Open users", "/admin/users", Permissions.UsersManage),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> BiobankChecks() =>
+    [
+        new("freezers", "Name your freezers", "Use the same freezer, rack and box names as the labels on them. One sample per position.", true, "Ready.", true, "Open biobank", "/biobank", Permissions.BioManage),
+        new("consent", "Check consent after withdrawals", "When a participant withdraws, samples they no longer allow are flagged to destroy. Run the consent check after any bulk change.", true, "Ready.", true, "Open biobank", "/biobank", Permissions.BioManage),
+    ];
+
+    private static IReadOnlyList<SetupCheck> ResearchFinanceChecks() =>
+    [
+        new("budget", "Enter each study's budget", "Add the per-participant, per-visit, fixed and overhead lines from the clinical trial agreement, and which grant or sponsor pays each.", true, "Ready.", true, "Open research finance", "/researchfinance", Permissions.RfinManage),
+    ];
+
+    private static IReadOnlyList<SetupCheck> ResearchDataChecks() =>
+    [
+        new("monitors", "Add outside monitors as users", "Give each sponsor or CRO monitor a user with the Research monitor role, then grant access to one study with an end date.", true, "Ready.", true, "Open research data", "/researchdata", Permissions.RdatManage),
+        new("tre", "Agree who approves research projects", "The privacy officer approves trusted research environment projects. Only counts leave; groups under 5 are hidden.", true, "Ready.", false, "Open research data", "/researchdata", Permissions.RdatManage),
+    ];
 
     private async Task<IReadOnlyList<SetupCheck>> TheatreUtilChecksAsync(CancellationToken ct)
     {

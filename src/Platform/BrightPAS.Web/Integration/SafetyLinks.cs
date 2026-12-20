@@ -54,3 +54,21 @@ public sealed class StudyVisitsMerge(BrightPAS.Modules.Studies.StudyVisitService
     public string Name => "Study visits";
     public Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => svc.MoveAsync(from, to, ct);
 }
+
+public sealed class TrialSafetyMerge(BrightPAS.Modules.Studies.AdverseEventService svc) : IPatientMergeParticipant
+{
+    public string Name => "Trial adverse events";
+    public Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => svc.MoveAsync(from, to, ct);
+}
+
+public sealed class TrialMedsMerge(BrightPAS.Modules.Studies.TrialMedService svc) : IPatientMergeParticipant
+{
+    public string Name => "Trial medicine kits";
+    public Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => svc.MoveAsync(from, to, ct);
+}
+
+public sealed class BiobankMerge(BrightPAS.Modules.Studies.BiobankService svc) : IPatientMergeParticipant
+{
+    public string Name => "Research samples";
+    public Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => svc.MovePatientAsync(from, to, ct);
+}

@@ -234,6 +234,16 @@ public sealed class PasWebFactory : WebApplicationFactory<Program>, IAsyncLifeti
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Studies.StvDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Studies.StvDbContext>().Also(o => Sql(o, "stv")).Options))
             await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Studies.TsafDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Studies.TsafDbContext>().Also(o => Sql(o, "tsaf")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Studies.TmedDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Studies.TmedDbContext>().Also(o => Sql(o, "tmed")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Studies.BioDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Studies.BioDbContext>().Also(o => Sql(o, "bio")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Studies.RfinDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Studies.RfinDbContext>().Also(o => Sql(o, "rfin")).Options))
+            await x.Database.MigrateAsync();
+        await using (var x = new BrightPAS.Modules.Studies.RdatDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Studies.RdatDbContext>().Also(o => Sql(o, "rdat")).Options))
+            await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.LabRequests.SbkDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.LabRequests.SbkDbContext>().Also(o => Sql(o, "sbk")).Options))
             await x.Database.MigrateAsync();
         await using (var x = new BrightPAS.Modules.Packs.PackDbContext(new DbContextOptionsBuilder<BrightPAS.Modules.Packs.PackDbContext>().Also(o => Sql(o, "pack")).Options))

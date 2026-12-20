@@ -1026,3 +1026,4 @@ tr.short td { background: var(--danger-bg); }
 
 /* 0.88.0 research participant banner on the patient record */
 .research-banner { border-inline-start: 6px solid var(--accent, #6b4fbb); background: var(--surface-2, rgba(107,79,187,.08)); padding: .5rem 1rem; border-radius: 8px; } .research-banner p { margin: .2rem 0; }
+.report-text { white-space: pre-wrap; font-family: inherit; }

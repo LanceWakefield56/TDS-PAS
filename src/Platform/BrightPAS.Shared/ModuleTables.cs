@@ -116,6 +116,11 @@ public static class ModuleTables
         new("theatreutil", ["84-theatreutil.sql"], ["tu"], ["theatre"]),
         new("studies", ["88-studies.sql"], ["std"], ["theatre"]),
         new("studyvisits", ["88-studyvisits.sql"], ["stv"], ["studies"]),
+        new("trialsafety", ["89-trialsafety.sql"], ["tsaf"], ["studies"]),
+        new("trialmeds", ["89-trialmeds.sql"], ["tmed"], ["studies"]),
+        new("biobank", ["89-biobank.sql"], ["bio"], ["studies"]),
+        new("researchfinance", ["89-researchfinance.sql"], ["rfin"], ["studies", "studyvisits"]),
+        new("researchdata", ["89-researchdata.sql"], ["rdat"], ["studies"]),
     ];
 
     public static ModuleTableSet? For(string moduleId) => All.FirstOrDefault(m => m.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));

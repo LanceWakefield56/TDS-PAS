@@ -90,6 +90,7 @@ public static class DemoAccounts
         new("support", "Sione Taufa (Support services)", [DefaultRoles.SupportServices], "Porter, cleaning, store and kitchen jobs"),
         new("occhealth", "Mere Tipene (Occupational health)", [DefaultRoles.OccupationalHealth], "Staff health: vaccinations, exposures, mask fit tests"),
         new("research", "Aroha Ngata (Research coordinator)", [DefaultRoles.ResearchCoordinator], "Research: studies, approvals, consent, study visits"),
+        new("monitor", "Sam Patel (Research monitor, sponsor CRO)", [DefaultRoles.ResearchMonitor], "Outside study monitor: one study, initials and year of birth only"),
         new("contractor", "Pat Rivers (contract scrub nurse)", [DefaultRoles.TheatreStaff], "Contractor: My day, lists with initials only, own shifts"),
         new("kiosk", "Front entrance kiosk", [DefaultRoles.KioskDevice], "Patient self check-in kiosk (opens /kiosk/screen)"),
     ];
@@ -2425,7 +2426,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
 
         async Task<Guid> Enrol(int pi, string version, string? arm)
         {
-            var (id, errors) = await st.EnrolAsync(new(bowel.Value, P(pi).Id, version, _today, BrightPAS.Modules.Studies.ConsentMethod.Written, "Aroha Ngata", true, false, arm), "research", ct);
+            var (id, errors) = await st.EnrolAsync(new(bowel.Value, P(pi).Id, version, _today, BrightPAS.Modules.Studies.ConsentMethod.Written, "Aroha Ngata", true, pi == 81, arm), "research", ct);
             Ok(errors, "enrol");
             await sv.MakeVisitsAsync(id!.Value, "research", ct);
             return id.Value;
@@ -2443,7 +2444,6 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         Ok(await st.SetContactAsync(new(P(84).Id, true, null), "reception", ct), "contact preference");
         var baseline = (await sv.VisitsAsync(null, P(80).Id, null, null, ct)).First(v => v.Name.StartsWith("Baseline", StringComparison.Ordinal));
         Ok(await sv.RecordAsync(baseline.Id, new(BrightPAS.Modules.Studies.VisitStatus.Done, _today, baseline.Items.Select(i => i.Id).ToList(), null), "nurse", ct), "study visit");
-        _ = first;
 
         Ok(await st.SavePublicationAsync(new(null, bowel.Value, "Feasibility of low-volume bowel preparation in a regional day-surgery unit: a pilot (DEMO)", "NZ Medical Journal (DEMO)",
             _today.Year - 1, "10.5555/demo.2025.001", true, true, false, null), "research", ct), "publication");
@@ -2454,6 +2454,49 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         Ok(he, "study");
         Ok(await st.SaveApprovalAsync(new(null, hernia!.Value, BrightPAS.Modules.Studies.ApprovalKind.Ethics, "HDEC Central (DEMO)", "2026 EXP 22001", "v1", _today.AddDays(-60), _today.AddDays(-20), _today.AddYears(3), BrightPAS.Modules.Studies.ApprovalStatus.Approved, null), "research", ct), "approval");
         Ok(await st.SaveApprovalAsync(new(null, hernia.Value, BrightPAS.Modules.Studies.ApprovalKind.Locality, "Research office (DEMO)", null, null, _today.AddDays(-10), null, null, BrightPAS.Modules.Studies.ApprovalStatus.Pending, "Waiting for the contract"), "research", ct), "approval");
+
+        await Research2Async(bowel.Value, first, second, ct);
+    }
+
+    private async Task Research2Async(Guid bowel, Guid first, Guid second, CancellationToken ct)
+    {
+        // Research 2 (0.89.0): a mild expected event, a SUSAR sent to the sponsor (regulator clock running), trial kits with two dispensed,
+        // two stored samples (one kept for future use), a budget with a grant line, a sponsor invoice, a monitor grant and an approved TRE project.
+        var now = _clock.GetUtcNow();
+        var ae = S<BrightPAS.Modules.Studies.AdverseEventService>();
+        var (a1, ae1) = await ae.RecordAsync(new(first, "Nausea after bowel preparation (DEMO)", "Settled with anti-nausea medicine", _today, now.AddHours(-3), BrightPAS.Modules.Studies.AeSeverity.Mild, false, null,
+            BrightPAS.Modules.Studies.Causality.Probable, true, "None", null), "nurse", ct);
+        Ok(ae1, "adverse event");
+        Ok(await ae.OutcomeAsync(a1!.Value, new(BrightPAS.Modules.Studies.AeOutcome.Recovered, _today, "None"), "nurse", ct), "adverse event outcome");
+        var (a2, ae2) = await ae.RecordAsync(new(second, "Low blood pressure needing overnight stay (DEMO)", "Dizzy and BP 82/50 in recovery; IV fluids, kept overnight", _today, now.AddHours(-20),
+            BrightPAS.Modules.Studies.AeSeverity.Severe, true, "Hospital stay", BrightPAS.Modules.Studies.Causality.Possible, false, "Study prep stopped", BrightPAS.Modules.Studies.Regulator.Medsafe), "bkowalski", ct);
+        Ok(ae2, "SUSAR");
+        Ok(await ae.ReportAsync(a2!.Value, new(BrightPAS.Modules.Studies.ReportTo.Sponsor, false, now.AddHours(-18), "SPONSOR-SAE-0007 (DEMO)"), "research", ct), "sponsor report");
+
+        var tm = S<BrightPAS.Modules.Studies.TrialMedService>();
+        Ok((await tm.ReceiveAsync(new(bowel, ["BP-1001", "BP-1002", "BP-1003"], "Low-volume preparation (DEMO)", "LOT-A12", _today.AddDays(180), 1, "Pharmacy trial cupboard"), "pharmacist", ct)).Errors, "kits");
+        Ok((await tm.ReceiveAsync(new(bowel, ["BP-1004", "BP-1005", "BP-1006"], "Standard preparation (DEMO)", "LOT-B07", _today.AddDays(180), 1, "Pharmacy trial cupboard"), "pharmacist", ct)).Errors, "kits");
+        var kits = await tm.KitsAsync(bowel, ct);
+        Ok(await tm.DispenseAsync(kits.First(k => k.KitNumber == "BP-1001").Id, first, "pharmacist", ct), "dispense");
+        Ok(await tm.DispenseAsync(kits.First(k => k.KitNumber == "BP-1004").Id, second, "pharmacist", ct), "dispense");
+
+        var bio = S<BrightPAS.Modules.Studies.BiobankService>();
+        Ok((await bio.CollectAsync(new(second, BrightPAS.Modules.Studies.SampleKind.Serum, 2m, "mL", now.AddHours(-26), true, "Freezer A (-80)", "R1", "B1", "A1", null), "research", ct)).Errors, "sample");
+        Ok((await bio.CollectAsync(new(second, BrightPAS.Modules.Studies.SampleKind.Plasma, 2m, "mL", now.AddHours(-26), false, "Freezer A (-80)", "R1", "B1", "A2", null), "research", ct)).Errors, "sample");
+        Ok((await bio.CollectAsync(new(first, BrightPAS.Modules.Studies.SampleKind.Stool, 5m, "g", now.AddHours(-30), false, "Freezer A (-80)", "R1", "B1", "A3", null), "research", ct)).Errors, "sample");
+
+        var fin = S<BrightPAS.Modules.Studies.ResearchFinanceService>();
+        Ok(await fin.SaveLineAsync(new(null, bowel, "Per participant fee", BrightPAS.Modules.Studies.BudgetKind.PerParticipant, 900m, 120, null), "research", ct), "budget");
+        Ok(await fin.SaveLineAsync(new(null, bowel, "Study start-up (ethics, pharmacy set-up)", BrightPAS.Modules.Studies.BudgetKind.Fixed, 6500m, 1, null), "research", ct), "budget");
+        Ok(await fin.SaveLineAsync(new(null, bowel, "Research nurse time", BrightPAS.Modules.Studies.BudgetKind.Fixed, 38000m, 1, "HRC project grant (DEMO)"), "research", ct), "budget");
+        Ok(await fin.SaveLineAsync(new(null, bowel, "Hospital overhead", BrightPAS.Modules.Studies.BudgetKind.Overhead, 16000m, 1, null), "research", ct), "budget");
+        Ok((await fin.InvoiceAsync(bowel, _today.AddDays(-30), _today, "research", ct)).Errors, "sponsor invoice");
+
+        var rd = S<BrightPAS.Modules.Studies.ResearchDataService>();
+        Ok(await rd.GrantAsync(new(bowel, "monitor", "Te Tauihu Gut Health Trust CRO (DEMO)", _today.AddDays(90)), "privacy", ct), "monitor grant");
+        var (proj, pe) = await rd.RequestAsync(new("Colonoscopy numbers by age and region (DEMO)", "Plan recruitment for the next bowel study", "2026 EXP 30001", null), "research", ct);
+        Ok(pe, "research project");
+        Ok(await rd.DecideAsync(proj!.Value, true, _today.AddDays(180), "privacy", ct), "research project approval");
     }
 
     private async Task SafetyAsync(CancellationToken ct)
