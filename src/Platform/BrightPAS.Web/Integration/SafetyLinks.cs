@@ -41,3 +41,16 @@ public sealed class ClinicalPhotosMerge(CphDbContext db) : IPatientMergeParticip
         await db.Wounds.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
         + await db.Photos.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
 }
+
+// ------------------------------------------------------------------ research (0.88.0)
+public sealed class StudiesMerge(BrightPAS.Modules.Studies.StudyService svc) : IPatientMergeParticipant
+{
+    public string Name => "Research participants and contact preference";
+    public Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => svc.MoveAsync(from, to, ct);
+}
+
+public sealed class StudyVisitsMerge(BrightPAS.Modules.Studies.StudyVisitService svc) : IPatientMergeParticipant
+{
+    public string Name => "Study visits";
+    public Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => svc.MoveAsync(from, to, ct);
+}

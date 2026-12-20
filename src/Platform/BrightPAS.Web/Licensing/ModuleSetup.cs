@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth", "aiassist", "pumps", "alarms", "cabinets", "medrec", "safeguarding", "clinicalphotos", "theatreutil"];
+    public static readonly string[] WithWizard = ["studies", "studyvisits", "theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth", "aiassist", "pumps", "alarms", "cabinets", "medrec", "safeguarding", "clinicalphotos", "theatreutil"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -144,6 +144,8 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "safeguarding" => await SafeguardingChecksAsync(ct),
         "clinicalphotos" => ClinicalPhotoChecks(),
         "theatreutil" => await TheatreUtilChecksAsync(ct),
+        "studies" => await StudiesChecksAsync(ct),
+        "studyvisits" => await StudyVisitChecksAsync(ct),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -885,6 +887,30 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
 
     private static IReadOnlyList<SetupCheck> ClinicalPhotoChecks() =>
         [new("phones", "Take photos on a phone", "Open BrightPAS on a hospital phone or tablet; photos go straight into the record and are not kept on the device.", true, "Ready.", true, "Open clinical photos", "/photos", Permissions.CphTake)];
+
+    private async Task<IReadOnlyList<SetupCheck>> StudiesChecksAsync(CancellationToken ct)
+    {
+        var list = await Svc<BrightPAS.Modules.Studies.StudyService>().ListAsync(false, ct);
+        var blocked = list.Count(s => s.Status == nameof(BrightPAS.Modules.Studies.StudyStatus.Recruiting) && s.Blockers.Count > 0);
+        return
+        [
+            new("studies", "Add your studies", "Add each study with its registry number, sponsor, principal investigator and current consent form version.", list.Count > 0, $"{list.Count} open stud(ies).", false, "Open research studies", "/studies", Permissions.StdManage),
+            new("approvals", "Record ethics and locality approvals", "A study recruits only with current ethics and locality approvals (and Māori consultation when it uses Māori data). Expiry reminders show 60 days ahead.", blocked == 0, blocked == 0 ? "No recruiting study is missing an approval." : $"{blocked} recruiting stud(ies) missing an approval.", false, "Open research studies", "/studies", Permissions.StdManage),
+            new("role", "Give research staff their role", "The Research coordinator role finds, consents and enrols participants. Surgeons can enrol; nurses see the banner.", true, "Research coordinator role ready.", false, "Open users", "/admin/users", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> StudyVisitChecksAsync(CancellationToken ct)
+    {
+        var studies = await Svc<BrightPAS.Modules.Studies.StudyService>().ListAsync(false, ct);
+        var visits = Svc<BrightPAS.Modules.Studies.StudyVisitService>();
+        var withSchedule = 0;
+        foreach (var s in studies) if ((await visits.ScheduleAsync(s.Id, ct)).Count > 0) withSchedule++;
+        return
+        [
+            new("schedule", "Set each study's visit schedule", "Add the protocol's visits (day and window) and mark each test or procedure as paid by the sponsor or the hospital.", studies.Count == 0 || withSchedule > 0, $"{withSchedule} of {studies.Count} stud(ies) have a schedule.", true, "Open study visits", "/studyvisits", Permissions.StvManage),
+        ];
+    }
 
     private async Task<IReadOnlyList<SetupCheck>> TheatreUtilChecksAsync(CancellationToken ct)
     {

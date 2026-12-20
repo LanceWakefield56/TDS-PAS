@@ -290,6 +290,8 @@ public static class ModuleSuites
         new("safeguarding", "Safeguarding", ["api/safeguarding/settings", "api/safeguarding/due", "api/safeguarding/restraints"], [("POST", "api/safeguarding/screens", "{}"), ("POST", "api/safeguarding/restraints", "{}")]),
         new("clinicalphotos", "Clinical photos", [$"api/photos/patients/{Guid.Empty}", $"api/photos/photos/{Guid.Empty}/image"], [("POST", "api/photos/wounds", "{}")]),
         new("theatreutil", "Theatre utilisation", ["api/theatreutil/settings", "api/theatreutil/summary?from=2026-01-01&to=2026-01-31"], [("POST", "api/theatreutil/delays", "{}")]),
+        new("studies", "Research studies", ["api/studies", "api/studies/reminders", $"api/studies/banner/{Guid.Empty}"], [("POST", "api/studies", "{}"), ("POST", "api/studies/enrol", "{}")]),
+        new("studyvisits", "Study visits", ["api/studyvisits?from=2026-01-01&to=2026-01-31", "api/studyvisits/split?from=2026-01-01&to=2026-01-31"], [("POST", "api/studyvisits/schedule", "{}")]),
         new("staffhealth", "Staff health", ["api/staffhealth/staff", "api/staffhealth/due"], [("POST", "api/staffhealth/vaccinations", "{}"), ("POST", "api/staffhealth/fittests", "{}")]),
         new("pophealth", "Population health", ["api/pophealth/programmes", "api/pophealth/outreach"], [("POST", "api/pophealth/programmes", "{}"), ("POST", "api/pophealth/needs", "{}")]),
         new("reports", "Report builder", ["api/reports/datasets", "api/reports/saved"], [("POST", "api/reports/saved", "{}"), ("POST", "api/reports/run", "{}")]),

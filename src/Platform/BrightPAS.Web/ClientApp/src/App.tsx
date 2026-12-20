@@ -109,6 +109,7 @@ import Booking from './pages/Booking';
 import { AuBilling, Eligibility, EquityPage, StaffHealth, Visitors, WardAudits } from './pages/EquityPages';
 import { AiAssist, Alarms, Cabinets, Pumps } from './pages/SmartPages';
 import { ClinicalPhotos, MedRec, Safeguarding, TheatreUtil } from './pages/SafetyPages';
+import { Studies, StudyVisits } from './pages/StudiesPages';
 import { ContactCentre, ESign, MedCerts, OncReadinessPage, PatientSign, ProxyAccess, RecordRequests } from './pages/EngagementPages';
 import { Benchmarking, Costing, DataQuality, PopulationHealth, Registries } from './pages/PerformancePages';
 import Languages from './pages/Languages';
@@ -297,6 +298,8 @@ export default function App() {
           <Route path="/safeguarding" element={allowed(mod('safeguarding') && [Perm.SgScreen, Perm.SgView, Perm.SgRestraint, Perm.SgManage].some(can), <Safeguarding />)} />
           <Route path="/photos" element={allowed(mod('clinicalphotos') && [Perm.CphView, Perm.CphTake, Perm.CphManage].some(can), <ClinicalPhotos />)} />
           <Route path="/theatreutil" element={allowed(mod('theatreutil') && [Perm.TuView, Perm.TuRecord, Perm.TuManage].some(can), <TheatreUtil />)} />
+          <Route path="/studies" element={allowed(mod('studies') && [Perm.StdView, Perm.StdEnrol, Perm.StdManage].some(can), <Studies />)} />
+          <Route path="/studyvisits" element={allowed(mod('studyvisits') && [Perm.StvRecord, Perm.StvManage].some(can), <StudyVisits />)} />
           <Route path="/medcerts" element={allowed(mod('medcerts') && [Perm.McView, Perm.McIssue].some(can), <MedCerts />)} />
           <Route path="/recordreq" element={allowed(mod('recordreq') && [Perm.RrWork, Perm.RrRelease].some(can), <RecordRequests />)} />
           <Route path="/admin/onc" element={allowed(can(Perm.OrganisationManage), <OncReadinessPage />)} />

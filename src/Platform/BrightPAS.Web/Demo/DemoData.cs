@@ -89,6 +89,7 @@ public static class DemoAccounts
         new("scientist", "Alex Morgan (Laboratory scientist)", [DefaultRoles.Scientist], "Laboratory: specimens, results, quality control, authorisation"),
         new("support", "Sione Taufa (Support services)", [DefaultRoles.SupportServices], "Porter, cleaning, store and kitchen jobs"),
         new("occhealth", "Mere Tipene (Occupational health)", [DefaultRoles.OccupationalHealth], "Staff health: vaccinations, exposures, mask fit tests"),
+        new("research", "Aroha Ngata (Research coordinator)", [DefaultRoles.ResearchCoordinator], "Research: studies, approvals, consent, study visits"),
         new("contractor", "Pat Rivers (contract scrub nurse)", [DefaultRoles.TheatreStaff], "Contractor: My day, lists with initials only, own shifts"),
         new("kiosk", "Front entrance kiosk", [DefaultRoles.KioskDevice], "Patient self check-in kiosk (opens /kiosk/screen)"),
     ];
@@ -195,6 +196,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await EquityAsync(ct);
         await SmartAsync(ct);
         await SafetyAsync(ct);
+        await StudiesAsync(ct);
         await ResilienceAsync(ct);
         await AccessAsync(ct);
         await DeploymentAsync(ct);
@@ -2391,6 +2393,67 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         var metrics = S<BrightPAS.Web.Security.MetricsService>();
         await metrics.LoadSuggestedRulesAsync(ct);
         await metrics.EvaluateAsync(ct);
+    }
+
+    private async Task StudiesAsync(CancellationToken ct)
+    {
+        // Research (0.88.0): a recruiting colonoscopy study that uses Māori data (ethics ends in 40 days, so a reminder shows), two participants
+        // (one on an old consent version, so re-consent is flagged), one withdrawn, a "no research contact" patient, a visit schedule with
+        // a sponsor/hospital split and a baseline visit done; and a registry study still setting up (no locality approval yet).
+        var st = S<BrightPAS.Modules.Studies.StudyService>();
+        BrightPAS.Modules.Studies.StudyEdit Bowel(Guid? id, BrightPAS.Modules.Studies.StudyStatus status, string consent) => new(id, "BOWEL-PREP (DEMO)",
+            "Low-volume versus standard bowel preparation before day-case colonoscopy: a randomised trial (DEMO)", BrightPAS.Modules.Studies.TrialRegistry.Anzctr, "ACTRN12626000123456",
+            BrightPAS.Modules.Studies.StudyKind.Interventional, "Phase 4", "Te Tauihu Gut Health Trust (DEMO)", "Dr Anika Lindqvist", "Research office, ext 4410", status, 120, consent, 40, 80,
+            BrightPAS.Modules.Studies.StudySex.Any, "colonoscopy", "Previous bowel resection; pregnancy; kidney disease stage 4 or 5", true,
+            "Collective benefit: results shared with Te Tauihu iwi health board. Authority to control: Māori data governed by the Kaitiaki group. Responsibility: annual hui. Ethics: no secondary use without approval.",
+            "Kaitiaki Rangahau group (DEMO)", "Randomised bowel prep – check the arm before giving prep instructions.");
+        var (bowel, be) = await st.SaveAsync(Bowel(null, BrightPAS.Modules.Studies.StudyStatus.SettingUp, "v2.0"), "research", ct);
+        Ok(be, "study");
+        Ok(await st.SaveApprovalAsync(new(null, bowel!.Value, BrightPAS.Modules.Studies.ApprovalKind.Ethics, "HDEC Northern B (DEMO)", "2025 FULL 12345", "v1", _today.AddDays(-400), _today.AddDays(-325), _today.AddDays(40), BrightPAS.Modules.Studies.ApprovalStatus.Approved, null), "research", ct), "approval");
+        Ok(await st.SaveApprovalAsync(new(null, bowel.Value, BrightPAS.Modules.Studies.ApprovalKind.Locality, "Research office (DEMO)", "LA-2025-031", null, _today.AddDays(-320), _today.AddDays(-300), _today.AddDays(400), BrightPAS.Modules.Studies.ApprovalStatus.Approved, null), "research", ct), "approval");
+        Ok(await st.SaveApprovalAsync(new(null, bowel.Value, BrightPAS.Modules.Studies.ApprovalKind.MaoriConsultation, "Māori health advisor (DEMO)", "MC-2025-07", null, _today.AddDays(-340), _today.AddDays(-330), null, BrightPAS.Modules.Studies.ApprovalStatus.Approved, "Supported with conditions: results back to the iwi health board."), "research", ct), "approval");
+        Ok((await st.SaveAsync(Bowel(bowel, BrightPAS.Modules.Studies.StudyStatus.Recruiting, "v2.0"), "research", ct)).Errors, "study recruiting");
+
+        // The visit schedule before anyone is enrolled, so enrolment makes the visits.
+        var sv = S<BrightPAS.Modules.Studies.StudyVisitService>();
+        Ok(await sv.SaveScheduleAsync(new(null, bowel.Value, "Baseline (procedure day)", 0, 0, 0,
+            [new("Research questionnaire", BrightPAS.Modules.Studies.PaidBy.Sponsor, 80m), new("Study bowel preparation kit", BrightPAS.Modules.Studies.PaidBy.Sponsor, 45m),
+             new("Colonoscopy", BrightPAS.Modules.Studies.PaidBy.Hospital, 1450m)]), "research", ct), "schedule");
+        Ok(await sv.SaveScheduleAsync(new(null, bowel.Value, "Day 7 phone call", 7, 1, 3, [new("Research phone follow-up", BrightPAS.Modules.Studies.PaidBy.Sponsor, 60m)]), "research", ct), "schedule");
+        Ok(await sv.SaveScheduleAsync(new(null, bowel.Value, "Day 30 review", 30, 3, 7,
+            [new("Full blood count and electrolytes", BrightPAS.Modules.Studies.PaidBy.Sponsor, 35m), new("Clinic review", BrightPAS.Modules.Studies.PaidBy.Hospital, 180m)]), "research", ct), "schedule");
+
+        async Task<Guid> Enrol(int pi, string version, string? arm)
+        {
+            var (id, errors) = await st.EnrolAsync(new(bowel.Value, P(pi).Id, version, _today, BrightPAS.Modules.Studies.ConsentMethod.Written, "Aroha Ngata", true, false, arm), "research", ct);
+            Ok(errors, "enrol");
+            await sv.MakeVisitsAsync(id!.Value, "research", ct);
+            return id.Value;
+        }
+        var first = await Enrol(80, "v2.0", "Low volume");
+        await Enrol(81, "v2.0", "Standard");
+        var third = await Enrol(82, "v2.0", "Low volume");
+        Ok((await st.EndAsync(third, new(BrightPAS.Modules.Studies.ParticipantStatus.Withdrawn, _today, BrightPAS.Modules.Studies.WithdrawScope.NoMoreVisits, "Moving away – happy for data so far to be used"), "research", ct)).Errors, "withdraw");
+        await sv.CancelDueAsync(third, "research", ct);
+        // A new consent form: everyone still enrolled must re-consent; the second participant already has.
+        Ok((await st.SaveAsync(Bowel(bowel, BrightPAS.Modules.Studies.StudyStatus.Recruiting, "v3.0"), "research", ct)).Errors, "consent version");
+        var second = (await st.GetAsync(bowel.Value, ct))!.Participants.First(p => p.PatientId == P(81).Id).Id;
+        Ok(await st.ReconsentAsync(second, new("v3.0", _today, BrightPAS.Modules.Studies.ConsentMethod.Written, "Aroha Ngata"), "research", ct), "reconsent");
+        Ok(await st.SetContactAsync(new(P(83).Id, false, "Does not want to be approached about research"), "reception", ct), "contact preference");
+        Ok(await st.SetContactAsync(new(P(84).Id, true, null), "reception", ct), "contact preference");
+        var baseline = (await sv.VisitsAsync(null, P(80).Id, null, null, ct)).First(v => v.Name.StartsWith("Baseline", StringComparison.Ordinal));
+        Ok(await sv.RecordAsync(baseline.Id, new(BrightPAS.Modules.Studies.VisitStatus.Done, _today, baseline.Items.Select(i => i.Id).ToList(), null), "nurse", ct), "study visit");
+        _ = first;
+
+        Ok(await st.SavePublicationAsync(new(null, bowel.Value, "Feasibility of low-volume bowel preparation in a regional day-surgery unit: a pilot (DEMO)", "NZ Medical Journal (DEMO)",
+            _today.Year - 1, "10.5555/demo.2025.001", true, true, false, null), "research", ct), "publication");
+
+        var (hernia, he) = await st.SaveAsync(new(null, "HERNIA-MESH (DEMO)", "Long-term outcomes of mesh hernia repair: a multi-centre registry study (DEMO)",
+            BrightPAS.Modules.Studies.TrialRegistry.ClinicalTrialsGov, "NCT06123456", BrightPAS.Modules.Studies.StudyKind.Registry, null, "Australasian Hernia Registry (DEMO)", "Dr James Reid",
+            null, BrightPAS.Modules.Studies.StudyStatus.SettingUp, 300, "v1.0", 18, null, BrightPAS.Modules.Studies.StudySex.Any, "hernia", null, false, null, null, null), "research", ct);
+        Ok(he, "study");
+        Ok(await st.SaveApprovalAsync(new(null, hernia!.Value, BrightPAS.Modules.Studies.ApprovalKind.Ethics, "HDEC Central (DEMO)", "2026 EXP 22001", "v1", _today.AddDays(-60), _today.AddDays(-20), _today.AddYears(3), BrightPAS.Modules.Studies.ApprovalStatus.Approved, null), "research", ct), "approval");
+        Ok(await st.SaveApprovalAsync(new(null, hernia.Value, BrightPAS.Modules.Studies.ApprovalKind.Locality, "Research office (DEMO)", null, null, _today.AddDays(-10), null, null, BrightPAS.Modules.Studies.ApprovalStatus.Pending, "Waiting for the contract"), "research", ct), "approval");
     }
 
     private async Task SafetyAsync(CancellationToken ct)

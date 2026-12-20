@@ -114,6 +114,8 @@ public static class ModuleTables
         new("safeguarding", ["84-safeguarding.sql"], ["sg"], ["theatre"]),
         new("clinicalphotos", ["84-clinicalphotos.sql"], ["cph"], []),
         new("theatreutil", ["84-theatreutil.sql"], ["tu"], ["theatre"]),
+        new("studies", ["88-studies.sql"], ["std"], ["theatre"]),
+        new("studyvisits", ["88-studyvisits.sql"], ["stv"], ["studies"]),
     ];
 
     public static ModuleTableSet? For(string moduleId) => All.FirstOrDefault(m => m.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));

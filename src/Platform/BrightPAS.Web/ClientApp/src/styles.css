@@ -1023,3 +1023,6 @@ tr.short td { background: var(--danger-bg); }
 .chat-me { margin-left: auto; background: var(--accent-soft, #e3f2fd); }
 .chat-them { margin-right: auto; background: var(--surface-2, #f0f4f8); }
 .clinical-photo { max-width: 100%; max-height: 70vh; display: block; margin: 0 auto; }
+
+/* 0.88.0 research participant banner on the patient record */
+.research-banner { border-inline-start: 6px solid var(--accent, #6b4fbb); background: var(--surface-2, rgba(107,79,187,.08)); padding: .5rem 1rem; border-radius: 8px; } .research-banner p { margin: .2rem 0; }

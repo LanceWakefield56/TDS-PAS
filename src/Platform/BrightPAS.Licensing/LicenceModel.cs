@@ -135,6 +135,8 @@ public static class ProductModules
         new("safeguarding", "Safeguarding", "Family violence and child protection screening kept private, and a restraint and seclusion register with timed checks, debriefs and reports.", true),
         new("clinicalphotos", "Clinical photos", "Wound and clinical photos from a phone straight into the record: encrypted, location data removed, consent recorded and wound sizes tracked.", true),
         new("theatreutil", "Theatre utilisation", "Late starts, overruns, unused time, turnaround and cancellations by list, surgeon and theatre, delay reasons, and a suggested list order.", true),
+        new("studies", "Research studies", "Study register linked to ANZCTR, ClinicalTrials.gov and EU, ethics and locality approvals with expiry reminders, research consent and withdrawal, eligible patients, a participant banner, Māori data sovereignty and publications.", true),
+        new("studyvisits", "Study visits", "Study visits from the protocol with their windows, each item marked sponsor or hospital paid, and a billing split so trial work is not charged to the patient.", true),
         new("staffhealth", "Staff health", "Occupational health: staff vaccinations, needlestick and body fluid exposures with follow-up, and mask fit testing.", true),
         new("dataquality", "Data quality", "Checks every dataset for missing, wrong and contradictory values, scores each one and lists the records to fix.", true),
         new("benchmarking", "Benchmarking", "Compare your clinical indicators with peer and national figures loaded from files: better, similar or worse.", true),

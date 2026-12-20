@@ -7,6 +7,7 @@ import JourneyPanel from '../components/Journey';
 import PatientRecords from '../components/PatientRecords';
 import { NhiCheck } from './Claims';
 import Modal from '../components/Modal';
+import { StudyBanner } from './StudiesPages';
 import { LANGUAGES, regionalInfo, tx, uiLocale } from '../i18n';
 
 export default function PatientView() {
@@ -71,6 +72,8 @@ export default function PatientView() {
           <strong>{tx('Critical alert')}{critical.length > 1 ? 's' : ''}:</strong> {critical.map((a) => `${a.type} – ${a.description}`).join(' · ')}
         </div>
       )}
+
+      {mod('studies') && <StudyBanner patientId={p.id} />}
 
       <JourneyPanel patientId={p.id} />
 
