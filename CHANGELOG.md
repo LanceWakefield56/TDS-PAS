@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 0.89.0 – (not yet released) – **Research 2**
+- **Trial adverse events (ADR 0106, guide H106, licence "trialsafety"):** record adverse events in participants; SAEs and SUSARs worked out from seriousness, causality and expectedness; sponsor 24-hour and regulator 7/15-day clocks (Medsafe, TGA, MHRA, FDA) with overdue warnings and a report text for the sponsor's form.
+- **Trial medicines (licence "trialmeds"):** kits kept apart from hospital stock with blinded labels; dispense by kit, returns, destruction and accountability; temperature excursions quarantine kits until the sponsor decides; emergency unblinding needs a reason and is logged.
+- **Samples and biobank (licence "biobank"):** samples by freezer, rack, box and position, every move logged; future-use samples need consent; withdrawing consent flags samples to destroy straight away.
+- **Research finance (licence "researchfinance"):** study budgets and grant lines against the work done; sponsor invoices made from sponsor-paid study visit items, each item billed once.
+- **Research data (licence "researchdata"):** REDCap and CDISC ODM exports for sponsors; outside monitors see one study (initials and year of birth) until a set date; a trusted research environment that gives counts only, with groups under 5 hidden; OMOP exports with test patients left out.
+- New role Research monitor (demo user `monitor`), demo data, tests (Research2Tests, Research2WebTests) and robot area "Research 2" (6 steps). This completes the build list.
+
 ## 0.88.0 – (not yet released) – **Research 1**
 - **Research studies (ADR 0105, guide H105, licence "studies"):** a study register linked to ANZCTR, ClinicalTrials.gov and EU registries; ethics, locality and Māori consultation approvals with 60-day end reminders; a study can't recruit without current approvals.
 - **Research consent:** enrol on the current consent form only; a new form version flags everyone for re-consent; withdrawal records how far it goes (no more visits, no more data, remove everything); "happy to be contacted about research" per patient.

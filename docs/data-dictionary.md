@@ -87,6 +87,21 @@ ADR 0105 (licence studies). Studies (Number ST00001 unique, ShortTitle, Title, R
 ## stv – Study visits (0.88.0)
 ADR 0105 (licence studyvisits, needs studies). Schedule (StudyId, Name, Day after enrolment, WindowBefore, WindowAfter); ScheduleItems (ScheduleVisitId, Item, PaidBy Sponsor/Hospital, Price); Visits (StudyId, ParticipantId, PatientId, ScheduleVisitId, Name, Due, WindowFrom, WindowTo, Status Due/Done/Missed/Cancelled, DoneOn, DoneBy, Notes); VisitItems (VisitId, Item, PaidBy, Price, Done – copied from the schedule).
 
+## tsaf – Trial adverse events (0.89.0)
+ADR 0106 (licence trialsafety, needs studies). Events (Number AE00001, StudyId, ParticipantId, PatientId, Term, Description, Onset, AwareAt, Severity Mild/Moderate/Severe/LifeThreatening/Death, Serious, SeriousReason, Causality NotRelated/Unlikely/Possible/Probable/Definite, Expected, Outcome Ongoing/Recovered/RecoveredWithSequelae/Fatal/Unknown, ResolvedOn, ActionTaken, Regulator Medsafe/Tga/Mhra/Fda/Ema, RecordedAt, RecordedBy); Reports (EventId, To Sponsor/Regulator/Ethics, FollowUp, SentAt, Reference, SentBy); Counter.
+
+## tmed – Trial medicines (0.89.0)
+ADR 0106 (licence trialmeds, needs studies). Kits (StudyId, KitNumber unique per study, BlindedLabel, Treatment – hidden, shown only by unblinding, Lot, Expiry, Units, Location, Status InStock/Quarantined/Dispensed/Returned/Destroyed/Expired, ParticipantId, PatientId, DispensedAt/By, UnitsReturned, ReturnedAt, Note, ReceivedAt/By); Excursions (StudyId, Location, From, To, MaxTemp, KitsQuarantined, SponsorDecision, RecordedBy); Unblindings (KitId, ParticipantId, Reason, At, By).
+
+## bio – Samples and biobank (0.89.0)
+ADR 0106 (licence biobank, needs studies). Samples (Barcode unique, StudyId, ParticipantId, PatientId, Kind Blood/Serum/Plasma/Tissue/Stool/Urine/Dna/Other, Volume, Unit, CollectedAt/By, FutureUse, Freezer, Rack, Box, Position – one sample per position, Status Stored/Out/Used/Shipped/Destroyed/ToDestroy); Moves (SampleId, To, Where, Note, At, By).
+
+## rfin – Research finance (0.89.0)
+ADR 0106 (licence researchfinance, needs studies and studyvisits). Budget (StudyId, Item, Kind PerParticipant/PerVisit/Fixed/Overhead, Amount, Quantity, Funder – blank = sponsor); Invoices (Number RI00001, StudyId, From, To, Total, Status Draft/Sent/Paid/Cancelled, CreatedAt/By, PaidOn); InvoiceLines (InvoiceId, VisitItemId – stv.VisitItems, billed once, StudyNumber, Visit, Item, DoneOn, Amount); Counter.
+
+## rdat – Research data (0.89.0)
+ADR 0106 (licence researchdata, needs studies). Monitors (StudyId, UserName – a Research monitor user, Organisation, Until, Revoked, GrantedAt/By); Projects (Title, Purpose, EthicsReference, StudyId, Researcher, Status Requested/Approved/Declined/Closed, Until, DecidedBy/At, Queries, RequestedAt). Exports (REDCap, ODM, OMOP) are made on request and not stored.
+
 ## patients – Print locations (0.87.0)
 ADR 0104 (base system). patients.PrintLocations (Code unique, up to 20 – picked in the top bar or sent as X-BrightPAS-Location; Name; IpRanges – comma-separated CIDR or single addresses, empty = picked by hand only; WristbandPrinterId, LabelPrinterId – patients.Printers, null = default; DocumentPrinter – Windows/Citrix printer name shown to staff; IsActive; UpdatedAt/By). Audit: Setup admin changes are written as user "setup-admin" (actions UserUnlocked, UserMfaReset, UserDeactivated, UserReactivated, SettingChanged). Configuration (not database): Hosting:Customer, Hosting:ProxyNetworks, Hosting:PlainHealthProbes, DataProtection:CertificatePath (+ BRIGHTPAS_DP_CERT_PASSWORD).
 
