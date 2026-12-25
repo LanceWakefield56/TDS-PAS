@@ -9,13 +9,14 @@ import { tx } from '../i18n';
 
 type Item = { section: string; code: string; name: string; tube: string };
 type CopyTo = { name: string; hpi: string | null; practice: string | null; edi: string | null };
-type Dest = { id: string; code: string; name: string; kind: string; folder: string | null; receivingApp: string | null; receivingFacility: string | null; isActive: boolean };
+type Dest = { id: string; code: string; name: string; kind: string; folder: string | null; receivingApp: string | null; receivingFacility: string | null; ackFolder: string | null; isActive: boolean };
 type Sheet = { id: string; name: string; destinationId: string | null; items: Item[]; isActive: boolean; importedFrom: string | null; updatedAt: string };
 type Settings = { facility: string; defaultDestinationId: string | null; makeDaysAhead: number; copiesFolder: string | null };
 type Meta = { settings: Settings; destinations: Dest[]; sheets: Sheet[]; standard: Item[]; printers: { id: string; name: string; isDefault: boolean; here?: boolean; language: string }[]; priorities: string[]; fundings: string[]; kinds: string[] };
 type Row = { id: string; number: string; patientId: string; patient: string; nhi: string | null; dateOfBirth: string | null; destination: string | null; kind: string; tests: Item[]; tubes: { tube: string; codes: string[] }[];
   priority: string; fasting: boolean; funding: string; accClaim: string | null; insurerRef: string | null; clinicalNotes: string | null; requesterName: string; requesterHpi: string | null; copies: CopyTo[];
-  status: string; createdAt: string; createdBy: string; sentAt: string | null; sentFile: string | null; standing: boolean; cancelReason: string | null };
+  status: string; createdAt: string; createdBy: string; sentAt: string | null; sentFile: string | null; standing: boolean; cancelReason: string | null;
+  ack: string; ackAt: string | null; ackText: string | null };
 type Standing = { id: string; patientId: string; patient: string; nhi: string | null; mobile: string | null; title: string; tests: Item[]; everyDays: number; remaining: number; nextDue: string; endsOn: string | null; reason: string | null; active: boolean; due: boolean; overdue: boolean; lastMade: string | null };
 type Copy = { id: string; requestNumber: string; reportId: string; toName: string; toHpi: string | null; toEdi: string | null; status: string; createdAt: string; sentAt: string | null; fileName: string | null };
 type Result = { reportId: string; test: string; laboratory: string; collectedAt: string | null; reportedAt: string | null; status: string; abnormal: boolean; released: boolean; releasedAt: string | null; note: string | null;
@@ -23,6 +24,7 @@ type Result = { reportId: string; test: string; laboratory: string; collectedAt:
 
 const fundingLabel: Record<string, string> = { Public: 'Publicly funded', Private: 'Private – patient pays', Acc: 'ACC', Insurer: 'Health insurer', Overseas: 'Overseas visitor (not eligible)' };
 const kindLabel: Record<string, string> = { Print: 'Printed form', Hl7File: 'HL7 order file', HealthLink: 'HealthLink outbox', OwnLab: 'Our own laboratory (LIS)' };
+const ackLabel: Record<string, string> = { Accepted: 'Laboratory accepted the order', Rejected: 'Laboratory rejected the order', Error: 'Laboratory reported an error' };
 const statusLabel: Record<string, string> = { Ready: 'Ready to send', Sent: 'Sent', Resulted: 'Results back', Cancelled: 'Cancelled' };
 
 /** Lab requests (0.80.0, ADR 0097): blood tests to any laboratory – form with barcode, tube labels, electronic orders, copies, release to patients, standing orders. */
@@ -72,6 +74,11 @@ function Requests({ meta }: { meta: Meta }) {
     setError(null); setMsg(null);
     try { await api(`/api/labrequests/requests/${r.id}/send`, { body: {} }); setMsg(`${r.number}: ${tx(r.kind === 'Print' ? 'marked as printed and given to the patient.' : 'sent.')}`); load(); } catch (e) { setError(errText(e)); }
   };
+  const readAcks = async () => {
+    setError(null); setMsg(null);
+    try { const r = await api<{ read: number }>('/api/labrequests/acks/run', { body: {} }); setMsg(tx('{0} laboratory replies read.', String(r.read))); load(); } catch (e) { setError(errText(e)); }
+  };
+  const canResend = (r: Row) => r.status === 'Sent' && (r.ack === 'Rejected' || r.ack === 'Error');
   const labels = async (r: Row) => {
     setError(null); setMsg(null);
     const printer = meta.printers.find((p) => p.here) ?? meta.printers.find((p) => p.isDefault) ?? meta.printers[0];
@@ -87,6 +94,7 @@ function Requests({ meta }: { meta: Meta }) {
         <div className="row">
           <label>{tx('Show')}<select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">{tx('Last 30 days')}</option>{Object.keys(statusLabel).map((s) => <option key={s} value={s}>{tx(statusLabel[s])}</option>)}</select></label>
           {can(Perm.LreqRequest) && <button className="btn" onClick={() => setAdding(true)}>{tx('New lab request')}</button>}
+          {can(Perm.LreqRequest) && meta.destinations.some((d) => d.ackFolder) && <button className="btn btn-light" onClick={readAcks}>{tx('Read laboratory replies now')}</button>}
         </div>
         {meta.destinations.length === 0 && <p className="small muted">{tx('No laboratory is set up yet – an administrator adds them under Laboratories and sheets.')}</p>}
       </section>
@@ -103,11 +111,13 @@ function Requests({ meta }: { meta: Meta }) {
                 <td><strong>{r.patient}</strong><div className="small muted">{r.nhi ?? tx('no NHI')}</div></td>
                 <td>{r.tests.map((t) => t.name).join(', ')}<div className="small muted">{tx(fundingLabel[r.funding] ?? r.funding)}{r.fasting ? ` · ${tx('fasting')}` : ''}</div></td>
                 <td>{r.destination ?? '—'}<div className="small muted">{tx(kindLabel[r.kind] ?? r.kind)}</div></td>
-                <td>{tx(statusLabel[r.status] ?? r.status)}{r.sentAt && <div className="small muted">{nzDateTime(r.sentAt)}</div>}{r.cancelReason && <div className="small muted">{r.cancelReason}</div>}</td>
+                <td>{tx(statusLabel[r.status] ?? r.status)}{r.sentAt && <div className="small muted">{nzDateTime(r.sentAt)}</div>}{r.cancelReason && <div className="small muted">{r.cancelReason}</div>}
+                  {r.ack !== 'None' && <div><span className={`badge ${r.ack === 'Accepted' ? 'ok' : 'warn'}`}>{tx(r.ack === 'Accepted' ? 'Accepted' : r.ack === 'Rejected' ? 'Rejected' : 'Error')}</span>{r.ackText && <div className="small muted">{r.ackText}</div>}</div>}</td>
                 <td className="actions">
                   <button className="btn btn-link" onClick={() => setOpen(r)}>{tx('Open')}</button>
                   {can(Perm.LreqRequest) && r.status !== 'Cancelled' && <button className="btn btn-link" onClick={() => labels(r)}>{tx('Tube labels')}</button>}
                   {can(Perm.LreqRequest) && r.status === 'Ready' && <button className="btn btn-link" onClick={() => send(r)}>{r.kind === 'Print' ? tx('Mark printed') : tx('Send to lab')}</button>}
+                  {can(Perm.LreqRequest) && canResend(r) && <button className="btn btn-link" onClick={() => send(r)}>{tx('Send again')}</button>}
                   {can(Perm.LreqRequest) && (r.status === 'Ready' || r.status === 'Sent') && <button className="btn btn-link" onClick={() => setCancel(r)}>{tx('Cancel request')}</button>}
                 </td>
               </tr>
@@ -203,10 +213,32 @@ function RequestDetail({ row, onClose }: { row: Row; onClose: () => void }) {
         {row.clinicalNotes && <><dt>{tx('Clinical details')}</dt><dd>{row.clinicalNotes}</dd></>}
         {row.copies.length > 0 && <><dt>{tx('Copies to')}</dt><dd>{row.copies.map((c) => c.name).join(', ')}</dd></>}
         {row.sentFile && <><dt>{tx('Order file')}</dt><dd>{row.sentFile}</dd></>}
+        {row.ack !== 'None' && <><dt>{tx('Laboratory reply')}</dt><dd>{tx(ackLabel[row.ack] ?? row.ack)}{row.ackAt ? ` (${nzDateTime(row.ackAt)})` : ''}{row.ackText ? `: ${row.ackText}` : ''}</dd></>}
       </dl>
+      {can(Perm.LreqRequest) && (row.kind === 'Hl7File' || row.kind === 'HealthLink') && <OrderPreview id={row.id} />}
       {can(Perm.LreqRequest) && <ExportButton label={tx('Download request form (PDF)')} path={`/api/labrequests/requests/${row.id}/form`} body={{}} formats={['pdf']} />}
       <div className="row"><button className="btn btn-light" onClick={onClose}>{tx('Close')}</button></div>
     </Modal>
+  );
+}
+
+type Check = { message: string; problems: string[]; warnings: string[] };
+/** The HL7 order this request sends, checked against HISO 10008.2 (0.90). */
+function OrderPreview({ id }: { id: string }) {
+  const [c, setC] = useState<Check | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const check = async () => { setError(null); try { setC(await api<Check>(`/api/labrequests/requests/${id}/hl7`)); } catch (e) { setError(errText(e)); } };
+  return (
+    <div className="stack">
+      <div className="row"><button className="btn btn-light" onClick={check}>{tx('Check the order message')}</button></div>
+      {error && <div className="error" role="alert">{error}</div>}
+      {c && <>
+        {c.problems.length === 0 ? <p className="ok-text">{tx('The order passes the HISO 10008.2 checks BrightPAS can make.')}</p>
+          : <div className="error" role="alert">{c.problems.join(' ')}</div>}
+        {c.warnings.map((w) => <p key={w} className="warn-box">{w}</p>)}
+        {c.message && <pre className="report-text" tabIndex={0} role="region" aria-label={tx('Order message')}>{c.message.split('\r').join('\n')}</pre>}
+      </>}
+    </div>
   );
 }
 
@@ -453,7 +485,7 @@ function EditDest({ meta, d, onClose, onDone }: { meta: Meta; d: Partial<Dest>; 
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
     setError(null);
-    try { await api('/api/labrequests/destinations', { body: { id: x.id ?? null, code: x.code ?? '', name: x.name ?? '', kind: x.kind ?? 'Print', folder: x.folder ?? null, receivingApp: x.receivingApp ?? null, receivingFacility: x.receivingFacility ?? null, isActive: x.isActive ?? true } }); onDone(); }
+    try { await api('/api/labrequests/destinations', { body: { id: x.id ?? null, code: x.code ?? '', name: x.name ?? '', kind: x.kind ?? 'Print', folder: x.folder ?? null, receivingApp: x.receivingApp ?? null, receivingFacility: x.receivingFacility ?? null, isActive: x.isActive ?? true, ackFolder: x.ackFolder ?? null } }); onDone(); }
     catch (e) { setError(errText(e)); }
   };
   return (
@@ -465,8 +497,9 @@ function EditDest({ meta, d, onClose, onDone }: { meta: Meta; d: Partial<Dest>; 
         <label>{tx('Folder the order files are written to')}<input value={x.folder ?? ''} onChange={(e) => setX({ ...x, folder: e.target.value })} maxLength={400} placeholder="\\server\healthlink\out" /></label>
         <div className="row">
           <label>{tx('Receiving application')}<input value={x.receivingApp ?? ''} onChange={(e) => setX({ ...x, receivingApp: e.target.value })} maxLength={60} /></label>
-          <label>{tx('Receiving facility')}<input value={x.receivingFacility ?? ''} onChange={(e) => setX({ ...x, receivingFacility: e.target.value })} maxLength={60} /></label>
+          <label>{x.kind === 'HealthLink' ? tx('Their HealthLink EDI account') : tx('Receiving facility')}<input value={x.receivingFacility ?? ''} onChange={(e) => setX({ ...x, receivingFacility: e.target.value })} maxLength={60} /></label>
         </div>
+        <label>{tx('Folder their acknowledgements come back to (HealthLink inbox); empty = none')}<input value={x.ackFolder ?? ''} onChange={(e) => setX({ ...x, ackFolder: e.target.value })} maxLength={400} placeholder="\\server\healthlink\in" /></label>
       </>}
       <label className="check"><input type="checkbox" checked={x.isActive ?? true} onChange={(e) => setX({ ...x, isActive: e.target.checked })} />{' '}{tx('In use')}</label>
       {error && <div className="error" role="alert">{error}</div>}

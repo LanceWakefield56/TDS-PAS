@@ -10,14 +10,17 @@ using Microsoft.EntityFrameworkCore;
 namespace BrightPAS.Modules.LabRequests;
 
 public sealed record LreqSettingsEdit(string Facility, Guid? DefaultDestinationId, int MakeDaysAhead, string? CopiesFolder);
-public sealed record DestinationEdit(Guid? Id, string Code, string Name, DestinationKind Kind, string? Folder, string? ReceivingApp, string? ReceivingFacility, bool IsActive);
+public sealed record DestinationEdit(Guid? Id, string Code, string Name, DestinationKind Kind, string? Folder, string? ReceivingApp, string? ReceivingFacility, bool IsActive, string? AckFolder = null);
+/// <summary>The HL7 order a request would send, checked against the HISO 10008.2 rules BrightPAS can check (0.90): problems stop the send, warnings do not.</summary>
+public sealed record OrderCheck(string Message, IReadOnlyList<string> Problems, IReadOnlyList<string> Warnings);
 public sealed record SheetEdit(Guid? Id, string Name, Guid? DestinationId, IReadOnlyList<SheetItem> Items, bool IsActive, string? ImportedFrom = null);
 public sealed record SheetRow(Guid Id, string Name, Guid? DestinationId, IReadOnlyList<SheetItem> Items, bool IsActive, string? ImportedFrom, DateTimeOffset UpdatedAt);
 public sealed record RequestInput(Guid PatientId, Guid? DestinationId, Guid? SheetId, IReadOnlyList<string> Codes, RequestPriority Priority, bool Fasting, RequestFunding Funding,
     string? AccClaim, string? InsurerRef, string? ClinicalNotes, string RequesterName, string? RequesterHpi, IReadOnlyList<CopyTo>? Copies);
 public sealed record RequestRow(Guid Id, string Number, Guid PatientId, string Patient, string? Nhi, DateOnly? DateOfBirth, string? Destination, string Kind, IReadOnlyList<SheetItem> Tests,
     IReadOnlyList<TubeGroup> Tubes, string Priority, bool Fasting, string Funding, string? AccClaim, string? InsurerRef, string? ClinicalNotes, string RequesterName, string? RequesterHpi,
-    IReadOnlyList<CopyTo> Copies, string Status, DateTimeOffset CreatedAt, string CreatedBy, DateTimeOffset? SentAt, string? SentFile, bool Standing, string? CancelReason);
+    IReadOnlyList<CopyTo> Copies, string Status, DateTimeOffset CreatedAt, string CreatedBy, DateTimeOffset? SentAt, string? SentFile, bool Standing, string? CancelReason,
+    string Ack = "None", DateTimeOffset? AckAt = null, string? AckText = null);
 public sealed record TubeGroup(string Tube, IReadOnlyList<string> Codes);
 public sealed record StandingInput(Guid PatientId, string Title, IReadOnlyList<string> Codes, Guid? DestinationId, int EveryDays, int Remaining, DateOnly FirstDue, DateOnly? EndsOn,
     string? Reason, string RequesterName, string? RequesterHpi);
@@ -80,13 +83,16 @@ public sealed partial class LabRequestService(LreqDbContext db, PatientsDbContex
         if (!Enum.IsDefined(e.Kind)) errors.Add("Choose how requests go to this laboratory.");
         if (e.Kind is DestinationKind.Hl7File or DestinationKind.HealthLink && string.IsNullOrWhiteSpace(e.Folder)) errors.Add("Give the folder the order files are written to.");
         if (FolderError(e.Folder) is { } fe) errors.Add(fe);
+        if (FolderError(e.AckFolder) is { } ae) errors.Add("Acknowledgements folder: " + ae);
+        if (e.Kind == DestinationKind.HealthLink && (string.IsNullOrWhiteSpace(e.ReceivingApp) || string.IsNullOrWhiteSpace(e.ReceivingFacility)))
+            errors.Add("HealthLink needs the laboratory's receiving application and its HealthLink EDI account (receiving facility).");
         if ((e.ReceivingApp?.Length ?? 0) > 60 || (e.ReceivingFacility?.Length ?? 0) > 60) errors.Add("Receiving application and facility: up to 60 characters.");
         if (await db.Destinations.AnyAsync(x => x.Code == code && x.Id != e.Id, ct)) errors.Add("Another laboratory already uses that code.");
         if (errors.Count > 0) return (null, errors);
         var d = e.Id is { } id ? await db.Destinations.SingleOrDefaultAsync(x => x.Id == id, ct) : null;
         if (e.Id is not null && d is null) return (null, ["Laboratory not found."]);
         if (d is null) { d = new LabDestination { Code = code, Name = e.Name.Trim() }; db.Destinations.Add(d); }
-        (d.Code, d.Name, d.Kind, d.Folder, d.ReceivingApp, d.ReceivingFacility, d.IsActive) = (code, e.Name.Trim(), e.Kind, Blank(e.Folder), Blank(e.ReceivingApp), Blank(e.ReceivingFacility), e.IsActive);
+        (d.Code, d.Name, d.Kind, d.Folder, d.ReceivingApp, d.ReceivingFacility, d.IsActive, d.AckFolder) = (code, e.Name.Trim(), e.Kind, Blank(e.Folder), Blank(e.ReceivingApp), Blank(e.ReceivingFacility), e.IsActive, e.Kind is DestinationKind.Hl7File or DestinationKind.HealthLink ? Blank(e.AckFolder) : null);
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(user, e.Id is null ? "Create" : "Update", "LabDestination", d.Id.ToString(), reason: $"{d.Code} {d.Kind}", ct: ct);
         return (d, []);
@@ -278,7 +284,7 @@ public sealed partial class LabRequestService(LreqDbContext db, PatientsDbContex
             var tests = Items(r.TestsJson);
             return new RequestRow(r.Id, r.Number, r.PatientId, p is null ? "?" : $"{p.FamilyName.ToUpperInvariant()}, {p.GivenNames}", p?.Nhi, p?.DateOfBirth, d?.Name, (d?.Kind ?? DestinationKind.Print).ToString(),
                 tests, Tubes(tests), r.Priority.ToString(), r.Fasting, r.Funding.ToString(), r.AccClaim, r.InsurerRef, r.ClinicalNotes, r.RequesterName, r.RequesterHpi, Copies(r.CopiesJson),
-                r.Status.ToString(), r.CreatedAt, r.CreatedBy, r.SentAt, r.SentFile, r.StandingOrderId is not null, r.CancelReason);
+                r.Status.ToString(), r.CreatedAt, r.CreatedBy, r.SentAt, r.SentFile, r.StandingOrderId is not null, r.CancelReason, r.Ack.ToString(), r.AckAt, r.AckText);
         }).ToList();
     }
 
@@ -303,6 +309,7 @@ public sealed partial class LabRequestService(LreqDbContext db, PatientsDbContex
         var r = await db.Requests.SingleOrDefaultAsync(x => x.Id == id, ct);
         if (r is null) return "Request not found.";
         if (r.Status == RequestStatus.Cancelled) return "This request was cancelled.";
+        if (r.Status == RequestStatus.Sent && r.Ack is not (AckStatus.Rejected or AckStatus.Error)) return "This request has already been sent.";
         var d = r.DestinationId is { } did ? await db.Destinations.AsNoTracking().SingleOrDefaultAsync(x => x.Id == did, ct) : null;
         if (d is null || !d.IsActive) return "The laboratory is not in use any more – choose another and make a new request.";
         var tests = Items(r.TestsJson);
@@ -318,8 +325,12 @@ public sealed partial class LabRequestService(LreqDbContext db, PatientsDbContex
             default:
                 var p = await patients.Patients.AsNoTracking().SingleAsync(x => x.Id == r.PatientId, ct);
                 var settings = await SettingsAsync(ct);
-                var text = Hl7Order(r, p, tests, d, settings.Facility, clock.GetUtcNow());
-                file = $"{r.Number}-{clock.GetUtcNow().ToNz():yyyyMMddHHmmss}.hl7";
+                var control = NextControlId(r);
+                var text = Hl7Order(r, p, tests, d, settings.Facility, clock.GetUtcNow(), control);
+                var check = CheckOrder(text, d.Kind);
+                if (check.Problems.Count > 0) return "The order can't be sent yet: " + string.Join(" ", check.Problems);
+                file = $"{control}-{clock.GetUtcNow().ToNz():yyyyMMddHHmmss}.hl7";
+                (r.ControlId, r.Ack, r.AckAt, r.AckText) = (control, AckStatus.None, null, null);
                 try
                 {
                     Directory.CreateDirectory(d.Folder!);
@@ -338,6 +349,77 @@ public sealed partial class LabRequestService(LreqDbContext db, PatientsDbContex
         return null;
     }
 
+    /// <summary>
+    /// Reads the laboratories' acknowledgements (HL7 ACK or ORR^O02 with an MSA segment) from each laboratory's acknowledgements folder – the
+    /// HealthLink inbox – and marks the order accepted, rejected or in error. Read files move to "done" (or "unmatched" when no order has that
+    /// control id), so each is read once. Safe to call again.
+    /// </summary>
+    public async Task<int> ReadAcksAsync(CancellationToken ct = default)
+    {
+        var n = 0;
+        foreach (var d in await db.Destinations.AsNoTracking().Where(x => x.IsActive && x.AckFolder != null).ToListAsync(ct))
+        {
+            if (!Directory.Exists(d.AckFolder)) continue;
+            string[] files;
+            try { files = Directory.GetFiles(d.AckFolder!).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".hl7" or ".ack" or ".txt" or ".msg").OrderBy(f => f, StringComparer.Ordinal).Take(500).ToArray(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
+            foreach (var f in files)
+            {
+                ct.ThrowIfCancellationRequested();
+                var matched = false;
+                try
+                {
+                    if (new FileInfo(f).Length <= 1_000_000 && ParseAck(await File.ReadAllTextAsync(f, ct)) is { } a)
+                    {
+                        var r = await db.Requests.SingleOrDefaultAsync(x => x.ControlId == a.ControlId, ct);
+                        if (r is not null)
+                        {
+                            matched = true;
+                            (r.Ack, r.AckAt, r.AckText) = (a.Status, clock.GetUtcNow(), a.Text);
+                            await db.SaveChangesAsync(ct);
+                            await audit.WriteAsync("system", "Acknowledged", "LabRequest", r.Id.ToString(), r.PatientId.ToString(), reason: $"{r.Number} {a.Status} by {d.Code}{(a.Text is null ? "" : ": " + a.Text)}", ct: ct);
+                            n++;
+                        }
+                    }
+                    var to = Path.Combine(d.AckFolder!, matched ? "done" : "unmatched");
+                    Directory.CreateDirectory(to);
+                    File.Move(f, Path.Combine(to, Path.GetFileName(f)), true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+        }
+        return n;
+    }
+
+    public sealed record AckFound(string ControlId, AckStatus Status, string? Text);
+
+    /// <summary>Reads MSA-1 (AA/CA accepted, AR/CR rejected, AE/CE error), MSA-2 (our control id) and the reason (MSA-3 and ERR) from an HL7 acknowledgement.</summary>
+    public static AckFound? ParseAck(string text)
+    {
+        var segs = text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+        var msa = segs.FirstOrDefault(s => s.StartsWith("MSA|", StringComparison.Ordinal));
+        if (msa is null) return null;
+        var f = Fields(msa);
+        var status = F(f, 1) switch { "AA" or "CA" => AckStatus.Accepted, "AR" or "CR" => AckStatus.Rejected, "AE" or "CE" => AckStatus.Error, _ => AckStatus.None };
+        var control = Unescape(F(f, 2));
+        if (status == AckStatus.None || control.Length is 0 or > 40) return null;
+        var reasons = new List<string>();
+        if (Unescape(F(f, 3)) is { Length: > 0 } t) reasons.Add(t);
+        foreach (var err in segs.Where(s => s.StartsWith("ERR|", StringComparison.Ordinal)).Select(Fields))
+        {
+            // v2.4 ERR-1 is segment^sequence^field^code&text; v2.5 puts the text in ERR-8.
+            var code = F(err, 1).Split('^');
+            var e = code.Length > 3 ? code[3].Split('&') : [];
+            var txt = e.Length > 1 ? e[1] : F(err, 8);
+            if (Unescape(txt) is { Length: > 0 } u && !reasons.Contains(u)) reasons.Add(u);
+        }
+        var reason = string.Join("; ", reasons);
+        return new(control, status, reason.Length == 0 ? null : reason[..Math.Min(reason.Length, 500)]);
+    }
+
+    private static string Unescape(string s) => s.Replace(@"\F\", "|", StringComparison.Ordinal).Replace(@"\S\", "^", StringComparison.Ordinal).Replace(@"\T\", "&", StringComparison.Ordinal)
+        .Replace(@"\R\", "~", StringComparison.Ordinal).Replace(@"\E\", @"\", StringComparison.Ordinal).Trim();
+
     /// <summary>Text for HL7 v2: no field, component, repeat, escape or sub-component characters, no line breaks.</summary>
     public static string H(string? s)
     {
@@ -348,16 +430,91 @@ public sealed partial class LabRequestService(LreqDbContext db, PatientsDbContex
         return sb.ToString();
     }
 
-    /// <summary>An HL7 v2.4 ORM^O01 new order: one ORC/OBR per test, placer order number = the request number (results come back with it).</summary>
-    public static string Hl7Order(LabRequest r, Patient p, IReadOnlyList<SheetItem> tests, LabDestination d, string facility, DateTimeOffset now)
+    /// <summary>Message control id for the next send: the request number and a send count (RQ000001-1, RQ000001-2 after a rejection) – at most 20 characters (HL7 v2.4 MSH-10).</summary>
+    public static string NextControlId(LabRequest r)
+    {
+        var n = r.ControlId is { } c && c.LastIndexOf('-') is var i and > 0 && int.TryParse(c.AsSpan(i + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var k) ? k + 1 : 1;
+        return $"{r.Number}-{n.ToString(CultureInfo.InvariantCulture)}";
+    }
+
+    /// <summary>The order message a request would send now, with its checks (nothing is written or changed).</summary>
+    public async Task<OrderCheck?> PreviewOrderAsync(Guid id, CancellationToken ct = default)
+    {
+        var r = await db.Requests.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (r is null) return null;
+        var d = r.DestinationId is { } did ? await db.Destinations.AsNoTracking().SingleOrDefaultAsync(x => x.Id == did, ct) : null;
+        if (d is null || d.Kind is not (DestinationKind.Hl7File or DestinationKind.HealthLink)) return new("", ["This laboratory does not take electronic orders."], []);
+        var p = await patients.Patients.AsNoTracking().SingleAsync(x => x.Id == r.PatientId, ct);
+        var text = Hl7Order(r, p, Items(r.TestsJson), d, (await SettingsAsync(ct)).Facility, clock.GetUtcNow(), NextControlId(r));
+        return CheckOrder(text, d.Kind);
+    }
+
+    private static string[] Fields(string seg) => seg.Split('|');
+    private static string F(string[] f, int n, bool msh = false) { var i = msh ? n - 1 : n; return i < f.Length ? f[i] : ""; }
+
+    /// <summary>
+    /// Checks an ORM^O01 against what HISO 10008.2:2024 (NZ pathology and radiology messaging, HL7 v2.4) and HealthLink need and BrightPAS can check
+    /// without the laboratory: message type, version, control id length, receiving application and EDI account, patient identity (NHI), the ordering
+    /// practitioner (CPN), and a coded test on every OBR. Problems stop the send; warnings are shown only.
+    /// </summary>
+    public static OrderCheck CheckOrder(string text, DestinationKind kind)
+    {
+        var problems = new List<string>(); var warnings = new List<string>();
+        var segs = text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+        var msh = segs.FirstOrDefault(s => s.StartsWith("MSH|", StringComparison.Ordinal));
+        if (msh is null) return new(text, ["No MSH segment."], []);
+        var m = Fields(msh);
+        if (F(m, 9, true) != "ORM^O01") problems.Add("The message type is not ORM^O01.");
+        if (F(m, 12, true) != "2.4") problems.Add("The HL7 version is not 2.4.");
+        var control = F(m, 10, true);
+        if (control.Length is 0 or > 20) problems.Add("The message control id must be 1 to 20 characters.");
+        if (F(m, 4, true).Length == 0) problems.Add("Our sending facility code is missing (lab request settings).");
+        if (kind == DestinationKind.HealthLink && (F(m, 5, true).Length == 0 || F(m, 6, true).Length == 0))
+            problems.Add("The laboratory's receiving application and HealthLink EDI account are missing.");
+        var pid = segs.FirstOrDefault(s => s.StartsWith("PID|", StringComparison.Ordinal));
+        if (pid is null) problems.Add("No PID (patient) segment.");
+        else
+        {
+            var f = Fields(pid);
+            var id = F(f, 3).Split('^');
+            if (id.Length > 3 && id[3] == "NHI")
+            {
+                if (!BrightPAS.Core.Patients.NhiValidator.Validate(id[0]).IsValid) problems.Add("The patient's NHI number is not valid.");
+            }
+            else warnings.Add("The patient has no NHI number – the laboratory may not match the result to the right person.");
+            if (F(f, 5).Split('^')[0].Length == 0) problems.Add("The patient's family name is missing.");
+            if (F(f, 7).Length != 8) problems.Add("The patient's date of birth is missing.");
+            if (F(f, 8) is not ("F" or "M" or "O" or "U")) problems.Add("The patient's sex is missing.");
+        }
+        var orcs = segs.Where(s => s.StartsWith("ORC|", StringComparison.Ordinal)).Select(Fields).ToList();
+        var obrs = segs.Where(s => s.StartsWith("OBR|", StringComparison.Ordinal)).Select(Fields).ToList();
+        if (obrs.Count == 0) problems.Add("No tests (OBR segments).");
+        if (orcs.Count != obrs.Count) problems.Add("Each test needs its own ORC and OBR.");
+        foreach (var o in orcs)
+        {
+            if (F(o, 1) != "NW") problems.Add("ORC-1 must be NW (new order).");
+            if (F(o, 2).Length == 0) problems.Add("ORC-2 placer order number is missing.");
+        }
+        var who = orcs.Select(o => F(o, 12).Split('^')).FirstOrDefault();
+        if (who is null || who.Length < 2 || who[1].Length == 0) problems.Add("The requesting practitioner's name is missing.");
+        else if (!HpiCpn().IsMatch(who[0])) warnings.Add("The requesting practitioner has no HPI number (CPN) – HealthLink laboratories normally need it to send results back.");
+        foreach (var o in obrs)
+            if (F(o, 4).Split('^')[0].Length == 0) problems.Add($"Test {F(o, 1)} has no code.");
+        return new(text, problems.Distinct(StringComparer.Ordinal).ToList(), warnings);
+    }
+
+    /// <summary>An HL7 v2.4 ORM^O01 new order (HISO 10008.2): one ORC/OBR per test, placer order number = the request number (results come back with it).</summary>
+    public static string Hl7Order(LabRequest r, Patient p, IReadOnlyList<SheetItem> tests, LabDestination d, string facility, DateTimeOffset now, string? controlId = null)
     {
         var ts = now.ToNz().ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
         var sex = p.Sex switch { BirthSex.Female => "F", BirthSex.Male => "M", BirthSex.Indeterminate => "O", _ => "U" };
-        var requester = $"{H(r.RequesterHpi)}^{H(r.RequesterName)}";
+        // XCN with the Medical Council as assigning authority (CPN), as HISO 10008.2 asks for practitioners.
+        static string Xcn(string? hpi, string? name) => $"{H(hpi)}^{H(name)}^^^^^^^{(string.IsNullOrEmpty(hpi) ? "" : "NZMC")}";
+        var requester = Xcn(r.RequesterHpi, r.RequesterName);
         var copies = Copies(r.CopiesJson);
         var sb = new StringBuilder();
         void Seg(string s) => sb.Append(s).Append('\r');
-        Seg($"MSH|^~\\&|BRIGHTPAS|{H(facility)}|{H(d.ReceivingApp ?? d.Code)}|{H(d.ReceivingFacility ?? d.Code)}|{ts}||ORM^O01|{H(r.Number)}-{ts}|P|2.4|||AL|NE|NZL");
+        Seg($"MSH|^~\\&|BRIGHTPAS|{H(facility)}|{H(d.ReceivingApp ?? d.Code)}|{H(d.ReceivingFacility ?? d.Code)}|{ts}||ORM^O01|{H(controlId ?? NextControlId(r))}|P|2.4|||AL|NE|NZL");
         Seg($"PID|1||{H(p.Nhi ?? p.Mrn)}^^^{(p.Nhi is null ? H(facility) : "NHI")}^{(p.Nhi is null ? "MR" : "NI")}||{H(p.FamilyName)}^{H(p.GivenNames)}||{p.DateOfBirth:yyyyMMdd}|{sex}|||{H(p.AddressLine1)}^{H(p.AddressLine2)}^{H(p.City)}^^{H(p.Postcode)}^NZL||{H(p.MobilePhone ?? p.HomePhone)}");
         Seg($"PV1|1|O|||||{requester}");
         var funding = r.Funding switch { RequestFunding.Acc => $"ACC {r.AccClaim}", RequestFunding.Insurer => $"Insurer {r.InsurerRef}", RequestFunding.Private => "Private – patient pays", RequestFunding.Overseas => "Overseas visitor – not eligible for public funding", _ => "Publicly funded" };
@@ -366,7 +523,7 @@ public sealed partial class LabRequestService(LreqDbContext db, PatientsDbContex
         {
             n++;
             Seg($"ORC|NW|{H(r.Number)}||{H(r.Number)}|||^^^^^{(r.Priority == RequestPriority.Urgent ? "S" : "R")}||{ts}|||{requester}");
-            Seg($"OBR|{n}|{H(r.Number)}||{H(t.Code)}^{H(t.Name)}^L|{(r.Priority == RequestPriority.Urgent ? "S" : "R")}|{ts}|||||||{H(r.ClinicalNotes)}||{H(t.Tube)}|{requester}||||||||||^^^^^{(r.Priority == RequestPriority.Urgent ? "S" : "R")}||{string.Join('~', copies.Select(c => $"{H(c.Hpi)}^{H(c.Name)}"))}");
+            Seg($"OBR|{n}|{H(r.Number)}||{H(t.Code)}^{H(t.Name)}^L|{(r.Priority == RequestPriority.Urgent ? "S" : "R")}|{ts}|||||||{H(r.ClinicalNotes)}||{H(t.Tube)}|{requester}||||||||||^^^^^{(r.Priority == RequestPriority.Urgent ? "S" : "R")}||{string.Join('~', copies.Select(c => Xcn(c.Hpi, c.Name)))}");
         }
         Seg($"NTE|1|P|Funding: {H(funding)}{(r.Fasting ? "; patient fasting" : "")}");
         return sb.ToString();

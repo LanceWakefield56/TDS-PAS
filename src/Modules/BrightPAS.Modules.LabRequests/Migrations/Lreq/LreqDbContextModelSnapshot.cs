@@ -29,6 +29,10 @@ namespace BrightPAS.Modules.LabRequests.Migrations.Lreq
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AckFolder")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -77,6 +81,18 @@ namespace BrightPAS.Modules.LabRequests.Migrations.Lreq
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("Ack")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTimeOffset?>("AckAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("AckText")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("CancelReason")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
@@ -84,6 +100,10 @@ namespace BrightPAS.Modules.LabRequests.Migrations.Lreq
                     b.Property<string>("ClinicalNotes")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ControlId")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
 
                     b.Property<string>("CopiesJson")
                         .IsRequired()
@@ -157,6 +177,8 @@ namespace BrightPAS.Modules.LabRequests.Migrations.Lreq
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ControlId");
 
                     b.HasIndex("Number")
                         .IsUnique();

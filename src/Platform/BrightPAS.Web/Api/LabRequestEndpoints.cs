@@ -79,6 +79,10 @@ public static class LabRequestEndpoints
         }).RequireAuthorization(Permissions.LreqRequest);
         g.MapPost("/requests/{id:guid}/send", async (Guid id, ClaimsPrincipal u, LabRequestService svc, LabRequestLinks links) =>
             Done(await svc.SendAsync(id, Me(u), (r, tests) => links.OwnLabAsync(r, tests, Me(u))))).RequireAuthorization(Permissions.LreqRequest);
+        // 0.90: the HL7 order a request would send, with the HISO 10008.2 checks, and reading the laboratories' acknowledgements now.
+        g.MapGet("/requests/{id:guid}/hl7", async (Guid id, LabRequestService svc) => await svc.PreviewOrderAsync(id) is { } c ? Results.Ok(c) : Results.NotFound())
+            .RequireAuthorization(Permissions.LreqRequest);
+        g.MapPost("/acks/run", async (LabRequestService svc) => Results.Ok(new { read = await svc.ReadAcksAsync() })).RequireAuthorization(Permissions.LreqRequest);
         g.MapPost("/requests/{id:guid}/cancel", async (Guid id, ReasonBody b, ClaimsPrincipal u, LabRequestService svc) => Done(await svc.CancelAsync(id, b.Reason, Me(u))))
             .RequireAuthorization(Permissions.LreqRequest);
         // The request form as a PDF (password-protected unless the export policy allows otherwise).

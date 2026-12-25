@@ -271,3 +271,64 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [lreq].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053437_LabAcks090'
+)
+BEGIN
+    ALTER TABLE [lreq].[Requests] ADD [Ack] nvarchar(10) NOT NULL DEFAULT N'';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [lreq].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053437_LabAcks090'
+)
+BEGIN
+    ALTER TABLE [lreq].[Requests] ADD [AckAt] datetimeoffset NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [lreq].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053437_LabAcks090'
+)
+BEGIN
+    ALTER TABLE [lreq].[Requests] ADD [AckText] nvarchar(500) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [lreq].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053437_LabAcks090'
+)
+BEGIN
+    ALTER TABLE [lreq].[Requests] ADD [ControlId] nvarchar(40) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [lreq].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053437_LabAcks090'
+)
+BEGIN
+    ALTER TABLE [lreq].[Destinations] ADD [AckFolder] nvarchar(400) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [lreq].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053437_LabAcks090'
+)
+BEGIN
+    CREATE INDEX [IX_Requests_ControlId] ON [lreq].[Requests] ([ControlId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [lreq].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053437_LabAcks090'
+)
+BEGIN
+    INSERT INTO [lreq].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261225053437_LabAcks090', N'10.0.16');
+END;
+
+COMMIT;
+GO
+

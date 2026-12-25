@@ -98,19 +98,24 @@ public sealed class LabRequestLinks(LicenceCache licence, IServiceProvider sp, T
         Has(LabsModule.Id) ? await sp.GetRequiredService<LabsDbContext>().Reports.AsNoTracking().Where(x => x.Id == reportId).Select(x => x.PatientId).SingleOrDefaultAsync(ct) : null;
 }
 
-/// <summary>Every hour: links new results to our requests, sends result copies, and makes standing-order requests that are coming due (lab requests licence).</summary>
+/// <summary>Every 10 minutes: reads the laboratories' order acknowledgements; every hour: links new results to our requests, sends result copies, and makes standing-order requests that are coming due (lab requests licence).</summary>
 public sealed class LabRequestWorker(IServiceScopeFactory scopes, LicenceCache licence, TimeProvider clock, ILogger<LabRequestWorker> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromHours(1));
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(10));
         var since = clock.GetUtcNow().AddDays(-2);
+        var tick = -1;
         do
         {
+            tick++;
             if (licence.Status.AccessTo(LabRequestsModule.Id) == ModuleAccess.None) continue;
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
+                var acks = await scope.ServiceProvider.GetRequiredService<LabRequestService>().ReadAcksAsync(stoppingToken);
+                if (acks > 0) log.LogInformation("Lab requests: {Count} order acknowledgements read.", acks);
+                if (tick % 6 != 0) continue;
                 var started = clock.GetUtcNow();
                 var n = await RunAsync(scope.ServiceProvider, since, stoppingToken);
                 since = started.AddMinutes(-10);

@@ -243,6 +243,68 @@ public sealed class LabRequestsTests
         Assert.Empty(await sb.FreedSlotsAsync(7)); // filled
     }
 
+    [Fact]
+    public async Task HealthLink_orders_are_checked_and_acknowledgements_mark_them_accepted_or_rejected()
+    {
+        await using var h = new ModulesHost();
+        var p = await h.PatientAsync();
+        await using var scope = h.Scope();
+        var svc = scope.ServiceProvider.GetRequiredService<LabRequestService>();
+        var root = Path.Combine(Path.GetTempPath(), "brightpas-hl-" + Guid.NewGuid().ToString("N"));
+        var (outbox, inbox) = (Path.Combine(root, "out"), Path.Combine(root, "in"));
+        try
+        {
+            Assert.Contains("HealthLink needs the laboratory's receiving application and its HealthLink EDI account (receiving facility).",
+                (await svc.SaveDestinationAsync(new(null, "medlab", "Medlab", DestinationKind.HealthLink, outbox, null, null, true), "admin")).Errors);
+            var (lab, e) = await svc.SaveDestinationAsync(new(null, "medlab", "Medlab", DestinationKind.HealthLink, outbox, "MEDLAB", "medlabcn", true, inbox), "admin");
+            Assert.Empty(e);
+            Assert.Equal(inbox, lab!.AckFolder);
+            Assert.Empty(await svc.SaveSettingsAsync(new("TDSNELSON", lab.Id, 3, null), "admin"));
+            var (req, errors) = await svc.CreateAsync(new(p.Id, null, null, ["CBC"], RequestPriority.Routine, false, RequestFunding.Public, null, null, null, "Dr Hall", null, null), "dr");
+            Assert.Empty(errors);
+
+            var check = (await svc.PreviewOrderAsync(req!.Id))!;
+            Assert.Empty(check.Problems);
+            Assert.Contains(check.Warnings, w => w.Contains("no HPI number", StringComparison.Ordinal));
+            Assert.Contains("|ORM^O01|RQ000001-1|P|2.4|", check.Message);
+            Assert.Contains("|^Dr Hall^^^^^^^|", check.Message); // XCN, no CPN so no NZMC authority
+
+            var bad = "MSH|^~\\&|BRIGHTPAS||||20261225||ORM^O01|" + new string('X', 21) + "|P|2.3\rPID|1||NOPE1^^^NHI^NI||^A||1980|F\rORC|XO|\rOBR|1|RQ1||\r";
+            var c = LabRequestService.CheckOrder(bad, DestinationKind.HealthLink);
+            Assert.Contains("The HL7 version is not 2.4.", c.Problems);
+            Assert.Contains("The message control id must be 1 to 20 characters.", c.Problems);
+            Assert.Contains("The laboratory's receiving application and HealthLink EDI account are missing.", c.Problems);
+            Assert.Contains("The patient's NHI number is not valid.", c.Problems);
+            Assert.Contains("ORC-1 must be NW (new order).", c.Problems);
+            Assert.Contains("Test 1 has no code.", c.Problems);
+
+            Assert.Null(await svc.SendAsync(req.Id, "dr"));
+            Assert.Equal("This request has already been sent.", await svc.SendAsync(req.Id, "dr"));
+            var sent = await File.ReadAllTextAsync(Directory.GetFiles(outbox).Single());
+            Assert.StartsWith("MSH|^~\\&|BRIGHTPAS|TDSNELSON|MEDLAB|medlabcn|", sent);
+
+            // The laboratory rejects it (v2.4 ERR with code&text), then we fix and send again; the second order is accepted.
+            Directory.CreateDirectory(inbox);
+            await File.WriteAllTextAsync(Path.Combine(inbox, "a1.hl7"), "MSH|^~\\&|MEDLAB|medlabcn|BRIGHTPAS|TDSNELSON|20261225||ACK^O01|M1|P|2.4\rMSA|AR|RQ000001-1|Unknown test code\rERR|OBR^1^4^203&Unknown test CBC\r");
+            await File.WriteAllTextAsync(Path.Combine(inbox, "stray.ack"), "MSH|^~\\&|X|Y|||20261225||ACK|M2|P|2.4\rMSA|AA|NOT-OURS\r");
+            Assert.Equal(1, await svc.ReadAcksAsync());
+            var row = (await svc.GetAsync(req.Id))!;
+            Assert.Equal(("Rejected", "Unknown test code; Unknown test CBC"), (row.Ack, row.AckText));
+            Assert.True(File.Exists(Path.Combine(inbox, "done", "a1.hl7")));
+            Assert.True(File.Exists(Path.Combine(inbox, "unmatched", "stray.ack")));
+            Assert.Equal(0, await svc.ReadAcksAsync()); // each file read once
+
+            Assert.Null(await svc.SendAsync(req.Id, "dr")); // send again after a rejection
+            Assert.Equal(2, Directory.GetFiles(outbox).Length);
+            await File.WriteAllTextAsync(Path.Combine(inbox, "a2.hl7"), "MSH|^~\\&|MEDLAB|medlabcn|BRIGHTPAS|TDSNELSON|20261225||ORR^O02|M3|P|2.4\nMSA|AA|RQ000001-2\n");
+            Assert.Equal(1, await svc.ReadAcksAsync());
+            row = (await svc.GetAsync(req.Id))!;
+            Assert.Equal(("Accepted", (string?)null), (row.Ack, row.AckText));
+            Assert.Null(LabRequestService.ParseAck("MSH|^~\\&|X\rMSA|ZZ|RQ1\r"));
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+
     private static IReadOnlyList<ShortNoticeEntry> ShortNoticeService_Match(ShortNoticeEntry e, Guid clinicId, DateTimeOffset at, DateTimeOffset now) =>
         SelfBookService.Match([e], ShortNoticeKind.Clinic, clinicId, at, 15, now);
 }

@@ -79,6 +79,7 @@ public sealed class Bot(Options o, Report report, IPlaywright pw, IBrowser brows
     {
         for (var attempt = 1; ; attempt++)
         {
+            await PaceSignInAsync();
             var s = await NewContextAsync(user, size, mobile);
             try
             {
@@ -114,13 +115,36 @@ public sealed class Bot(Options o, Report report, IPlaywright pw, IBrowser brows
             {
                 var text = await s.SafeTextAsync();
                 await s.DisposeAsync();
-                if (text.Contains("Too many", StringComparison.OrdinalIgnoreCase) || text.Contains("429", StringComparison.Ordinal))
+                // The sign-in limit (10 calls a minute from one address) often shows no message on screen, so any failed try
+                // waits for the window to clear when other sign-ins were made in the last minute.
+                bool busy;
+                lock (_signIns) busy = _signIns.Count(t => t > DateTimeOffset.UtcNow.AddSeconds(-60)) > 1;
+                if (busy || text.Contains("Too many", StringComparison.OrdinalIgnoreCase) || text.Contains("429", StringComparison.Ordinal))
                 {
                     R.Add("signin", user, "/signin", "Sign-in rate limit reached (expected protection) – waiting a minute", Outcome.Info);
                     await Task.Delay(61000);
                 }
                 else await Task.Delay(2000);
             }
+        }
+    }
+
+    private readonly List<DateTimeOffset> _signIns = [];
+
+    /// <summary>Keeps to 4 sign-ins a minute (each uses 2–3 of the 10 sign-in calls a minute the server allows from one address).</summary>
+    private async Task PaceSignInAsync()
+    {
+        while (true)
+        {
+            TimeSpan wait;
+            lock (_signIns)
+            {
+                var now = DateTimeOffset.UtcNow;
+                _signIns.RemoveAll(t => t <= now.AddSeconds(-62));
+                if (_signIns.Count < 4) { _signIns.Add(now); return; }
+                wait = _signIns[0].AddSeconds(62) - now;
+            }
+            await Task.Delay(wait > TimeSpan.Zero ? wait : TimeSpan.FromMilliseconds(200));
         }
     }
 

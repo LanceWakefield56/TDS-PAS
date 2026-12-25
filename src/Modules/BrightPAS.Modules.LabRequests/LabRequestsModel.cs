@@ -50,8 +50,13 @@ public sealed class LabDestination
     public string? Folder { get; set; }
     public string? ReceivingApp { get; set; }
     public string? ReceivingFacility { get; set; }
+    /// <summary>Folder the laboratory's acknowledgements (HL7 ACK / ORR) come back to – the HealthLink inbox (0.90). Empty = no acknowledgements read.</summary>
+    public string? AckFolder { get; set; }
     public bool IsActive { get; set; } = true;
 }
+
+/// <summary>What the laboratory said about an electronic order (0.90): accepted (AA/CA), rejected (AR/CR) or an error (AE/CE).</summary>
+public enum AckStatus { None = 0, Accepted = 1, Rejected = 2, Error = 3 }
 
 /// <summary>A laboratory's own request sheet, imported from a list of tick boxes (section, code, name, tube).</summary>
 public sealed class RequestSheet
@@ -98,6 +103,11 @@ public sealed class LabRequest
     public string? SentFile { get; set; }
     public Guid? StandingOrderId { get; set; }
     public string? CancelReason { get; set; }
+    /// <summary>HL7 message control id of the last order sent (MSH-10) – the laboratory's acknowledgement names it (MSA-2).</summary>
+    public string? ControlId { get; set; }
+    public AckStatus Ack { get; set; }
+    public DateTimeOffset? AckAt { get; set; }
+    public string? AckText { get; set; }
 }
 
 /// <summary>Standing (repeat) order: a request made again every so many days, with a recall when it is due.</summary>
@@ -180,7 +190,7 @@ public sealed class LreqDbContext(DbContextOptions<LreqDbContext> options) : DbC
         b.Entity<LabDestination>(e =>
         {
             e.ToTable("Destinations"); e.HasIndex(x => x.Code).IsUnique(); e.Property(x => x.Code).HasMaxLength(20); e.Property(x => x.Name).HasMaxLength(150);
-            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20); e.Property(x => x.Folder).HasMaxLength(400); e.Property(x => x.ReceivingApp).HasMaxLength(60); e.Property(x => x.ReceivingFacility).HasMaxLength(60);
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20); e.Property(x => x.Folder).HasMaxLength(400); e.Property(x => x.ReceivingApp).HasMaxLength(60); e.Property(x => x.ReceivingFacility).HasMaxLength(60); e.Property(x => x.AckFolder).HasMaxLength(400);
         });
         b.Entity<RequestSheet>(e => { e.ToTable("Sheets"); e.Property(x => x.Name).HasMaxLength(150); e.Property(x => x.ImportedFrom).HasMaxLength(200); e.Property(x => x.UpdatedBy).HasMaxLength(100); });
         b.Entity<LabRequest>(e =>
@@ -190,6 +200,7 @@ public sealed class LreqDbContext(DbContextOptions<LreqDbContext> options) : DbC
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(12); e.Property(x => x.AccClaim).HasMaxLength(20); e.Property(x => x.InsurerRef).HasMaxLength(40);
             e.Property(x => x.ClinicalNotes).HasMaxLength(1000); e.Property(x => x.RequesterName).HasMaxLength(150); e.Property(x => x.RequesterHpi).HasMaxLength(10);
             e.Property(x => x.CreatedBy).HasMaxLength(100); e.Property(x => x.SentFile).HasMaxLength(200); e.Property(x => x.CancelReason).HasMaxLength(300);
+            e.Property(x => x.ControlId).HasMaxLength(40); e.HasIndex(x => x.ControlId); e.Property(x => x.Ack).HasConversion<string>().HasMaxLength(10); e.Property(x => x.AckText).HasMaxLength(500);
         });
         b.Entity<StandingOrder>(e =>
         {
