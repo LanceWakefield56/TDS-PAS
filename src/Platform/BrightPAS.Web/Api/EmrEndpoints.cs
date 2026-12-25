@@ -15,11 +15,17 @@ public static class EmrEndpoints
     private static IResult Done(string? error) => error is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { error } });
     private static IResult Errors(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/emr/episodes/{id:guid}/admit.</summary>
     public sealed record AdmitRequest(bool SedationOrAnaesthesia);
+    /// <summary>Request body for POST /api/emr/episodes/{id:guid}/stage.</summary>
     public sealed record StageRequest(EpisodeStage Stage);
+    /// <summary>Request body for POST /api/emr/counts/{id:guid}/resolve.</summary>
     public sealed record ResolveRequest(string Note);
+    /// <summary>Request body for POST /api/emr/specimens/{id:guid}/step.</summary>
     public sealed record SpecimenStep(SpecimenStatus To, string? Courier);
+    /// <summary>Request body for PUT /api/emr/notes/{id:guid}.</summary>
     public sealed record DraftNote(string Text, bool Sign);
+    /// <summary>Request body for POST /api/emr/controlled-drugs.</summary>
     public sealed record NewDrug(string Name, string Strength, string Form);
 
     /// <summary>Wraps service calls that throw for a closed or missing episode into a plain-English 400/404.</summary>

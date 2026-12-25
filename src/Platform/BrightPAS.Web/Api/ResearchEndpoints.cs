@@ -10,6 +10,7 @@ namespace BrightPAS.Web.Api;
 public static class ResearchEndpoints
 {
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
+    /// <summary>Request body for POST /api/research/extracts/{id:guid}/decide.</summary>
     public sealed record DecideRequest(bool Approve, string? Note);
 
     private static object View(Extract x) => new

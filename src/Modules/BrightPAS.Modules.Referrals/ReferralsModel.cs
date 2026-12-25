@@ -6,6 +6,7 @@ using BrightPAS.Core.Modules;
 
 namespace BrightPAS.Modules.Referrals;
 
+/// <summary>The Referrals &amp; waitlist module. Referral intake and triage, the surgical waitlist, and booking theatre from the waitlist.</summary>
 public sealed class ReferralsModule : IPasModule
 {
     public const string Id = "referrals";
@@ -25,13 +26,16 @@ public enum ReferralSource { GeneralPractice = 1, Specialist = 2, SelfReferral =
 /// <summary>Who is expected to pay. Publicly funded (Health NZ outsourced) work is reportable to NBRS.</summary>
 public enum Funder { SelfPay = 1, Insurer = 2, Acc = 3, HealthNz = 4, Other = 5 }
 
+/// <summary>Choices for NewReferral.Service, NewWaitlistEntry.Service, Referral.Service and others.</summary>
 public enum ServiceType { Surgical = 1, Endoscopy = 2 }
 
+/// <summary>Choices for Referral.Status.</summary>
 public enum ReferralStatus { Received = 1, Accepted = 2, Declined = 3, Withdrawn = 4 }
 
 /// <summary>Clinical urgency. Target days come from <see cref="ReferralSettings"/>.</summary>
 public enum Priority { Urgent = 1, SemiUrgent = 2, Routine = 3 }
 
+/// <summary>Choices for WaitlistEntry.Status.</summary>
 public enum WaitlistStatus { Waiting = 1, OnHold = 2, Booked = 3, Completed = 4, Removed = 5 }
 
 /// <summary>A referral letter received from a GP, specialist, funder or the patient.</summary>
@@ -42,7 +46,9 @@ public sealed class Referral
     public Guid PatientId { get; set; }
     public DateOnly ReceivedOn { get; set; }
     public ReferralSource Source { get; set; }
+    /// <summary>Name of the referrer.</summary>
     public string ReferrerName { get; set; } = "";
+    /// <summary>Practice or organisation of the referrer.</summary>
     public string? ReferrerOrganisation { get; set; }
     /// <summary>HPI person or facility identifier of the referrer, when known.</summary>
     public string? ReferrerHpi { get; set; }
@@ -56,6 +62,7 @@ public sealed class Referral
     public ReferralStatus Status { get; set; } = ReferralStatus.Received;
     public DateTimeOffset? TriagedAt { get; set; }
     public string? TriagedBy { get; set; }
+    /// <summary>Notes from triage.</summary>
     public string? TriageNotes { get; set; }
     public string? DeclineReason { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
@@ -69,9 +76,13 @@ public sealed class WaitlistEntry
     public Guid? ReferralId { get; set; }
     public Guid PatientId { get; set; }
     public string Procedure { get; set; } = "";
+    /// <summary>Side of the body.</summary>
     public Theatre.Laterality Laterality { get; set; }
+    /// <summary>Kind of anaesthetic.</summary>
     public Theatre.AnaestheticType Anaesthetic { get; set; } = Theatre.AnaestheticType.General;
+    /// <summary>Expected length in minutes.</summary>
     public int DurationMinutes { get; set; } = 30;
+    /// <summary>Surgical or endoscopy.</summary>
     public ServiceType Service { get; set; }
     /// <summary>Specialist (core.Clinicians).</summary>
     public Guid SpecialistId { get; set; }
@@ -81,11 +92,14 @@ public sealed class WaitlistEntry
     public DateOnly AddedOn { get; set; }
     public DateOnly TargetDate { get; set; }
     public WaitlistStatus Status { get; set; } = WaitlistStatus.Waiting;
+    /// <summary>Why the entry is on hold.</summary>
     public string? HoldReason { get; set; }
     /// <summary>Patient not ready (or unavailable) until this date; not counted as waiting time for publicly funded reporting.</summary>
     public DateOnly? HoldUntil { get; set; }
     public Guid? BookingId { get; set; }
+    /// <summary>Date the patient is booked for.</summary>
     public DateOnly? BookedFor { get; set; }
+    /// <summary>Why it was taken off the list.</summary>
     public string? RemovedReason { get; set; }
     public string? Notes { get; set; }
     public DateTimeOffset StatusAt { get; set; }
@@ -97,19 +111,27 @@ public sealed class WaitlistEntry
 public sealed class ReferralSettings
 {
     public int Id { get; set; } = 1;
+    /// <summary>Days allowed for urgent referrals.</summary>
     public int UrgentDays { get; set; } = 30;
+    /// <summary>Days allowed for semi-urgent referrals.</summary>
     public int SemiUrgentDays { get; set; } = 90;
     public int RoutineDays { get; set; } = 120;
+    /// <summary>Next referral number.</summary>
     public int NextReferralNumber { get; set; } = 1;
     // NBRS extract (publicly funded patients) – codes supplied by Health NZ; set by an administrator.
+    /// <summary>NBRS agency code.</summary>
     public string? NbrsAgencyCode { get; set; }
+    /// <summary>NBRS facility code.</summary>
     public string? NbrsFacilityCode { get; set; }
+    /// <summary>NBRS specialty code for surgery.</summary>
     public string? NbrsSpecialtySurgical { get; set; }
+    /// <summary>NBRS specialty code for endoscopy.</summary>
     public string? NbrsSpecialtyEndoscopy { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Referrals &amp; waitlist module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class ReferralsDbContext(DbContextOptions<ReferralsDbContext> options) : DbContext(options)
 {
     public const string Schema = "referrals";
@@ -180,6 +202,7 @@ public sealed class ReferralsDbContext(DbContextOptions<ReferralsDbContext> opti
     }
 }
 
+/// <summary>Lets the dotnet ef tool create ReferralsDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class ReferralsDbContextFactory : IDesignTimeDbContextFactory<ReferralsDbContext>
 {
     public ReferralsDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<ReferralsDbContext>()

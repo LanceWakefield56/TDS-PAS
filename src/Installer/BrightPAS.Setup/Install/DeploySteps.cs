@@ -41,6 +41,7 @@ public static class MessagingVendors
         ?? throw new ArgumentException($"Unknown {what} '{value}'. Use one of: {string.Join(", ", allowed)}.");
 }
 
+/// <summary>Finds and unpacks the web site files that Setup carries.</summary>
 public static class WebPackage
 {
     /// <summary>Finds the newest BrightPAS-Web-*.zip next to Setup.exe (or the explicit path).</summary>

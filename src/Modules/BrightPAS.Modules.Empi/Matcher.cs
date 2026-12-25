@@ -5,6 +5,7 @@ namespace BrightPAS.Modules.Empi;
 
 /// <summary>Demographics compared by the matcher.</summary>
 public sealed record Person(string FamilyName, string GivenNames, DateOnly? DateOfBirth, string Sex, string? HealthId, string? Postcode, string? Phone);
+/// <summary>Returned by Matcher.Score.</summary>
 public sealed record MatchScore(int Score, IReadOnlyList<string> Reasons)
 {
     public string Text => string.Join("; ", Reasons);

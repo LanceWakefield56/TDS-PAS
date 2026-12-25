@@ -5,6 +5,7 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Identity;
 
+/// <summary>Returned by RoleAdminService.ListAsync.</summary>
 public sealed record RoleView(string Name, string? Description, bool IsDefault, int Users, IReadOnlyList<string> Permissions);
 
 /// <summary>Lets System Administrators change which permissions each role has, and add custom roles. Every change is audited.</summary>

@@ -1,6 +1,8 @@
 namespace BrightPAS.Modules.Medicines;
 
+/// <summary>Returned by MedicineExamples.I, and passed to MedicineExamples.M.</summary>
 public sealed record ExampleIngredient(string Ingredient, decimal? Amount, string? Unit, decimal? PerMl = null);
+/// <summary>Returned by MedicineExamples.M.</summary>
 public sealed record ExampleMedicine(string Name, string Form, string Route, IReadOnlyList<ExampleIngredient> Ingredients);
 
 /// <summary>

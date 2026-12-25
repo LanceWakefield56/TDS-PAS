@@ -17,17 +17,29 @@ public static class Research2Endpoints
     private static IResult Done(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
     private static IResult Made(Guid? id, IReadOnlyList<string> e) => id is { } i ? Results.Ok(new { id = i }) : Results.BadRequest(new { errors = e });
 
+    /// <summary>A study in a drop-down list.</summary>
     public sealed record StudyPick(Guid Id, string Number, string Title);
+    /// <summary>A participant in a drop-down list.</summary>
     public sealed record ParticipantPick(Guid Id, string StudyNumber, string Status, bool SamplesForFutureUse);
+    /// <summary>Request body for POST /api/trialmeds/kits/{id:guid}/dispense.</summary>
     public sealed record DispenseBody(Guid ParticipantId);
+    /// <summary>Request body for POST /api/trialmeds/kits/{id:guid}/return.</summary>
     public sealed record ReturnBody(int UnitsReturned, string? Note);
+    /// <summary>Request body for POST /api/trialmeds/kits/{id:guid}/destroy and POST /api/trialmeds/kits/{id:guid}/unblind.</summary>
     public sealed record ReasonBody(string Reason);
+    /// <summary>Request body for POST /api/trialmeds/release.</summary>
     public sealed record ReleaseBody(Guid StudyId, string Location, bool Usable, string Decision);
+    /// <summary>Request body for POST /api/researchfinance/invoices.</summary>
     public sealed record InvoiceBody(Guid StudyId, DateOnly From, DateOnly To);
+    /// <summary>Request body for POST /api/researchfinance/invoices/{id:guid}/status.</summary>
     public sealed record InvoiceStatusBody(InvoiceStatus Status, DateOnly? PaidOn);
+    /// <summary>Request body for POST /api/researchdata/redcap and POST /api/researchdata/odm.</summary>
     public sealed record ExportBody(Guid StudyId, bool WithVisits, ExportOptions? Export);
+    /// <summary>Request body for POST /api/researchdata/omop.</summary>
     public sealed record OmopBody(DateOnly From, DateOnly To, ExportOptions? Export);
+    /// <summary>Request body for POST /api/researchdata/projects/{id:guid}/decide.</summary>
     public sealed record DecideBody(bool Approve, DateOnly? Until);
+    /// <summary>Request body for POST /api/trialsafety/{id:guid}/cioms.</summary>
     public sealed record CiomsBody(bool FollowUp, ExportOptions? Export);
     /// <summary>Email the CIOMS form (0.90): to Medsafe CARM, the sponsor or ethics; Draft = an Outlook draft to check and send yourself.</summary>
     public sealed record CiomsMailBody(string To, ReportTo ReportTo, bool FollowUp, bool Draft, string? Note);

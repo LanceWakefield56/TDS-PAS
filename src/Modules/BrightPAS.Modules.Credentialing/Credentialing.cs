@@ -8,6 +8,7 @@ using BrightPAS.Core.Organisation;
 
 namespace BrightPAS.Modules.Credentialing;
 
+/// <summary>The Credentialing module. Clinician credentials (APC, scope, indemnity, approval), expiry alerts and scope of practice checks at booking.</summary>
 public sealed class CredentialingModule : IPasModule
 {
     public const string Id = "credentialing";
@@ -21,6 +22,7 @@ public sealed class CredentialingModule : IPasModule
     }
 }
 
+/// <summary>Choices for Credential.Type, RequiredCredential.Type, CredentialEdit.Type and others.</summary>
 public enum CredentialType { Apc = 1, VocationalScope = 2, Indemnity = 3, CredentialingApproval = 4, Resuscitation = 5, Other = 6 }
 
 /// <summary>A credential held by a clinician: annual practising certificate, vocational scope, indemnity cover, TDS credentialing approval…</summary>
@@ -31,6 +33,7 @@ public sealed class Credential
     public CredentialType Type { get; set; }
     /// <summary>Certificate / policy number or committee minute reference.</summary>
     public string? Reference { get; set; }
+    /// <summary>Organisation that issued it.</summary>
     public string? Issuer { get; set; }
     public DateOnly? IssuedOn { get; set; }
     public DateOnly? ExpiresOn { get; set; }
@@ -47,17 +50,21 @@ public sealed class Privilege
     public Guid ClinicianId { get; set; }
     /// <summary>"Surgical", "Endoscopy" or "Anaesthesia" – applies to every procedure in that service when <see cref="ProcedureCode"/> is empty.</summary>
     public string Service { get; set; } = "Surgical";
+    /// <summary>Procedure the clinician may do.</summary>
     public string? ProcedureCode { get; set; }
     public DateOnly ApprovedOn { get; set; }
     public DateOnly? ReviewDue { get; set; }
+    /// <summary>Conditions on the privilege.</summary>
     public string? Conditions { get; set; }
     public string ApprovedBy { get; set; } = "";
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>Settings for credentialing (one row).</summary>
 public sealed class CredSettings
 {
     public int Id { get; set; } = 1;
+    /// <summary>Days before expiry that a warning shows.</summary>
     public int WarningDays { get; set; } = 60;
     /// <summary>When true, bookings for procedures outside the clinician's privileges are warned about.</summary>
     public bool CheckPrivileges { get; set; } = true;
@@ -68,9 +75,11 @@ public sealed class CredSettings
 /// <summary>A credential type every active clinician must hold (one row per type).</summary>
 public sealed class RequiredCredential
 {
+    /// <summary>Kind of credential required.</summary>
     public CredentialType Type { get; set; }
 }
 
+/// <summary>Database tables of the Credentialing module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class CredDbContext(DbContextOptions<CredDbContext> options) : DbContext(options)
 {
     public const string Schema = "cred";
@@ -120,6 +129,7 @@ public sealed class CredDbContext(DbContextOptions<CredDbContext> options) : DbC
     }
 }
 
+/// <summary>Lets the dotnet ef tool create CredDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class CredDbContextFactory : IDesignTimeDbContextFactory<CredDbContext>
 {
     public CredDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<CredDbContext>()
@@ -127,11 +137,16 @@ public sealed class CredDbContextFactory : IDesignTimeDbContextFactory<CredDbCon
             s => s.MigrationsHistoryTable("__EFMigrationsHistory", CredDbContext.Schema)).Options);
 }
 
+/// <summary>Request body for POST /api/credentialing/credentials.</summary>
 public sealed record CredentialEdit(Guid? Id, Guid ClinicianId, CredentialType Type, string? Reference, string? Issuer, DateOnly? IssuedOn, DateOnly? ExpiresOn, string? Notes, bool IsActive);
+/// <summary>Request body for POST /api/credentialing/privileges.</summary>
 public sealed record PrivilegeEdit(Guid? Id, Guid ClinicianId, string Service, string? ProcedureCode, DateOnly ApprovedOn, DateOnly? ReviewDue, string? Conditions, bool IsActive);
+/// <summary>Request body for PUT /api/credentialing/settings.</summary>
 public sealed record CredSettingsEdit(IReadOnlyList<CredentialType> RequiredTypes, int WarningDays, bool CheckPrivileges);
+/// <summary>Returned by CredentialingService.CredentialsAsync.</summary>
 public sealed record CredentialView(Guid Id, Guid ClinicianId, string Type, string? Reference, string? Issuer, DateOnly? IssuedOn, DateOnly? ExpiresOn, string? Notes,
     string VerifiedBy, DateTimeOffset VerifiedAt, bool IsActive, string State);
+/// <summary>Returned by CredentialingService.StatusAsync.</summary>
 public sealed record ClinicianStatus(Guid ClinicianId, string Name, string Type, string State, IReadOnlyList<string> Problems, DateOnly? NextExpiry);
 
 /// <summary>Credentials register, expiry tracking and scope-of-practice checks.</summary>

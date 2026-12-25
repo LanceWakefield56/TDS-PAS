@@ -17,7 +17,9 @@ public static class AnalyticsEndpoints
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
     private static IReadOnlyList<string> Keys(string? keys) => AnalyticsService.Split(keys ?? "");
 
+    /// <summary>Request body for POST /api/analytics/refresh.</summary>
     public sealed record RefreshBody(DateOnly From, DateOnly To);
+    /// <summary>Request body for POST /api/analytics/export.</summary>
     public sealed record ExportBody(string? Keys, DateOnly From, DateOnly To, ExportOptions? Export);
 
     private static (DateOnly From, DateOnly To, string? Error) Period(DateOnly? from, DateOnly? to, TimeProvider clock)

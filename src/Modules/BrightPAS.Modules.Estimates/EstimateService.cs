@@ -45,9 +45,11 @@ public sealed class EstimateForm
     public string? PreparedBy { get; set; }
 }
 
+/// <summary>Returned by EstimateService.ListAsync.</summary>
 public sealed record EstimateListItem(Guid Id, string Ref, DateOnly EstimateDate, EstimateStatus Status, string Patient, string? Nhi, string? Procedure, string? Surgeon,
     decimal Subtotal, Funding Funding, DateTimeOffset? EmailedAt, DateTimeOffset? SentToIncisiveAt, Guid? PatientId, EstFollowUp? FollowUp = null);
 
+/// <summary>Returned by EstimateService.SaveAsync and EstimateService.DuplicateAsync.</summary>
 public sealed record SaveResult(Estimate? Estimate, IReadOnlyList<string> Errors, string? ArchiveMessage, int StoppedEmails);
 
 /// <summary>Builds, saves, issues, duplicates and cancels estimates; templates; archive copies; the Incisive export.</summary>
@@ -436,6 +438,7 @@ public sealed class EstimateService(EstDbContext db, PatientsDbContext patients,
     }
 
     // ------------------------------------------------------------------ templates
+    /// <summary>Returned by EstimateService.TemplatesAsync.</summary>
     public sealed record TemplateItem(Guid Id, string Name, string? Description, Guid ProcedureId, string ProcedureCode, string ProcedureName, string Specialty, bool Favourite,
         bool Visible, int SortOrder, int UsedCount, IReadOnlyList<Guid> SurgeonIds, bool ProcedureActive);
 
@@ -493,6 +496,7 @@ public sealed class EstimateService(EstDbContext db, PatientsDbContext patients,
         return (t.Id, null);
     }
 
+    /// <summary>Input to EstimateService.UpdateTemplateAsync.</summary>
     public sealed record TemplateProps(string Name, string? Description, bool Visible, bool Favourite, int SortOrder, IReadOnlyList<Guid>? SurgeonIds);
 
     public async Task<string?> UpdateTemplateAsync(Guid id, TemplateProps p, string user, CancellationToken ct = default)

@@ -12,9 +12,13 @@ public static class RosterEndpoints
     private static IResult Errors(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
     private static bool Manager(ClaimsPrincipal u) => u.HasClaim(Permissions.ClaimType, Permissions.RosterManage);
 
+    /// <summary>Request body for POST /api/roster/templates/generate.</summary>
     public sealed record RangeRequest(DateOnly From, DateOnly To);
+    /// <summary>Request body for POST /api/roster/leave/{id:guid}/decide.</summary>
     public sealed record DecisionRequest(LeaveStatus Decision);
+    /// <summary>Request body for POST /api/roster/swaps/{id:guid}/decide.</summary>
     public sealed record SwapDecision(SwapStatus Decision, string? Note);
+    /// <summary>Request body for POST /api/roster/payroll-export.</summary>
     public sealed record PayrollRequest(DateOnly From, DateOnly To, BrightPAS.Web.Security.ExportOptions? Export);
 
     public static void MapRosterEndpoints(this IEndpointRouteBuilder app)

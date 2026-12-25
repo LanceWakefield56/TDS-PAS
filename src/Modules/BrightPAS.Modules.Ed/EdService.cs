@@ -6,8 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Ed;
 
+/// <summary>Request body for POST /api/ed/arrive.</summary>
 public sealed record ArriveInput(Guid PatientId, ArrivalMode Mode, string? Complaint, Guid? SiteId = null);
+/// <summary>Request body for POST /api/ed/{id:guid}/depart.</summary>
 public sealed record DepartInput(EdOutcome Outcome, string? Note, string? ReferredTo);
+/// <summary>Request body for PUT /api/ed/settings.</summary>
 public sealed record SettingsInput(string? ScaleName, IReadOnlyList<int>? TargetMinutes, int StayTargetHours, string? Bays);
 
 /// <summary>A patient on the ED board, with how long they have waited and whether a target is passed.</summary>
@@ -15,7 +18,9 @@ public sealed record BoardRow(Guid Id, string Number, Guid PatientId, string Pat
     string Complaint, int? Category, string Status, string? Bay, string? Clinician, DateTimeOffset? SeenAt, string? ReferredTo,
     int MinutesInEd, int? MinutesToSee, bool TriageOverdue, bool WaitOverTarget, bool StayOverTarget);
 
+/// <summary>Part of EdStats.Categories.</summary>
 public sealed record CategoryStat(int Category, int Patients, int SeenInTime, int Percent);
+/// <summary>Returned by EdService.StatsAsync.</summary>
 public sealed record EdStats(DateOnly From, DateOnly To, int Attendances, int Departed, int WithinStayTarget, int StayPercent, int LeftWithoutBeingSeen,
     int Admitted, int? MedianMinutes, IReadOnlyList<CategoryStat> Categories);
 

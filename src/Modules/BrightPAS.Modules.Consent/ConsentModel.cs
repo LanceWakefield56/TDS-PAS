@@ -48,12 +48,19 @@ public sealed class ConsentSheet
     public string Name { get; set; } = "";
     /// <summary>Words that pick this sheet for a booking's procedure (comma separated, any one matches), e.g. "cholecystectomy, gallbladder".</summary>
     public string? ProcedureWords { get; set; }
+    /// <summary>What the procedure is.</summary>
     public string About { get; set; } = "";
+    /// <summary>Expected benefits.</summary>
     public string Benefits { get; set; } = "";
+    /// <summary>Other choices.</summary>
     public string Alternatives { get; set; } = "";
+    /// <summary>What may happen without treatment.</summary>
     public string NoTreatment { get; set; } = "";
+    /// <summary>What the patient is told about the anaesthetic.</summary>
     public string? Anaesthetic { get; set; }
+    /// <summary>How to get ready.</summary>
     public string? Preparation { get; set; }
+    /// <summary>What to expect afterwards.</summary>
     public string? Recovery { get; set; }
     public List<SheetRisk> Risks { get; set; } = [];
     public List<SheetLink> Links { get; set; } = [];
@@ -67,6 +74,7 @@ public sealed class ConsentSheet
     public DateTimeOffset? RetiredAt { get; set; }
 }
 
+/// <summary>One risk listed on an information sheet.</summary>
 public sealed class SheetRisk
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -85,6 +93,7 @@ public sealed class SheetLink
     public Guid SheetId { get; set; }
     public int Order { get; set; }
     public string Title { get; set; } = "";
+    /// <summary>Web address.</summary>
     public string Url { get; set; } = "";
 }
 
@@ -95,6 +104,7 @@ public sealed class SheetLink
 /// </summary>
 public enum ConsentStatus { Draft = 1, Sent = 2, Signed = 3, Confirmed = 4, Withdrawn = 5 }
 
+/// <summary>Choices for ConsentRecord.Method.</summary>
 public enum ConsentMethod { Online = 1, Paper = 2 }
 
 /// <summary>Who signed. Under-16s and people who cannot consent are signed for by a representative (NZ Code of Rights, right 7).</summary>
@@ -112,19 +122,24 @@ public sealed class ConsentRecord
     public ConsentStatus Status { get; set; } = ConsentStatus.Draft;
     public ConsentMethod Method { get; set; } = ConsentMethod.Online;
     public string Procedure { get; set; } = "";
+    /// <summary>Side of the body.</summary>
     public Laterality Laterality { get; set; }
     /// <summary>Surgeon or endoscopist doing the procedure (core.Clinicians).</summary>
     public Guid? ClinicianId { get; set; }
+    /// <summary>Clinician who takes the consent.</summary>
     public string? ClinicianName { get; set; }
     /// <summary>The sheet as the patient saw it (JSON): later edits to the sheet never change a consent.</summary>
     public string Snapshot { get; set; } = "";
     /// <summary>Risks that apply to this patient in particular (one per line), added by the surgeon's team.</summary>
     public string? ExtraRisks { get; set; }
+    /// <summary>Message shown to the patient with the information sheet.</summary>
     public string? NoteToPatient { get; set; }
 
     // Secure link.
     public string? TokenHash { get; set; }
+    /// <summary>When the patient's link was last sent.</summary>
     public DateTimeOffset? LinkSentAt { get; set; }
+    /// <summary>When the link stops working.</summary>
     public DateTimeOffset? LinkExpiresAt { get; set; }
     public int FailedAttempts { get; set; }
     public DateTimeOffset? LockedUntil { get; set; }
@@ -133,9 +148,13 @@ public sealed class ConsentRecord
     public string? SectionsRead { get; set; }
 
     // Signature.
+    /// <summary>Who signed: the patient or someone for them.</summary>
     public SignerKind? Signer { get; set; }
+    /// <summary>Name of the person who signed.</summary>
     public string? SignerName { get; set; }
+    /// <summary>Relationship to the patient when signing for them.</summary>
     public string? SignerRelationship { get; set; }
+    /// <summary>Interpreter who helped.</summary>
     public string? Interpreter { get; set; }
     /// <summary>Drawn signature (PNG), encrypted like patient documents.</summary>
     public byte[]? SignatureImage { get; set; }
@@ -147,6 +166,7 @@ public sealed class ConsentRecord
     // On the day.
     public DateTimeOffset? ConfirmedAt { get; set; }
     public string? ConfirmedBy { get; set; }
+    /// <summary>Note written when the clinician confirmed.</summary>
     public string? ConfirmNote { get; set; }
     /// <summary>0.53.0: on admission the patient (or their representative) signs again. Who signed on the day.</summary>
     public string? AdmissionSignerName { get; set; }
@@ -158,6 +178,7 @@ public sealed class ConsentRecord
     public string? AdmissionClinician { get; set; }
     /// <summary>0.53.0: what was gone through on admission (comma separated keys from <see cref="AdmissionItems"/>).</summary>
     public string? AdmissionItemsCovered { get; set; }
+    /// <summary>Interpreter who helped on admission.</summary>
     public string? AdmissionInterpreter { get; set; }
     /// <summary>0.53.0: students or observers – true agreed, false declined, null not asked / none present.</summary>
     public bool? ObserversAgreed { get; set; }
@@ -165,9 +186,13 @@ public sealed class ConsentRecord
     public string? TissueWish { get; set; }
 
     // 0.53.0: the anaesthetist's own consent discussion (separate from the surgeon's).
+    /// <summary>User who confirmed the anaesthetic consent.</summary>
     public string? AnaestheticConfirmedBy { get; set; }
+    /// <summary>Anaesthetist who took the anaesthetic consent.</summary>
     public string? AnaesthetistName { get; set; }
+    /// <summary>When the anaesthetic consent was confirmed.</summary>
     public DateTimeOffset? AnaestheticConfirmedAt { get; set; }
+    /// <summary>Note about the anaesthetic consent.</summary>
     public string? AnaestheticNote { get; set; }
 
     public DateTimeOffset? WithdrawnAt { get; set; }
@@ -186,17 +211,20 @@ public sealed class ConsentQuestion
     public Guid ConsentId { get; set; }
     public string Text { get; set; } = "";
     public DateTimeOffset AskedAt { get; set; }
+    /// <summary>The clinician's answer.</summary>
     public string? Answer { get; set; }
     public DateTimeOffset? AnsweredAt { get; set; }
     public string? AnsweredBy { get; set; }
 }
 
+/// <summary>Settings for e-consent (one row).</summary>
 public sealed class ConsentSettings
 {
     public int Id { get; set; } = 1;
     public int NextNumber { get; set; } = 1;
     /// <summary>The address patients use to open links from outside, e.g. https://portal.tasmandaysurgery.co.nz.</summary>
     public string? PublicUrl { get; set; }
+    /// <summary>Days a patient's link works.</summary>
     public int LinkDays { get; set; } = 14;
     /// <summary>Off by default: a theatre booking cannot be confirmed until the consent is signed.</summary>
     public bool RequireBeforeConfirm { get; set; }
@@ -230,6 +258,7 @@ public static class AdmissionItems
     public static IReadOnlyList<string> Parse(string? v) => [.. (v ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(k => All.Any(a => a.Key == k)).Distinct()];
 }
 
+/// <summary>Database tables of the E-consent and patient education module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class ConsentDbContext(DbContextOptions<ConsentDbContext> options) : DbContext(options)
 {
     public const string Schema = "consent";
@@ -343,6 +372,7 @@ public sealed class ConsentDbContext(DbContextOptions<ConsentDbContext> options)
     }
 }
 
+/// <summary>Lets the dotnet ef tool create ConsentDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class ConsentDbContextFactory : IDesignTimeDbContextFactory<ConsentDbContext>
 {
     public ConsentDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<ConsentDbContext>()

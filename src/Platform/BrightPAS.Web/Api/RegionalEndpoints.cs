@@ -10,6 +10,7 @@ namespace BrightPAS.Web.Api;
 /// <param name="MrnPrefix">0.49.0: hospital number prefix (1–6 capitals/digits, starting with a letter); null keeps the current one.</param>
 public sealed record RegionalSettings(string Country, string Currency, string TimeZone, string TaxName, bool PatientDocuments = false, string? MrnPrefix = null);
 
+/// <summary>Reads and saves country, time zone, currency and language.</summary>
 public sealed class RegionalService(SettingsService settings, BrightPAS.Core.Localisation.TranslationService translations, BrightPAS.Core.Data.PasDbContext core)
 {
     public const string PatientDocumentsKey = "regional.patientDocuments";
@@ -99,6 +100,7 @@ public sealed class RegionalWorker(IServiceScopeFactory scopes, ILogger<Regional
     }
 }
 
+/// <summary>Country, time zone, currency and language settings.</summary>
 public static class RegionalEndpoints
 {
     public static void MapRegionalEndpoints(this IEndpointRouteBuilder app)

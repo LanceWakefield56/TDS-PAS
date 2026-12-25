@@ -11,14 +11,19 @@ namespace BrightPAS.Modules.Reminders;
 /// <summary>Installation defaults chosen in Setup (written to appsettings.Production.json). Used only when the settings row is first created.</summary>
 public sealed record ReminderDefaults(SmsProvider SmsProvider = SmsProvider.Modica, EmailProvider EmailProvider = EmailProvider.Smtp);
 
+/// <summary>Returned by ReminderService.MessagesAsync.</summary>
 public sealed record MessageRow(Guid Id, Guid? PatientId, string PatientName, string Mrn, Guid? BookingId, DateOnly? AppointmentDate, string Kind, string Channel,
     string Address, string? Subject, string Body, string Status, string? Provider, int Attempts, string? LastError, DateTimeOffset CreatedAt, string CreatedBy,
     DateTimeOffset? SentAt, DateTimeOffset? DeliveredAt);
+/// <summary>Returned by ReminderService.RepliesAsync.</summary>
 public sealed record ReplyRow(Guid Id, string From, string Body, DateTimeOffset ReceivedAt, Guid? PatientId, string? PatientName, Guid? BookingId,
     string Meaning, string ActionTaken, string Status, string? HandledBy, DateTimeOffset? HandledAt, string? Note);
+/// <summary>Returned by ReminderService.TemplatesAsync.</summary>
 public sealed record TemplateRow(Guid Id, string Kind, string Channel, string Language, string? Subject, string Body, bool IsActive, DateTimeOffset UpdatedAt, string UpdatedBy);
+/// <summary>Returned by ReminderService.PreferenceAsync.</summary>
 public sealed record PreferenceView(Guid PatientId, bool AllowSms, bool AllowEmail, string Language, string? Mobile, string? Email, bool MobileOptedOut, bool EmailOptedOut);
 
+/// <summary>Queues, holds, sends and recalls SMS and email messages, and handles replies and opt-outs.</summary>
 public sealed class ReminderService(
     RemindersDbContext db, PatientsDbContext patients, TheatreDbContext theatre, TheatreService theatreService,
     IEnumerable<ISmsGateway> smsGateways, IEnumerable<IEmailGateway> emailGateways, ISecretProtector secrets,
@@ -72,6 +77,7 @@ public sealed class ReminderService(
         return key;
     }
 
+    /// <summary>Input to ReminderService.UpdateSettingsAsync.</summary>
     public sealed record SettingsUpdate(
         SmsProvider SmsProvider, EmailProvider EmailProvider, bool SendBookingConfirmation, bool SendDayBeforeReminder, bool SendEmailCopies,
         int DayBeforeHour, int ArrivalLeadMinutes, TimeOnly QuietStart, TimeOnly QuietEnd, string ClinicName, string? ClinicPhone,
@@ -260,6 +266,7 @@ public sealed class ReminderService(
 
     // ---------------------------------------------------------------- queueing
 
+    /// <summary>Returned by ReminderService.AppointmentsAsync, and passed to ReminderService.Values.</summary>
     private sealed record Appointment(Guid BookingId, Guid PatientId, DateOnly Date, TimeOnly PlannedStart, string Location, string Surgeon, BookingStatus Status, DateTimeOffset CreatedAt);
 
     private async Task<List<Appointment>> AppointmentsAsync(DateOnly from, DateOnly to, Guid? bookingId, CancellationToken ct)

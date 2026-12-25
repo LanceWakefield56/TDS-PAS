@@ -5,16 +5,26 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Studies;
 
+/// <summary>Part of ScheduleVisitEdit.Items.</summary>
 public sealed record ScheduleItemEdit(string Item, PaidBy PaidBy, decimal Price);
+/// <summary>Request body for POST /api/studyvisits/schedule.</summary>
 public sealed record ScheduleVisitEdit(Guid? Id, Guid StudyId, string Name, int Day, int WindowBefore, int WindowAfter, IReadOnlyList<ScheduleItemEdit> Items);
+/// <summary>Request body for POST /api/studyvisits/{id:guid}/record.</summary>
 public sealed record VisitRecord(VisitStatus Status, DateOnly? DoneOn, IReadOnlyList<Guid> ItemsDone, string? Notes);
+/// <summary>Input to StudyVisitService.VisitRow.</summary>
 public sealed record VisitItemRow(Guid Id, string Item, string PaidBy, decimal Price, bool Done);
+/// <summary>Returned by StudyVisitService.VisitsAsync and StudyVisitService.RowsAsync.</summary>
 public sealed record VisitRow(Guid Id, Guid StudyId, string Study, Guid ParticipantId, string StudyNumber, Guid PatientId, string Mrn, string Patient, string Name, DateOnly Due,
     DateOnly WindowFrom, DateOnly WindowTo, string Status, DateOnly? DoneOn, bool OutOfWindow, string? Notes, IReadOnlyList<VisitItemRow> Items);
+/// <summary>Input to StudyVisitService.SplitStudy.</summary>
 public sealed record SplitItem(string Item, string PaidBy, int Count, decimal Total);
+/// <summary>Part of BillingSplit.Studies.</summary>
 public sealed record SplitStudy(Guid StudyId, string Study, string Sponsor, decimal SponsorTotal, decimal HospitalTotal, IReadOnlyList<SplitItem> Items);
+/// <summary>Returned by StudyVisitService.SplitAsync.</summary>
 public sealed record BillingSplit(DateOnly From, DateOnly To, decimal SponsorTotal, decimal HospitalTotal, IReadOnlyList<SplitStudy> Studies);
+/// <summary>Part of WhoPays.Items.</summary>
 public sealed record WhoPaysItem(string Study, string Visit, DateOnly Due, string Item, string PaidBy);
+/// <summary>Returned by StudyVisitService.WhoPaysAsync.</summary>
 public sealed record WhoPays(Guid PatientId, DateOnly Date, IReadOnlyList<WhoPaysItem> Items, string Advice);
 
 /// <summary>

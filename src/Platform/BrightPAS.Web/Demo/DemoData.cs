@@ -54,6 +54,7 @@ public static class DemoAccounts
     public const string TotpSecret = "BRIGHTPASDEMOKEY";
     public static string OtpAuthUri => $"otpauth://totp/BrightPAS%20demo?secret={TotpSecret}&issuer=BrightPAS%20demo&digits=6&period=30";
 
+    /// <summary>One demonstration account: user name, name and roles.</summary>
     public sealed record Account(string UserName, string DisplayName, string[] Roles, string Purpose);
 
     public static readonly IReadOnlyList<Account> All =
@@ -117,6 +118,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
 
     private T S<T>() where T : notnull => sp.GetRequiredService<T>();
 
+    /// <summary>What the demonstration data contains, written to the log.</summary>
     public sealed record Summary(int Users, int Patients, int Sessions, int Bookings, int Referrals, int Invoices, int Letters, int LabReports, int Messages);
 
     public async Task<Summary> RunAsync(CancellationToken ct = default)

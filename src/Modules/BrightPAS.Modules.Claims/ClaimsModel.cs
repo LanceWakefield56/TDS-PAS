@@ -6,6 +6,7 @@ using BrightPAS.Core.Modules;
 
 namespace BrightPAS.Modules.Claims;
 
+/// <summary>The Claims &amp; payments module. ACC and insurer prior approvals and claims, claim files and remittances, Xero, EFTPOS terminals.</summary>
 public sealed class ClaimsModule : IPasModule
 {
     public const string Id = "claims";
@@ -45,16 +46,23 @@ public sealed class NoTerminalApi : ITerminalApi
     public Task<TerminalPoll> StatusAsync(string url, string user, string key, string station, string txnRef, CancellationToken ct) => Task.FromResult(new TerminalPoll(false, null));
 }
 
+/// <summary>Choices for Funder.Kind and FunderEdit.Kind.</summary>
 public enum FunderKind { Acc = 1, Insurer = 2, HealthNz = 3 }
 /// <summary>How claims reach the funder. File: BrightPAS makes the claim file to upload/email; Portal: staff enter it on the funder's site; Api: direct (needs a provider agreement).</summary>
 public enum SubmitBy { File = 1, Portal = 2, Api = 3 }
+/// <summary>Choices for PriorApproval.Status and ApprovalDecision.Status.</summary>
 public enum ApprovalStatus { Draft = 1, Requested = 2, Approved = 3, PartApproved = 4, Declined = 5, Expired = 6 }
+/// <summary>Choices for Claim.Status.</summary>
 public enum ClaimStatus { Draft = 1, Ready = 2, Submitted = 3, Accepted = 4, Rejected = 5, PartPaid = 6, Paid = 7, WrittenOff = 8 }
+/// <summary>Choices for XeroSettings.Mode, XeroExport.Mode, XeroSettingsEdit.Mode.</summary>
 public enum XeroMode { Off = 0, File = 1, Api = 2 }
+/// <summary>Choices for TerminalTransaction.Provider, ClaimsSettings.TerminalProvider, TerminalSettingsEdit.Provider.</summary>
 public enum TerminalProvider { Manual = 1, Simulator = 2, Windcave = 3 }
 /// <summary>How BrightPAS talks to a funder's claiming system (0.34.0): off (file/portal), the simulator, or a FHIR R4 Claim API.</summary>
 public enum FunderApi { Off = 0, Simulator = 1, Fhir = 2 }
+/// <summary>Choices for TerminalTransaction.Status.</summary>
 public enum TerminalStatus { Pending = 1, Approved = 2, Declined = 3, Cancelled = 4, Failed = 5 }
+/// <summary>Choices for IdentitySettings.Mode.</summary>
 public enum IdentityMode { Off = 0, Simulator = 1, Live = 2 }
 
 /// <summary>Health NZ NHI and HPI FHIR APIs (client-credentials). Off: file import only; Simulator: training data.</summary>
@@ -62,15 +70,21 @@ public sealed class IdentitySettings
 {
     public int Id { get; set; } = 1;
     public IdentityMode Mode { get; set; } = IdentityMode.Off;
+    /// <summary>Web address of the Health NZ NHI service.</summary>
     public string? NhiBaseUrl { get; set; }
+    /// <summary>Web address of the Health NZ HPI service.</summary>
     public string? HpiBaseUrl { get; set; }
     public string? TokenUrl { get; set; }
+    /// <summary>Client id issued by Health NZ.</summary>
     public string? ClientId { get; set; }
+    /// <summary>Client secret, encrypted.</summary>
     public string? ClientSecretProtected { get; set; }
+    /// <summary>When the service last answered correctly.</summary>
     public DateTimeOffset? LastOkAt { get; set; }
     public string? LastError { get; set; }
 }
 
+/// <summary>An insurer, ACC or other organisation that pays claims, and how to send to it.</summary>
 public sealed class Funder
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -78,16 +92,22 @@ public sealed class Funder
     public string Name { get; set; } = "";
     public FunderKind Kind { get; set; }
     public SubmitBy SubmitBy { get; set; } = SubmitBy.File;
+    /// <summary>True when approval is needed before treatment.</summary>
     public bool PriorApprovalRequired { get; set; }
+    /// <summary>Address claims are emailed to.</summary>
     public string? ClaimsEmail { get; set; }
+    /// <summary>Our provider number with this funder.</summary>
     public string? ProviderNumber { get; set; }
     public bool IsActive { get; set; } = true;
     public string? Notes { get; set; }
     // Direct claiming (0.34.0)
     public FunderApi Api { get; set; } = FunderApi.Off;
+    /// <summary>Web address for direct claiming.</summary>
     public string? ApiUrl { get; set; }
     public string? ApiKeyProtected { get; set; }
+    /// <summary>When the funder's service was last used.</summary>
     public DateTimeOffset? LastApiAt { get; set; }
+    /// <summary>Last error from the funder's service.</summary>
     public string? LastApiError { get; set; }
 }
 
@@ -99,12 +119,17 @@ public sealed class PriorApproval
     public Guid PatientId { get; set; }
     public Guid? BookingId { get; set; }
     public Guid FunderId { get; set; }
+    /// <summary>The patient's member or policy number.</summary>
     public string? MemberNumber { get; set; }
+    /// <summary>ACC45 claim number.</summary>
     public string? AccClaimNumber { get; set; }
     public string Procedure { get; set; } = "";
+    /// <summary>Amount asked for.</summary>
     public decimal AmountRequested { get; set; }
     public ApprovalStatus Status { get; set; } = ApprovalStatus.Draft;
+    /// <summary>The funder's approval number.</summary>
     public string? ApprovalReference { get; set; }
+    /// <summary>Amount the funder approved.</summary>
     public decimal? ApprovedAmount { get; set; }
     public DateOnly? ValidUntil { get; set; }
     public string? Notes { get; set; }
@@ -116,6 +141,7 @@ public sealed class PriorApproval
     public string? ExternalReference { get; set; }
 }
 
+/// <summary>A claim to an insurer, ACC or other funder for one invoice.</summary>
 public sealed class Claim
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -124,15 +150,20 @@ public sealed class Claim
     public Guid PatientId { get; set; }
     public Guid FunderId { get; set; }
     public Guid? PriorApprovalId { get; set; }
+    /// <summary>The patient's member or policy number.</summary>
     public string? MemberNumber { get; set; }
+    /// <summary>ACC45 claim number.</summary>
     public string? AccClaimNumber { get; set; }
     public ClaimStatus Status { get; set; } = ClaimStatus.Draft;
     public decimal Amount { get; set; }
+    /// <summary>Amount the funder has paid.</summary>
     public decimal Paid { get; set; }
     public Guid? BatchId { get; set; }
     public DateTimeOffset? SubmittedAt { get; set; }
     public string? SubmittedBy { get; set; }
+    /// <summary>When the funder answered.</summary>
     public DateTimeOffset? ResponseAt { get; set; }
+    /// <summary>The funder's answer.</summary>
     public string? ResponseText { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
@@ -142,6 +173,7 @@ public sealed class Claim
     public List<ClaimLine> Lines { get; set; } = [];
 }
 
+/// <summary>One item on a claim.</summary>
 public sealed class ClaimLine
 {
     public Guid ClaimId { get; set; }
@@ -151,24 +183,29 @@ public sealed class ClaimLine
     public decimal Amount { get; set; }
 }
 
+/// <summary>A group of claims sent to a funder together.</summary>
 public sealed class ClaimBatch
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid FunderId { get; set; }
     public string FileName { get; set; } = "";
+    /// <summary>Number of claims in the batch.</summary>
     public int Claims { get; set; }
     public decimal Total { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
 }
 
+/// <summary>A payment advice file from a funder.</summary>
 public sealed class Remittance
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid FunderId { get; set; }
     public string FileName { get; set; } = "";
     public string FileHash { get; set; } = "";
+    /// <summary>Number of lines.</summary>
     public int LineCount { get; set; }
+    /// <summary>Number of lines matched to a claim.</summary>
     public int Matched { get; set; }
     public decimal Total { get; set; }
     public DateTimeOffset ImportedAt { get; set; }
@@ -176,41 +213,57 @@ public sealed class Remittance
     public List<RemittanceLine> Lines { get; set; } = [];
 }
 
+/// <summary>One payment line in a funder's remittance and the claim it was matched to.</summary>
 public sealed class RemittanceLine
 {
     public Guid RemittanceId { get; set; }
     public int Sequence { get; set; }
+    /// <summary>Claim reference as the funder gave it.</summary>
     public string ClaimReference { get; set; } = "";
     public decimal Amount { get; set; }
     public string Outcome { get; set; } = "";
     public string? Reason { get; set; }
     public Guid? ClaimId { get; set; }
+    /// <summary>What was done with the line; see the values.</summary>
     public string Result { get; set; } = "";
 }
 
+/// <summary>Link to the Xero accounting system (one row).</summary>
 public sealed class XeroSettings
 {
     public int Id { get; set; } = 1;
     public XeroMode Mode { get; set; } = XeroMode.Off;
+    /// <summary>Xero account for sales.</summary>
     public string SalesAccountCode { get; set; } = "200";
+    /// <summary>Xero tax type when GST applies.</summary>
     public string GstTaxType { get; set; } = "OUTPUT2";
+    /// <summary>Xero tax type when GST does not apply.</summary>
     public string NoGstTaxType { get; set; } = "NONE";
+    /// <summary>Xero bank or clearing account for payments.</summary>
     public string? PaymentAccountCode { get; set; }
+    /// <summary>Xero organisation id.</summary>
     public string? TenantId { get; set; }
+    /// <summary>Xero app client id.</summary>
     public string? ClientId { get; set; }
+    /// <summary>Xero app secret, encrypted.</summary>
     public string? ClientSecretProtected { get; set; }
     public string? RefreshTokenProtected { get; set; }
+    /// <summary>When BrightPAS last exchanged data with Xero.</summary>
     public DateTimeOffset? LastSyncAt { get; set; }
     public string? LastError { get; set; }
 }
 
+/// <summary>One run that sent invoices and payments to Xero.</summary>
 public sealed class XeroExport
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public XeroMode Mode { get; set; }
+    /// <summary>Number of invoices.</summary>
     public int Invoices { get; set; }
+    /// <summary>Number of payments.</summary>
     public int Payments { get; set; }
     public string? FileName { get; set; }
+    /// <summary>Number that failed.</summary>
     public string? Errors { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
@@ -219,9 +272,12 @@ public sealed class XeroExport
 /// <summary>Which BrightPAS invoice or payment went to Xero, when, and its Xero ID (API mode).</summary>
 public sealed class XeroLink
 {
+    /// <summary>Id of the BrightPAS record.</summary>
     public Guid SourceId { get; set; }
+    /// <summary>Kind of BrightPAS record, for example invoice.</summary>
     public string SourceType { get; set; } = "";
     public Guid ExportId { get; set; }
+    /// <summary>Id of the matching record in Xero.</summary>
     public string? XeroId { get; set; }
     public DateTimeOffset ExportedAt { get; set; }
 }
@@ -230,19 +286,25 @@ public sealed class XeroLink
 public sealed class TerminalTransaction
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>The invoice being paid.</summary>
     public Guid InvoiceId { get; set; }
     public decimal Amount { get; set; }
     public TerminalProvider Provider { get; set; }
+    /// <summary>Id of the EFTPOS terminal.</summary>
     public string? TerminalId { get; set; }
     public string MerchantReference { get; set; } = "";
     public TerminalStatus Status { get; set; } = TerminalStatus.Pending;
+    /// <summary>Bank authorisation code.</summary>
     public string? AuthCode { get; set; }
+    /// <summary>Card brand, for example Visa.</summary>
     public string? CardType { get; set; }
     public string? Last4 { get; set; }
+    /// <summary>Answer from the terminal.</summary>
     public string? ResponseText { get; set; }
     public DateTimeOffset StartedAt { get; set; }
     public string StartedBy { get; set; } = "";
     public DateTimeOffset? CompletedAt { get; set; }
+    /// <summary>True once the payment has been put on the invoice.</summary>
     public bool PaymentRecorded { get; set; }
     /// <summary>A refund back to the card (0.34.0); RefundOfId is the original purchase.</summary>
     public bool IsRefund { get; set; }
@@ -259,25 +321,34 @@ public sealed class XeroContact
     /// <summary>"NAME IN CAPITALS|EMAIL" – how BrightPAS knows it has already matched this contact.</summary>
     public string Key { get; set; } = "";
     public string Name { get; set; } = "";
+    /// <summary>Contact id in Xero.</summary>
     public string XeroContactId { get; set; } = "";
     /// <summary>Matched (an existing Xero contact with the same email or name) or Created by BrightPAS.</summary>
     public string How { get; set; } = "";
     public DateTimeOffset At { get; set; }
 }
 
+/// <summary>Claims, EFTPOS terminal and next numbers (one row).</summary>
 public sealed class ClaimsSettings
 {
     public int Id { get; set; } = 1;
+    /// <summary>Next claim number.</summary>
     public int NextClaim { get; set; } = 1;
+    /// <summary>Next prior approval number.</summary>
     public int NextApproval { get; set; } = 1;
+    /// <summary>EFTPOS provider; see the values.</summary>
     public TerminalProvider TerminalProvider { get; set; } = TerminalProvider.Manual;
+    /// <summary>Id of the EFTPOS terminal.</summary>
     public string? TerminalId { get; set; }
     // Windcave integrated terminal (0.34.0)
+    /// <summary>Web address of the Windcave terminal service.</summary>
     public string? WindcaveUrl { get; set; }
+    /// <summary>Windcave user name.</summary>
     public string? WindcaveUser { get; set; }
     public string? WindcaveKeyProtected { get; set; }
 }
 
+/// <summary>Database tables of the Claims &amp; payments module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class ClaimsDbContext(DbContextOptions<ClaimsDbContext> options) : DbContext(options)
 {
     public const string Schema = "claims";
@@ -401,6 +472,7 @@ public sealed class ClaimsDbContext(DbContextOptions<ClaimsDbContext> options) :
     }
 }
 
+/// <summary>Lets the dotnet ef tool create ClaimsDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class ClaimsDbContextFactory : IDesignTimeDbContextFactory<ClaimsDbContext>
 {
     public ClaimsDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<ClaimsDbContext>()

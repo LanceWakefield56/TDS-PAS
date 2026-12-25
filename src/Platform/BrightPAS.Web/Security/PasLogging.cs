@@ -159,6 +159,7 @@ public static partial class PasLogging
         }
     }
 
+    /// <summary>Returned by PasLogging.Recent.</summary>
     public sealed record LogLine(string Time, string Level, string Source, string Text);
 
     [GeneratedRegex(@"^(?<t>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{2}:\d{2}) \[(?<l>[A-Z]{3})\] (?<s>[^:]*): (?<m>.*)$")]

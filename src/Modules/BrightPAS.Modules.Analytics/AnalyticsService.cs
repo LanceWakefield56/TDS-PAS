@@ -6,16 +6,25 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Analytics;
 
+/// <summary>Request body for PUT /api/analytics/settings.</summary>
 public sealed record AnalyticsSettingsInput(int SnapshotHour, int KeepDays);
+/// <summary>Request body for PUT /api/analytics/targets.</summary>
 public sealed record TargetInput(string MeasureKey, decimal? Goal, decimal? Warn);
+/// <summary>Request body for POST /api/analytics/dashboards.</summary>
 public sealed record DashboardInput(Guid? Id, string Name, IReadOnlyList<string> Measures, bool IsShared);
 
+/// <summary>Part of Tile.Points.</summary>
 public sealed record Point(DateOnly Day, decimal Value);
+/// <summary>Part of Board.Tiles.</summary>
 public sealed record Tile(string Key, string Name, string Group, string Unit, bool HigherIsBetter, string Help, decimal? Latest, DateOnly? LatestDay, decimal? Average,
     decimal? Total, decimal? PreviousAverage, decimal? Goal, decimal? Warn, string? Rag, IReadOnlyList<Point> Points);
+/// <summary>Returned by AnalyticsService.BoardAsync.</summary>
 public sealed record Board(DateOnly From, DateOnly To, int DaysWithFigures, IReadOnlyList<Tile> Tiles);
+/// <summary>Returned by AnalyticsService.DashboardsAsync.</summary>
 public sealed record DashboardRow(Guid Id, string Name, IReadOnlyList<string> Measures, string Owner, bool IsShared, bool CanEdit);
+/// <summary>Returned by AnalyticsService.TargetsAsync.</summary>
 public sealed record TargetRow(string MeasureKey, string Name, string Unit, bool HigherIsBetter, decimal Goal, decimal? Warn, DateTimeOffset UpdatedAt, string? UpdatedBy);
+/// <summary>Returned by AnalyticsService.TakeAsync and AnalyticsService.NightlyAsync.</summary>
 public sealed record TakeResult(int Days, int Values, IReadOnlyList<string> Problems);
 
 /// <summary>Hospital analytics (0.63.0, ADR 0080): daily figures, targets, dashboards and export.</summary>

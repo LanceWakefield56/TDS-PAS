@@ -15,7 +15,9 @@ namespace BrightPAS.Modules.Consent;
 /// <summary>The sheet as the patient saw it, kept with the consent.</summary>
 public sealed record SheetSnapshot(string Code, int Version, string Name, string About, string Benefits, string Alternatives, string NoTreatment,
     string? Anaesthetic, string? Preparation, string? Recovery, IReadOnlyList<SnapshotRisk> Risks, IReadOnlyList<SnapshotLink> Links, string? ApprovedBy);
+/// <summary>Part of SheetSnapshot.Risks and ConsentSection.Risks.</summary>
 public sealed record SnapshotRisk(string Text, string Frequency, bool Serious);
+/// <summary>Part of SheetSnapshot.Links and PublicView.Links.</summary>
 public sealed record SnapshotLink(string Title, string Url);
 
 /// <summary>One section the patient reads (and marks as read) before signing.</summary>
@@ -29,12 +31,15 @@ public sealed record ConsentSection(string Key, string Title, string? Text, IRea
 public sealed record ConfirmInput(string? Note, string? SignerName, string? SignatureBase64, bool SignedOnPaper,
     string? Clinician = null, IReadOnlyList<string>? ItemsCovered = null, bool AbleToConsent = false, string? Interpreter = null, bool? ObserversAgreed = null, string? TissueWish = null);
 
+/// <summary>Input to ConsentService.SignAsync.</summary>
 public sealed record SignInput(SignerKind Signer, string? SignerName, string? Relationship, string? Interpreter, string? SignatureBase64,
     bool Understood, bool HadChanceToAsk, bool Agree);
 
+/// <summary>Request body for POST /api/consent/paper.</summary>
 public sealed record PaperInput(Guid BookingId, Guid? SheetId, SignerKind Signer, string? SignerName, string? Relationship, string? Interpreter, DateOnly SignedOn,
     string FileName, string ContentBase64);
 
+/// <summary>Returned by ConsentService.ListAsync.</summary>
 public sealed record ConsentRow(Guid Id, string Number, Guid PatientId, string Patient, string? Nhi, Guid BookingId, DateOnly? SurgeryDate, string Procedure, string? Clinician,
     string Status, string Method, string Sheet, DateTimeOffset? SentAt, DateTimeOffset? SignedAt, int OpenQuestions, IReadOnlyList<string> Flags);
 
@@ -469,8 +474,10 @@ public sealed class ConsentService(ConsentDbContext db, TheatreDbContext theatre
         return null;
     }
 
+    /// <summary>Returned by ConsentService.ViewAsync.</summary>
     public sealed record PublicView(string Number, string GivenName, string Procedure, string Side, string? Clinician, DateOnly? SurgeryDate, string? NoteToPatient,
         IReadOnlyList<ConsentSection> Sections, IReadOnlyList<SnapshotLink> Links, IReadOnlyList<string> Read, IReadOnlyList<QuestionAnswer> Questions, string Status);
+    /// <summary>Part of PublicView.Questions.</summary>
     public sealed record QuestionAnswer(string Question, string? Answer);
 
     public async Task<PublicView> ViewAsync(ConsentRecord c, Patient p, CancellationToken ct = default)

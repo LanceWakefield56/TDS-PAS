@@ -15,6 +15,7 @@ public sealed class PasUser : IdentityUser<Guid>
     public string? HpiCpn { get; set; }
 }
 
+/// <summary>A role: a named set of permissions given to staff.</summary>
 public sealed class PasRole : IdentityRole<Guid>
 {
     public string? Description { get; set; }
@@ -32,7 +33,9 @@ public sealed class BreakGlassGrant
     public BreakGlassReviewStatus ReviewStatus { get; set; } = BreakGlassReviewStatus.Pending;
     public string? ReviewedBy { get; set; }
     public DateTimeOffset? ReviewedAt { get; set; }
+    /// <summary>What the privacy officer found.</summary>
     public string? ReviewNotes { get; set; }
 }
 
+/// <summary>Choices for BreakGlassGrant.ReviewStatus.</summary>
 public enum BreakGlassReviewStatus { Pending = 0, Appropriate = 1, Inappropriate = 2 }

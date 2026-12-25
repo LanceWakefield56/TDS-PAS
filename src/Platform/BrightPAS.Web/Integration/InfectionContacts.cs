@@ -15,6 +15,7 @@ public sealed class InfectionContacts(IServiceProvider sp, LicenceCache licence,
 {
     public bool Available => licence.Status.AccessTo(BedsModule.Id) != ModuleAccess.None;
 
+    /// <summary>Returned by InfectionContacts.StaysAsync.</summary>
     private sealed record Stay(Guid PatientId, Guid WardId, DateTimeOffset From, DateTimeOffset To);
 
     public async Task<(int Added, IReadOnlyList<string> Errors)> TraceAsync(Guid infectionId, int daysBefore, string user, CancellationToken ct = default)

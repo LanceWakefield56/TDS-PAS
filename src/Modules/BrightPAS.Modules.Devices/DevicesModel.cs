@@ -26,15 +26,20 @@ public sealed class DevicesModule : IPasModule
     }
 }
 
+/// <summary>Choices for Capture.Status.</summary>
 public enum CaptureStatus { Pending = 1, Validated = 2, Rejected = 3 }
+/// <summary>Choices for DeviceSettingsEdit.SendOn and DeviceSettings.SendOn.</summary>
 public enum SendAdtOn { Admission = 1, InTheatre = 2 }
 
+/// <summary>Settings for bedside monitors and SaferSleep (one row).</summary>
 public sealed class DeviceSettings
 {
     public int Id { get; set; } = 1;
     /// <summary>How often a monitor reading is offered to the chart, by where the patient is.</summary>
     public int TheatreChartMinutes { get; set; } = 5;
+    /// <summary>Minutes between charted readings in recovery.</summary>
     public int RecoveryChartMinutes { get; set; } = 5;
+    /// <summary>Minutes between charted readings on the ward.</summary>
     public int WardChartMinutes { get; set; } = 15;
     /// <summary>Raw readings are kept at most this often per measurement (the gateway may send every few seconds).</summary>
     public int StoreEverySeconds { get; set; } = 30;
@@ -46,10 +51,13 @@ public sealed class DeviceSettings
     public int KeepMonitorMessagesHours { get; set; } = 48;
     /// <summary>Connect the patient automatically when the monitor sends their NHI (admitted on the monitor / gateway).</summary>
     public bool AutoConnectByNhi { get; set; } = true;
+    /// <summary>True when the SaferSleep link is on.</summary>
     public bool SaferSleepEnabled { get; set; }
     /// <summary>Messaging engine outbound interface code for ADT to SaferSleep.</summary>
     public string SaferSleepOutCode { get; set; } = "safersleep-out";
+    /// <summary>Application name used in messages to SaferSleep.</summary>
     public string SaferSleepApplication { get; set; } = "SAFERSLEEP";
+    /// <summary>Facility name used in messages to SaferSleep.</summary>
     public string SaferSleepFacility { get; set; } = "TDS";
     public SendAdtOn SendOn { get; set; } = SendAdtOn.Admission;
     /// <summary>Medicines in the anaesthetic record are filed into the eMR medicines list (Source = SaferSleep).</summary>
@@ -66,6 +74,7 @@ public sealed class Monitor
     /// <summary>What the gateway calls this monitor: the bed label (PV1-3, e.g. "PACU/BAY1") or the equipment id it sends (OBX-18, e.g. "MON-02").</summary>
     public string Code { get; set; } = "";
     public bool IsActive { get; set; } = true;
+    /// <summary>When the monitor last sent anything.</summary>
     public DateTimeOffset? LastSeenAt { get; set; }
     /// <summary>The NHI the monitor last sent (if the patient was admitted on the monitor).</summary>
     public string? LastNhi { get; set; }
@@ -108,12 +117,19 @@ public sealed class Capture
     public Guid EpisodeId { get; set; }
     public Guid MonitorId { get; set; }
     public DateTimeOffset At { get; set; }
+    /// <summary>Heart rate per minute.</summary>
     public int? HeartRate { get; set; }
+    /// <summary>Oxygen saturation in %.</summary>
     public int? SpO2 { get; set; }
+    /// <summary>Systolic blood pressure in mmHg.</summary>
     public int? SystolicBp { get; set; }
+    /// <summary>Diastolic blood pressure in mmHg.</summary>
     public int? DiastolicBp { get; set; }
+    /// <summary>Mean blood pressure in mmHg.</summary>
     public int? MeanBp { get; set; }
+    /// <summary>Breaths per minute.</summary>
     public int? RespiratoryRate { get; set; }
+    /// <summary>Temperature in °C.</summary>
     public decimal? TemperatureC { get; set; }
     /// <summary>End-tidal CO2 in mmHg (kPa converted).</summary>
     public decimal? EtCo2 { get; set; }
@@ -121,6 +137,7 @@ public sealed class Capture
     public Guid? ObservationId { get; set; }
     public string? DecidedBy { get; set; }
     public DateTimeOffset? DecidedAt { get; set; }
+    /// <summary>Why the reading was not charted.</summary>
     public string? RejectReason { get; set; }
 }
 
@@ -133,15 +150,23 @@ public sealed class AnaestheticRecord
     /// <summary>SaferSleep's case number (OBR-3) – the same across corrections.</summary>
     public string CaseNumber { get; set; } = "";
     public string ControlId { get; set; } = "";
+    /// <summary>True when it replaces an earlier version.</summary>
     public bool IsCorrection { get; set; }
     public Guid? SupersededById { get; set; }
     public string? Nhi { get; set; }
+    /// <summary>Anaesthetist name as sent.</summary>
     public string? Anaesthetist { get; set; }
+    /// <summary>Start of the anaesthetic.</summary>
     public DateTimeOffset? StartAt { get; set; }
+    /// <summary>End of the anaesthetic.</summary>
     public DateTimeOffset? EndAt { get; set; }
+    /// <summary>ASA physical status class.</summary>
     public string? Asa { get; set; }
+    /// <summary>Anaesthetic technique.</summary>
     public string? Technique { get; set; }
+    /// <summary>How the airway was managed.</summary>
     public string? Airway { get; set; }
+    /// <summary>Comments from the anaesthetist.</summary>
     public string? Comments { get; set; }
     public Guid? DocumentId { get; set; }
     public Guid? NoteId { get; set; }
@@ -152,6 +177,7 @@ public sealed class AnaestheticRecord
     public List<AnaestheticVital> Vitals { get; set; } = [];
 }
 
+/// <summary>A drug on an anaesthetic record received from SaferSleep.</summary>
 public sealed class AnaestheticDrug
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -167,6 +193,7 @@ public sealed class AnaestheticDrug
     public string? Code { get; set; }
 }
 
+/// <summary>A timed event on an anaesthetic record.</summary>
 public sealed class AnaestheticEvent
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -175,6 +202,7 @@ public sealed class AnaestheticEvent
     public string Text { get; set; } = "";
 }
 
+/// <summary>A set of vital signs on an anaesthetic record.</summary>
 public sealed class AnaestheticVital
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -193,10 +221,12 @@ public sealed class AdtSend
     public string Event { get; set; } = "";
     public DateTimeOffset At { get; set; }
     public string By { get; set; } = "";
+    /// <summary>The message in the messaging engine.</summary>
     public Guid? MessageId { get; set; }
     public string? Error { get; set; }
 }
 
+/// <summary>Database tables of the Devices &amp; SaferSleep module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class DevicesDbContext(DbContextOptions<DevicesDbContext> options) : DbContext(options)
 {
     public const string Schema = "devices";
@@ -296,6 +326,7 @@ public sealed class DevicesDbContext(DbContextOptions<DevicesDbContext> options)
     }
 }
 
+/// <summary>Lets the dotnet ef tool create DevicesDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class DevicesDbContextFactory : IDesignTimeDbContextFactory<DevicesDbContext>
 {
     public DevicesDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<DevicesDbContext>()

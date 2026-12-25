@@ -3,6 +3,7 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Identity;
 
+/// <summary>Choices used by SignInService.CheckPasswordAsync and SignInService.CheckMfaAsync.</summary>
 public enum SignInStep { Failed, LockedOut, Inactive, NeedsMfaEnrolment, NeedsMfaCode, Success }
 
 /// <summary>

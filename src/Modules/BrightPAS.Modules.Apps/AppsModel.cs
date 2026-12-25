@@ -10,6 +10,7 @@ namespace BrightPAS.Modules.Apps;
 // interpreter bookings) and nurse call with real-time locations and wearables. Each is its own licence and schema.
 // BrightPAS suggests; clinicians decide.
 
+/// <summary>The Staff app module. Secure staff messages, on-call rotas and paging with acknowledgement and escalation, on phones as an installable app.</summary>
 public sealed class StaffAppModule : IPasModule
 {
     public const string Id = "staffapp";
@@ -22,6 +23,7 @@ public sealed class StaffAppModule : IPasModule
     }
 }
 
+/// <summary>The Patient kiosk module. Self check-in on a kiosk, directions to the clinic, and interpreter bookings.</summary>
 public sealed class KioskModule : IPasModule
 {
     public const string Id = "kiosk";
@@ -34,6 +36,7 @@ public sealed class KioskModule : IPasModule
     }
 }
 
+/// <summary>The Nurse call, locations and wearables module. Nurse call events and response times, where tagged staff, patients and equipment are, and wearable readings with warning signs.</summary>
 public sealed class NurseCallModule : IPasModule
 {
     public const string Id = "nursecall";
@@ -47,6 +50,7 @@ public sealed class NurseCallModule : IPasModule
 }
 
 // ---------------- Staff app ----------------
+/// <summary>A message thread between staff.</summary>
 public sealed class Conversation
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -54,18 +58,22 @@ public sealed class Conversation
     public Guid? PatientId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
+    /// <summary>When the last message was sent.</summary>
     public DateTimeOffset LastAt { get; set; }
     public List<ConversationMember> Members { get; set; } = [];
 }
 
+/// <summary>A person in a staff conversation.</summary>
 public sealed class ConversationMember
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid ConversationId { get; set; }
     public string UserName { get; set; } = "";
+    /// <summary>When they last read it.</summary>
     public DateTimeOffset? LastReadAt { get; set; }
 }
 
+/// <summary>One message in a staff conversation.</summary>
 public sealed class StaffMessage
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -79,35 +87,46 @@ public sealed class StaffMessage
 public sealed class OnCall
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>Team on call.</summary>
     public string Team { get; set; } = "";
     public DateOnly Date { get; set; }
     public string UserName { get; set; } = "";
+    /// <summary>Second person to call.</summary>
     public string? Backup { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public string UpdatedBy { get; set; } = "";
 }
 
+/// <summary>Choices for Page.Priority and PageInput.Priority.</summary>
 public enum PagePriority { Routine = 1, Urgent = 2, Emergency = 3 }
+/// <summary>Choices for Page.Status.</summary>
 public enum PageStatus { Sent = 1, Acknowledged = 2, Escalated = 3, Cancelled = 4 }
 
+/// <summary>A page sent to a person or on-call team.</summary>
 public sealed class Page
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>Team paged.</summary>
     public string Team { get; set; } = "";
     public string To { get; set; } = "";
     public PagePriority Priority { get; set; }
     public string Message { get; set; } = "";
     public Guid? PatientId { get; set; }
+    /// <summary>Number to ring.</summary>
     public string? CallBack { get; set; }
     public PageStatus Status { get; set; } = PageStatus.Sent;
     public DateTimeOffset SentAt { get; set; }
     public string SentBy { get; set; } = "";
+    /// <summary>When it was accepted.</summary>
     public DateTimeOffset? AckAt { get; set; }
+    /// <summary>User who accepted it.</summary>
     public string? AckBy { get; set; }
+    /// <summary>Who was paged next.</summary>
     public string? EscalatedTo { get; set; }
     public DateTimeOffset? EscalatedAt { get; set; }
 }
 
+/// <summary>Database tables of the Staff app module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class SappDbContext(DbContextOptions<SappDbContext> options) : DbContext(options)
 {
     public const string Schema = "sapp";
@@ -153,6 +172,7 @@ public sealed class Place
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
+    /// <summary>How to get there.</summary>
     public string Directions { get; set; } = "";
     public string? Match { get; set; }
     public bool IsActive { get; set; } = true;
@@ -160,35 +180,46 @@ public sealed class Place
     public string UpdatedBy { get; set; } = "";
 }
 
+/// <summary>A patient's check-in at a kiosk.</summary>
 public sealed class CheckIn
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
     public DateTimeOffset At { get; set; }
+    /// <summary>Name of the kiosk.</summary>
     public string Kiosk { get; set; } = "";
     /// <summary>What was checked in (e.g. "Orthopaedic clinic 10:30"), or why not.</summary>
     public string Detail { get; set; } = "";
+    /// <summary>True when the appointment was marked as arrived.</summary>
     public bool Arrived { get; set; }
+    /// <summary>Where the patient was told to go.</summary>
     public string? PlaceName { get; set; }
 }
 
+/// <summary>Choices for InterpreterBooking.Status and InterpreterInput.Status.</summary>
 public enum InterpreterStatus { Requested = 1, Booked = 2, Done = 3, Cancelled = 4 }
 
+/// <summary>An interpreter booked for a patient.</summary>
 public sealed class InterpreterBooking
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
+    /// <summary>Language.</summary>
     public string Language { get; set; } = "";
     public DateTimeOffset NeededAt { get; set; }
     public int Minutes { get; set; }
+    /// <summary>What it is for.</summary>
     public string For { get; set; } = "";
+    /// <summary>True in person, false by phone or video.</summary>
     public bool InPerson { get; set; }
     public InterpreterStatus Status { get; set; } = InterpreterStatus.Requested;
+    /// <summary>Name of the interpreter.</summary>
     public string? Interpreter { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public string UpdatedBy { get; set; } = "";
 }
 
+/// <summary>Database tables of the Patient kiosk module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class KioskDbContext(DbContextOptions<KioskDbContext> options) : DbContext(options)
 {
     public const string Schema = "kiosk";
@@ -218,8 +249,10 @@ public sealed class KioskDbContext(DbContextOptions<KioskDbContext> options) : D
 }
 
 // ---------------- Nurse call, locations, wearables ----------------
+/// <summary>Choices for NurseCall.Kind and CallInput.Kind.</summary>
 public enum CallKind { Call = 1, Bathroom = 2, StaffAssist = 3, Emergency = 4 }
 
+/// <summary>A nurse call from a bed, and when it was answered.</summary>
 public sealed class NurseCall
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -231,8 +264,10 @@ public sealed class NurseCall
     public string Source { get; set; } = "";
 }
 
+/// <summary>Choices for Tag.Kind and TagInput.Kind.</summary>
 public enum TagKind { Staff = 1, Patient = 2, Equipment = 3 }
 
+/// <summary>A tracking tag on equipment or a person.</summary>
 public sealed class Tag
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -241,20 +276,24 @@ public sealed class Tag
     public string Label { get; set; } = "";
     public Guid? PatientId { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>Area where it was last seen.</summary>
     public string? Zone { get; set; }
     public DateTimeOffset? SeenAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public string UpdatedBy { get; set; } = "";
 }
 
+/// <summary>Where a tracked tag was last seen.</summary>
 public sealed class Sighting
 {
     public long Id { get; set; }
     public Guid TagId { get; set; }
+    /// <summary>Area of the building.</summary>
     public string Zone { get; set; } = "";
     public DateTimeOffset At { get; set; }
 }
 
+/// <summary>A measurement sent by a connected device.</summary>
 public sealed class Reading
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -262,10 +301,13 @@ public sealed class Reading
     public string Kind { get; set; } = "";
     public decimal Value { get; set; }
     public DateTimeOffset At { get; set; }
+    /// <summary>Device name.</summary>
     public string? Device { get; set; }
+    /// <summary>Set when the reading is outside its limits.</summary>
     public string? Warning { get; set; }
 }
 
+/// <summary>Database tables of the Nurse call, locations and wearables module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class NcallDbContext(DbContextOptions<NcallDbContext> options) : DbContext(options)
 {
     public const string Schema = "ncall";
@@ -300,6 +342,7 @@ public sealed class NcallDbContext(DbContextOptions<NcallDbContext> options) : D
     }
 }
 
+/// <summary>Storage rules shared by this project's tables, so unit tests on SQLite store dates and money like SQL Server.</summary>
 internal static class AppsDb
 {
     public static void Conventions(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade db, ModelConfigurationBuilder c)
@@ -312,6 +355,9 @@ internal static class AppsDb
         .UseSqlServer("Server=localhost;Database=BrightPAS;Integrated Security=true;TrustServerCertificate=true", s => s.MigrationsHistoryTable("__EFMigrationsHistory", schema)).Options;
 }
 
+/// <summary>Lets the dotnet ef tool create SappDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class SappDbContextFactory : IDesignTimeDbContextFactory<SappDbContext> { public SappDbContext CreateDbContext(string[] args) => new(AppsDb.Design<SappDbContext>(SappDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create KioskDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class KioskDbContextFactory : IDesignTimeDbContextFactory<KioskDbContext> { public KioskDbContext CreateDbContext(string[] args) => new(AppsDb.Design<KioskDbContext>(KioskDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create NcallDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class NcallDbContextFactory : IDesignTimeDbContextFactory<NcallDbContext> { public NcallDbContext CreateDbContext(string[] args) => new(AppsDb.Design<NcallDbContext>(NcallDbContext.Schema)); }

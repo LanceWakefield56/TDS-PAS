@@ -203,6 +203,7 @@ static string Ask(string prompt, string? def)
     return v;
 }
 
+/// <summary>The command line of the licence manager.</summary>
 internal sealed record Args(string? Command, string? Positional, Dictionary<string, string> Options)
 {
     public string? Get(string name) => Options.TryGetValue(name, out var v) ? v : null;

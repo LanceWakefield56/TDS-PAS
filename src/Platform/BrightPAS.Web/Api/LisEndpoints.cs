@@ -14,9 +14,13 @@ public static class LisEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/lis/orders/{id:guid}/reject, POST /api/lis/orders/{id:guid}/cancel and others.</summary>
     public sealed record TextBody(string? Text);
+    /// <summary>Request body for PUT /api/lis/tests/{id:guid}/ranges.</summary>
     public sealed record RangesBody(IReadOnlyList<RangeInput>? Ranges);
+    /// <summary>Request body for PUT /api/lis/tests/{id:guid}/delta.</summary>
     public sealed record DeltaBody(decimal? Percent);
+    /// <summary>Request body for POST /api/lis/orders/{id:guid}/results.</summary>
     public sealed record ResultsBody(IReadOnlyList<ResultEntry> Results);
 
     public static void MapLisEndpoints(this IEndpointRouteBuilder app)

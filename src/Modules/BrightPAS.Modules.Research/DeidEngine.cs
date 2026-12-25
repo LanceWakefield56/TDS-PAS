@@ -11,11 +11,13 @@ namespace BrightPAS.Modules.Research;
 /// </summary>
 public enum ColumnKind { DirectId, BirthDate, Date, Place, Clinician, FreeText, Ethnicity, Category, Number }
 
+/// <summary>Input to DeidEngine.Apply and DeidEngine.Transform.</summary>
 public sealed record ColumnDef(string Key, string Label, ColumnKind Kind, bool QuasiIdentifier = false);
 
 /// <summary>A dataset row: the patient it belongs to (never output) and its values by column key.</summary>
 public sealed record DataRow(Guid PatientId, IReadOnlyDictionary<string, string?> Values);
 
+/// <summary>Returned by DeidEngine.Apply, ExtractService.RunAsync and others, and passed to DeidEngine.Csv.</summary>
 public sealed record DeidResult(IReadOnlyList<string> Headers, IReadOnlyList<string?[]> Rows, int MinGroupSize, int AtRiskRows, int SuppressedCells, int RemovedRows, IReadOnlyList<string> Notes);
 
 /// <summary>De-identification, small-number suppression and the k-anonymity check (pure – change here only, with a test).</summary>

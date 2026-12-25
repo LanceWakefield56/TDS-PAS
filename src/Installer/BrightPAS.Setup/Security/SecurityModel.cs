@@ -4,8 +4,10 @@ using BrightPAS.Setup.Install;
 
 namespace BrightPAS.Setup.Security;
 
+/// <summary>Choices for Finding.Status.</summary>
 public enum FindingStatus { Pass, Warn, Fail, Info, Skip }
 
+/// <summary>Part of SecurityReport.Findings.</summary>
 public sealed record Finding(string Area, string Test, FindingStatus Status, string Detail, string? Fix = null)
 {
     /// <summary>The module or layer this finding protects (for the per-module summary).</summary>
@@ -14,6 +16,7 @@ public sealed record Finding(string Area, string Test, FindingStatus Status, str
     public IReadOnlyList<string> Controls { get; init; } = Standards.ControlsFor(Area, Test);
 }
 
+/// <summary>Input to SecurityTester.RunAsync.</summary>
 public sealed record SecurityTestOptions
 {
     public string Url { get; init; } = "https://localhost/";

@@ -5,8 +5,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Dicom;
 
+/// <summary>Request body for PUT /api/dicom/settings.</summary>
 public sealed record DcmSettingsInput(bool Enabled, string? AeTitle, int Port, bool Tls, string? Certificate, bool DicomWeb, string? WorklistModalities);
+/// <summary>Request body for POST /api/dicom/nodes.</summary>
 public sealed record NodeInput(Guid? Id, string? Name, string? AeTitle, string? Host, int Port, bool UseTls, bool MaySend, bool MayQuery, bool MayRetrieve, bool IsActive);
+/// <summary>Input to DicomNodeService.MppsCreateAsync.</summary>
 public sealed record MppsInput(string SopInstanceUid, string Station, string? AccessionNumber, string? StudyInstanceUid, string? Modality, string? PatientId, string? Description);
 
 /// <summary>Node settings, the registered nodes, the activity log and performed procedure steps (0.67.0, ADR 0084).</summary>

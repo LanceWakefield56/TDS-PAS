@@ -15,7 +15,9 @@ public static class AppsEndpoints
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
     private static IResult Done(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
 
+    /// <summary>Request body for POST /api/staffapp/conversations/{id:guid}/messages and POST /api/nursecall/import.</summary>
     public sealed record TextBody(string? Text);
+    /// <summary>Request body for POST /api/kiosk/checkin.</summary>
     public sealed record KioskBody(string? FamilyName, DateOnly DateOfBirth);
 
     public static void MapAppsEndpoints(this IEndpointRouteBuilder app)

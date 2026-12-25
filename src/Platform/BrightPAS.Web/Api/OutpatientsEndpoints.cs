@@ -14,6 +14,7 @@ public static class OutpatientsEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/outpatients/appointments/{id:guid}/cancel and POST /api/outpatients/sessions/{id:guid}/cancel.</summary>
     public sealed record CancelBody(string? Reason);
 
     public static void MapOutpatientsEndpoints(this IEndpointRouteBuilder app)

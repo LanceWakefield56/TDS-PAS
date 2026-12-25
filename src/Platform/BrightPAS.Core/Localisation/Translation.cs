@@ -23,6 +23,7 @@ public sealed class Translation
     public static string Hash(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
 }
 
+/// <summary>Finds screen and document text in the user's or patient's language, and falls back to English.</summary>
 public sealed class TranslationService(PasDbContext db, AuditWriter audit, TimeProvider clock)
 {
     public const int MaxTextLength = 4000;

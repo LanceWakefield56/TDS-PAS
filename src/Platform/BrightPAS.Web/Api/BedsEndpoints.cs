@@ -14,10 +14,15 @@ public static class BedsEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/beds/requests.</summary>
     public sealed record RequestBody(Guid PatientId, AdmissionSource Source, string Specialty, string? Consultant, string? Reason, string? Needs, Guid? BedId);
+    /// <summary>Request body for POST /api/beds/admissions/{id:guid}/admit and POST /api/beds/admissions/{id:guid}/move.</summary>
     public sealed record BedBody(Guid BedId, string? Reason);
+    /// <summary>Request body for POST /api/beds/admissions/{id:guid}/expected.</summary>
     public sealed record ExpectedBody(DateOnly? Date);
+    /// <summary>Request body for POST /api/beds/admissions/{id:guid}/cancel.</summary>
     public sealed record CancelBody(string? Reason);
+    /// <summary>Request body for POST /api/beds/beds/{id:guid}/state.</summary>
     public sealed record StateBody(BedState State, string? Reason);
 
     public static void MapBedsEndpoints(this IEndpointRouteBuilder app)

@@ -50,6 +50,7 @@ public sealed record DicomCriteria(string Level, string? PatientId = null, strin
     public static string NameKey(string? pn) => (pn ?? "").Replace('^', ' ').Replace("  ", " ", StringComparison.Ordinal).Trim();
 }
 
+/// <summary>Returned by DicomQuery.InstancesAsync.</summary>
 public sealed record DicomInstance(Image Image, string StudyUid, string SeriesUid);
 
 /// <summary>

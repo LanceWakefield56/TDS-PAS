@@ -7,12 +7,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.PublicHealth;
 
+/// <summary>Request body for PUT /api/publichealth/settings.</summary>
 public sealed record PhSettingsInput(string? Authority, string? AuthorityPhone, string? AuthorityEmail, string? Register, bool IsolationAlerts,
     bool AutoFromLabs = false, string? ElectronicFormat = null);
+/// <summary>Request body for POST /api/publichealth/conditions.</summary>
 public sealed record ConditionInput(Guid? Id, string Code, string Name, Urgency Urgency, Precaution Precaution, bool IsActive);
+/// <summary>Request body for POST /api/publichealth/notifications.</summary>
 public sealed record NotificationInput(Guid PatientId, Guid ConditionId, string? Certainty, DateOnly? OnsetDate, string? Notes);
+/// <summary>Request body for POST /api/publichealth/notifications/{id:guid}/sent.</summary>
 public sealed record SentInput(string? How, string? Reference);
+/// <summary>Returned by Ph.PatientsAsync.</summary>
 public sealed record PatientBrief(Guid Id, string Mrn, string Name, string? Nhi, DateOnly DateOfBirth, bool IsTest);
+/// <summary>Returned by PublicHealthService.NotificationsAsync.</summary>
 public sealed record NotificationRow(Guid Id, string Number, PatientBrief? Patient, string ConditionCode, string Condition, string Urgency, string Certainty, DateOnly? OnsetDate,
     DateTimeOffset DiagnosedAt, DateTimeOffset DueBy, bool Overdue, string Status, string? Notes, string CreatedBy, DateTimeOffset? SentAt, string? SentHow, string? AuthorityReference,
     DateTimeOffset? AcknowledgedAt, string? WithdrawnReason, string Source = "Clinician");

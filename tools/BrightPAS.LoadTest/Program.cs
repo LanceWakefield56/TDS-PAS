@@ -102,6 +102,7 @@ Console.WriteLine(sb);
 if (o.Out is not null) await File.WriteAllTextAsync(o.Out, sb.ToString());
 return pass ? 0 : 1;
 
+/// <summary>Returned by MfaService.Clean.</summary>
 internal sealed record Options(string Url, int Users, double Minutes, string[] Accounts, string Password, string TotpKey, bool Insecure, double MaxP95Ms, string? Out)
 {
     public static Options? Parse(string[] a)
@@ -118,6 +119,7 @@ internal sealed record Options(string Url, int Users, double Minutes, string[] A
     }
 }
 
+/// <summary>Makes the two-step sign-in codes for the demonstration accounts.</summary>
 internal static class Totp
 {
     public static string Code(string base32, long step)

@@ -6,9 +6,13 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Modules.Medicines;
 
+/// <summary>Part of MedicineEdit.Ingredients.</summary>
 public sealed record IngredientEdit(string Ingredient, decimal? Amount, string? Unit, decimal? PerMl);
+/// <summary>Request body for POST /api/medicines/catalogue and PUT /api/medicines/catalogue/{id:guid}.</summary>
 public sealed record MedicineEdit(string Name, string? NzmtId, string? Form, string? DefaultRoute, bool OnFormulary, bool IsActive, IReadOnlyList<IngredientEdit> Ingredients, IReadOnlyList<string> Gtins);
+/// <summary>Returned by MedicineCatalogue.SearchAsync.</summary>
 public sealed record MedicineRow(Guid Id, string Name, string? Form, string? DefaultRoute, string Source, bool OnFormulary, bool IsActive, string? NzmtId, string Ingredients);
+/// <summary>Input to MedicineCatalogue.ImportAsync.</summary>
 public sealed record ImportMapping(string Name, string Source, string NameColumn, string? NzmtColumn, string? FormColumn, string? RouteColumn, string? IngredientColumn,
     string? AmountColumn, string? UnitColumn, string? PerMlColumn, string? GtinColumn, bool DeactivateMissing, bool SaveProfile);
 

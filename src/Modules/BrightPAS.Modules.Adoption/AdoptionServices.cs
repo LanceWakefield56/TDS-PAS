@@ -8,8 +8,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Adoption;
 
+/// <summary>Input to Quiz.QuizQuestion.</summary>
 public sealed record QuizChoice(int Value, string Text);
+/// <summary>Returned by Quiz.ForPerson.</summary>
 public sealed record QuizQuestion(string Text, IReadOnlyList<QuizChoice> Choices);
+/// <summary>Returned by Quiz.Mark, AwarenessService.SubmitAsync and others.</summary>
 public sealed record QuizResult(int Score, int Total, bool Passed, IReadOnlyList<int> Wrong);
 
 /// <summary>Quiz marking shared by lessons and courses: pass = at least 80% (all of three questions).</summary>
@@ -54,11 +57,17 @@ public static class Quiz
     }
 }
 
+/// <summary>Returned by AwarenessService.MyLessonsAsync.</summary>
 public sealed record LessonStatus(string Key, string Title, int Minutes, string Summary, DateTimeOffset? Passed, DateTimeOffset? Due, bool Overdue);
+/// <summary>Returned by AdoptionLinks.StaffAsync, and passed to AwarenessService.ProgressAsync.</summary>
 public sealed record StaffMember(string UserName, string DisplayName, string? Email, IReadOnlyList<string> Roles);
+/// <summary>Returned by AwarenessService.ProgressAsync.</summary>
 public sealed record StaffProgress(string UserName, string DisplayName, int Done, int Total, int Overdue, DateTimeOffset? Last, int PracticeOpened, int PracticeReported);
+/// <summary>Request body for PUT /api/awareness/settings.</summary>
 public sealed record AwSettingsEdit(int RefreshMonths, bool AlertsOn, int ViewsPerHour, int ExportsPerHour, int FailedSignInsPerHour);
+/// <summary>Request body for POST /api/awareness/reports.</summary>
 public sealed record ReportEdit(ReportKind Kind, string? Details, string? PracticeCode);
+/// <summary>Returned by AwarenessService.Findings, and passed to AwarenessService.AddAlertsAsync.</summary>
 public sealed record AlertFinding(string UserName, string Kind, string Detail, int Count);
 
 /// <summary>
@@ -285,7 +294,9 @@ public sealed class AwarenessService(AwDbContext db, AuditWriter audit, TimeProv
     }
 }
 
+/// <summary>Request body for POST /api/training/admin/courses.</summary>
 public sealed record CourseEdit(Guid? Id, string? Code, string? Title, string? Summary, string? Body, IReadOnlyList<Question>? Questions, string? Roles, int RefreshMonths, bool Active);
+/// <summary>Returned by TrainingService.MineAsync, and passed to TrainingSuiteService.PathAsync.</summary>
 public sealed record CourseStatus(Guid Id, string Code, string Title, string Summary, int RefreshMonths, DateTimeOffset? Passed, DateTimeOffset? Due, bool Overdue);
 
 /// <summary>Staff training (0.79.0, ADR 0096): courses with quizzes, required by role and refreshed on a schedule.</summary>
@@ -396,7 +407,9 @@ public sealed class TrainingService(LmsDbContext db, AuditWriter audit, TimeProv
     ];
 }
 
+/// <summary>Request body for POST /api/helpdesk/tickets.</summary>
 public sealed record TicketEdit(string? Subject, string? Details, TicketCategory Category, TicketPriority Priority, string? SupportInfo);
+/// <summary>Request body for PUT /api/helpdesk/tickets/{id:guid}.</summary>
 public sealed record TicketUpdate(TicketStatus Status, TicketPriority Priority, string? AssignedTo, string? Resolution);
 
 /// <summary>Helpdesk (0.79.0, ADR 0096): tickets with response times by priority; staff see their own, support sees all.</summary>

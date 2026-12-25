@@ -10,6 +10,7 @@ namespace BrightPAS.Core;
 /// </summary>
 public static partial class CountryPacks
 {
+    /// <summary>Everything that differs by country: patient id, addresses, phone numbers, tax and wording.</summary>
     /// <param name="IdName">The national health number, as staff call it (e.g. "Medicare number").</param>
     /// <param name="IdShort">Short form for tables (e.g. "Medicare").</param>
     /// <param name="IdExample">An example that passes the check (a published test number).</param>

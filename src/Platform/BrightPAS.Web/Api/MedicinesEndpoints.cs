@@ -17,12 +17,19 @@ public static class MedicinesEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/medicines/check.</summary>
     public sealed record CheckRequest(Guid PatientId, Guid? EpisodeId, string Medicine, string Dose, string Route, DateTimeOffset? At, string? Barcode, Guid? MedicineId, decimal? WeightKg);
+    /// <summary>Request body for PUT /api/medicines/patients/{pid:guid}/allergies/{alertId:guid}.</summary>
     public sealed record LinkRequest(string Term);
+    /// <summary>Request body for POST /api/medicines/aliases.</summary>
     public sealed record AliasRequest(string Ingredient, string Alias);
+    /// <summary>Request body for POST /api/medicines/import/peek.</summary>
     public sealed record PeekRequest(string Text);
+    /// <summary>Request body for POST /api/medicines/import.</summary>
     public sealed record ImportRequest(string FileName, string Text, ImportMapping Mapping);
+    /// <summary>Request body for POST /api/medicines/rules/{id:guid}/approve.</summary>
     public sealed record ApproveRequest(string? Note);
+    /// <summary>Request body for POST /api/medicines/rules/{id:guid}/suggest-nzf.</summary>
     public sealed record SuggestRequest(IReadOnlyList<string>? Ingredients, bool Children);
 
     private const int MaxImportChars = 60_000_000;

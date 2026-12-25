@@ -280,8 +280,10 @@ public sealed class SystemHealthService(SettingsService settings, PasDbContext d
     }
 }
 
+/// <summary>The System health page: servers, database, backups, disk and workers.</summary>
 public static class SystemHealthEndpoints
 {
+    /// <summary>Request body for POST /api/admin/health/key-recovery.</summary>
     public sealed record KeyRecoveryRequest(string Passphrase, string Confirm);
 
     public static void MapSystemHealth(this IEndpointRouteBuilder app)

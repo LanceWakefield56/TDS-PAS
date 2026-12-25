@@ -63,6 +63,7 @@ public static class DicomScu
         return (sent, failed, null);
     }
 
+    /// <summary>Returned by DicomScu.QueryAsync.</summary>
     public sealed record RemoteStudy(string StudyUid, string PatientId, string PatientName, string? BirthDate, string? StudyDate, string? Accession, string? Description, string? Modalities, int? Images);
 
     public static async Task<(IReadOnlyList<RemoteStudy> Studies, string? Error)> QueryAsync(DcmNode node, string ourAe, string? patientId, string? patientName, string? dates, string? accession, CancellationToken ct = default)

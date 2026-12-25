@@ -2,8 +2,10 @@ using System.Text;
 
 namespace BrightPAS.Setup.Checks;
 
+/// <summary>Input to CheckRunner.new.</summary>
 public sealed record CheckOutcome(IPrerequisiteCheck Check, CheckResult Result);
 
+/// <summary>Returned by CheckRunner.Run, and passed to Ui.PrintReport.</summary>
 public sealed record CheckReport(IReadOnlyList<CheckOutcome> Outcomes, DateTimeOffset RunAt, string Machine)
 {
     public int Failures => Outcomes.Count(o => o.Result.Status == CheckStatus.Fail);
@@ -39,6 +41,7 @@ public sealed record CheckReport(IReadOnlyList<CheckOutcome> Outcomes, DateTimeO
     };
 }
 
+/// <summary>Runs all the checks before an installation and collects the results.</summary>
 public static class CheckRunner
 {
     public static CheckReport Run(IEnumerable<IPrerequisiteCheck> checks, SetupContext context, ISystemProbe probe, TimeProvider clock) =>

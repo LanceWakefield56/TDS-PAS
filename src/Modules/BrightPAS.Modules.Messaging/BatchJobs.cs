@@ -20,20 +20,27 @@ public sealed class BatchJob
     public string SourceKind { get; set; } = "sql";
     /// <summary>SQL: the interface whose database connection is used (a SQL query or SQL write interface).</summary>
     public Guid? ConnectionInterfaceId { get; set; }
+    /// <summary>The read-only query to run.</summary>
     public string? SqlText { get; set; }
+    /// <summary>Folder for the file.</summary>
     public string? FolderPath { get; set; }
+    /// <summary>Format of the file.</summary>
     public MessageFormat FileFormat { get; set; } = MessageFormat.Csv;
     /// <summary>Optional live mapping from JSON (each row) to the destination's format.</summary>
     public Guid? MappingId { get; set; }
+    /// <summary>Interface the rows are sent to.</summary>
     public Guid DestinationInterfaceId { get; set; }
     /// <summary>Collect all rows into one CSV/Excel message instead of one message per row.</summary>
     public bool OneFile { get; set; }
+    /// <summary>Minutes between runs.</summary>
     public int? EveryMinutes { get; set; }
     /// <summary>Daily run time "HH:mm" in the organisation's time zone (when EveryMinutes is empty).</summary>
     public string? DailyAt { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>When it runs next.</summary>
     public DateTimeOffset? NextRunAt { get; set; }
     public DateTimeOffset? LastRunAt { get; set; }
+    /// <summary>Result of the last run.</summary>
     public string? LastStatus { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
@@ -43,20 +50,26 @@ public sealed class BatchJob
 public sealed class BatchRun
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>The batch job.</summary>
     public Guid JobId { get; set; }
     public DateTimeOffset StartedAt { get; set; }
     public DateTimeOffset? FinishedAt { get; set; }
+    /// <summary>Rows read.</summary>
     public int RowsRead { get; set; }
+    /// <summary>Rows sent.</summary>
     public int RowsSent { get; set; }
+    /// <summary>Rows rejected.</summary>
     public int RowsRejected { get; set; }
     public string Status { get; set; } = "Running";
     public string? Detail { get; set; }
     public string StartedBy { get; set; } = "";
 }
 
+/// <summary>Request body for POST /api/messaging/batch/.</summary>
 public sealed record BatchJobEdit(Guid? Id, string Name, string SourceKind, Guid? ConnectionInterfaceId, string? SqlText, string? FolderPath, MessageFormat FileFormat,
     Guid? MappingId, Guid DestinationInterfaceId, bool OneFile, int? EveryMinutes, string? DailyAt, bool IsActive);
 
+/// <summary>Creates, checks and runs scheduled batch jobs. Queries are read-only.</summary>
 public sealed class BatchJobService(MsgDbContext db, MessagingService messages, MappingService mappings, AuditWriter audit, TimeProvider clock)
 {
     public const int MaxRows = 50_000;

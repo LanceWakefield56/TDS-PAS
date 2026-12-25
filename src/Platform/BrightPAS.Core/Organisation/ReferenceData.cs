@@ -1,5 +1,6 @@
 namespace BrightPAS.Core.Organisation;
 
+/// <summary>Choices for ClinicianEdit.Type and Clinician.Type.</summary>
 public enum ClinicianType { Surgeon = 1, Anaesthetist = 2, Endoscopist = 3, Physician = 4, Other = 5 }
 
 /// <summary>
@@ -33,6 +34,7 @@ public sealed class ProcedureItem
     public required string Name { get; set; }
     /// <summary>Surgical or Endoscopy.</summary>
     public string Service { get; set; } = "Surgical";
+    /// <summary>Usual length in minutes.</summary>
     public int DefaultMinutes { get; set; } = 30;
     /// <summary>General, Sedation, Regional, Local or None.</summary>
     public string DefaultAnaesthetic { get; set; } = "General";

@@ -14,7 +14,9 @@ public sealed class PrivacyRequest
     public string Details { get; set; } = "";
     public DateOnly ReceivedOn { get; set; }
     public DateOnly DueOn { get; set; }
+    /// <summary>New due date after an extension.</summary>
     public DateOnly? ExtendedTo { get; set; }
+    /// <summary>Why more time is needed.</summary>
     public string? ExtensionReason { get; set; }
     public string Status { get; set; } = "Open";
     public string? Outcome { get; set; }

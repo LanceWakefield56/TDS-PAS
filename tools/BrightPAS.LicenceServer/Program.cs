@@ -77,8 +77,10 @@ app.MapPost("/api/activate", async (ActivateRequest req, ILogger<Program> log) =
 
 app.Run();
 
+/// <summary>Request body for POST /api/activate.</summary>
 internal sealed record ActivateRequest(string? LicenceId, string? InstallationCode, string? Product, string? Version);
 
+/// <summary>JSON settings of the licence server.</summary>
 internal static class LicenceServerJson
 {
     public static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };

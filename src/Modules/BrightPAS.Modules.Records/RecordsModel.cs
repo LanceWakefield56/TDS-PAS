@@ -27,9 +27,13 @@ public sealed class RecordsModule : IPasModule
     }
 }
 
+/// <summary>Choices for RecScanItem.Status.</summary>
 public enum ScanStatus { Waiting = 1, Filed = 2, Rejected = 3 }
+/// <summary>Choices for DeclareInput.Kind and RecDowntime.Kind.</summary>
 public enum DowntimeKind { Planned = 1, Unplanned = 2 }
+/// <summary>Choices for RecRetentionRule.Basis and RuleInput.Basis.</summary>
 public enum RetentionBasis { LastContact = 1, UntilAge = 2 }
+/// <summary>Choices for RecReview.Status.</summary>
 public enum ReviewStatus { Due = 1, Keep = 2, Archived = 3, DestroyRequested = 4, Destroyed = 5 }
 
 /// <summary>A printed cover sheet: put on top of the paper before scanning; its code files the scan.</summary>
@@ -44,6 +48,7 @@ public sealed class RecCoverSheet
     public required string Title { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public required string CreatedBy { get; set; }
+    /// <summary>The scanned item it was used for.</summary>
     public Guid? UsedByItemId { get; set; }
 }
 
@@ -59,6 +64,7 @@ public sealed class RecScanItem
     public byte[] Content { get; set; } = [];
     public required string Source { get; set; }
     public ScanStatus Status { get; set; } = ScanStatus.Waiting;
+    /// <summary>Code of the cover sheet found on the scan.</summary>
     public string? CoverCode { get; set; }
     public Guid? PatientId { get; set; }
     public Guid? DocumentId { get; set; }
@@ -69,6 +75,7 @@ public sealed class RecScanItem
     public string? DoneBy { get; set; }
 }
 
+/// <summary>A period when BrightPAS was not available and paper was used.</summary>
 public sealed class RecDowntime
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -89,6 +96,7 @@ public sealed class RecRecoveryItem
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid DowntimeId { get; set; }
     public Guid? PatientId { get; set; }
+    /// <summary>Kind of paper record to enter.</summary>
     public required string What { get; set; }
     public DateTimeOffset AddedAt { get; set; }
     public required string AddedBy { get; set; }
@@ -96,11 +104,13 @@ public sealed class RecRecoveryItem
     public string? DoneBy { get; set; }
 }
 
+/// <summary>How long a kind of record must be kept.</summary>
 public sealed class RecRetentionRule
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public required string Country { get; set; }
     public required string Name { get; set; }
+    /// <summary>Law or standard it comes from.</summary>
     public RetentionBasis Basis { get; set; }
     /// <summary>Years after the last contact (LastContact) or the age the person must reach (UntilAge).</summary>
     public int Years { get; set; }
@@ -113,12 +123,16 @@ public sealed class RecReview
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
+    /// <summary>Date of the patient's last contact.</summary>
     public DateOnly LastContact { get; set; }
     public DateOnly DueOn { get; set; }
+    /// <summary>Retention rule that applies.</summary>
     public required string Rule { get; set; }
     public ReviewStatus Status { get; set; } = ReviewStatus.Due;
     public string? Reason { get; set; }
+    /// <summary>Date the record must be kept until.</summary>
     public DateOnly? KeepUntil { get; set; }
+    /// <summary>SHA-256 of the archive file.</summary>
     public string? ArchiveSha256 { get; set; }
     public DateTimeOffset? ArchivedAt { get; set; }
     public string? ArchivedBy { get; set; }
@@ -133,6 +147,7 @@ public sealed class RecReview
     public required string UpdatedBy { get; set; }
 }
 
+/// <summary>Settings and next numbers for records (one row).</summary>
 public sealed class RecSettings
 {
     public int Id { get; set; } = 1;
@@ -140,20 +155,27 @@ public sealed class RecSettings
     public string? ScanFolder { get; set; }
     /// <summary>Minutes between downtime packs (0 = off).</summary>
     public int PackMinutes { get; set; }
+    /// <summary>Folder for the downtime pack.</summary>
     public string? PackFolder { get; set; }
+    /// <summary>How many downtime packs to keep.</summary>
     public int PackKeep { get; set; } = 24;
     /// <summary>Downtime pack password, encrypted with IDocumentCipher.</summary>
     public byte[]? PackPassword { get; set; }
+    /// <summary>When the last downtime pack was made.</summary>
     public DateTimeOffset? LastPackAt { get; set; }
+    /// <summary>Name of the last downtime pack.</summary>
     public string? LastPackFile { get; set; }
+    /// <summary>Error from the last downtime pack.</summary>
     public string? LastPackError { get; set; }
     /// <summary>Gate (default off): records past retention may be destroyed after archive and a second person's approval.</summary>
     public bool DestructionAllowed { get; set; }
+    /// <summary>When retention was last reviewed.</summary>
     public DateTimeOffset? LastReviewAt { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Records and continuity module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class RecDbContext(DbContextOptions<RecDbContext> options) : DbContext(options)
 {
     public const string Schema = "rec";
@@ -218,6 +240,7 @@ public sealed class RecDbContext(DbContextOptions<RecDbContext> options) : DbCon
     }
 }
 
+/// <summary>Lets the dotnet ef tool create RecDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class RecDbContextFactory : IDesignTimeDbContextFactory<RecDbContext>
 {
     public RecDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<RecDbContext>()

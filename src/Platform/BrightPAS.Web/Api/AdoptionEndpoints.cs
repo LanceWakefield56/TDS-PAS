@@ -23,13 +23,21 @@ public static class AdoptionEndpoints
     private static IResult Done(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Done(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/awareness/lessons/{key}, POST /api/training/courses/{id:guid} and others.</summary>
     public sealed record AnswersBody(IReadOnlyList<int>? Answers);
+    /// <summary>Request body for POST /api/awareness/campaigns.</summary>
     public sealed record CampaignBody(string? Name, string? Template, string? Role);
+    /// <summary>Request body for PUT /api/awareness/reports/{id:guid}.</summary>
     public sealed record ReportCheckBody(ReportStatus Status, string? Outcome);
+    /// <summary>Request body for PUT /api/awareness/alerts/{id:guid}.</summary>
     public sealed record NoteBody(string? Note);
+    /// <summary>Request body for POST /api/awareness/campaigns/{id:guid}/download and POST /api/training/certificates/{id:guid}/pdf.</summary>
     public sealed record DownloadBody(ExportOptions? Export);
+    /// <summary>Request body for POST /api/helpdesk/tickets/{id:guid}/notes.</summary>
     public sealed record TicketNoteBody(string? Text, bool Internal);
+    /// <summary>Request body for POST /api/migration/check.</summary>
     public sealed record CheckBody(string? FileName, string? Text);
+    /// <summary>Request body for POST /api/erp/journal and POST /api/erp/time.</summary>
     public sealed record PeriodBody(DateOnly From, DateOnly To, ExportOptions? Export);
 
     private static object LessonView(Lesson l, string user) => new

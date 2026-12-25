@@ -7,7 +7,9 @@ namespace BrightPAS.Core.Setup;
 public sealed class ModuleSetupState
 {
     public string ModuleId { get; set; } = "";
+    /// <summary>When the guided set-up was finished.</summary>
     public DateTimeOffset SetUpAt { get; set; }
+    /// <summary>User who finished the set-up.</summary>
     public string SetUpBy { get; set; } = "";
     /// <summary>Checks that were not complete but accepted by the administrator (optional steps skipped).</summary>
     public string? SkippedChecks { get; set; }

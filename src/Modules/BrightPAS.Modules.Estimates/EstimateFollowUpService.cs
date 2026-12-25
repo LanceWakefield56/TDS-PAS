@@ -4,11 +4,16 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Modules.Estimates;
 
+/// <summary>Request body for POST /api/estimates/{id:guid}/followup.</summary>
 public sealed record FollowUpInput(EstFollowUp Status, string? Note, DateOnly? NextActionOn, string? ApprovalNumber, decimal? DepositAmount, DateOnly? DepositPaidOn, Guid? BookingId);
+/// <summary>Returned by EstimateFollowUpService.ListAsync and EstimateFollowUpService.Row.</summary>
 public sealed record FollowUpRow(Guid Id, string Ref, string Patient, Guid? PatientId, string? Procedure, string? Surgeon, string Funding, string? Insurer, decimal Subtotal, decimal Deposit,
     DateTimeOffset? IssuedAt, DateOnly? ValidUntil, string? FollowUp, DateTimeOffset? FollowUpAt, DateOnly? NextActionOn, int? DaysLeft, string Why, string? InvoiceNumber, Guid? InvoiceId);
+/// <summary>Returned by EstimateFollowUpService.HistoryAsync.</summary>
 public sealed record EventRow(string Status, DateTimeOffset At, string By, string? Note);
+/// <summary>Returned by EstimateFollowUpService.Group and EstimateFollowUpService.By.</summary>
 public sealed record ReportGroup(string Name, int Issued, int Accepted, int Declined, int Booked, int Expired, int Open, decimal IssuedValue, decimal WonValue, double? AcceptRate, double? AvgDaysToAccept);
+/// <summary>Returned by EstimateFollowUpService.ReportAsync.</summary>
 public sealed record FollowUpReport(DateOnly From, DateOnly To, ReportGroup Total, IReadOnlyList<ReportGroup> BySurgeon, IReadOnlyList<ReportGroup> ByProcedure, IReadOnlyList<ReportGroup> ByFunding, IReadOnlyList<ReportGroup> ByMonth);
 
 /// <summary>

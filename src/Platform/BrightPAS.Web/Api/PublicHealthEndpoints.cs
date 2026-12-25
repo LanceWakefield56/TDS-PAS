@@ -15,18 +15,31 @@ public static class PublicHealthEndpoints
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/publichealth/notifications/{id:guid}/withdraw and POST /api/publichealth/infections/{id:guid}/clear.</summary>
     public sealed record ReasonBody(string? Reason);
+    /// <summary>Request body for POST /api/publichealth/notifications/{id:guid}/acknowledge.</summary>
     public sealed record ReferenceBody(string? Reference);
+    /// <summary>Request body for POST /api/publichealth/infections/{id:guid}/isolate.</summary>
     public sealed record PrecautionBody(Precaution Precaution);
+    /// <summary>Request body for POST /api/publichealth/infections/{id:guid}/outbreak.</summary>
     public sealed record OutbreakLinkBody(Guid? OutbreakId);
+    /// <summary>Request body for POST /api/publichealth/infections/{id:guid}/trace.</summary>
     public sealed record TraceBody(int DaysBefore);
+    /// <summary>Request body for POST /api/publichealth/contacts/{id:guid}.</summary>
     public sealed record ContactBody(ContactStatus Status);
+    /// <summary>Request body for POST /api/publichealth/conditions/starter.</summary>
     public sealed record CountryBody(string? Country);
+    /// <summary>Request body for POST /api/publichealth/register/response.</summary>
     public sealed record TextBody(string? Text);
+    /// <summary>Request body for POST /api/publichealth/immunisations/{id:guid}/correct.</summary>
     public sealed record CorrectBody(string? Batch, DateOnly? GivenOn, string? Site);
+    /// <summary>Request body for POST /api/publichealth/register/file.</summary>
     public sealed record FileBody(bool IncludeRejected, ExportOptions? Export);
+    /// <summary>Request body for POST /api/publichealth/notifications/file.</summary>
     public sealed record ExportBody(ExportOptions? Export);
+    /// <summary>Request body for POST /api/publichealth/notifications/from-labs.</summary>
     public sealed record ScanBody(int Days);
+    /// <summary>Request body for POST /api/publichealth/notifications/electronic.</summary>
     public sealed record ElectronicBody(string? Format, ExportOptions? Export);
 
     public static void MapPublicHealthEndpoints(this IEndpointRouteBuilder app)

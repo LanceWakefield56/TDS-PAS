@@ -6,9 +6,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Records;
 
+/// <summary>Returned by Rec.PatientsAsync.</summary>
 public sealed record PatientBrief(Guid Id, string Mrn, string Name, string? Nhi, DateOnly DateOfBirth, bool IsTest);
+/// <summary>Request body for POST /api/records/coversheets.</summary>
 public sealed record CoverInput(Guid PatientId, string Category, string? Title);
+/// <summary>Request body for POST /api/records/scans/{id:guid}/file.</summary>
 public sealed record FileInput(Guid PatientId, string Category, string? Title);
+/// <summary>Returned by ScanService.InboxAsync.</summary>
 public sealed record ScanRow(Guid Id, string FileName, string ContentType, long SizeBytes, string Source, string Status, string? CoverCode, PatientBrief? Patient, Guid? DocumentId,
     string? Note, DateTimeOffset ReceivedAt, string ReceivedBy, DateTimeOffset? DoneAt, string? DoneBy);
 

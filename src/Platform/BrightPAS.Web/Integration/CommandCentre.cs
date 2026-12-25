@@ -8,7 +8,9 @@ using BrightPAS.Web.Licensing;
 
 namespace BrightPAS.Web.Integration;
 
+/// <summary>Part of CommandView.Wards.</summary>
 public sealed record WardCapacity(string Code, string Name, int Beds, int Occupied, int Free, int OccupancyPercent, int DueOutToday, bool Busy);
+/// <summary>Returned by CommandCentre.ViewAsync.</summary>
 public sealed record CommandView(
     FlowLevel Suggested, Escalation? Current,
     bool HasBeds, int Beds, int Occupied, int Free, int OccupancyPercent, int DueOutToday, int PastExpected, int WaitingForBed, int BedWaitOverdue, IReadOnlyList<WardCapacity> Wards,

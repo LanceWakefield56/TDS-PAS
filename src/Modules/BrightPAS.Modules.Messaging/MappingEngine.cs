@@ -18,8 +18,10 @@ public interface IMessageDoc
     string Render();
 }
 
+/// <summary>Returned by DicomDoc.Tree, DicomDoc.Nodes and others, and passed to Redactor.Walk.</summary>
 public sealed record DocNode(string Path, string Label, string? Value, IReadOnlyList<DocNode> Children);
 
+/// <summary>Reads and writes messages of every supported format as one kind of document, so mappings work the same way for all.</summary>
 public static class MessageDocs
 {
     public static IMessageDoc Parse(MessageFormat format, string text) => format switch
@@ -377,6 +379,7 @@ public sealed partial class JsonDoc : IMessageDoc
         : new(path, label, v is JsonValue jv && jv.TryGetValue<string>(out var s) ? s : v?.ToJsonString() ?? "", []);
 }
 
+/// <summary>A message with no structure, handled as plain text.</summary>
 public sealed class TextDoc(string text) : IMessageDoc
 {
     private string _text = text;
@@ -387,11 +390,13 @@ public sealed class TextDoc(string text) : IMessageDoc
     public string Render() => _text;
 }
 
+/// <summary>A mapping rule that cannot be carried out; the text is shown to the user.</summary>
 public sealed class MappingException(string message) : Exception(message);
 
 /// <summary>A translation table in memory for one run.</summary>
 public sealed record Translation(string Name, MissingCode WhenMissing, string? DefaultValue, IReadOnlyDictionary<string, string> Codes);
 
+/// <summary>Returned by MappingEngine.Run.</summary>
 public sealed record MappingResult(string? Output, bool FilteredOut, IReadOnlyList<string> Errors, IReadOnlyList<string> Warnings, IReadOnlyList<string> Steps);
 
 /// <summary>Runs filters and rules against a message (used for live messages and the designer preview).</summary>

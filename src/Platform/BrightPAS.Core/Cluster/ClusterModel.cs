@@ -32,6 +32,7 @@ public sealed class ServerNode
     public string Version { get; set; } = "";
     public DateTimeOffset StartedAt { get; set; }
     public DateTimeOffset LastSeenAt { get; set; }
+    /// <summary>True when this server runs the background jobs.</summary>
     public bool RunsBackground { get; set; }
     /// <summary>0.85.0: taken out of the load balancer for an upgrade or repair – /health/ready answers 503 so no new users arrive.</summary>
     public bool Draining { get; set; }
@@ -41,6 +42,7 @@ public sealed class ServerNode
 public sealed class ClusterLease
 {
     public string Name { get; set; } = "";
+    /// <summary>Server that holds the lease now.</summary>
     public string Holder { get; set; } = "";
     public DateTimeOffset ExpiresAt { get; set; }
 }

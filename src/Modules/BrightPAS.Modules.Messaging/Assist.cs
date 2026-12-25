@@ -124,6 +124,7 @@ public static partial class Redactor
     }
 }
 
+/// <summary>Returned by Explainer.Explain.</summary>
 public sealed record Finding(string Severity, string Title, string Advice);
 
 /// <summary>Plain-English explanations of common interface failures. Runs entirely inside BrightPAS (nothing is sent anywhere).</summary>
@@ -208,7 +209,9 @@ public sealed class McpService(MsgDbContext db, AuditWriter audit, TimeProvider 
     }
 }
 
+/// <summary>Request body for PUT /api/messaging/ai.</summary>
 public sealed record AiSettingsEdit(bool Enabled, string? Endpoint, string? Model, string? ApiKey, string? PrivacyReference, bool PrivacyConfirmed);
+/// <summary>Returned by AiAssistService.SettingsAsync.</summary>
 public sealed record AiSettingsView(bool Enabled, string Endpoint, string Model, bool HasKey, string? PrivacyReference, string? ApprovedBy, DateTimeOffset? ApprovedAt);
 
 /// <summary>Settings and the de-identified payload for the AI troubleshooting assistant (the HTTP call is made by the web host).</summary>

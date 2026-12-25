@@ -13,9 +13,13 @@ public static class EdEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/ed/{id:guid}/triage.</summary>
     public sealed record TriageRequest(int Category, string? Note);
+    /// <summary>Request body for POST /api/ed/{id:guid}/assign.</summary>
     public sealed record AssignRequest(string? Bay, string? Clinician);
+    /// <summary>Request body for POST /api/ed/{id:guid}/seen.</summary>
     public sealed record SeenRequest(string? Clinician);
+    /// <summary>Request body for POST /api/ed/{id:guid}/admit.</summary>
     public sealed record AdmitRequest(string? ReferredTo);
 
     public static void MapEdEndpoints(this IEndpointRouteBuilder app)

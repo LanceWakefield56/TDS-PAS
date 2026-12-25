@@ -7,6 +7,7 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Letters;
 
+/// <summary>Request body for PUT /api/letters/healthlink.</summary>
 public sealed record HealthLinkSettingsEdit(HealthLinkMode Mode, string? SenderEdi, string? OutboxFolder, string? InboxFolder);
 
 /// <summary>
@@ -133,6 +134,7 @@ public sealed class HealthLinkService(LettersDbContext db, PatientsDbContext pat
         return count;
     }
 
+    /// <summary>Returned by HealthLinkService.ParseAck.</summary>
     public sealed record Ack(string ControlId, string Code, string Text);
 
     public static Ack? ParseAck(string hl7)

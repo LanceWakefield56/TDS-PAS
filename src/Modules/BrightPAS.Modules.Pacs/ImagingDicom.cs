@@ -234,6 +234,7 @@ public static class Png
 /// </summary>
 public static class DemoDicom
 {
+    /// <summary>Input to DemoDicom.Xray.</summary>
     public sealed record Patient(string PatientId, string Name, DateOnly BirthDate, string Sex);
 
     public static byte[] Xray(Patient p, string studyUid, string seriesUid, string? accession, DateOnly studyDate, string modality, string bodyPart, string description,

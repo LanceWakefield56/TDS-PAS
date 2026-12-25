@@ -14,14 +14,23 @@ namespace BrightPAS.Web.Api;
 /// <summary>Messaging engine (ADR 0021): dashboard, interfaces, messages, flows, mappings, translation tables and the test harness.</summary>
 public static class MessagingEndpoints
 {
+    /// <summary>Request body for POST /api/messaging/messages/{id:guid}/replay and POST /api/messaging/versions/{id:guid}/rollback.</summary>
     public sealed record ReasonRequest(string Reason);
+    /// <summary>Request body for POST /api/messaging/tasks/{id:guid}/done, POST /api/messaging/tasks/{id:guid}/cancel and others.</summary>
     public sealed record NoteRequest(string? Note);
+    /// <summary>Request body for POST /api/messaging/interfaces/{id:guid}/inject.</summary>
     public sealed record ContentRequest(string Content);
+    /// <summary>Request body for POST /api/messaging/parse.</summary>
     public sealed record ParseRequest(MsgFormat Format, string Content);
+    /// <summary>Request body for POST /api/messaging/dicom/convert.</summary>
     public sealed record Base64Request(string ContentBase64);
+    /// <summary>Request body for POST /api/messaging/tables/parse-csv.</summary>
     public sealed record CsvRequest(string Csv);
+    /// <summary>Request body for POST /api/messaging/preview.</summary>
     public sealed record PreviewRequest(MsgFormat Source, MsgFormat Target, VersionEdit Version);
+    /// <summary>Request body for POST /api/messaging/mappings/{id:guid}/new-draft.</summary>
     public sealed record NewDraftRequest(Guid FromVersionId);
+    /// <summary>Request body for POST /api/messaging/flows/test.</summary>
     public sealed record FlowTestRequest(FlowEdit Flow, string Sample, bool UseDrafts);
 
     private static string Me(ClaimsPrincipal u) => u.Identity?.Name ?? "unknown";

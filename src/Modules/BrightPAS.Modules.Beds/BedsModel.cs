@@ -28,13 +28,16 @@ public sealed class BedsModule : IPasModule
 /// <summary>Available: free and clean. Occupied: a patient is in it. Cleaning: patient gone, being cleaned. Closed: not to be used (reason given).</summary>
 public enum BedState { Available = 1, Occupied = 2, Cleaning = 3, Closed = 4 }
 
+/// <summary>Choices for RequestInput.Source and Admission.Source.</summary>
 public enum AdmissionSource { Emergency = 1, Elective = 2, Theatre = 3, Clinic = 4, Transfer = 5, Direct = 6 }
 
 /// <summary>Requested: waiting for a bed. Admitted: in a bed. Discharged: left. Cancelled: request withdrawn.</summary>
 public enum AdmissionStatus { Requested = 1, Admitted = 2, Discharged = 3, Cancelled = 4 }
 
+/// <summary>Choices for DischargeInput.Destination and Admission.Destination.</summary>
 public enum DischargeDestination { Home = 1, OtherHospital = 2, CareFacility = 3, Hospice = 4, SelfDischarge = 5, Died = 6, Other = 7 }
 
+/// <summary>A ward with its beds.</summary>
 public sealed class Ward
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -46,6 +49,7 @@ public sealed class Ward
     public int SortOrder { get; set; }
 }
 
+/// <summary>A bed and its state now.</summary>
 public sealed class Bed
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -54,12 +58,15 @@ public sealed class Bed
     /// <summary>e.g. "Single room, Isolation, Bariatric".</summary>
     public string? Features { get; set; }
     public BedState State { get; set; } = BedState.Available;
+    /// <summary>Why the bed is closed.</summary>
     public string? ClosedReason { get; set; }
+    /// <summary>When it entered this state.</summary>
     public DateTimeOffset? StateSince { get; set; }
     public bool IsActive { get; set; } = true;
     public int SortOrder { get; set; }
 }
 
+/// <summary>A patient's stay on a ward, from planned to discharged.</summary>
 public sealed class Admission
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -69,8 +76,10 @@ public sealed class Admission
     /// <summary>ED visit the request came from (Emergency department module), if any.</summary>
     public Guid? EdAttendanceId { get; set; }
     public required string Specialty { get; set; }
+    /// <summary>Specialist in charge.</summary>
     public string? Consultant { get; set; }
     public string? Reason { get; set; }
+    /// <summary>Special needs that affect which bed suits.</summary>
     public string? Needs { get; set; }
     public AdmissionStatus Status { get; set; } = AdmissionStatus.Requested;
     public DateTimeOffset RequestedAt { get; set; }
@@ -83,6 +92,7 @@ public sealed class Admission
     public DateTimeOffset? DischargedAt { get; set; }
     public string? DischargedBy { get; set; }
     public DischargeDestination? Destination { get; set; }
+    /// <summary>Note written at discharge.</summary>
     public string? DischargeNote { get; set; }
     public string? CancelReason { get; set; }
 }
@@ -99,6 +109,7 @@ public sealed class BedMove
     public string? Reason { get; set; }
 }
 
+/// <summary>Settings and next admission number for bed management (one row).</summary>
 public sealed class BedsSettings
 {
     public int Id { get; set; } = 1;
@@ -111,6 +122,7 @@ public sealed class BedsSettings
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Bed management and admissions module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class BedsDbContext(DbContextOptions<BedsDbContext> options) : DbContext(options)
 {
     public const string Schema = "beds";
@@ -188,6 +200,7 @@ public sealed class BedsDbContext(DbContextOptions<BedsDbContext> options) : DbC
     }
 }
 
+/// <summary>Lets the dotnet ef tool create BedsDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class BedsDbContextFactory : IDesignTimeDbContextFactory<BedsDbContext>
 {
     public BedsDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<BedsDbContext>()

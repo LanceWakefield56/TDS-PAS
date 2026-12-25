@@ -32,13 +32,16 @@ public sealed class MedicinesModule : IPasModule
 /// <summary>How serious a finding is. Stop needs a reason to go ahead (when the checks are enforced); Warn is shown; Info explains what was not checked.</summary>
 public enum CheckSeverity { Info = 1, Warn = 2, Stop = 3 }
 
+/// <summary>Choices for Finding.Kind and MedicineCheckFinding.Kind.</summary>
 public enum FindingKind { Allergy = 1, Dose = 2, Interaction = 3, Duplicate = 4, NotChecked = 5 }
 
+/// <summary>Choices for MedRuleSet.Status.</summary>
 public enum MedRuleSetStatus { Draft = 1, Approved = 2, Retired = 3 }
 
 /// <summary>Off: no checks. Advise: findings are shown, nothing is blocked. Enforce: a Stop finding needs an override reason.</summary>
 public enum CheckMode { Off = 0, Advise = 1, Enforce = 2 }
 
+/// <summary>Choices for SafetyResult.Result, CheckRow.Result, MedicineCheck.Result.</summary>
 public enum CheckResult { Clear = 1, Warnings = 2, Overridden = 3, Stopped = 4, NotChecked = 5 }
 
 // ---------------------------------------------------------------------------------------------------- medicines list
@@ -58,6 +61,7 @@ public sealed class IngredientAlias
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid IngredientId { get; set; }
+    /// <summary>Other name.</summary>
     public string Alias { get; set; } = "";
 }
 
@@ -68,7 +72,9 @@ public sealed class Medicine
     public string Name { get; set; } = "";
     /// <summary>NZMT id (MPUU/TPUU SCTID) when imported from the NZULM.</summary>
     public string? NzmtId { get; set; }
+    /// <summary>Tablet, injection and so on.</summary>
     public string? Form { get; set; }
+    /// <summary>Usual route.</summary>
     public string? DefaultRoute { get; set; }
     /// <summary>"TDS" (entered or imported from TDS's list), "NZULM" (monthly file) or "Example" (starter list).</summary>
     public string Source { get; set; } = "TDS";
@@ -96,6 +102,7 @@ public sealed class MedicineIngredient
 /// <summary>A pack barcode (GTIN-8/12/13/14) for a medicine – scanned when giving it.</summary>
 public sealed class MedicineGtin
 {
+    /// <summary>Pack barcode number (GTIN).</summary>
     public string Gtin { get; set; } = "";
     public Guid MedicineId { get; set; }
 }
@@ -106,14 +113,23 @@ public sealed class ImportProfile
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
     public string Source { get; set; } = "NZULM";
+    /// <summary>Column with the medicine name.</summary>
     public string NameColumn { get; set; } = "";
+    /// <summary>Column with the NZMT id.</summary>
     public string? NzmtColumn { get; set; }
+    /// <summary>Column with the form.</summary>
     public string? FormColumn { get; set; }
+    /// <summary>Column with the route.</summary>
     public string? RouteColumn { get; set; }
+    /// <summary>Column with the ingredient.</summary>
     public string? IngredientColumn { get; set; }
+    /// <summary>Column with the strength.</summary>
     public string? AmountColumn { get; set; }
+    /// <summary>Column with the unit.</summary>
     public string? UnitColumn { get; set; }
+    /// <summary>Column with the mL the strength is in.</summary>
     public string? PerMlColumn { get; set; }
+    /// <summary>Column with the pack barcode.</summary>
     public string? GtinColumn { get; set; }
     /// <summary>Medicines from this source that are not in the new file are made inactive (monthly full files).</summary>
     public bool DeactivateMissing { get; set; } = true;
@@ -127,11 +143,17 @@ public sealed class ImportRun
     public Guid Id { get; set; } = Guid.NewGuid();
     public string FileName { get; set; } = "";
     public string Source { get; set; } = "";
+    /// <summary>Rows read.</summary>
     public int Rows { get; set; }
+    /// <summary>Medicines added.</summary>
     public int Added { get; set; }
+    /// <summary>Medicines changed.</summary>
     public int Updated { get; set; }
+    /// <summary>Medicines made inactive.</summary>
     public int Deactivated { get; set; }
+    /// <summary>Rows left out.</summary>
     public int Skipped { get; set; }
+    /// <summary>Problems found.</summary>
     public string? Problems { get; set; }
     public DateTimeOffset ImportedAt { get; set; }
     public string ImportedBy { get; set; } = "";
@@ -152,6 +174,7 @@ public sealed class MedRuleSet
     public string CreatedBy { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
     public string? ApprovedBy { get; set; }
+    /// <summary>Role of the person who approved it.</summary>
     public string? ApprovedRole { get; set; }
     public DateTimeOffset? ApprovedAt { get; set; }
     public string? ApprovalNote { get; set; }
@@ -170,20 +193,30 @@ public sealed class DoseRule
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid RuleSetId { get; set; }
     public string Code { get; set; } = "";
+    /// <summary>Active ingredient.</summary>
     public string Ingredient { get; set; } = "";
     /// <summary>Blank = any route. Otherwise e.g. Oral, IV, IM, SC, PR, Topical, Infiltration.</summary>
     public string? Route { get; set; }
+    /// <summary>Youngest age.</summary>
     public int? MinAgeYears { get; set; }
+    /// <summary>Oldest age.</summary>
     public int? MaxAgeYears { get; set; }
     /// <summary>Weight band (0.27.0, from the NZ Formulary): MinWeightKg ≤ weight &lt; MaxWeightKg. A banded rule needs the weight to apply.</summary>
     public decimal? MinWeightKg { get; set; }
+    /// <summary>Applies up to this weight in kg.</summary>
     public decimal? MaxWeightKg { get; set; }
     public string Unit { get; set; } = "mg";
+    /// <summary>Largest single dose.</summary>
     public decimal? MaxSingle { get; set; }
+    /// <summary>Largest dose in 24 hours.</summary>
     public decimal? MaxDaily { get; set; }
+    /// <summary>Largest single dose per kg.</summary>
     public decimal? MaxSinglePerKg { get; set; }
+    /// <summary>Largest dose per kg in 24 hours.</summary>
     public decimal? MaxDailyPerKg { get; set; }
+    /// <summary>Shortest time between doses, in hours.</summary>
     public decimal? MinIntervalHours { get; set; }
+    /// <summary>How serious; see the values.</summary>
     public CheckSeverity Severity { get; set; } = CheckSeverity.Stop;
     public string? Reference { get; set; }
     public string? Note { get; set; }
@@ -206,11 +239,13 @@ public sealed class MedicineGroup
     public List<MedicineGroupMember> Members { get; set; } = [];
 }
 
+/// <summary>An ingredient or word that belongs to a medicine group.</summary>
 public sealed class MedicineGroupMember
 {
     public Guid GroupId { get; set; }
     /// <summary>Ingredient name (lower case), or a keyword when <see cref="IsKeyword"/>.</summary>
     public string Term { get; set; } = "";
+    /// <summary>True for a word to look for, false for an ingredient.</summary>
     public bool IsKeyword { get; set; }
 }
 
@@ -219,8 +254,11 @@ public sealed class CrossReaction
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid RuleSetId { get; set; }
+    /// <summary>Group the patient is allergic to.</summary>
     public string FromGroup { get; set; } = "";
+    /// <summary>Group that may also cause a reaction.</summary>
     public string ToGroup { get; set; } = "";
+    /// <summary>How serious; see the values.</summary>
     public CheckSeverity Severity { get; set; } = CheckSeverity.Warn;
     public string Message { get; set; } = "";
 }
@@ -234,10 +272,15 @@ public sealed class InteractionRule
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid RuleSetId { get; set; }
     public string Code { get; set; } = "";
+    /// <summary>First ingredient or group.</summary>
     public string TermA { get; set; } = "";
+    /// <summary>Second ingredient or group.</summary>
     public string TermB { get; set; } = "";
+    /// <summary>How serious; see the values.</summary>
     public CheckSeverity Severity { get; set; } = CheckSeverity.Warn;
+    /// <summary>What may happen.</summary>
     public string Effect { get; set; } = "";
+    /// <summary>What to do.</summary>
     public string? Advice { get; set; }
     public string? Reference { get; set; }
 }
@@ -249,11 +292,13 @@ public sealed class AllergyLink
 {
     public Guid AlertId { get; set; }
     public Guid PatientId { get; set; }
+    /// <summary>Ingredient or group the allergy was linked to.</summary>
     public string Term { get; set; } = "";
     public string LinkedBy { get; set; } = "";
     public DateTimeOffset LinkedAt { get; set; }
 }
 
+/// <summary>Settings for medicine checks (one row).</summary>
 public sealed class MedSettings
 {
     public int Id { get; set; } = 1;
@@ -276,25 +321,32 @@ public sealed class MedicineCheck
     /// <summary>The eMR medicine row it was recorded with.</summary>
     public Guid? MedicationId { get; set; }
     public Guid? MedicineId { get; set; }
+    /// <summary>Medicine as typed.</summary>
     public string MedicineText { get; set; } = "";
     public string Dose { get; set; } = "";
     public string Route { get; set; } = "";
+    /// <summary>Result; see the values.</summary>
     public CheckResult Result { get; set; }
     public string? OverrideReason { get; set; }
+    /// <summary>Version of the rules used.</summary>
     public int? RuleSetVersion { get; set; }
+    /// <summary>Advise or enforce at the time.</summary>
     public CheckMode Mode { get; set; }
     public DateTimeOffset CheckedAt { get; set; }
     public string CheckedBy { get; set; } = "";
     public List<MedicineCheckFinding> Findings { get; set; } = [];
 }
 
+/// <summary>One warning from a medicine check.</summary>
 public sealed class MedicineCheckFinding
 {
     public Guid CheckId { get; set; }
     public int Sequence { get; set; }
     public FindingKind Kind { get; set; }
+    /// <summary>How serious; see the values.</summary>
     public CheckSeverity Severity { get; set; }
     public string Text { get; set; } = "";
+    /// <summary>The rule that raised it.</summary>
     public string? RuleRef { get; set; }
 }
 
@@ -306,13 +358,19 @@ public sealed class NzfRelease
     public Guid Id { get; set; } = Guid.NewGuid();
     /// <summary>NZF (adults) or NZFC (children).</summary>
     public string Edition { get; set; } = "NZF";
+    /// <summary>Release number from the NZ Formulary.</summary>
     public int? ReleaseNumber { get; set; }
+    /// <summary>Date of the release.</summary>
     public DateOnly? ReleaseDate { get; set; }
     public string FileName { get; set; } = "";
     public string Sha256 { get; set; } = "";
+    /// <summary>Number of entries.</summary>
     public int Monographs { get; set; }
+    /// <summary>Number of doses read.</summary>
     public int Doses { get; set; }
+    /// <summary>True for the release in use.</summary>
     public bool IsCurrent { get; set; }
+    /// <summary>Problems found when it was read.</summary>
     public string? Problems { get; set; }
     public DateTimeOffset ImportedAt { get; set; }
     public string ImportedBy { get; set; } = "";
@@ -326,17 +384,29 @@ public sealed class NzfMonograph
     public string Name { get; set; } = "";
     /// <summary>The ingredient it is about (qualifiers and salt words removed) – how BrightPAS finds it.</summary>
     public string BaseName { get; set; } = "";
+    /// <summary>Other names.</summary>
     public string? Synonyms { get; set; }
+    /// <summary>Formulary chapter.</summary>
     public string? Chapter { get; set; }
+    /// <summary>What it is used for.</summary>
     public string? Indications { get; set; }
+    /// <summary>When it must not be used.</summary>
     public string? ContraIndications { get; set; }
+    /// <summary>When to take care.</summary>
     public string? Cautions { get; set; }
+    /// <summary>Use in liver disease.</summary>
     public string? HepaticImpairment { get; set; }
+    /// <summary>Use in kidney disease.</summary>
     public string? RenalImpairment { get; set; }
+    /// <summary>Use in pregnancy.</summary>
     public string? Pregnancy { get; set; }
+    /// <summary>Use when breastfeeding.</summary>
     public string? BreastFeeding { get; set; }
+    /// <summary>Side effects.</summary>
     public string? AdverseEffects { get; set; }
+    /// <summary>Advice for the patient.</summary>
     public string? PatientAdvice { get; set; }
+    /// <summary>Other sections (JSON).</summary>
     public string? OtherSections { get; set; }
     public List<NzfDose> Doses { get; set; } = [];
     public List<NzfPreparation> Preparations { get; set; } = [];
@@ -349,29 +419,46 @@ public sealed class NzfDose
     public int Sequence { get; set; }
     public string Indication { get; set; } = "";
     public string Route { get; set; } = "";
+    /// <summary>Routes the dose is for.</summary>
     public string RouteCodes { get; set; } = "";
+    /// <summary>Adult, child and so on.</summary>
     public string Population { get; set; } = "";
     public string Dose { get; set; } = "";
+    /// <summary>Youngest age.</summary>
     public int? MinAgeYears { get; set; }
+    /// <summary>Oldest age.</summary>
     public int? MaxAgeYears { get; set; }
+    /// <summary>Lowest weight in kg.</summary>
     public decimal? MinWeightKg { get; set; }
+    /// <summary>Highest weight in kg.</summary>
     public decimal? MaxWeightKg { get; set; }
+    /// <summary>True for newborn babies.</summary>
     public bool Neonate { get; set; }
     public string? Unit { get; set; }
+    /// <summary>Largest single dose.</summary>
     public decimal? MaxSingle { get; set; }
+    /// <summary>Largest single dose per kg.</summary>
     public decimal? MaxSinglePerKg { get; set; }
+    /// <summary>Largest dose in 24 hours.</summary>
     public decimal? MaxDaily { get; set; }
+    /// <summary>Largest dose per kg in 24 hours.</summary>
     public decimal? MaxDailyPerKg { get; set; }
+    /// <summary>Hours between doses.</summary>
     public decimal? IntervalHours { get; set; }
+    /// <summary>True when the dose is raised step by step.</summary>
     public bool Titration { get; set; }
 }
 
+/// <summary>A product listed under a formulary entry.</summary>
 public sealed class NzfPreparation
 {
     public Guid MonographId { get; set; }
     public int Sequence { get; set; }
+    /// <summary>Tablet, injection and so on.</summary>
     public string Form { get; set; } = "";
+    /// <summary>Strength, with its unit.</summary>
     public string Strength { get; set; } = "";
+    /// <summary>Funding status.</summary>
     public string? Subsidy { get; set; }
 }
 
@@ -381,13 +468,17 @@ public sealed class NzfSettings
     /// <summary>The NZF's download address (from Lance, Nov 2026). Automatic download stays off until an administrator turns it on.</summary>
     public const string DefaultUrl = "https://www.nzf.org.nz/home/downloadpdf";
     public int Id { get; set; } = 1;
+    /// <summary>Web address of the adult formulary.</summary>
     public string? NzfUrl { get; set; }
+    /// <summary>Web address of the children's formulary.</summary>
     public string? NzfcUrl { get; set; }
     /// <summary>Download and import on the first working day of each month (the NZF release day), and daily after that until it succeeds.</summary>
     public bool AutoDownload { get; set; }
     /// <summary>A folder (network share or USB) checked every hour: any new NZF/NZFC PDF put there is imported, then moved to "imported".</summary>
     public string? WatchFolder { get; set; }
+    /// <summary>When it was last checked for a new release.</summary>
     public DateTimeOffset? LastCheckedAt { get; set; }
+    /// <summary>Last problem.</summary>
     public string? LastProblem { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
@@ -395,6 +486,7 @@ public sealed class NzfSettings
 
 // ---------------------------------------------------------------------------------------------------- database
 
+/// <summary>Database tables of the Medicines and medicine safety module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class MedicinesDbContext(DbContextOptions<MedicinesDbContext> options) : DbContext(options)
 {
     public const string Schema = "meds";
@@ -624,6 +716,7 @@ public sealed class MedicinesDbContext(DbContextOptions<MedicinesDbContext> opti
     }
 }
 
+/// <summary>Lets the dotnet ef tool create MedicinesDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class MedicinesDbContextFactory : IDesignTimeDbContextFactory<MedicinesDbContext>
 {
     public MedicinesDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<MedicinesDbContext>()

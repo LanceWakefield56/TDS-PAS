@@ -11,8 +11,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Web.Integration;
 
+/// <summary>Returned by LabRequestLinks.ResultsAsync.</summary>
 public sealed record PatientResult(Guid ReportId, string Test, string Laboratory, DateTimeOffset? CollectedAt, DateTimeOffset? ReportedAt, string Status, bool Abnormal, bool Released,
     DateTimeOffset? ReleasedAt, string? Note, IReadOnlyList<PatientResultLine> Lines);
+/// <summary>Input to LabRequestLinks.PatientResult.</summary>
 public sealed record PatientResultLine(string Name, string Value, string? Units, string? Range, string? Flag);
 
 /// <summary>

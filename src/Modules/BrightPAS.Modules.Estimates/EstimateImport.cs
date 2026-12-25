@@ -6,8 +6,10 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Modules.Estimates;
 
+/// <summary>Choices for ProcChange.Status.</summary>
 public enum ChangeStatus { New = 1, Changed = 2, Unchanged = 3, NotInFile = 4 }
 
+/// <summary>Part of ProcChange.Row.</summary>
 public sealed class ProcRow
 {
     public int Row { get; set; }
@@ -29,8 +31,10 @@ public sealed class ProcRow
     public bool Active { get; set; } = true;
 }
 
+/// <summary>Part of ProcChange.Diffs.</summary>
 public sealed record FieldDiff(string Field, string Old, string New);
 
+/// <summary>Part of PricingPreview.Procedures.</summary>
 public sealed class ProcChange
 {
     public ProcRow? Row { get; set; }
@@ -43,9 +47,12 @@ public sealed class ProcChange
     public static readonly string[] PriceFields = ["Facility", "FacilitySpecial", "Anaesthetist", "AnaesthetistSpecial", "ConsumablesLine"];
 }
 
+/// <summary>Part of PricingPreview.Fees.</summary>
 public sealed record FeeRow(string Code, string Surgeon, decimal? Fee, decimal? Special, string? Notes);
+/// <summary>Part of PricingPreview.AddOns.</summary>
 public sealed record AddOnRow(string Code, string Specialty, string? Group, string Name, decimal Fee, string Type, string? Surgeon, string? Source);
 
+/// <summary>Returned by EstimateImport.PreviewPricingAsync, and passed to EstimateImport.ApplyPricingAsync.</summary>
 public sealed class PricingPreview
 {
     public string FileName { get; set; } = "";
@@ -61,6 +68,7 @@ public sealed class PricingPreview
     public int NotInFile => Procedures.Count(p => p.Status == ChangeStatus.NotInFile);
 }
 
+/// <summary>Part of StockPreview.Items.</summary>
 public sealed class StockRow
 {
     public string Supplier { get; set; } = "";
@@ -75,6 +83,7 @@ public sealed class StockRow
     public decimal? Needed { get; set; }
 }
 
+/// <summary>Returned by EstimateImport.PreviewStockAsync, and passed to EstimateImport.ApplyStockAsync.</summary>
 public sealed class StockPreview
 {
     public string FileName { get; set; } = "";

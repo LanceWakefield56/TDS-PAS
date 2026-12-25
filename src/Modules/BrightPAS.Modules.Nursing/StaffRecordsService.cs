@@ -5,17 +5,26 @@ using BrightPAS.Modules.Rostering;
 
 namespace BrightPAS.Modules.Nursing;
 
+/// <summary>Returned by StaffRecordsService.StatusForAsync.</summary>
 public sealed record StaffStatus(IReadOnlyList<string> Skills, IReadOnlyList<string> OutOfDate);
+/// <summary>Request body for POST /api/nursing/staff-types.</summary>
 public sealed record ItemTypeInput(Guid? Id, string? Name, StaffItemCategory Category, int? RenewMonths, string? RequiredFor, string? Skill, bool IsActive);
+/// <summary>Request body for POST /api/nursing/staff-items.</summary>
 public sealed record StaffItemInput(Guid StaffId, Guid TypeId, DateOnly AchievedOn, DateOnly? ExpiresOn, string? Reference, decimal? Hours, decimal? Cost, string? Notes);
+/// <summary>Returned by StaffRecordsService.ItemsAsync.</summary>
 public sealed record StaffItemRow(Guid Id, Guid StaffId, string Staff, Guid TypeId, string Type, string Category, DateOnly AchievedOn, DateOnly? ExpiresOn, string? Reference,
     decimal? Hours, decimal? Cost, string? Notes, string RecordedBy, DateTimeOffset RecordedAt);
 /// <summary>One required item for one person: Current, DueSoon, Overdue or Missing.</summary>
 public sealed record DueRow(Guid StaffId, string Staff, string Role, string Item, string Category, string State, DateOnly? ExpiresOn);
+/// <summary>Request body for POST /api/nursing/staff-health.</summary>
 public sealed record HealthInput(Guid StaffId, StaffHealthKind Kind, DateOnly Date, string? Details, DateOnly? FollowUpOn);
+/// <summary>Returned by StaffRecordsService.HealthAsync.</summary>
 public sealed record HealthRow(Guid Id, Guid StaffId, string Staff, string Kind, DateOnly Date, string Details, DateOnly? FollowUpOn, DateOnly? ClosedOn, string RecordedBy);
+/// <summary>Returned by StaffRecordsService.SkillOnShiftAsync.</summary>
 public sealed record SkillOnShift(Guid StaffId, string Name, string Role, string Hours, DateOnly? ExpiresOn);
+/// <summary>Returned by StaffRecordsService.SickLeaveAsync.</summary>
 public sealed record SickRow(Guid StaffId, string Staff, int Episodes, int Days, int NextToWeekend);
+/// <summary>Returned by StaffRecordsService.HoursAsync.</summary>
 public sealed record HoursRow(Guid StaffId, string Staff, string Role, decimal Rostered, decimal? Contracted, decimal? Difference, decimal TrainingHours, decimal TrainingCost);
 
 /// <summary>
@@ -27,6 +36,7 @@ public sealed class StaffRecordsService(NursingDbContext db, RosterDbContext ros
 {
     public static readonly string[] Skills = ["Recovery", "Sedation", "Endoscopy", "Paediatrics", "Resuscitation", "Scrub", "Anaesthetic assistance"];
 
+    /// <summary>Returned by StaffRecordsService.StaffAsync.</summary>
     public sealed record StaffOption(Guid Id, string Name, string Role, bool IsActive);
 
     /// <summary>Staff from the roster, for choosing whose record it is.</summary>

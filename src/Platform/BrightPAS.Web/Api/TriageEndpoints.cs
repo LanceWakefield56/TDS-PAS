@@ -21,8 +21,11 @@ public static class TriageEndpoints
         catch (InvalidOperationException ex) { return Results.BadRequest(new { errors = new[] { ex.Message } }); }
     }
 
+    /// <summary>Request body for POST /api/triage/run.</summary>
     public sealed record RunRequest(Guid PatientId, Guid? BookingId, IReadOnlyList<StaffInput>? Inputs);
+    /// <summary>Request body for POST /api/triage/assessments/{id:guid}/inputs.</summary>
     public sealed record InputsRequest(IReadOnlyList<StaffInput> Inputs);
+    /// <summary>Request body for POST /api/triage/rulesets/{id:guid}/approve.</summary>
     public sealed record ApproveRequest(string? Note);
 
     private static object View(Assessment a) => new

@@ -5,6 +5,7 @@ using BrightPAS.Core.Modules;
 
 namespace BrightPAS.Modules.Labs;
 
+/// <summary>The Lab results module. HL7 lab and histology results, clinician inbox and acknowledgement.</summary>
 public sealed class LabsModule : IPasModule
 {
     public const string Id = "labs";
@@ -27,12 +28,14 @@ public sealed class LabMessage
     public string? ControlId { get; set; }
     public string? SendingFacility { get; set; }
     public string? MessageType { get; set; }
+    /// <summary>The message exactly as received.</summary>
     public string Raw { get; set; } = "";
     public LabMessageOutcome Outcome { get; set; }
     public string? Error { get; set; }
     public string ReceivedBy { get; set; } = "";
 }
 
+/// <summary>Choices for IngestResult.Outcome and LabMessage.Outcome.</summary>
 public enum LabMessageOutcome { Accepted = 1, Duplicate = 2, Rejected = 3 }
 
 /// <summary>One report (OBR) – a test or panel – with its observations.</summary>
@@ -42,18 +45,26 @@ public sealed class LabReport
     public Guid MessageId { get; set; }
     public Guid? PatientId { get; set; }
     public LabMatchStatus MatchStatus { get; set; }
+    /// <summary>How the patient was matched, or why not.</summary>
     public string? MatchNote { get; set; }
     public string? MatchedBy { get; set; }
     // Patient as described by the lab (kept for checking and for unmatched results)
+    /// <summary>NHI number as sent.</summary>
     public string? PatientNhi { get; set; }
+    /// <summary>Hospital number as sent.</summary>
     public string? PatientMrn { get; set; }
+    /// <summary>Family name as sent.</summary>
     public string PatientFamilyName { get; set; } = "";
+    /// <summary>Given names as sent.</summary>
     public string PatientGivenNames { get; set; } = "";
+    /// <summary>Date of birth as sent.</summary>
     public DateOnly? PatientDateOfBirth { get; set; }
     // Report
+    /// <summary>Laboratory that sent it.</summary>
     public string Laboratory { get; set; } = "";
     public string? PlacerOrderNumber { get; set; }
     public string? AccessionNumber { get; set; }
+    /// <summary>Laboratory's test code.</summary>
     public string TestCode { get; set; } = "";
     public string TestName { get; set; } = "";
     public string? RequestedBy { get; set; }
@@ -61,19 +72,24 @@ public sealed class LabReport
     public DateTimeOffset? CollectedAt { get; set; }
     public DateTimeOffset? ReportedAt { get; set; }
     public LabResultStatus ResultStatus { get; set; }
+    /// <summary>True when a result is outside its range.</summary>
     public bool IsAbnormal { get; set; }
     public string? Comment { get; set; }
     public DateTimeOffset ReceivedAt { get; set; }
     public Guid? SupersededById { get; set; }
     public DateTimeOffset? AcknowledgedAt { get; set; }
     public string? AcknowledgedBy { get; set; }
+    /// <summary>Comment from the clinician who read it.</summary>
     public string? AcknowledgementComment { get; set; }
     public List<LabObservation> Observations { get; set; } = [];
 }
 
+/// <summary>Choices for LabReport.MatchStatus.</summary>
 public enum LabMatchStatus { Matched = 1, Unmatched = 2, ManuallyMatched = 3 }
+/// <summary>Choices for LabReport.ResultStatus.</summary>
 public enum LabResultStatus { Preliminary = 1, Final = 2, Corrected = 3, Cancelled = 4, Partial = 5 }
 
+/// <summary>One result line on a laboratory report.</summary>
 public sealed class LabObservation
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -91,6 +107,7 @@ public sealed class LabObservation
     public bool IsAbnormal => Flag is { Length: > 0 } f && f != "N";
 }
 
+/// <summary>Database tables of the Lab results module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class LabsDbContext(DbContextOptions<LabsDbContext> options) : DbContext(options)
 {
     public const string Schema = "labs";
@@ -164,6 +181,7 @@ public sealed class LabsDbContext(DbContextOptions<LabsDbContext> options) : DbC
     }
 }
 
+/// <summary>Lets the dotnet ef tool create LabsDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class LabsDbContextFactory : IDesignTimeDbContextFactory<LabsDbContext>
 {
     public LabsDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<LabsDbContext>()

@@ -4,6 +4,7 @@ using BrightPAS.Web.Licensing;
 
 namespace BrightPAS.Web.Integration;
 
+/// <summary>Input to ImagingFolderWorker.Update.</summary>
 public sealed record ImagingFolderStatus(string? Folder, string? Problem, DateTimeOffset? LastRun, DateTimeOffset? LastImport, int Stored, int Failed);
 
 /// <summary>

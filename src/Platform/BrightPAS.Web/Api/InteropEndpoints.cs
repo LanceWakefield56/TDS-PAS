@@ -15,12 +15,19 @@ public static class InteropEndpoints
     private static IResult Done(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Done(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/exchange/shares.</summary>
     public sealed record ShareBody(Guid PatientId, ShareKind Kind);
+    /// <summary>Request body for POST /api/exchange/patients/{id:guid}/optout.</summary>
     public sealed record OptOutBody(bool OptOut, string? Reason);
+    /// <summary>Request body for POST /api/exchange/inbox.</summary>
     public sealed record ReceiveBody(string? Json, string? Source, Guid? PatientId);
+    /// <summary>Request body for POST /api/exchange/inbox/{id:guid}/review.</summary>
     public sealed record ReviewBody(bool Accept, Guid? PatientId, string? Note);
+    /// <summary>Request body for POST /api/exchange/shares/{id:guid}/download and POST /api/openehr/compositions/{id:guid}/download.</summary>
     public sealed record DownloadBody(ExportOptions? Export);
+    /// <summary>Request body for POST /api/terminology/systems/{code}/import.</summary>
     public sealed record ImportBody(string? Text);
+    /// <summary>Request body for POST /api/openehr/compositions.</summary>
     public sealed record ComposeBody(Guid PatientId, string? Template);
 
     public static void MapInteropEndpoints(this IEndpointRouteBuilder app)

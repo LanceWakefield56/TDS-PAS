@@ -30,6 +30,7 @@ public sealed record UiPreferences(string Theme, string TextSize, bool Tips, str
     }
 }
 
+/// <summary>Reads and saves each user's theme and tips.</summary>
 public sealed class UiPreferencesService(SettingsService settings, PasDbContext db)
 {
     public const string DefaultsKey = "ui.defaults";
@@ -86,6 +87,7 @@ public sealed class UiPreferencesService(SettingsService settings, PasDbContext 
     }
 }
 
+/// <summary>Theme and tips for the signed-in user.</summary>
 public static class DisplayEndpoints
 {
     public static void MapDisplayEndpoints(this IEndpointRouteBuilder app)

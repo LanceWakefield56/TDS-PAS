@@ -11,10 +11,13 @@ using BrightPAS.Modules.Theatre;
 
 namespace BrightPAS.Modules.Triage;
 
+/// <summary>Input to TriageService.RunAsync.</summary>
 public sealed record StaffInput(string Fact, string? Value, string? Reason);
 
+/// <summary>Request body for POST /api/triage/assessments/{id:guid}/sign-off.</summary>
 public sealed record SignOffRequest(TriageOutcome Outcome, int? ConfirmedAsa, string? Precautions, string? Notes, string? OverrideReason);
 
+/// <summary>Returned by TriageService.WorklistAsync.</summary>
 public sealed record WorkItem(Guid Id, Guid PatientId, string Patient, string? Nhi, string Procedure, DateOnly? ProcedureDate, TriageOutcome Suggested, TriageOutcome? Final,
     AssessmentStatus Status, TriageTrigger Trigger, bool Worse, string? Missing, DateTimeOffset CreatedAt, bool Overdue, bool RulesApproved);
 
@@ -69,6 +72,7 @@ public sealed class TriageService(TriageDbContext db, PatientsDbContext patients
         await db.RuleSets.AsNoTracking().Include(r => r.Rules).Include(r => r.Medicines).SingleOrDefaultAsync(r => r.Status == RuleSetStatus.Approved, ct);
 
     // ------------------------------------------------------------------ facts
+    /// <summary>Returned by TriageService.PlannedAsync, and passed to TriageService.FactsAsync.</summary>
     private sealed record Planned(Guid? BookingId, string Procedure, string? Anaesthetic, DateOnly? Date, int? Minutes);
 
     private async Task<Planned> PlannedAsync(Guid patientId, Guid? bookingId, CancellationToken ct)
@@ -126,6 +130,7 @@ public sealed class TriageService(TriageDbContext db, PatientsDbContext patients
         return (f, form?.Id);
     }
 
+    /// <summary>Returned by TriageService.LatestEwsAsync.</summary>
     private sealed record EwsReading(int Score, bool AnyThree, DateTimeOffset At);
 
     private async Task<EwsReading?> LatestEwsAsync(Guid bookingId, CancellationToken ct)
@@ -394,6 +399,7 @@ public sealed class TriageService(TriageDbContext db, PatientsDbContext patients
     }
 
     // ------------------------------------------------------------------ reports
+    /// <summary>How many assessments had one outcome, for the triage report.</summary>
     public sealed record OutcomeCount(string Outcome, int Count);
 
     public async Task<object> ReportAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
@@ -415,4 +421,5 @@ public sealed class TriageService(TriageDbContext db, PatientsDbContext patients
     }
 }
 
+/// <summary>Returned by TriageService.ScoresOf.</summary>
 public sealed record ScoreView(string Name, string Value, string Detail);

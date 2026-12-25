@@ -16,10 +16,13 @@ public sealed record GivenBefore(string Text, string Ingredient, decimal? Amount
 /// <summary>An active allergy alert, with the ingredient or "group:CODE" it is linked to (if linked).</summary>
 public sealed record PatientAllergy(string Text, string? Term);
 
+/// <summary>Part of CheckContext.Regular.</summary>
 public sealed record RegularMedicine(string Ingredient, string Source);
 
+/// <summary>Input to MedicineChecks.Check, MedicineChecks.ResolveAllergies and others.</summary>
 public sealed record CheckContext(int? AgeYears, decimal? WeightKg, IReadOnlyList<PatientAllergy> Allergies, IReadOnlyList<GivenBefore> Given, IReadOnlyList<RegularMedicine> Regular, int DuplicateWithinMinutes, TimeZoneInfo Zone);
 
+/// <summary>Returned by MedicineChecks.Check, and passed to MedicineChecks.Worst.</summary>
 public sealed record Finding(FindingKind Kind, CheckSeverity Severity, string Text, string? RuleRef);
 
 /// <summary>
@@ -210,6 +213,7 @@ public static class MedicineChecks
     public static CheckSeverity? Worst(IReadOnlyList<Finding> findings) => findings.Count == 0 ? null : findings.Max(x => x.Severity);
 
     // ------------------------------------------------------------------ allergies
+    /// <summary>Returned by MedicineChecks.ResolveAllergies.</summary>
     private sealed record Allergen(PatientAllergy Alert, HashSet<string> Ingredients, HashSet<string> Groups);
 
     private static List<Allergen> ResolveAllergies(CheckContext c, MedRuleSet? rules, TermIndex index)

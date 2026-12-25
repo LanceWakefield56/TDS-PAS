@@ -9,6 +9,7 @@ namespace BrightPAS.Modules.Specialties;
 // Medical specialties 1 (0.70.0, ADR 0087): maternity, intensive care, oncology and mental health. Each is its own licence and schema,
 // built in one project so they share helpers (scores, dose maths). BrightPAS suggests; clinicians decide.
 
+/// <summary>The Maternity module. Pregnancies, due dates, antenatal visits with warning signs, births and babies, postnatal checks.</summary>
 public sealed class MaternityModule : IPasModule
 {
     public const string Id = "maternity";
@@ -21,6 +22,7 @@ public sealed class MaternityModule : IPasModule
     }
 }
 
+/// <summary>The Intensive care module. ICU stays, daily SOFA scores, ventilation and fluid balance.</summary>
 public sealed class IcuModule : IPasModule
 {
     public const string Id = "icu";
@@ -33,6 +35,7 @@ public sealed class IcuModule : IPasModule
     }
 }
 
+/// <summary>The Oncology module. Chemotherapy regimens, treatment plans with body-surface-area doses, cycles with toxicity grades, MDT meetings.</summary>
 public sealed class OncologyModule : IPasModule
 {
     public const string Id = "oncology";
@@ -45,6 +48,7 @@ public sealed class OncologyModule : IPasModule
     }
 }
 
+/// <summary>The Mental health module. Episodes with legal status and review dates, risk assessments, HoNOS scores, observation levels and leave.</summary>
 public sealed class MentalHealthModule : IPasModule
 {
     public const string Id = "mentalhealth";
@@ -58,21 +62,29 @@ public sealed class MentalHealthModule : IPasModule
 }
 
 // ---------------- Maternity ----------------
+/// <summary>Choices for MatPregnancy.Status.</summary>
 public enum PregnancyStatus { Antenatal = 1, Delivered = 2, Ended = 3 }
+/// <summary>Choices for MatBirth.Mode and BirthInput.Mode.</summary>
 public enum BirthMode { Vaginal = 1, Assisted = 2, Caesarean = 3 }
 
+/// <summary>A pregnancy, from booking to birth.</summary>
 public sealed class MatPregnancy
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
+    /// <summary>First day of the last period.</summary>
     public DateOnly? LastPeriod { get; set; }
     /// <summary>Estimated due date (from the last period, or set from a dating scan).</summary>
     public DateOnly DueDate { get; set; }
+    /// <summary>True when a scan set the due date.</summary>
     public bool DatedByScan { get; set; }
+    /// <summary>Number of pregnancies.</summary>
     public int Gravida { get; set; }
+    /// <summary>Number of births.</summary>
     public int Parity { get; set; }
     /// <summary>Lead maternity carer (midwife, GP or obstetrician).</summary>
     public string? Carer { get; set; }
+    /// <summary>Risk factors.</summary>
     public string? RiskFactors { get; set; }
     public PregnancyStatus Status { get; set; } = PregnancyStatus.Antenatal;
     public string? EndReason { get; set; }
@@ -82,18 +94,25 @@ public sealed class MatPregnancy
     public List<MatBirth> Births { get; set; } = [];
 }
 
+/// <summary>An antenatal visit.</summary>
 public sealed class MatVisit
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PregnancyId { get; set; }
     public DateOnly Date { get; set; }
+    /// <summary>Length of the pregnancy in days.</summary>
     public int GestationDays { get; set; }
+    /// <summary>Systolic blood pressure in mmHg.</summary>
     public int? Systolic { get; set; }
+    /// <summary>Diastolic blood pressure in mmHg.</summary>
     public int? Diastolic { get; set; }
+    /// <summary>Fundal height in cm.</summary>
     public int? FundalHeightCm { get; set; }
+    /// <summary>Baby's heart rate per minute.</summary>
     public int? FetalHeartRate { get; set; }
     /// <summary>Urine protein: 0 (none) to 4 (++++).</summary>
     public int? UrineProtein { get; set; }
+    /// <summary>True when the baby is moving less.</summary>
     public bool ReducedMovements { get; set; }
     public string? Note { get; set; }
     /// <summary>Warning signs found (pre-eclampsia, fetal heart, size), for the clinician.</summary>
@@ -102,26 +121,36 @@ public sealed class MatVisit
     public string By { get; set; } = "";
 }
 
+/// <summary>A birth and the baby's details.</summary>
 public sealed class MatBirth
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PregnancyId { get; set; }
+    /// <summary>Date and time of birth.</summary>
     public DateTimeOffset BornAt { get; set; }
+    /// <summary>Length of the pregnancy in days.</summary>
     public int GestationDays { get; set; }
     public BirthMode Mode { get; set; }
+    /// <summary>Sex of the baby.</summary>
     public string BabySex { get; set; } = "";
+    /// <summary>Birth weight in grams.</summary>
     public int WeightGrams { get; set; }
+    /// <summary>Apgar score at 1 minute.</summary>
     public int Apgar1 { get; set; }
+    /// <summary>Apgar score at 5 minutes.</summary>
     public int Apgar5 { get; set; }
+    /// <summary>Mother's blood loss in mL.</summary>
     public int BloodLossMl { get; set; }
     public string? Note { get; set; }
     /// <summary>The baby registered as a patient, if done.</summary>
     public Guid? BabyPatientId { get; set; }
+    /// <summary>Findings that need attention.</summary>
     public string? Warnings { get; set; }
     public DateTimeOffset RecordedAt { get; set; }
     public string RecordedBy { get; set; } = "";
 }
 
+/// <summary>Database tables of the Maternity module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class MatDbContext(DbContextOptions<MatDbContext> options) : DbContext(options)
 {
     public const string Schema = "mat";
@@ -150,8 +179,10 @@ public sealed class MatDbContext(DbContextOptions<MatDbContext> options) : DbCon
 }
 
 // ---------------- ICU ----------------
+/// <summary>Choices for IcuStay.Status.</summary>
 public enum IcuStatus { Admitted = 1, Discharged = 2, Died = 3 }
 
+/// <summary>A patient's stay in intensive care.</summary>
 public sealed class IcuStay
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -163,6 +194,7 @@ public sealed class IcuStay
     public IcuStatus Status { get; set; } = IcuStatus.Admitted;
     public DateTimeOffset? EndedAt { get; set; }
     public string? EndedBy { get; set; }
+    /// <summary>Where the patient went afterwards.</summary>
     public string? Destination { get; set; }
     public List<IcuScore> Scores { get; set; } = [];
     public List<IcuFluid> Fluids { get; set; } = [];
@@ -174,27 +206,42 @@ public sealed class IcuScore
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid StayId { get; set; }
     public DateOnly Day { get; set; }
+    /// <summary>Ratio of blood oxygen to inspired oxygen.</summary>
     public int? PaO2FiO2 { get; set; }
+    /// <summary>True when on a ventilator.</summary>
     public bool Ventilated { get; set; }
+    /// <summary>Platelet count, ×10⁹/L.</summary>
     public int? Platelets { get; set; }
+    /// <summary>Bilirubin in µmol/L.</summary>
     public int? Bilirubin { get; set; }
+    /// <summary>Mean arterial pressure in mmHg.</summary>
     public int? MeanArterialPressure { get; set; }
     /// <summary>0 none, 1 dopamine ≤5 or dobutamine, 2 dopamine >5 or (nor)adrenaline ≤0.1, 3 dopamine >15 or (nor)adrenaline >0.1.</summary>
     public int Vasopressors { get; set; }
+    /// <summary>Glasgow Coma Scale, 3 to 15.</summary>
     public int? Gcs { get; set; }
+    /// <summary>Creatinine in µmol/L.</summary>
     public int? Creatinine { get; set; }
+    /// <summary>Urine in mL per day.</summary>
     public int? UrineMlPerDay { get; set; }
+    /// <summary>Lung score, 0 to 4.</summary>
     public int Respiration { get; set; }
+    /// <summary>Clotting score, 0 to 4.</summary>
     public int Coagulation { get; set; }
+    /// <summary>Liver score, 0 to 4.</summary>
     public int Liver { get; set; }
+    /// <summary>Heart and circulation score, 0 to 4.</summary>
     public int Cardiovascular { get; set; }
+    /// <summary>Nervous system score, 0 to 4.</summary>
     public int Neurological { get; set; }
+    /// <summary>Kidney score, 0 to 4.</summary>
     public int Renal { get; set; }
     public int Total { get; set; }
     public DateTimeOffset At { get; set; }
     public string By { get; set; } = "";
 }
 
+/// <summary>Fluid given to or lost by an intensive care patient.</summary>
 public sealed class IcuFluid
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -202,10 +249,12 @@ public sealed class IcuFluid
     public DateTimeOffset At { get; set; }
     /// <summary>Positive = in (IV, oral, feed); negative = out (urine, drains, losses).</summary>
     public int Ml { get; set; }
+    /// <summary>Name of the fluid.</summary>
     public string What { get; set; } = "";
     public string By { get; set; } = "";
 }
 
+/// <summary>Database tables of the Intensive care module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class IcuDbContext(DbContextOptions<IcuDbContext> options) : DbContext(options)
 {
     public const string Schema = "icu";
@@ -230,15 +279,21 @@ public sealed class IcuDbContext(DbContextOptions<IcuDbContext> options) : DbCon
 }
 
 // ---------------- Oncology ----------------
+/// <summary>Choices for OncPlan.Status.</summary>
 public enum PlanStatus { Active = 1, Completed = 2, Stopped = 3 }
+/// <summary>Choices for OncCycle.Status and CycleInput.Status.</summary>
 public enum CycleStatus { Given = 1, Delayed = 2, Reduced = 3, Omitted = 4 }
 
+/// <summary>A standard chemotherapy regimen.</summary>
 public sealed class OncRegimen
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public required string Name { get; set; }
+    /// <summary>Tumour type.</summary>
     public string? Tumour { get; set; }
+    /// <summary>Usual number of cycles.</summary>
     public int Cycles { get; set; }
+    /// <summary>Days between cycles.</summary>
     public int IntervalDays { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTimeOffset UpdatedAt { get; set; }
@@ -246,13 +301,16 @@ public sealed class OncRegimen
     public List<OncRegimenDrug> Drugs { get; set; } = [];
 }
 
+/// <summary>One medicine in a chemotherapy regimen.</summary>
 public sealed class OncRegimenDrug
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid RegimenId { get; set; }
+    /// <summary>Medicine name.</summary>
     public required string Drug { get; set; }
     /// <summary>Dose per m² of body surface area (mg/m²), or a flat dose when PerSquareMetre is false.</summary>
     public decimal Dose { get; set; }
+    /// <summary>True when the dose is per m² of body surface.</summary>
     public bool PerSquareMetre { get; set; } = true;
     public string Route { get; set; } = "IV";
     /// <summary>Days in the cycle it is given, e.g. "1" or "1,8".</summary>
@@ -260,18 +318,27 @@ public sealed class OncRegimenDrug
     public int Sort { get; set; }
 }
 
+/// <summary>A patient's chemotherapy plan.</summary>
 public sealed class OncPlan
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
     public Guid RegimenId { get; set; }
+    /// <summary>Regimen.</summary>
     public string RegimenName { get; set; } = "";
+    /// <summary>Aim of treatment, for example curative.</summary>
     public string? Intent { get; set; }
+    /// <summary>Height in cm.</summary>
     public int HeightCm { get; set; }
+    /// <summary>Weight in kg.</summary>
     public decimal WeightKg { get; set; }
+    /// <summary>Body surface area in m², used for doses.</summary>
     public decimal BodySurfaceArea { get; set; }
+    /// <summary>Planned start date.</summary>
     public DateOnly StartOn { get; set; }
+    /// <summary>Number of cycles.</summary>
     public int Cycles { get; set; }
+    /// <summary>Days between cycles.</summary>
     public int IntervalDays { get; set; }
     public PlanStatus Status { get; set; } = PlanStatus.Active;
     public string? EndReason { get; set; }
@@ -282,6 +349,7 @@ public sealed class OncPlan
     public List<OncCycle> Given { get; set; } = [];
 }
 
+/// <summary>One cycle of chemotherapy.</summary>
 public sealed class OncCycle
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -293,25 +361,31 @@ public sealed class OncCycle
     public int DosePercent { get; set; } = 100;
     /// <summary>Worst toxicity grade since the last cycle (CTCAE 0–5).</summary>
     public int ToxicityGrade { get; set; }
+    /// <summary>Side effects, with their grade.</summary>
     public string? Toxicity { get; set; }
     public string? Note { get; set; }
     public DateTimeOffset At { get; set; }
     public string By { get; set; } = "";
 }
 
+/// <summary>A cancer team meeting about a patient.</summary>
 public sealed class OncMdt
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
     public DateOnly Date { get; set; }
+    /// <summary>Tumour type.</summary>
     public string Tumour { get; set; } = "";
+    /// <summary>Question for the meeting.</summary>
     public string Question { get; set; } = "";
     public string? Outcome { get; set; }
+    /// <summary>Who was there.</summary>
     public string? Attendees { get; set; }
     public DateTimeOffset At { get; set; }
     public string By { get; set; } = "";
 }
 
+/// <summary>Database tables of the Oncology module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class OncDbContext(DbContextOptions<OncDbContext> options) : DbContext(options)
 {
     public const string Schema = "onc";
@@ -352,23 +426,29 @@ public sealed class OncDbContext(DbContextOptions<OncDbContext> options) : DbCon
 }
 
 // ---------------- Mental health ----------------
+/// <summary>Choices for MhEpisode.Status.</summary>
 public enum MhStatus { Open = 1, Closed = 2 }
+/// <summary>Choices for MhEpisode.Observation, EpisodeInput.Observation, EpisodeUpdate.Observation.</summary>
 public enum ObservationLevel { General = 1, Intermittent = 2, Continuous = 3 }
 
+/// <summary>An episode of mental health care.</summary>
 public sealed class MhEpisode
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
     public DateOnly StartedOn { get; set; }
+    /// <summary>Team caring for the patient.</summary>
     public string Team { get; set; } = "";
     /// <summary>"Voluntary", or the section of the local mental health act, e.g. "Section 30 (CTO)".</summary>
     public string LegalStatus { get; set; } = "Voluntary";
     /// <summary>When the legal status must next be reviewed (null when voluntary).</summary>
     public DateOnly? LegalReviewDue { get; set; }
     public ObservationLevel Observation { get; set; } = ObservationLevel.General;
+    /// <summary>Key worker.</summary>
     public string? KeyWorker { get; set; }
     public MhStatus Status { get; set; } = MhStatus.Open;
     public DateTimeOffset? ClosedAt { get; set; }
+    /// <summary>Why it was closed.</summary>
     public string? CloseReason { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
@@ -377,20 +457,25 @@ public sealed class MhEpisode
     public List<MhLeave> Leave { get; set; } = [];
 }
 
+/// <summary>A mental health risk assessment.</summary>
 public sealed class MhRisk
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid EpisodeId { get; set; }
     /// <summary>Low/Medium/High for self-harm, harm to others and vulnerability.</summary>
     public string SelfHarm { get; set; } = "Low";
+    /// <summary>Risk to other people.</summary>
     public string Others { get; set; } = "Low";
     public string Vulnerability { get; set; } = "Low";
+    /// <summary>Plan to keep people safe.</summary>
     public string? Plan { get; set; }
+    /// <summary>When it must be reviewed.</summary>
     public DateOnly ReviewBy { get; set; }
     public DateTimeOffset At { get; set; }
     public string By { get; set; } = "";
 }
 
+/// <summary>A HoNOS outcome score at one point in a mental health episode.</summary>
 public sealed class MhHonos
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -403,18 +488,23 @@ public sealed class MhHonos
     public string By { get; set; } = "";
 }
 
+/// <summary>Leave from a mental health ward.</summary>
 public sealed class MhLeave
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid EpisodeId { get; set; }
     public DateTimeOffset From { get; set; }
+    /// <summary>When the patient is due back.</summary>
     public DateTimeOffset Until { get; set; }
+    /// <summary>Conditions of the leave.</summary>
     public string Conditions { get; set; } = "";
     public string ApprovedBy { get; set; } = "";
     public DateTimeOffset? ReturnedAt { get; set; }
+    /// <summary>Note on return.</summary>
     public string? ReturnNote { get; set; }
 }
 
+/// <summary>Database tables of the Mental health module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class MhDbContext(DbContextOptions<MhDbContext> options) : DbContext(options)
 {
     public const string Schema = "mh";
@@ -445,6 +535,7 @@ public sealed class MhDbContext(DbContextOptions<MhDbContext> options) : DbConte
     }
 }
 
+/// <summary>Storage rules shared by this project's tables, so unit tests on SQLite store dates and money like SQL Server.</summary>
 internal static class SpecDb
 {
     public static void Conventions(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade db, ModelConfigurationBuilder c)
@@ -457,7 +548,11 @@ internal static class SpecDb
         .UseSqlServer("Server=localhost;Database=BrightPAS;Integrated Security=true;TrustServerCertificate=true", s => s.MigrationsHistoryTable("__EFMigrationsHistory", schema)).Options;
 }
 
+/// <summary>Lets the dotnet ef tool create MatDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class MatDbContextFactory : IDesignTimeDbContextFactory<MatDbContext> { public MatDbContext CreateDbContext(string[] args) => new(SpecDb.Design<MatDbContext>(MatDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create IcuDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class IcuDbContextFactory : IDesignTimeDbContextFactory<IcuDbContext> { public IcuDbContext CreateDbContext(string[] args) => new(SpecDb.Design<IcuDbContext>(IcuDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create OncDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class OncDbContextFactory : IDesignTimeDbContextFactory<OncDbContext> { public OncDbContext CreateDbContext(string[] args) => new(SpecDb.Design<OncDbContext>(OncDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create MhDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class MhDbContextFactory : IDesignTimeDbContextFactory<MhDbContext> { public MhDbContext CreateDbContext(string[] args) => new(SpecDb.Design<MhDbContext>(MhDbContext.Schema)); }

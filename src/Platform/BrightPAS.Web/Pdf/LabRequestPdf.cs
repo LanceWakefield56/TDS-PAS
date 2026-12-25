@@ -5,6 +5,7 @@ using BrightPAS.Modules.LabRequests;
 
 namespace BrightPAS.Web.Pdf;
 
+/// <summary>Input to LabRequestPdf.Render.</summary>
 public sealed record LabRequestPdfModel(string Org, string? OrgAddress, string? OrgPhone, string? FacilityHpi, RequestRow Request, IReadOnlyList<SheetItem> Sheet, string? Sex,
     IReadOnlyList<string> PatientAddress, string? PatientPhone, string? Laboratory);
 

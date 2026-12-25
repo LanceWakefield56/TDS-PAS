@@ -11,6 +11,7 @@ namespace BrightPAS.Web.Integration;
 /// </summary>
 public static class EquityReport
 {
+    /// <summary>Returned by EquityReport.BuildAsync.</summary>
     public sealed record Row(string Group, int Patients, int WithWhanau, int Appointments, int DidNotAttend, double? DnaPercent, double? DnaRatio);
 
     public static async Task<IReadOnlyList<Row>> BuildAsync(IServiceProvider sp, int months, TimeProvider clock, CancellationToken ct = default)

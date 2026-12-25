@@ -31,6 +31,7 @@ public sealed class MessagingModule : IPasModule
     }
 }
 
+/// <summary>Choices for Interface.Direction, Message.Direction, InterfaceEdit.Direction.</summary>
 public enum InterfaceDirection { Inbound = 1, Outbound = 2 }
 
 /// <summary>How messages arrive or leave. Monitored = traffic another BrightPAS module sends itself (HealthLink, SMS, email), recorded here for one view.</summary>
@@ -53,13 +54,21 @@ public sealed class Interface
     /// <summary>Short unique code used by other modules and in logs (e.g. "labs-in").</summary>
     public string Code { get; set; } = "";
     public string Name { get; set; } = "";
+    /// <summary>In or out.</summary>
     public InterfaceDirection Direction { get; set; }
+    /// <summary>How messages travel; see the values.</summary>
     public Transport Transport { get; set; }
+    /// <summary>Message format; see the values.</summary>
     public MessageFormat Format { get; set; } = MessageFormat.Hl7v2;
+    /// <summary>What BrightPAS does with the message.</summary>
     public InboundHandler Handler { get; set; }
+    /// <summary>Name or address of the other system.</summary>
     public string? Host { get; set; }
+    /// <summary>Network port.</summary>
     public int? Port { get; set; }
+    /// <summary>Folder for files.</summary>
     public string? FolderPath { get; set; }
+    /// <summary>Web address.</summary>
     public string? Url { get; set; }
     /// <summary>DICOM: BrightPAS's own AE title on this listener (called AE).</summary>
     public string? AeTitle { get; set; }
@@ -97,6 +106,7 @@ public sealed class AllowedClient
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid InterfaceId { get; set; }
     public string Address { get; set; } = "";
+    /// <summary>DICOM name of the sender.</summary>
     public string? AeTitle { get; set; }
     public string? Description { get; set; }
 }
@@ -119,29 +129,41 @@ public sealed class Flow
 /// Task = give a person a job to do (0.35.0); Wait = hold the message for a time before the next step (0.35.0).</summary>
 public enum NodeKind { Input = 1, Filter = 2, Decision = 3, Mapper = 4, Output = 5, Task = 6, Wait = 7 }
 
+/// <summary>Choices for NodeEdit.Match and FlowNode.Match.</summary>
 public enum MatchMode { All = 1, Any = 2 }
 
+/// <summary>One step in a workflow drawing.</summary>
 public sealed class FlowNode
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid FlowId { get; set; }
     public NodeKind Kind { get; set; }
     public string Label { get; set; } = "";
+    /// <summary>Left position in the drawing.</summary>
     public int X { get; set; }
+    /// <summary>Top position in the drawing.</summary>
     public int Y { get; set; }
     public Guid? InterfaceId { get; set; }
     public Guid? MappingId { get; set; }
+    /// <summary>Whether all or any conditions must be met.</summary>
     public MatchMode Match { get; set; } = MatchMode.All;
     // Task nodes (0.35.0). The title can include {field} values from the message, e.g. {PID-5}.
+    /// <summary>Title of the task made for staff.</summary>
     public string? TaskTitle { get; set; }
+    /// <summary>Role the task goes to.</summary>
     public string? TaskRole { get; set; }
+    /// <summary>Minutes until the task is due.</summary>
     public int? DueMinutes { get; set; }
+    /// <summary>Role told when the task is late.</summary>
     public string? EscalateToRole { get; set; }
     // Wait nodes (0.35.0)
+    /// <summary>Minutes to wait.</summary>
     public int? WaitMinutes { get; set; }
 }
 
+/// <summary>Choices for WorkTask.Status.</summary>
 public enum WorkTaskStatus { Open = 1, Done = 2, Cancelled = 3 }
+/// <summary>Choices for WorkTask.Priority and TaskEdit.Priority.</summary>
 public enum WorkTaskPriority { Normal = 1, Urgent = 2 }
 
 /// <summary>A job for a person (0.35.0): made by a flow's Task step or by staff. Shown to everyone with the role; escalates to another role when overdue.</summary>
@@ -156,8 +178,10 @@ public sealed class WorkTask
     public WorkTaskPriority Priority { get; set; } = WorkTaskPriority.Normal;
     public WorkTaskStatus Status { get; set; } = WorkTaskStatus.Open;
     public DateTimeOffset? DueAt { get; set; }
+    /// <summary>Role told when it is late.</summary>
     public string? EscalateToRole { get; set; }
     public DateTimeOffset? EscalatedAt { get; set; }
+    /// <summary>Role it was first given to.</summary>
     public string? EscalatedFrom { get; set; }
     public Guid? PatientId { get; set; }
     public Guid? MessageId { get; set; }
@@ -170,6 +194,7 @@ public sealed class WorkTask
     public string? DoneBy { get; set; }
 }
 
+/// <summary>Choices for FlowWait.Status.</summary>
 public enum WaitStatus { Waiting = 1, Released = 2, Failed = 3 }
 
 /// <summary>A message held by a flow's Wait step (0.35.0); the engine carries on from the step after it when the time is up.</summary>
@@ -178,8 +203,11 @@ public sealed class FlowWait
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid FlowId { get; set; }
     public Guid MessageId { get; set; }
+    /// <summary>The workflow step that is waiting.</summary>
     public string NodeKey { get; set; } = "";
+    /// <summary>The message being held.</summary>
     public string Content { get; set; } = "";
+    /// <summary>Format of the message.</summary>
     public MessageFormat Format { get; set; }
     public DateTimeOffset DueAt { get; set; }
     public WaitStatus Status { get; set; } = WaitStatus.Waiting;
@@ -187,24 +215,29 @@ public sealed class FlowWait
     public DateTimeOffset? ReleasedAt { get; set; }
 }
 
+/// <summary>One condition on a workflow step.</summary>
 public sealed class FlowCondition
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid NodeId { get; set; }
     public int Sequence { get; set; }
     public string Source { get; set; } = "";
+    /// <summary>How the values are compared; see the values.</summary>
     public ConditionOperator Operator { get; set; } = ConditionOperator.Equals;
     public string? Value { get; set; }
 }
 
+/// <summary>Choices for EdgeEdit.Branch and FlowEdge.Branch.</summary>
 public enum EdgeBranch { Next = 1, Yes = 2, No = 3 }
 
+/// <summary>A line from one workflow step to the next.</summary>
 public sealed class FlowEdge
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid FlowId { get; set; }
     public Guid FromNodeId { get; set; }
     public Guid ToNodeId { get; set; }
+    /// <summary>Which answer follows this line, for example yes or no.</summary>
     public EdgeBranch Branch { get; set; } = EdgeBranch.Next;
 }
 
@@ -212,8 +245,11 @@ public sealed class FlowEdge
 public sealed class InterfaceState
 {
     public Guid InterfaceId { get; set; }
+    /// <summary>Last row or time read, so nothing is read twice.</summary>
     public string? Watermark { get; set; }
+    /// <summary>When it last looked for data.</summary>
     public DateTimeOffset? LastPolledAt { get; set; }
+    /// <summary>Rows found last time.</summary>
     public int LastRows { get; set; }
     public string? LastError { get; set; }
 }
@@ -231,6 +267,7 @@ public sealed class McpClient
     public DateTimeOffset? LastUsedAt { get; set; }
 }
 
+/// <summary>Choices for Message.Status.</summary>
 public enum MessageStatus
 {
     Received = 1, Processed = 2, Queued = 3, Sending = 4, Sent = 5, Failed = 6, DeadLetter = 7, Filtered = 8, Recorded = 9, Rejected = 10,
@@ -241,21 +278,29 @@ public sealed class Message
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid InterfaceId { get; set; }
+    /// <summary>In or out.</summary>
     public InterfaceDirection Direction { get; set; }
     public MessageStatus Status { get; set; }
+    /// <summary>Message type, for example ORU^R01.</summary>
     public string? MessageType { get; set; }
+    /// <summary>Sender's message id.</summary>
     public string? ControlId { get; set; }
     /// <summary>Accession / order / letter number for searching.</summary>
     public string? Reference { get; set; }
     public Guid? PatientId { get; set; }
+    /// <summary>NHI number found in the message.</summary>
     public string? Nhi { get; set; }
+    /// <summary>The message.</summary>
     public byte[] Content { get; set; } = [];
     public string Sha256 { get; set; } = "";
     public int SizeBytes { get; set; }
     public int Attempts { get; set; }
+    /// <summary>When it is tried again.</summary>
     public DateTimeOffset? NextAttemptAt { get; set; }
     public string? LastError { get; set; }
+    /// <summary>Answer code from the other system.</summary>
     public string? AckCode { get; set; }
+    /// <summary>Answer text from the other system.</summary>
     public string? AckText { get; set; }
     /// <summary>The message this one was routed, replayed or resent from.</summary>
     public Guid? ParentId { get; set; }
@@ -272,10 +317,12 @@ public sealed class MessageEvent
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid MessageId { get; set; }
     public DateTimeOffset At { get; set; }
+    /// <summary>Step that was reached.</summary>
     public string Step { get; set; } = "";
     public string? Detail { get; set; }
 }
 
+/// <summary>Choices for Translation.WhenMissing, TableEdit.WhenMissing, TranslationTable.WhenMissing.</summary>
 public enum MissingCode { PassThrough = 1, Blank = 2, UseDefault = 3, Reject = 4 }
 
 /// <summary>Translates codes between systems (sex codes, ethnicity, procedure names, funder codes…).</summary>
@@ -284,17 +331,22 @@ public sealed class TranslationTable
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
     public string? Description { get; set; }
+    /// <summary>What to do with a code that is not in the table.</summary>
     public MissingCode WhenMissing { get; set; } = MissingCode.PassThrough;
+    /// <summary>Value used when the code is missing.</summary>
     public string? DefaultValue { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public string UpdatedBy { get; set; } = "";
 }
 
+/// <summary>One code and what it becomes.</summary>
 public sealed class TranslationEntry
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid TableId { get; set; }
+    /// <summary>Code received.</summary>
     public string FromCode { get; set; } = "";
+    /// <summary>Code used instead.</summary>
     public string ToCode { get; set; } = "";
     public string? Description { get; set; }
 }
@@ -304,28 +356,35 @@ public sealed class Mapping
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
+    /// <summary>Format received.</summary>
     public MessageFormat SourceFormat { get; set; }
+    /// <summary>Format made.</summary>
     public MessageFormat TargetFormat { get; set; }
     public string? Description { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
 }
 
+/// <summary>Choices for MappingVersion.Status.</summary>
 public enum VersionStatus { Draft = 1, AwaitingApproval = 2, Live = 3, Retired = 4 }
 
 /// <summary>How the output starts: a copy of the input (change only what the rules say) or the template text.</summary>
 public enum StartFrom { CopySource = 1, Template = 2 }
 
+/// <summary>A saved version of a message mapping.</summary>
 public sealed class MappingVersion
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid MappingId { get; set; }
     public int Number { get; set; }
     public VersionStatus Status { get; set; } = VersionStatus.Draft;
+    /// <summary>Whether the output starts empty, from the input or from a template.</summary>
     public StartFrom StartFrom { get; set; } = StartFrom.CopySource;
+    /// <summary>Starting text of the output.</summary>
     public string? Template { get; set; }
     /// <summary>Synthetic sample message used for the live preview (never real patient data).</summary>
     public string? SampleInput { get; set; }
+    /// <summary>What was changed.</summary>
     public string? ChangeNote { get; set; }
     public string EditedBy { get; set; } = "";
     public DateTimeOffset EditedAt { get; set; }
@@ -335,8 +394,10 @@ public sealed class MappingVersion
     public DateTimeOffset? ApprovedAt { get; set; }
 }
 
+/// <summary>Choices for RuleEdit.Function and MappingRule.Function.</summary>
 public enum RuleFunction { Copy = 1, Constant = 2, Translate = 3, Upper = 4, Lower = 5, Date = 6, Join = 7, Split = 8, Default = 9, Substring = 10, Clear = 11 }
 
+/// <summary>Choices for RuleEdit.ConditionOperator, FilterEdit.Operator, FlowCondition.Operator and others.</summary>
 public enum ConditionOperator { Equals = 1, NotEquals = 2, Contains = 3, StartsWith = 4, IsEmpty = 5, NotEmpty = 6, In = 7 }
 
 /// <summary>Sets one target field. Source paths: HL7 "PID-5.1", "OBX[*]-5"; JSON "patient.name[0].family". Join takes several sources separated by " + ".</summary>
@@ -345,13 +406,19 @@ public sealed class MappingRule
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid VersionId { get; set; }
     public int Sequence { get; set; }
+    /// <summary>Field to fill in.</summary>
     public string Target { get; set; } = "";
     public string? Source { get; set; }
+    /// <summary>How the value is changed; see the values.</summary>
     public RuleFunction Function { get; set; } = RuleFunction.Copy;
+    /// <summary>Extra value for the function.</summary>
     public string? Argument { get; set; }
     public Guid? TranslationTableId { get; set; }
+    /// <summary>Field to test.</summary>
     public string? ConditionSource { get; set; }
+    /// <summary>How the values are compared.</summary>
     public ConditionOperator? ConditionOperator { get; set; }
+    /// <summary>Value to compare with.</summary>
     public string? ConditionValue { get; set; }
 }
 
@@ -362,12 +429,15 @@ public sealed class FilterRule
     public Guid VersionId { get; set; }
     public int Sequence { get; set; }
     public string Source { get; set; } = "";
+    /// <summary>How the values are compared; see the values.</summary>
     public ConditionOperator Operator { get; set; } = ConditionOperator.Equals;
     public string? Value { get; set; }
 }
 
+/// <summary>Choices for Alert.Kind.</summary>
 public enum AlertKind { Failures = 1, Silent = 2, Stopped = 3, DeadLetter = 4 }
 
+/// <summary>A warning about an interface that needs attention.</summary>
 public sealed class Alert
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -380,6 +450,7 @@ public sealed class Alert
     public string? ClearedBy { get; set; }
 }
 
+/// <summary>Settings for the messaging engine (one row).</summary>
 public sealed class MsgSettings
 {
     public int Id { get; set; } = 1;
@@ -391,16 +462,23 @@ public sealed class MsgSettings
     public bool RequireSecondApprover { get; set; } = true;
     /// <summary>AI troubleshooting assistant (off by default). Only de-identified summaries are sent; switching it on records who approved it and the privacy reference.</summary>
     public bool AiEnabled { get; set; }
+    /// <summary>Web address of the AI service used to suggest mappings.</summary>
     public string? AiEndpoint { get; set; }
+    /// <summary>Model name.</summary>
     public string? AiModel { get; set; }
+    /// <summary>Key for the AI service, encrypted.</summary>
     public byte[]? AiKey { get; set; }
+    /// <summary>Reference of the privacy assessment.</summary>
     public string? AiPrivacyReference { get; set; }
+    /// <summary>User who approved AI use.</summary>
     public string? AiApprovedBy { get; set; }
+    /// <summary>When AI use was approved.</summary>
     public DateTimeOffset? AiApprovedAt { get; set; }
     /// <summary>Tasks T000001… (0.35.0).</summary>
     public int NextTaskNumber { get; set; } = 1;
 }
 
+/// <summary>Database tables of the Messaging &amp; workflow engine module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class MsgDbContext(DbContextOptions<MsgDbContext> options) : DbContext(options)
 {
     public const string Schema = "msg";
@@ -669,6 +747,7 @@ public sealed class MsgDbContext(DbContextOptions<MsgDbContext> options) : DbCon
     }
 }
 
+/// <summary>Lets the dotnet ef tool create MsgDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class MsgDbContextFactory : IDesignTimeDbContextFactory<MsgDbContext>
 {
     public MsgDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<MsgDbContext>()

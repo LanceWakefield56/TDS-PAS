@@ -5,9 +5,13 @@ using System.Text.RegularExpressions;
 
 namespace BrightPAS.Modules.Scribe;
 
+/// <summary>Returned by ScribeService.HighlightsAsync and ScribeText.Check.</summary>
 public sealed record Highlight(int Start, int Length, string Kind, string Message);
+/// <summary>Returned by ScribeService.SegmentsAsync, and passed to ScribeService.SaveTranscriptAsync.</summary>
 public sealed record Segment(int Seq, string Speaker, decimal Start, decimal End, string Text, decimal? Confidence);
+/// <summary>Returned by ScribeText.TemplateOnly and ScribeText.ParseDraft, and passed to ScribeService.SaveDraftAsync.</summary>
 public sealed record DraftedSentence(string Section, string Text, int[] Sources);
+/// <summary>Returned by ScribeService.DictationAsync and ScribeText.Dictation.</summary>
 public sealed record DictationResult(string Text, IReadOnlyList<string> Commands, IReadOnlyList<Highlight> Highlights);
 
 /// <summary>
@@ -131,6 +135,7 @@ public static partial class ScribeText
     }
 
     // ------------------------------------------------------------------ de-identification
+    /// <summary>Input to ScribeText.DeIdentify.</summary>
     public sealed record Identity(string FamilyName, string GivenNames, string? PreferredName, string? Nhi, string Mrn, DateOnly DateOfBirth, string? Phone, string? Email, string? Address);
 
     /// <summary>Replaces the patient's identifiers with tokens before text leaves TDS; <see cref="ReIdentify"/> puts them back inside BrightPAS.</summary>

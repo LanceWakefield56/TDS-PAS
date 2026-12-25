@@ -17,9 +17,12 @@ public interface IIndicatorCalculators
     Task<IReadOnlyList<IndicatorCase>?> CasesAsync(string key, DateOnly from, DateOnly to, CancellationToken ct);
 }
 
+/// <summary>Returned by IndicatorService.Spc.</summary>
 public sealed record SeriesPoint(DateOnly Month, decimal Numerator, decimal? Denominator, decimal? Rate, decimal? Ucl, decimal? Lcl, bool OutsideLimits, bool Shift, bool Trend);
+/// <summary>Returned by IndicatorService.SeriesAsync.</summary>
 public sealed record IndicatorSeries(Indicator Indicator, IReadOnlyList<SeriesPoint> Points, decimal? Centre, string Chart, string Rag, decimal? Latest,
     IReadOnlyList<(string Group, decimal Numerator, decimal Denominator, decimal? Rate)> Equity);
+/// <summary>Request body for POST /api/quality/indicators and PUT /api/quality/indicators/{id:guid}.</summary>
 public sealed record IndicatorEdit(string Code, string Name, string Definition, string Numerator, string Denominator, string? Calculator, int Scale, IndicatorDirection Direction,
     decimal? Target, decimal? AlertAt, string Owner, string? Source, bool IsActive);
 

@@ -18,7 +18,9 @@ public static class AgedCareEndpoints
     private static IResult Made(Guid? id, IReadOnlyList<string> e) => id is { } i ? Results.Ok(new { id = i }) : Results.BadRequest(new { errors = e });
     private static string Q(string? s) => "\"" + (s ?? "").Replace("\"", "'", StringComparison.Ordinal) + "\"";
 
+    /// <summary>Request body for POST /api/agedcare/import.</summary>
     public sealed record ImportBody(string? Text, bool Apply);
+    /// <summary>Request body for POST /api/rehab/outcomes/download.</summary>
     public sealed record OutcomesDownload(DateOnly? From, DateOnly? To, ExportOptions? Export);
 
     public static void MapAgedCareEndpoints(this IEndpointRouteBuilder app)

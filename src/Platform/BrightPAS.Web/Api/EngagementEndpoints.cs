@@ -32,13 +32,21 @@ public static class EngagementEndpoints
     private static IResult Bad(string e) => Results.BadRequest(new { errors = new[] { e } });
     internal static bool Licensed(IServiceProvider sp, string module) => sp.GetRequiredService<LicenceCache>().Status.AccessTo(module) != BrightPAS.Licensing.ModuleAccess.None;
 
+    /// <summary>Request body for POST /api/esign/requests/{id:guid}/cancel, POST /api/proxy/grants/{id:guid}/revoke and others.</summary>
     public sealed record ReasonBody(string? Reason);
+    /// <summary>Request body for POST /api/medcerts/certificates/{id:guid}/pdf and POST /api/recordreq/requests/{id:guid}/pack.</summary>
     public sealed record DownloadBody(ExportOptions? Export);
+    /// <summary>Request body for POST /api/contact/chats/{id:guid}/reply.</summary>
     public sealed record ChatText(string? Text);
+    /// <summary>Request body for POST /api/contact/campaigns.</summary>
     public sealed record CampaignBody(string? Name, CampaignChannel Channel, string? Message, DateOnly? AppointmentsOn, IReadOnlyList<Guid>? PatientIds);
+    /// <summary>Request body for POST /api/recordreq/requests/{id:guid}/items.</summary>
     public sealed record ItemsBody(IReadOnlyList<RecordItemEdit>? Items);
+    /// <summary>Request body for POST /api/s/{token}/open, POST /api/s/{token}/document and others.</summary>
     public sealed record DobBody(DateOnly DateOfBirth);
+    /// <summary>Request body for POST /api/s/{token}/sign and POST /api/my/{token}/sign/{signerId:guid}.</summary>
     public sealed record SignBody(DateOnly DateOfBirth, string? TypedName, string? SignaturePngBase64, bool Agree);
+    /// <summary>Request body for POST /api/my/{token}/chat.</summary>
     public sealed record PortalChatBody(DateOnly DateOfBirth, Guid? ThreadId, string? Topic, string? Text);
 
     private static async Task<Dictionary<Guid, (string Name, string? Mrn)>> NamesAsync(PatientsDbContext patients, IEnumerable<Guid> ids)

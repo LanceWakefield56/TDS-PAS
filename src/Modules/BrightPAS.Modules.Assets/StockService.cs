@@ -5,17 +5,26 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Modules.Assets;
 
+/// <summary>Request body for POST /api/assets/stock.</summary>
 public sealed record StockItemEdit(Guid? Id, string Code, string Name, string Unit, bool IsImplant, Guid? SupplierId, string? SupplierCode, int ReorderLevel, int ReorderQuantity,
     decimal UnitCost, string? AccountCode, bool IsActive);
+/// <summary>Returned by StockService.ItemsAsync.</summary>
 public sealed record StockRow(Guid Id, string Code, string Name, string Unit, bool IsImplant, Guid? SupplierId, string? Supplier, string? SupplierCode, int ReorderLevel,
     int ReorderQuantity, decimal UnitCost, string? AccountCode, bool IsActive, int OnHand, int OnOrder, DateOnly? NextExpiry, bool BelowReorder);
+/// <summary>Request body for POST /api/assets/stock/use.</summary>
 public sealed record UseRequest(Guid StockItemId, int Quantity, Guid? LotId, Guid? BookingId, Guid? PatientId, string? Reason);
+/// <summary>Request body for POST /api/assets/implants.</summary>
 public sealed record ImplantRequest(Guid StockItemId, Guid? LotId, string? Lot, string? SerialNumber, string? Manufacturer, string? Site, Guid PatientId, Guid? BookingId, DateOnly? ImplantedOn);
+/// <summary>Input to StockService.ReceiveAsync.</summary>
 public sealed record ReceiptLine(Guid LineId, int Quantity, string Lot, DateOnly? Expiry);
+/// <summary>Request body for POST /api/assets/orders/{id:guid}/invoices.</summary>
 public sealed record InvoiceRequest(string InvoiceNumber, DateOnly InvoiceDate, DateOnly DueDate, decimal AmountExGst);
+/// <summary>Input to StockService.CreateOrderAsync.</summary>
 public sealed record OrderLineEdit(Guid StockItemId, int Quantity, decimal? UnitCost);
+/// <summary>Returned by StockService.OrdersAsync.</summary>
 public sealed record OrderRow(Guid Id, string Number, Guid SupplierId, string Supplier, string Status, string CreatedBy, DateTimeOffset CreatedAt, string? ApprovedBy, DateTimeOffset? ApprovedAt,
     decimal TotalExGst, int Lines, string? Notes, IReadOnlyList<OrderLineRow> Items, IReadOnlyList<SupplierInvoice> Invoices);
+/// <summary>Part of OrderRow.Items.</summary>
 public sealed record OrderLineRow(Guid Id, Guid StockItemId, string Code, string Name, int Quantity, decimal UnitCost, int QuantityReceived);
 
 /// <summary>

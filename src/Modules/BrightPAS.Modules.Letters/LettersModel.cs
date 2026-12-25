@@ -6,6 +6,7 @@ using BrightPAS.Core.Modules;
 
 namespace BrightPAS.Modules.Letters;
 
+/// <summary>The Letters &amp; documents module. Letter templates, letters to patients, GPs and referrers, printing and GP messaging via HealthLink.</summary>
 public sealed class LettersModule : IPasModule
 {
     public const string Id = "letters";
@@ -20,11 +21,17 @@ public sealed class LettersModule : IPasModule
     }
 }
 
+/// <summary>Choices for TemplateEdit.Kind, LetterTemplate.Kind, Letter.Kind.</summary>
 public enum LetterKind { Appointment = 1, Admission = 2, GpNotification = 3, ReferralAcknowledgement = 4, ReferralDeclined = 5, Custom = 6 }
+/// <summary>Choices for TemplateEdit.Recipient, LetterTemplate.Recipient, Letter.Recipient.</summary>
 public enum RecipientType { Patient = 1, Gp = 2, Referrer = 3, Other = 4 }
+/// <summary>Choices for Letter.Status.</summary>
 public enum LetterStatus { Draft = 1, Final = 2, Sent = 3, Acknowledged = 4, Failed = 5, Void = 6 }
+/// <summary>Choices for Letter.Channel.</summary>
 public enum LetterChannel { None = 0, Print = 1, HealthLink = 2 }
+/// <summary>Choices for PracticeEdit.PreferredChannel and GpPractice.PreferredChannel.</summary>
 public enum DeliveryChannel { HealthLink = 1, Post = 2, Email = 3 }
+/// <summary>Choices for HealthLinkSettingsEdit.Mode and HealthLinkSettings.Mode.</summary>
 public enum HealthLinkMode { Off = 1, TestOutbox = 2, FolderDrop = 3 }
 
 /// <summary>A GP practice (or other provider) that receives letters. Matched to patients by HPI facility id.</summary>
@@ -45,6 +52,7 @@ public sealed class GpPractice
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>A template for letters.</summary>
 public sealed class LetterTemplate
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -66,11 +74,16 @@ public sealed class Letter
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Number { get; set; } = "";
     public Guid PatientId { get; set; }
+    /// <summary>Template used.</summary>
     public string TemplateCode { get; set; } = "";
+    /// <summary>Version of the template.</summary>
     public int TemplateVersion { get; set; }
     public LetterKind Kind { get; set; }
+    /// <summary>Kind of recipient; see the values.</summary>
     public RecipientType Recipient { get; set; }
+    /// <summary>Name of the recipient.</summary>
     public string RecipientName { get; set; } = "";
+    /// <summary>Address of the recipient.</summary>
     public string? RecipientAddress { get; set; }
     public Guid? GpPracticeId { get; set; }
     public string Subject { get; set; } = "";
@@ -79,20 +92,26 @@ public sealed class Letter
     public Guid? ReferralId { get; set; }
     public LetterStatus Status { get; set; } = LetterStatus.Draft;
     public LetterChannel Channel { get; set; }
+    /// <summary>How many times it was printed.</summary>
     public int PrintCount { get; set; }
     public string? MessageControlId { get; set; }
+    /// <summary>HealthLink answer code.</summary>
     public string? AckCode { get; set; }
+    /// <summary>HealthLink answer text.</summary>
     public string? AckText { get; set; }
+    /// <summary>When the answer came.</summary>
     public DateTimeOffset? AckAt { get; set; }
     public string? VoidReason { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
+    /// <summary>Person who wrote it.</summary>
     public string? Author { get; set; }
     public DateTimeOffset? FinalisedAt { get; set; }
     public string? FinalisedBy { get; set; }
     public DateTimeOffset? SentAt { get; set; }
     /// <summary>Reported as sent to the wrong person (spec 7.20.3) – a privacy incident is opened and a retraction letter drafted.</summary>
     public DateTimeOffset? WrongRecipientAt { get; set; }
+    /// <summary>How it came to be sent to the wrong person.</summary>
     public string? WrongRecipientReason { get; set; }
     public Guid? CorrectionForId { get; set; }
     public string? SentBy { get; set; }
@@ -114,14 +133,19 @@ public sealed class HealthLinkSettings
     public HealthLinkMode Mode { get; set; } = HealthLinkMode.TestOutbox;
     /// <summary>TDS's own HealthLink EDI account.</summary>
     public string? SenderEdi { get; set; }
+    /// <summary>Folder HealthLink picks letters up from.</summary>
     public string? OutboxFolder { get; set; }
+    /// <summary>Folder HealthLink puts answers in.</summary>
     public string? InboxFolder { get; set; }
+    /// <summary>Next message number.</summary>
     public int NextControlNumber { get; set; } = 1;
+    /// <summary>Next letter number.</summary>
     public int NextLetterNumber { get; set; } = 1;
     public DateTimeOffset? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Letters &amp; documents module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class LettersDbContext(DbContextOptions<LettersDbContext> options) : DbContext(options)
 {
     public const string Schema = "letters";
@@ -214,6 +238,7 @@ public sealed class LettersDbContext(DbContextOptions<LettersDbContext> options)
     }
 }
 
+/// <summary>Lets the dotnet ef tool create LettersDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class LettersDbContextFactory : IDesignTimeDbContextFactory<LettersDbContext>
 {
     public LettersDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<LettersDbContext>()

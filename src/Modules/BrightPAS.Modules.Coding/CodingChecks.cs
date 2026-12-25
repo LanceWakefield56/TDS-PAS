@@ -3,6 +3,7 @@ using BrightPAS.Core;
 
 namespace BrightPAS.Modules.Coding;
 
+/// <summary>Choices for CodingCheck.Level.</summary>
 public enum CheckLevel { Error = 1, Warning = 2, Advice = 3 }
 
 /// <summary>One edit-check result. <see cref="Rule"/> names the standard or requirement it comes from.</summary>

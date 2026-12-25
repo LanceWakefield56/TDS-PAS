@@ -27,15 +27,21 @@ public sealed class AssetsModule : IPasModule
 }
 
 // ------------------------------------------------------------------ equipment
+/// <summary>Choices for Equipment.Category and EquipmentEdit.Category.</summary>
 public enum EquipmentCategory { Electromedical = 1, Washer = 2, Steriliser = 3, Aer = 4, DryingCabinet = 5, Endoscope = 6, Instrument = 7, Furniture = 8, It = 9, Other = 10, Monitor = 11, EndoscopyTower = 12 }
+/// <summary>Choices for Equipment.Risk and EquipmentEdit.Risk.</summary>
 public enum RiskClass { Low = 1, Medium = 2, High = 3 }
+/// <summary>Choices for Equipment.Status.</summary>
 public enum EquipmentStatus { InService = 1, OutOfService = 2, Retired = 3 }
+/// <summary>Choices for MaintenancePlan.Kind, MaintenanceRecord.Kind, PlanEdit.Kind and others.</summary>
 public enum MaintenanceKind { Ppm = 1, Calibration = 2, TestAndTag = 3, BiomedicalSafety = 4, Validation = 5, Repair = 6 }
 
+/// <summary>A company that supplies stock, equipment or loan sets.</summary>
 public sealed class Supplier
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
+    /// <summary>Person to contact.</summary>
     public string? ContactName { get; set; }
     public string? Email { get; set; }
     public string? Phone { get; set; }
@@ -51,20 +57,28 @@ public sealed class Equipment
     public string AssetNumber { get; set; } = "";
     public string Name { get; set; } = "";
     public EquipmentCategory Category { get; set; }
+    /// <summary>Maker.</summary>
     public string? Make { get; set; }
+    /// <summary>Model name.</summary>
     public string? Model { get; set; }
+    /// <summary>Serial number.</summary>
     public string? SerialNumber { get; set; }
     /// <summary>Room it lives in (core.Locations), when it has a fixed place.</summary>
     public Guid? LocationId { get; set; }
+    /// <summary>Department or company that owns it.</summary>
     public string? Owner { get; set; }
     public Guid? SupplierId { get; set; }
     public DateOnly? PurchasedOn { get; set; }
     public decimal? Value { get; set; }
+    /// <summary>Last day of the warranty.</summary>
     public DateOnly? WarrantyUntil { get; set; }
     public RiskClass Risk { get; set; } = RiskClass.Medium;
     public EquipmentStatus Status { get; set; } = EquipmentStatus.InService;
+    /// <summary>Why it is out of service.</summary>
     public string? OutOfServiceReason { get; set; }
+    /// <summary>User or check that locked it out.</summary>
     public string? LockedOutBy { get; set; }
+    /// <summary>When it was locked out.</summary>
     public DateTimeOffset? LockedOutAt { get; set; }
     /// <summary>Network address of a device that talks to BrightPAS (monitor, endoscopy tower, washer) – used by the device integration.</summary>
     public string? NetworkAddress { get; set; }
@@ -78,11 +92,13 @@ public sealed class MaintenancePlan
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid EquipmentId { get; set; }
     public MaintenanceKind Kind { get; set; }
+    /// <summary>Months between services.</summary>
     public int IntervalMonths { get; set; } = 12;
     public DateOnly NextDue { get; set; }
     public string? DoneBy { get; set; }
 }
 
+/// <summary>One service, test or repair of a piece of equipment. A failed safety test locks the equipment out.</summary>
 public sealed class MaintenanceRecord
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -91,6 +107,7 @@ public sealed class MaintenanceRecord
     public DateOnly DoneOn { get; set; }
     public string DoneBy { get; set; } = "";
     public bool Passed { get; set; }
+    /// <summary>Number on the test tag.</summary>
     public string? TagNumber { get; set; }
     public string? Notes { get; set; }
     public string RecordedBy { get; set; } = "";
@@ -98,9 +115,13 @@ public sealed class MaintenanceRecord
 }
 
 // ------------------------------------------------------------------ CSSD
+/// <summary>Choices for TrayInstance.Status.</summary>
 public enum TrayStatus { Dirty = 1, Washed = 2, Packed = 3, Sterile = 4, Issued = 5, Quarantine = 6, Retired = 7 }
+/// <summary>Choices for Cycle.Kind and CycleEdit.Kind.</summary>
 public enum CycleKind { Wash = 1, Steam = 2, LowTemperature = 3, Aer = 4 }
+/// <summary>Choices for Cycle.Release.</summary>
 public enum CycleRelease { Pending = 1, Released = 2, Failed = 3 }
+/// <summary>Choices for Cycle.ChemicalIndicator, Cycle.BiologicalIndicator, CycleEdit.ChemicalIndicator and others.</summary>
 public enum IndicatorResult { NotUsed = 1, Pending = 2, Pass = 3, Fail = 4 }
 
 /// <summary>A tray or set in the catalogue, with its contents list (count sheet).</summary>
@@ -116,6 +137,7 @@ public sealed class TraySet
     public List<TrayItem> Items { get; set; } = [];
 }
 
+/// <summary>One line of a tray's count sheet.</summary>
 public sealed class TrayItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -134,6 +156,7 @@ public sealed class TrayInstance
     public TrayStatus Status { get; set; } = TrayStatus.Dirty;
     /// <summary>The steriliser load it was last sterilised in.</summary>
     public Guid? LastCycleId { get; set; }
+    /// <summary>Date the sterile pack expires.</summary>
     public DateOnly? SterileUntil { get; set; }
     public string? PackedBy { get; set; }
     public DateTimeOffset? PackedAt { get; set; }
@@ -148,24 +171,33 @@ public sealed class Cycle
     public string LoadNumber { get; set; } = "";
     public Guid MachineId { get; set; }
     public CycleKind Kind { get; set; }
+    /// <summary>Cycle number printed by the machine.</summary>
     public string? MachineCycleNumber { get; set; }
+    /// <summary>Machine program used.</summary>
     public string? Program { get; set; }
     public DateTimeOffset StartedAt { get; set; }
     public DateTimeOffset? EndedAt { get; set; }
+    /// <summary>Highest temperature reached, in °C.</summary>
     public decimal? MaxTemperatureC { get; set; }
+    /// <summary>Seconds held at temperature.</summary>
     public int? HoldSeconds { get; set; }
+    /// <summary>Pressure in kPa.</summary>
     public decimal? PressureKpa { get; set; }
     /// <summary>Washer-disinfector A0 value (ISO 15883).</summary>
     public int? A0 { get; set; }
     /// <summary>The machine reported the cycle completed without fault.</summary>
     public bool MachinePassed { get; set; }
+    /// <summary>Result of the chemical indicator.</summary>
     public IndicatorResult ChemicalIndicator { get; set; } = IndicatorResult.NotUsed;
     public IndicatorResult BiologicalIndicator { get; set; } = IndicatorResult.NotUsed;
+    /// <summary>True for a Bowie-Dick (air removal) test cycle.</summary>
     public bool BowieDickTest { get; set; }
     public CycleRelease Release { get; set; } = CycleRelease.Pending;
     public string? ReleasedBy { get; set; }
     public DateTimeOffset? ReleasedAt { get; set; }
+    /// <summary>Note written when the load was released or failed.</summary>
     public string? ReleaseNote { get; set; }
+    /// <summary>Person who ran the machine.</summary>
     public string Operator { get; set; } = "";
     /// <summary>"Manual" or the file name of the imported machine log.</summary>
     public string Source { get; set; } = "Manual";
@@ -197,6 +229,7 @@ public sealed class TrayIssue
     public DateTimeOffset? ReturnedAt { get; set; }
 }
 
+/// <summary>Choices for ScopeEvent.Kind and ScopeEventEdit.Kind.</summary>
 public enum ScopeEventKind { Use = 1, LeakTest = 2, ManualClean = 3, AerCycle = 4, DryingIn = 5, DryingOut = 6, MicroSample = 7, Repair = 8, Quarantine = 9 }
 
 /// <summary>Endoscope history: use on a patient, leak test, manual clean, AER cycle, drying cabinet, microbiology, repair.</summary>
@@ -214,25 +247,30 @@ public sealed class ScopeEvent
     public string? Notes { get; set; }
 }
 
+/// <summary>Choices for LoanSet.Status.</summary>
 public enum LoanStatus { Expected = 1, Received = 2, Checked = 3, Reprocessed = 4, Used = 5, Returned = 6 }
 
+/// <summary>An instrument set borrowed from a supplier for a case, from expected to returned.</summary>
 public sealed class LoanSet
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Number { get; set; } = "";
     public Guid? SupplierId { get; set; }
     public string Description { get; set; } = "";
+    /// <summary>Number of items in the set.</summary>
     public int ItemCount { get; set; }
     public Guid? BookingId { get; set; }
     public LoanStatus Status { get; set; } = LoanStatus.Expected;
     public DateTimeOffset? ReceivedAt { get; set; }
     public string? CheckedBy { get; set; }
+    /// <summary>What was found when it was checked in.</summary>
     public string? CheckNotes { get; set; }
     public Guid? CycleId { get; set; }
     public DateTimeOffset? ReturnedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
+/// <summary>Choices for Nonconformance.Status.</summary>
 public enum NcStatus { Open = 1, ActionsAgreed = 2, Closed = 3 }
 
 /// <summary>Nonconformance with corrective and preventive action (CAPA).</summary>
@@ -247,9 +285,13 @@ public sealed class Nonconformance
     public Guid? CycleId { get; set; }
     public Guid? TrayInstanceId { get; set; }
     public Guid? EquipmentId { get; set; }
+    /// <summary>What was done straight away.</summary>
     public string? ImmediateAction { get; set; }
+    /// <summary>Why it happened.</summary>
     public string? RootCause { get; set; }
+    /// <summary>What fixes this case.</summary>
     public string? CorrectiveAction { get; set; }
+    /// <summary>What stops it happening again.</summary>
     public string? PreventiveAction { get; set; }
     public NcStatus Status { get; set; } = NcStatus.Open;
     public string? ClosedBy { get; set; }
@@ -257,35 +299,46 @@ public sealed class Nonconformance
 }
 
 // ------------------------------------------------------------------ stock & purchasing
+/// <summary>A product kept in stock or implanted.</summary>
 public sealed class StockItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = "";
     public string Name { get; set; } = "";
     public string Unit { get; set; } = "each";
+    /// <summary>True for an implant, which needs a lot or serial number for each patient.</summary>
     public bool IsImplant { get; set; }
     public Guid? SupplierId { get; set; }
+    /// <summary>The supplier's own product code.</summary>
     public string? SupplierCode { get; set; }
+    /// <summary>Reorder when stock falls to this level.</summary>
     public int ReorderLevel { get; set; }
+    /// <summary>How many to order.</summary>
     public int ReorderQuantity { get; set; }
+    /// <summary>Usual price of one, excluding GST.</summary>
     public decimal UnitCost { get; set; }
     /// <summary>Xero account code for bills (e.g. 310 Medical supplies).</summary>
     public string? AccountCode { get; set; }
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>The quantity on hand of one lot of a stock item.</summary>
 public sealed class StockLot
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid StockItemId { get; set; }
+    /// <summary>Lot number from the pack.</summary>
     public string Lot { get; set; } = "";
     public DateOnly? Expiry { get; set; }
+    /// <summary>Quantity on the shelf now.</summary>
     public int OnHand { get; set; }
     public DateOnly ReceivedOn { get; set; }
 }
 
+/// <summary>Choices for StockMovement.Kind.</summary>
 public enum MovementKind { Receipt = 1, Use = 2, Adjust = 3, Expired = 4, Return = 5 }
 
+/// <summary>One movement of stock in or out. Stock on hand always equals the sum of the movements.</summary>
 public sealed class StockMovement
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -309,17 +362,23 @@ public sealed class ImplantRecord
     public Guid? BookingId { get; set; }
     public Guid StockItemId { get; set; }
     public Guid? LotId { get; set; }
+    /// <summary>Lot number from the pack.</summary>
     public string Lot { get; set; } = "";
+    /// <summary>Serial number from the pack.</summary>
     public string? SerialNumber { get; set; }
+    /// <summary>Maker of the implant.</summary>
     public string? Manufacturer { get; set; }
+    /// <summary>Where in the body it was placed.</summary>
     public string? Site { get; set; }
     public DateOnly ImplantedOn { get; set; }
     public string RecordedBy { get; set; } = "";
     public DateTimeOffset RecordedAt { get; set; }
 }
 
+/// <summary>Choices for PurchaseOrder.Status.</summary>
 public enum PoStatus { Draft = 1, Approved = 2, Sent = 3, PartReceived = 4, Received = 5, Invoiced = 6, Cancelled = 7 }
 
+/// <summary>An order to a supplier for stock.</summary>
 public sealed class PurchaseOrder
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -334,13 +393,16 @@ public sealed class PurchaseOrder
     public List<PurchaseOrderLine> Lines { get; set; } = [];
 }
 
+/// <summary>One item on a purchase order.</summary>
 public sealed class PurchaseOrderLine
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PurchaseOrderId { get; set; }
     public Guid StockItemId { get; set; }
     public int Quantity { get; set; }
+    /// <summary>Agreed price of one, excluding GST.</summary>
     public decimal UnitCost { get; set; }
+    /// <summary>How many have arrived so far.</summary>
     public int QuantityReceived { get; set; }
 }
 
@@ -350,33 +412,44 @@ public sealed class SupplierInvoice
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PurchaseOrderId { get; set; }
     public string InvoiceNumber { get; set; } = "";
+    /// <summary>Date on the invoice.</summary>
     public DateOnly InvoiceDate { get; set; }
+    /// <summary>Date payment is due.</summary>
     public DateOnly DueDate { get; set; }
     /// <summary>Total excluding GST as on the invoice.</summary>
     public decimal AmountExGst { get; set; }
     public bool Matched { get; set; }
+    /// <summary>Differences found when it was matched to the order.</summary>
     public string? MatchNote { get; set; }
+    /// <summary>When it was put in a Xero bills file.</summary>
     public DateTimeOffset? ExportedToXeroAt { get; set; }
     public string RecordedBy { get; set; } = "";
     public DateTimeOffset RecordedAt { get; set; }
 }
 
+/// <summary>Settings and next reference numbers for equipment, CSSD and stock (one row).</summary>
 public sealed class AssetsSettings
 {
     public int Id { get; set; } = 1;
     /// <summary>Endoscopes stored longer than this in the drying cabinet must be reprocessed before use.</summary>
     public int ScopeStorageHours { get; set; } = 72;
+    /// <summary>Days before a service is due that it shows as due soon.</summary>
     public int MaintenanceWarningDays { get; set; } = 30;
     /// <summary>Require a second person (not the operator) to release steriliser loads.</summary>
     public bool ReleaseNeedsSecondPerson { get; set; }
+    /// <summary>Next steriliser load number.</summary>
     public int NextLoad { get; set; } = 1;
+    /// <summary>Next nonconformance number.</summary>
     public int NextNc { get; set; } = 1;
+    /// <summary>Next purchase order number.</summary>
     public int NextPo { get; set; } = 1;
+    /// <summary>Next loan set number.</summary>
     public int NextLoan { get; set; } = 1;
     public DateTimeOffset? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Assets &amp; CSSD module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class AssetsDbContext(DbContextOptions<AssetsDbContext> options) : DbContext(options)
 {
     public const string Schema = "assets";
@@ -577,6 +650,7 @@ public sealed class AssetsDbContext(DbContextOptions<AssetsDbContext> options) :
     }
 }
 
+/// <summary>Lets the dotnet ef tool create AssetsDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class AssetsDbContextFactory : IDesignTimeDbContextFactory<AssetsDbContext>
 {
     public AssetsDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<AssetsDbContext>()

@@ -11,8 +11,11 @@ public static class EmpiEndpoints
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/empi/import and POST /api/empi/identities/{id:guid}/unlink.</summary>
     public sealed record TextBody(string? Text);
+    /// <summary>Request body for POST /api/empi/candidates/{id:guid}/decide.</summary>
     public sealed record DecideBody(bool Same, string? Note);
+    /// <summary>Request body for POST /api/empi/identities/{id:guid}/link.</summary>
     public sealed record LinkBody(Guid PatientId);
 
     public static void MapEmpiEndpoints(this IEndpointRouteBuilder app)

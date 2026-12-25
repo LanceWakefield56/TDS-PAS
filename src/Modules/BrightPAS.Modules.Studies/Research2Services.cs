@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace BrightPAS.Modules.Studies;
 
+/// <summary>Small helpers for the research files: reference numbers, CSV quoting, dates and file-safe names.</summary>
 internal static class R2
 {
     public static string Num(string prefix, int n) => prefix + n.ToString("D5", CultureInfo.InvariantCulture);
@@ -24,13 +25,17 @@ internal static class R2
 }
 
 // ================================================================== adverse events
+/// <summary>Request body for POST /api/trialsafety/.</summary>
 public sealed record AeEdit(Guid ParticipantId, string Term, string? Description, DateOnly Onset, DateTimeOffset? AwareAt, AeSeverity Severity, bool Serious, string? SeriousReason,
     Causality Causality, bool Expected, string? ActionTaken, Regulator? Regulator);
+/// <summary>Request body for POST /api/trialsafety/{id:guid}/outcome.</summary>
 public sealed record AeOutcomeEdit(AeOutcome Outcome, DateOnly? ResolvedOn, string? ActionTaken);
+/// <summary>Request body for POST /api/trialsafety/{id:guid}/reports.</summary>
 public sealed record AeReportEdit(ReportTo To, bool FollowUp, DateTimeOffset? SentAt, string? Reference, string? Method = null, string? Recipient = null);
 /// <summary>CIOMS I suspect-medicine details for an adverse event (0.90).</summary>
 public sealed record AeDrugEdit(string? SuspectDrug, string? Dose, string? Route, string? Indication, DateOnly? TherapyFrom, DateOnly? TherapyTo, YesNoNa Dechallenge, YesNoNa Rechallenge,
     string? Concomitant, string? History);
+/// <summary>Returned by AdverseEventService.ListAsync and AdverseEventService.Row.</summary>
 public sealed record AeRow(Guid Id, string Number, Guid StudyId, string Study, string StudyNumber, string Term, DateOnly Onset, DateTimeOffset AwareAt, string Severity, bool Serious,
     string Causality, bool Expected, bool Susar, string Outcome, string? Regulator, DateTimeOffset? SponsorDue, DateTimeOffset? RegulatorDue, bool SponsorSent, bool RegulatorSent,
     bool EthicsSent, IReadOnlyList<string> Overdue, IReadOnlyList<AeReport> Reports);
@@ -189,10 +194,14 @@ public sealed class AdverseEventService(TsafDbContext db, StdDbContext std, Audi
 }
 
 // ================================================================== trial medicines
+/// <summary>Request body for POST /api/trialmeds/receive.</summary>
 public sealed record KitReceive(Guid StudyId, IReadOnlyList<string> KitNumbers, string Treatment, string? Lot, DateOnly? Expiry, int Units, string Location);
+/// <summary>Returned by TrialMedService.KitsAsync.</summary>
 public sealed record KitRow(Guid Id, string KitNumber, string BlindedLabel, string? Lot, DateOnly? Expiry, int Units, string Location, string Status, string? StudyNumber,
     DateTimeOffset? DispensedAt, int? UnitsReturned, int? UnitsUsed, string? Note);
+/// <summary>Request body for POST /api/trialmeds/excursions.</summary>
 public sealed record ExcursionEdit(Guid StudyId, string Location, DateTimeOffset From, DateTimeOffset To, decimal MaxTemp);
+/// <summary>Returned by TrialMedService.AccountabilityAsync.</summary>
 public sealed record Accountability(int Received, int InStock, int Quarantined, int Dispensed, int Returned, int Destroyed, int Expired, int UnitsDispensed, int UnitsReturned);
 
 /// <summary>
@@ -343,8 +352,11 @@ public sealed class TrialMedService(TmedDbContext db, StdDbContext std, AuditWri
 }
 
 // ================================================================== biobank
+/// <summary>Request body for POST /api/biobank/.</summary>
 public sealed record SampleEdit(Guid ParticipantId, SampleKind Kind, decimal? Volume, string? Unit, DateTimeOffset? CollectedAt, bool FutureUse, string? Freezer, string? Rack, string? Box, string? Position, string? Barcode);
+/// <summary>Request body for POST /api/biobank/{id:guid}/move.</summary>
 public sealed record SampleMoveEdit(SampleStatus To, string? Where, string? Note, string? Freezer, string? Rack, string? Box, string? Position);
+/// <summary>Returned by BiobankService.ListAsync.</summary>
 public sealed record SampleRow(Guid Id, string Barcode, Guid StudyId, string Study, string StudyNumber, string Kind, decimal? Volume, string? Unit, DateTimeOffset CollectedAt, bool FutureUse,
     string? Freezer, string? Rack, string? Box, string? Position, string Status, string? Flag);
 
@@ -473,8 +485,11 @@ public sealed class BiobankService(BioDbContext db, StdDbContext std, AuditWrite
 }
 
 // ================================================================== research finance
+/// <summary>Request body for POST /api/researchfinance/lines.</summary>
 public sealed record BudgetEdit(Guid? Id, Guid StudyId, string Item, BudgetKind Kind, decimal Amount, int Quantity, string? Funder);
+/// <summary>Input to ResearchFinanceService.FinanceSummary.</summary>
 public sealed record FunderLine(string Funder, decimal Budget);
+/// <summary>Returned by ResearchFinanceService.SummaryAsync.</summary>
 public sealed record FinanceSummary(Guid StudyId, string Study, decimal Budget, decimal SponsorWorkDone, decimal HospitalWorkDone, decimal Invoiced, decimal Paid, decimal NotYetInvoiced,
     IReadOnlyList<BudgetLine> Lines, IReadOnlyList<FunderLine> Funders);
 
@@ -573,12 +588,19 @@ public sealed class ResearchFinanceService(RfinDbContext db, StdDbContext std, S
 }
 
 // ================================================================== research data
+/// <summary>Request body for POST /api/researchdata/monitors.</summary>
 public sealed record GrantEdit(Guid StudyId, string UserName, string Organisation, DateOnly Until);
+/// <summary>Input to ResearchDataService.MonitorView.</summary>
 public sealed record MonitorParticipant(string StudyNumber, string Initials, int YearOfBirth, string Status, string? ConsentVersion, DateOnly? ConsentedOn, DateOnly? EnrolledOn, DateOnly? EndedOn);
+/// <summary>Returned by ResearchDataService.MonitorAsync.</summary>
 public sealed record MonitorView(Guid StudyId, string Study, DateOnly Until, IReadOnlyList<MonitorParticipant> Participants);
+/// <summary>Request body for POST /api/researchdata/projects.</summary>
 public sealed record TreRequest(string Title, string Purpose, string? EthicsReference, Guid? StudyId);
+/// <summary>Request body for POST /api/researchdata/projects/{id:guid}/query.</summary>
 public sealed record TreQuery(string Population, IReadOnlyList<string> GroupBy, DateOnly? From, DateOnly? To);
+/// <summary>Returned by ResearchDataService.QueryAsync.</summary>
 public sealed record TreResult(IReadOnlyList<string> Headers, IReadOnlyList<string[]> Rows, int Total, int Suppressed, string Note);
+/// <summary>Returned by ResearchDataService.RedcapAsync, ResearchDataService.OdmAsync and others.</summary>
 public sealed record ExportFile(string Name, byte[] Bytes);
 
 /// <summary>

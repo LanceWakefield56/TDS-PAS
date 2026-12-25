@@ -25,15 +25,20 @@ public sealed class OutpatientsModule : IPasModule
     }
 }
 
+/// <summary>Choices for ClinicInput.DefaultMode, BookInput.Mode, Clinic.DefaultMode and others.</summary>
 public enum VisitMode { InPerson = 1, Video = 2, Phone = 3 }
+/// <summary>Choices for BookInput.Kind and Appointment.Kind.</summary>
 public enum VisitKind { New = 1, FollowUp = 2, Procedure = 3 }
+/// <summary>Choices for ClinicSession.Status.</summary>
 public enum SessionStatus { Open = 1, Cancelled = 2 }
 
 /// <summary>Booked → Arrived (in person) → InConsult → Completed; or DidNotAttend / Cancelled.</summary>
 public enum AppointmentStatus { Booked = 1, Arrived = 2, InConsult = 3, Completed = 4, DidNotAttend = 5, Cancelled = 6 }
 
+/// <summary>Choices for OutcomeInput.Outcome and Appointment.Outcome.</summary>
 public enum VisitOutcome { Discharged = 1, FollowUp = 2, AddedToWaitingList = 3, AdmissionRequested = 4, ReferredOn = 5 }
 
+/// <summary>An outpatient clinic.</summary>
 public sealed class Clinic
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -49,6 +54,7 @@ public sealed class Clinic
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>One clinic on one day.</summary>
 public sealed class ClinicSession
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -63,6 +69,7 @@ public sealed class ClinicSession
     public required string CreatedBy { get; set; }
 }
 
+/// <summary>An outpatient appointment.</summary>
 public sealed class Appointment
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -73,6 +80,7 @@ public sealed class Appointment
     public DateTimeOffset StartsAt { get; set; }
     public int Minutes { get; set; }
     public VisitKind Kind { get; set; }
+    /// <summary>In person, video or phone.</summary>
     public VisitMode Mode { get; set; }
     public string? Reason { get; set; }
     /// <summary>Random room name for a video visit (put into the organisation's video link template).</summary>
@@ -84,7 +92,9 @@ public sealed class Appointment
     public DateTimeOffset? CompletedAt { get; set; }
     public string? CompletedBy { get; set; }
     public VisitOutcome? Outcome { get; set; }
+    /// <summary>Weeks until the next visit.</summary>
     public int? FollowUpWeeks { get; set; }
+    /// <summary>Note about the outcome.</summary>
     public string? OutcomeNote { get; set; }
     public string? CancelReason { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
@@ -93,6 +103,7 @@ public sealed class Appointment
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Settings and next number for outpatients (one row).</summary>
 public sealed class OpdSettings
 {
     public int Id { get; set; } = 1;
@@ -105,6 +116,7 @@ public sealed class OpdSettings
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Outpatients and telehealth module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class OpdDbContext(DbContextOptions<OpdDbContext> options) : DbContext(options)
 {
     public const string Schema = "opd";
@@ -177,6 +189,7 @@ public sealed class OpdDbContext(DbContextOptions<OpdDbContext> options) : DbCon
     }
 }
 
+/// <summary>Lets the dotnet ef tool create OpdDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class OpdDbContextFactory : IDesignTimeDbContextFactory<OpdDbContext>
 {
     public OpdDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<OpdDbContext>()

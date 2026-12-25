@@ -46,17 +46,27 @@ public sealed class NursingSettings
     public decimal SedationPatientsPerNurse { get; set; } = 2m;
     /// <summary>Stage 2 (ward, second-stage recovery and admission) patients per nurse.</summary>
     public decimal WardPatientsPerNurse { get; set; } = 4m;
+    /// <summary>Minutes before surgery that admission starts.</summary>
     public int AdmitMinutesBefore { get; set; } = 60;
+    /// <summary>First-stage recovery after a general anaesthetic, in minutes.</summary>
     public int Stage1MinutesGeneral { get; set; } = 45;
+    /// <summary>First-stage recovery after a regional anaesthetic, in minutes.</summary>
     public int Stage1MinutesRegional { get; set; } = 30;
+    /// <summary>First-stage recovery after sedation, in minutes.</summary>
     public int Stage1MinutesSedation { get; set; } = 20;
+    /// <summary>First-stage recovery after a local anaesthetic, in minutes.</summary>
     public int Stage1MinutesLocal { get; set; }
+    /// <summary>Second-stage recovery after a general anaesthetic, in minutes.</summary>
     public int Stage2MinutesGeneral { get; set; } = 90;
+    /// <summary>Second-stage recovery after a regional anaesthetic, in minutes.</summary>
     public int Stage2MinutesRegional { get; set; } = 60;
+    /// <summary>Second-stage recovery after sedation, in minutes.</summary>
     public int Stage2MinutesSedation { get; set; } = 45;
+    /// <summary>Second-stage recovery after a local anaesthetic, in minutes.</summary>
     public int Stage2MinutesLocal { get; set; } = 30;
     /// <summary>Patients this age or older count as needing extra care (workload × <see cref="ExtraCareFactor"/>).</summary>
     public int ExtraCareAge { get; set; } = 80;
+    /// <summary>Multiplies the nursing time for patients who need extra care.</summary>
     public decimal ExtraCareFactor { get; set; } = 1.5m;
     /// <summary>Nurses on site whenever a patient is in the unit, whatever the workload.</summary>
     public int MinimumNurses { get; set; } = 2;
@@ -73,7 +83,9 @@ public sealed class NursingSettings
 }
 
 // ------------------------------------------------------------------ handover
+/// <summary>Choices for HandoverNote.Area and HandoverInput.Area.</summary>
 public enum HandoverArea { Admission = 1, Theatre = 2, Recovery = 3, Ward = 4, Discharge = 5, Shift = 6 }
+/// <summary>Choices for HandoverNote.Priority and HandoverInput.Priority.</summary>
 public enum HandoverPriority { Routine = 1, Watch = 2, Urgent = 3 }
 
 /// <summary>
@@ -88,14 +100,22 @@ public sealed class HandoverNote
     public Guid? PatientId { get; set; }
     public Guid? BookingId { get; set; }
     public DateOnly Date { get; set; }
+    /// <summary>Ward or area.</summary>
     public HandoverArea Area { get; set; }
     public HandoverPriority Priority { get; set; } = HandoverPriority.Routine;
+    /// <summary>ISBAR: situation.</summary>
     public string Situation { get; set; } = "";
+    /// <summary>ISBAR: background.</summary>
     public string? Background { get; set; }
+    /// <summary>ISBAR: assessment.</summary>
     public string? Assessment { get; set; }
+    /// <summary>ISBAR: recommendation.</summary>
     public string? Recommendation { get; set; }
+    /// <summary>True when it stays for the next shift.</summary>
     public bool Ongoing { get; set; }
+    /// <summary>When it was written.</summary>
     public DateTimeOffset WrittenAt { get; set; }
+    /// <summary>User who wrote it.</summary>
     public string WrittenBy { get; set; } = "";
     public DateTimeOffset? AcknowledgedAt { get; set; }
     public string? AcknowledgedBy { get; set; }
@@ -110,9 +130,11 @@ public sealed class DietOrder
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid BookingId { get; set; }
     public Guid PatientId { get; set; }
+    /// <summary>Kind of diet.</summary>
     public string Diet { get; set; } = "Normal";
     /// <summary>Extra needs, comma separated (e.g. "Gluten free,Dairy free").</summary>
     public string? Extras { get; set; }
+    /// <summary>Kind of fluids.</summary>
     public string? Drink { get; set; }
     /// <summary>Nothing by mouth until told (overrides the order until cleared).</summary>
     public bool NilByMouth { get; set; }
@@ -132,16 +154,22 @@ public sealed class DischargePlan
     public DateTimeOffset? ExpectedAt { get; set; }
     /// <summary>Nurse marks the patient as needing extra care (counts more in the staffing numbers).</summary>
     public bool ExtraCare { get; set; }
+    /// <summary>Why the discharge is delayed; see the values.</summary>
     public string? DelayReason { get; set; }
+    /// <summary>More about the delay.</summary>
     public string? DelayNote { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public string UpdatedBy { get; set; } = "";
 }
 
 // ------------------------------------------------------------------ pathways
+/// <summary>Choices for PathwayStep.Phase and StepInput.Phase.</summary>
 public enum PathwayPhase { PreAdmission = 1, Admission = 2, Theatre = 3, Recovery = 4, Ward = 5, Discharge = 6, FollowUp = 7 }
+/// <summary>Choices for PathwayTemplate.Status.</summary>
 public enum TemplateStatus { Draft = 1, Approved = 2, Retired = 3 }
+/// <summary>Choices for PatientPathway.Status.</summary>
 public enum PatientPathwayStatus { Active = 1, Completed = 2, Stopped = 3 }
+/// <summary>Choices for PathwayEntry.Outcome and MarkInput.Outcome.</summary>
 public enum StepOutcome { Done = 1, NotDone = 2, NotApplicable = 3 }
 
 /// <summary>A nursing pathway (care plan) for a procedure or group of procedures. Only drafts can be changed; approving retires the previous version.</summary>
@@ -161,13 +189,16 @@ public sealed class PathwayTemplate
     public List<PathwayStep> Steps { get; set; } = [];
 }
 
+/// <summary>One step of a care pathway template.</summary>
 public sealed class PathwayStep
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid TemplateId { get; set; }
+    /// <summary>Part of the stay it belongs to.</summary>
     public PathwayPhase Phase { get; set; }
     public int Order { get; set; }
     public string Text { get; set; } = "";
+    /// <summary>True when leaving it out needs a reason.</summary>
     public bool Required { get; set; } = true;
     /// <summary>Plain words for the patient's copy (blank = not shown to the patient).</summary>
     public string? PatientText { get; set; }
@@ -182,9 +213,11 @@ public sealed class PatientPathway
     public Guid BookingId { get; set; }
     public Guid PatientId { get; set; }
     public Guid TemplateId { get; set; }
+    /// <summary>Pathway followed.</summary>
     public string TemplateName { get; set; } = "";
     public int Version { get; set; }
     public PatientPathwayStatus Status { get; set; } = PatientPathwayStatus.Active;
+    /// <summary>Why it was stopped.</summary>
     public string? StopReason { get; set; }
     public DateTimeOffset StartedAt { get; set; }
     public string StartedBy { get; set; } = "";
@@ -197,9 +230,12 @@ public sealed class PathwayEntry
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientPathwayId { get; set; }
+    /// <summary>The pathway step.</summary>
     public Guid? StepId { get; set; }
+    /// <summary>Wording of a step added for this patient.</summary>
     public string? AddedText { get; set; }
     public StepOutcome Outcome { get; set; }
+    /// <summary>Why the step was not met.</summary>
     public string? VarianceCause { get; set; }
     public string? Note { get; set; }
     public DateTimeOffset At { get; set; }
@@ -207,6 +243,7 @@ public sealed class PathwayEntry
 }
 
 // ------------------------------------------------------------------ staff training, competencies and health
+/// <summary>Choices for StaffItemType.Category and ItemTypeInput.Category.</summary>
 public enum StaffItemCategory { Registration = 1, Training = 2, Competency = 3, Review = 4, Indemnity = 5, Other = 6 }
 
 /// <summary>A kind of staff record kept: APC, BLS, ALS, sedation competency, annual review… <see cref="RequiredFor"/> lists the roster roles that must hold it.</summary>
@@ -233,7 +270,9 @@ public sealed class StaffItem
     public DateOnly AchievedOn { get; set; }
     public DateOnly? ExpiresOn { get; set; }
     public string? Reference { get; set; }
+    /// <summary>Hours claimed or used.</summary>
     public decimal? Hours { get; set; }
+    /// <summary>Cost.</summary>
     public decimal? Cost { get; set; }
     public string? Notes { get; set; }
     public bool IsActive { get; set; } = true;
@@ -241,6 +280,7 @@ public sealed class StaffItem
     public string RecordedBy { get; set; } = "";
 }
 
+/// <summary>Choices for StaffHealthEntry.Kind and HealthInput.Kind.</summary>
 public enum StaffHealthKind { Immunisation = 1, Allergy = 2, Condition = 3, Injury = 4, Exposure = 5, ReturnToWork = 6, Screening = 7, Note = 8 }
 
 /// <summary>Confidential staff health record (separate permission; every read is audited).</summary>
@@ -251,6 +291,7 @@ public sealed class StaffHealthEntry
     public StaffHealthKind Kind { get; set; }
     public DateOnly Date { get; set; }
     public string Details { get; set; } = "";
+    /// <summary>Date to follow up.</summary>
     public DateOnly? FollowUpOn { get; set; }
     public DateOnly? ClosedOn { get; set; }
     public DateTimeOffset RecordedAt { get; set; }
@@ -258,6 +299,7 @@ public sealed class StaffHealthEntry
 }
 
 // ------------------------------------------------------------------ equipment lent to patients
+/// <summary>Choices for LoanItem.Status.</summary>
 public enum LoanItemStatus { Available = 1, OnLoan = 2, Withdrawn = 3 }
 
 /// <summary>Equipment TDS lends to patients to take home (crutches, cold therapy unit, sling, shower chair…).</summary>
@@ -266,6 +308,7 @@ public sealed class LoanItem
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
     public string? Category { get; set; }
+    /// <summary>Number on the item.</summary>
     public string AssetTag { get; set; } = "";
     public LoanItemStatus Status { get; set; } = LoanItemStatus.Available;
     /// <summary>Campus that holds the item (blank = not set).</summary>
@@ -276,6 +319,7 @@ public sealed class LoanItem
     public string? WithdrawnBy { get; set; }
 }
 
+/// <summary>An item lent to a patient to take home.</summary>
 public sealed class PatientLoan
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -284,13 +328,16 @@ public sealed class PatientLoan
     public Guid? BookingId { get; set; }
     public DateTimeOffset LoanedAt { get; set; }
     public string LoanedBy { get; set; } = "";
+    /// <summary>Date it is due back.</summary>
     public DateOnly? DueBack { get; set; }
     public DateTimeOffset? ReturnedAt { get; set; }
     public string? ReturnedBy { get; set; }
+    /// <summary>Condition when it came back.</summary>
     public string? ReturnCondition { get; set; }
     public string? Notes { get; set; }
 }
 
+/// <summary>Database tables of the Nursing workforce and ward care module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class NursingDbContext(DbContextOptions<NursingDbContext> options) : DbContext(options)
 {
     public const string Schema = "nursing";
@@ -489,6 +536,7 @@ public sealed class NursingDbContext(DbContextOptions<NursingDbContext> options)
     }
 }
 
+/// <summary>Lets the dotnet ef tool create NursingDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class NursingDbContextFactory : IDesignTimeDbContextFactory<NursingDbContext>
 {
     public NursingDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<NursingDbContext>()

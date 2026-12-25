@@ -978,3 +978,86 @@ DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 - **ris.Exams:** Code (unique), Name, Modality, BodyPart, Minutes (room time), UsesContrast, IsActive.
 - **ris.Orders:** Number (accession RA000001…, unique), PatientId, ExamId, Priority (Routine/Urgent/Stat), Source (Inpatient/Outpatient/Emergency/Theatre/External), ClinicalQuestion, Referrer, Status (Requested/Vetted/Booked/Arrived/Performed/Reported/Rejected/Cancelled), RequestedAt/By, VettedAt/By, Protocol, RejectReason, RoomId, BookedFor, Minutes, ArrivedAt, PerformedAt/By, Dose, DoseUnit, ContrastGiven, Pregnancy (NotNeeded/NotPregnant/PregnantAgreed), PerformNote, Findings, Conclusion, Critical, CriticalToldTo, CriticalToldAt, ReportedAt/By, Addenda (time-stamped lines), AddendumAt, CancelReason, ImagingAccession (PACS request made at booking).
 - **ris.Settings** (one row): NextNumber, RequireVetting (default on), RequirePregnancyCheck (default on), RoutineReportHours (48), UrgentReportHours (4), StatReportHours (1), UpdatedAt/By.
+
+## Sign-in tables made by ASP.NET Core Identity
+These tables belong to the framework, so their notes are here and not in our code.
+
+### identity.AspNetUsers
+
+
+| Column | Type | Null | Description | Sensitivity |
+|---|---|---|---|---|
+| NormalizedUserName | | | Upper-case sign-in name used for searching. | I |
+| NormalizedEmail | | | Upper-case email used for searching. | I |
+| EmailConfirmed | | | True when the email address was confirmed. | I |
+| PasswordHash | | | One-way hash of the password; the password is never stored. | I |
+| SecurityStamp | | | Changes when the password or sign-in methods change, which ends other sessions. | I |
+| ConcurrencyStamp | | | Changes on every save, so two people cannot overwrite each other. | I |
+| PhoneNumber | | | Phone number. | I |
+| PhoneNumberConfirmed | | | True when the phone number was confirmed. | I |
+| LockoutEnd | | | Locked until this time. | I |
+| LockoutEnabled | | | True when the account can be locked after failed sign-ins. | I |
+| AccessFailedCount | | | Failed sign-ins since the last success. | I |
+
+### identity.AspNetRoles
+
+
+| Column | Type | Null | Description | Sensitivity |
+|---|---|---|---|---|
+| NormalizedName | | | Upper-case name used for searching. | I |
+| ConcurrencyStamp | | | Changes on every save, so two people cannot overwrite each other. | I |
+
+### identity.AspNetRoleClaims
+Permissions given to a role, one row each. ASP.NET Core Identity table.
+
+| Column | Type | Null | Description | Sensitivity |
+|---|---|---|---|---|
+| RoleId | | | The role. | I |
+| ClaimType | | | Always the permission claim. | I |
+| ClaimValue | | | Name of the permission. | I |
+
+### identity.AspNetUserClaims
+Extra facts held about one account. ASP.NET Core Identity table.
+
+| Column | Type | Null | Description | Sensitivity |
+|---|---|---|---|---|
+| UserId | | | The account. | I |
+| ClaimType | | | Name of the fact. | I |
+| ClaimValue | | | Its value. | I |
+
+### identity.AspNetUserLogins
+Links an account to an outside sign-in, such as Microsoft or single sign-on. ASP.NET Core Identity table.
+
+| Column | Type | Null | Description | Sensitivity |
+|---|---|---|---|---|
+| UserId | | | The account. | I |
+| LoginProvider | | | Which outside sign-in. | I |
+| ProviderKey | | | The person's id at that provider. | I |
+| ProviderDisplayName | | | Name of the provider shown on screen. | I |
+
+### identity.AspNetUserPasskeys
+Passkeys registered by staff. ASP.NET Core Identity table.
+
+| Column | Type | Null | Description | Sensitivity |
+|---|---|---|---|---|
+| UserId | | | The account. | I |
+| CredentialId | | | Id of the passkey. | I |
+| Data | | | Public key, name and use count of the passkey (JSON). No secret is stored. | I |
+
+### identity.AspNetUserRoles
+Which accounts have which roles. ASP.NET Core Identity table.
+
+| Column | Type | Null | Description | Sensitivity |
+|---|---|---|---|---|
+| UserId | | | The account. | I |
+| RoleId | | | The role. | I |
+
+### identity.AspNetUserTokens
+Tokens kept for an account, such as the two-step sign-in key and recovery codes. ASP.NET Core Identity table.
+
+| Column | Type | Null | Description | Sensitivity |
+|---|---|---|---|---|
+| UserId | | | The account. | I |
+| LoginProvider | | | Which part of the sign-in owns the token. | I |
+| Name | | | Name of the token. | I |
+| Value | | | The token. | I |

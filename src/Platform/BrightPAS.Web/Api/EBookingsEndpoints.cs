@@ -17,10 +17,15 @@ public static class EBookingsEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/ebookings/rooms/{id:guid}/messages and POST /api/ebookings/{id:guid}/messages.</summary>
     public sealed record TextRequest(string? Text);
+    /// <summary>Request body for POST /api/ebookings/rooms/{id:guid}/withdraw and POST /api/ebookings/{id:guid}/decline.</summary>
     public sealed record ReasonRequest(string? Reason);
+    /// <summary>Request body for POST /api/ebookings/{id:guid}/match.</summary>
     public sealed record MatchRequest(Guid PatientId);
+    /// <summary>Request body for POST /api/ebookings/{id:guid}/register.</summary>
     public sealed record RegisterRequest(bool ConfirmNotDuplicate);
+    /// <summary>Request body for PUT /api/ebookings/settings.</summary>
     public sealed record SettingsEdit(string? WatchFolder, bool EmailRooms, int MaxFileMegabytes, string? Instructions);
 
     /// <summary>Base64 attachments make a request up to about 110 MB (8 files of 10 MB).</summary>

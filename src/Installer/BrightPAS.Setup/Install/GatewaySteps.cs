@@ -27,6 +27,7 @@ public static class GatewayInstaller
     }
 }
 
+/// <summary>Setup step: checks that the gateway server is ready.</summary>
 public sealed class GatewayServerCheckStep : IInstallStep
 {
     public string Name => "Check this gateway server";
@@ -113,6 +114,7 @@ internal static class GatewayState
     public static GatewayPackage? Package { get; set; }
 }
 
+/// <summary>Setup step: copies the gateway program files.</summary>
 public sealed class DeployGatewayFilesStep : IInstallStep
 {
     public string Name => "Install the gateway files";
@@ -141,6 +143,7 @@ public sealed class DeployGatewayFilesStep : IInstallStep
     }
 }
 
+/// <summary>Setup step: creates the gateway's IIS site and certificate binding.</summary>
 public sealed class ConfigureGatewaySiteStep : IInstallStep
 {
     public string Name => "Publish the gateway in IIS (127.0.0.1:443 only)";

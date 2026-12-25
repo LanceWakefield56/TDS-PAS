@@ -18,23 +18,40 @@ public static class AssetsEndpoints
     private static IResult Done(string? error) => error is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { error } });
     private static IResult Errors(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/assets/equipment/{id:guid}/lockout, POST /api/assets/equipment/{id:guid}/return and others.</summary>
     public sealed record ReasonRequest(string? Reason);
+    /// <summary>Request body for PUT /api/assets/settings.</summary>
     public sealed record SettingsRequest(int ScopeStorageHours, int MaintenanceWarningDays, bool ReleaseNeedsSecondPerson);
+    /// <summary>Request body for POST /api/assets/tray-sets/{id:guid}/trays.</summary>
     public sealed record AddTraysRequest(int Count);
+    /// <summary>Request body for POST /api/assets/trays/return and POST /api/assets/trays/pack.</summary>
     public sealed record BarcodeRequest(string Barcode, bool ContentsChecked = false, string? Notes = null);
+    /// <summary>Request body for POST /api/assets/trays/issue.</summary>
     public sealed record IssueRequest(string Barcode, Guid BookingId);
+    /// <summary>Request body for POST /api/assets/cycles/{id:guid}/release.</summary>
     public sealed record ReleaseRequest(bool Release, string? Note);
+    /// <summary>Request body for POST /api/assets/cycles/{id:guid}/contents.</summary>
     public sealed record ContentsRequest(IReadOnlyList<string>? TrayBarcodes, IReadOnlyList<CycleItemEdit>? OtherItems);
+    /// <summary>Request body for POST /api/assets/cycles/{id:guid}/indicators.</summary>
     public sealed record IndicatorRequest(IndicatorResult Chemical, IndicatorResult Biological);
+    /// <summary>Request body for PUT /api/assets/cssd-settings.</summary>
     public sealed record CssdSettingsRequest(string? LogFolder);
+    /// <summary>Request body for POST /api/assets/cycles/import.</summary>
     public sealed record ImportRequest(Guid MachineId, CycleKind Kind, string FileName, string Text, IReadOnlyList<string>? TrayBarcodes, IReadOnlyList<CycleItemEdit>? OtherItems,
         IndicatorResult ChemicalIndicator, IndicatorResult BiologicalIndicator, bool BowieDickTest, DateTimeOffset? StartedAt);
+    /// <summary>Request body for POST /api/assets/cycles/parse.</summary>
     public sealed record ParseRequest(string Text);
+    /// <summary>Request body for POST /api/assets/loans/{id:guid}/advance.</summary>
     public sealed record LoanAdvance(LoanStatus To, string? Notes, Guid? CycleId);
+    /// <summary>Request body for POST /api/assets/orders.</summary>
     public sealed record OrderRequest(Guid SupplierId, IReadOnlyList<OrderLineEdit> Lines, string? Notes);
+    /// <summary>Request body for POST /api/assets/orders/{id:guid}/status.</summary>
     public sealed record StatusRequest(PoStatus To);
+    /// <summary>Request body for POST /api/assets/orders/{id:guid}/receive.</summary>
     public sealed record ReceiveRequest(IReadOnlyList<ReceiptLine> Lines);
+    /// <summary>Request body for POST /api/assets/stock/lots/{id:guid}/adjust.</summary>
     public sealed record AdjustRequest(int Change, bool Expired, string Reason);
+    /// <summary>Request body for POST /api/assets/xero/bills.</summary>
     public sealed record XeroRequest(bool MarkExported);
 
     public static void MapAssetsEndpoints(this IEndpointRouteBuilder app)

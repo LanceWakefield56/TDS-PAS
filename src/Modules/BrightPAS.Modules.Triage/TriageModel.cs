@@ -30,19 +30,25 @@ public sealed class TriageModule : IPasModule
 /// <summary>Ordered from least to most serious – the suggested outcome is the most serious one any rule gives.</summary>
 public enum TriageOutcome { Suitable = 1, SuitableWithPrecautions = 2, MoreInformation = 3, AnaesthetistReview = 4, NotSuitable = 5 }
 
+/// <summary>Choices for Assessment.Status and WorkItem.Status.</summary>
 public enum AssessmentStatus { Open = 1, SignedOff = 2, Superseded = 3, Cancelled = 4 }
 
+/// <summary>Choices for Assessment.Trigger and WorkItem.Trigger.</summary>
 public enum TriageTrigger { Initial = 1, NewAnswers = 2, NewResult = 3, BookingChanged = 4, Stale = 5, Manual = 6, Observations = 7 }
 
+/// <summary>Choices for ReviewEdit.Mode, ReviewRow.Mode, Review.Mode.</summary>
 public enum ReviewMode { Video = 1, Phone = 2, InPerson = 3 }
 
+/// <summary>Choices for ReviewFinish.Status, ReviewRow.Status, Review.Status.</summary>
 public enum ReviewStatus { Booked = 1, Done = 2, DidNotAttend = 3, Cancelled = 4 }
 
+/// <summary>Choices for RuleSet.Status.</summary>
 public enum RuleSetStatus { Draft = 1, Approved = 2, Retired = 3 }
 
 /// <summary>How a rule compares a fact: a number limit, a yes answer, or missing information.</summary>
 public enum RuleOperator { AtLeast = 1, AtMost = 2, Above = 3, Below = 4, IsYes = 5, Equals = 6, Missing = 7 }
 
+/// <summary>The words shown for each triage outcome.</summary>
 public static class Outcomes
 {
     public static readonly IReadOnlyDictionary<TriageOutcome, string> Labels = new Dictionary<TriageOutcome, string>
@@ -68,6 +74,7 @@ public sealed class RuleSet
     public string CreatedBy { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
     public string? ApprovedBy { get; set; }
+    /// <summary>Role of the person who approved it.</summary>
     public string? ApprovedRole { get; set; }
     public DateTimeOffset? ApprovedAt { get; set; }
     public string? ApprovalNote { get; set; }
@@ -76,6 +83,7 @@ public sealed class RuleSet
     public List<MedicineRule> Medicines { get; set; } = [];
 }
 
+/// <summary>A rule that decides whether a patient suits day surgery.</summary>
 public sealed class SuitabilityRule
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -85,7 +93,9 @@ public sealed class SuitabilityRule
     /// <summary>Fact compared (see <see cref="TriageFacts"/>): bmi, age, asa, stopbang, cfs, vte, rcri, home_oxygen …</summary>
     public string Fact { get; set; } = "";
     public RuleOperator Operator { get; set; }
+    /// <summary>Number to compare with.</summary>
     public decimal? Threshold { get; set; }
+    /// <summary>Text to compare with.</summary>
     public string? TextValue { get; set; }
     /// <summary>Applies only when the procedure contains one of these words (comma separated); blank = all procedures.</summary>
     public string? ProcedureContains { get; set; }
@@ -94,6 +104,7 @@ public sealed class SuitabilityRule
     public TriageOutcome Outcome { get; set; }
     /// <summary>Printed on the booking and theatre list when the rule fires (e.g. "First on the list").</summary>
     public string? Precaution { get; set; }
+    /// <summary>Why the rule exists, shown to staff.</summary>
     public string? Explanation { get; set; }
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
@@ -106,6 +117,7 @@ public sealed class MedicineRule
     public Guid RuleSetId { get; set; }
     public string Name { get; set; } = "";
     public string Keywords { get; set; } = "";
+    /// <summary>What the patient is told about this medicine.</summary>
     public string Instruction { get; set; } = "";
     public TriageOutcome Outcome { get; set; } = TriageOutcome.SuitableWithPrecautions;
     public bool IsActive { get; set; } = true;
@@ -117,45 +129,69 @@ public sealed class Assessment
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
     public Guid? BookingId { get; set; }
+    /// <summary>The questionnaire it used.</summary>
     public Guid? FormRequestId { get; set; }
     public Guid? PreviousId { get; set; }
     public TriageTrigger Trigger { get; set; }
+    /// <summary>What made it run.</summary>
     public string? TriggerDetail { get; set; }
     public AssessmentStatus Status { get; set; } = AssessmentStatus.Open;
     public string Procedure { get; set; } = "";
+    /// <summary>Kind of anaesthetic planned.</summary>
     public string? Anaesthetic { get; set; }
+    /// <summary>Planned date.</summary>
     public DateOnly? ProcedureDate { get; set; }
     public Guid? RuleSetId { get; set; }
+    /// <summary>Version of the rules used.</summary>
     public int? RuleSetVersion { get; set; }
+    /// <summary>True when the rules were approved at the time.</summary>
     public bool RulesApproved { get; set; }
     /// <summary>JSON of the facts used (patient answers, staff findings, results, age), so the assessment can be shown exactly as it was.</summary>
     public string FactsJson { get; set; } = "{}";
     /// <summary>JSON of staff-entered findings and corrections (fact → value, with reason for corrections).</summary>
     public string? StaffInputsJson { get; set; }
+    /// <summary>Body mass index.</summary>
     public decimal? Bmi { get; set; }
+    /// <summary>Sleep apnoea score (STOP-Bang).</summary>
     public int? StopBang { get; set; }
+    /// <summary>How many STOP-Bang questions could be answered.</summary>
     public int? StopBangKnown { get; set; }
+    /// <summary>Frailty score.</summary>
     public int? Frailty { get; set; }
+    /// <summary>Blood clot risk score.</summary>
     public int? Vte { get; set; }
+    /// <summary>Cardiac risk score (RCRI).</summary>
     public int? Rcri { get; set; }
+    /// <summary>ASA class suggested by the rules.</summary>
     public int? SuggestedAsa { get; set; }
+    /// <summary>ASA class confirmed by the clinician.</summary>
     public int? ConfirmedAsa { get; set; }
+    /// <summary>Outcome suggested by the rules.</summary>
     public TriageOutcome SuggestedOutcome { get; set; }
+    /// <summary>Outcome the clinician chose.</summary>
     public TriageOutcome? FinalOutcome { get; set; }
+    /// <summary>Precautions for the day.</summary>
     public string? Precautions { get; set; }
+    /// <summary>Information still missing.</summary>
     public string? Missing { get; set; }
+    /// <summary>What changed since the last assessment.</summary>
     public string? ChangeSummary { get; set; }
+    /// <summary>True when the risk went up.</summary>
     public bool Worse { get; set; }
     public string? Notes { get; set; }
     public string? OverrideReason { get; set; }
+    /// <summary>User who signed it off.</summary>
     public string? SignedOffBy { get; set; }
+    /// <summary>Role of the person who signed it off.</summary>
     public string? SignedOffRole { get; set; }
+    /// <summary>When it was signed off.</summary>
     public DateTimeOffset? SignedOffAt { get; set; }
     public string CreatedBy { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
     public List<Finding> Findings { get; set; } = [];
 }
 
+/// <summary>One rule that matched in a triage assessment.</summary>
 public sealed class Finding
 {
     public Guid AssessmentId { get; set; }
@@ -164,6 +200,7 @@ public sealed class Finding
     public string Source { get; set; } = "";
     public TriageOutcome Outcome { get; set; }
     public string Text { get; set; } = "";
+    /// <summary>Precaution it asks for.</summary>
     public string? Precaution { get; set; }
 }
 
@@ -179,6 +216,7 @@ public sealed class TriageSettings
     public int RetriageAfterDays { get; set; } = 90;
     /// <summary>How many days before surgery triage must be signed off (shown as overdue after that).</summary>
     public int SignOffDaysBefore { get; set; } = 7;
+    /// <summary>When bookings were last checked.</summary>
     public DateTimeOffset? LastScanAt { get; set; }
     /// <summary>0.36.0: use the early warning score from observations taken on the day of surgery (off until switched on).</summary>
     public bool EwsOnTheDay { get; set; }
@@ -186,6 +224,7 @@ public sealed class TriageSettings
     public int EwsReviewAt { get; set; } = 5;
     /// <summary>Video review link with {code} for the meeting code, e.g. https://meet.example.nz/tds-{code}.</summary>
     public string? VideoLinkTemplate { get; set; }
+    /// <summary>Length of an anaesthetist review in minutes.</summary>
     public int ReviewMinutes { get; set; } = 15;
 }
 
@@ -198,11 +237,14 @@ public sealed class Review
     public Guid? BookingId { get; set; }
     /// <summary>core.Clinicians (an anaesthetist).</summary>
     public Guid AnaesthetistId { get; set; }
+    /// <summary>Anaesthetist.</summary>
     public string AnaesthetistName { get; set; } = "";
+    /// <summary>Video, phone or in person.</summary>
     public ReviewMode Mode { get; set; }
     public DateTimeOffset StartsAt { get; set; }
     public int Minutes { get; set; }
     public ReviewStatus Status { get; set; } = ReviewStatus.Booked;
+    /// <summary>Link to join the video call.</summary>
     public string? JoinLink { get; set; }
     public string? Phone { get; set; }
     public string? Reason { get; set; }
@@ -213,6 +255,7 @@ public sealed class Review
     public string? DoneBy { get; set; }
 }
 
+/// <summary>Database tables of the Patient triage and suitability module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class TriageDbContext(DbContextOptions<TriageDbContext> options) : DbContext(options)
 {
     public const string Schema = "triage";
@@ -313,6 +356,7 @@ public sealed class TriageDbContext(DbContextOptions<TriageDbContext> options) :
     }
 }
 
+/// <summary>Lets the dotnet ef tool create TriageDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class TriageDbContextFactory : IDesignTimeDbContextFactory<TriageDbContext>
 {
     public TriageDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<TriageDbContext>()

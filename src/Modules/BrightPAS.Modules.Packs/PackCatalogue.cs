@@ -12,8 +12,10 @@ public sealed record PackOutcome(decimal? Score, string Result, IReadOnlyList<st
 /// <summary>What a form knows about the patient.</summary>
 public sealed record PackPatient(int AgeYears, int AgeMonths);
 
+/// <summary>Input to PackCatalogue.Check.</summary>
 public sealed record PackForm(string Code, string Name, string Help, IReadOnlyList<PackField> Fields, [property: JsonIgnore] Func<Answers, PackPatient, PackOutcome> Work);
 
+/// <summary>Returned by PackCatalogue.Find.</summary>
 public sealed record PackDef(string Code, string Name, string Specialty, IReadOnlyList<PackForm> Forms);
 
 /// <summary>Read helpers over the answers (already checked against the fields).</summary>

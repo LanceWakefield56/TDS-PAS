@@ -3,6 +3,7 @@ using BrightPAS.Setup.Checks;
 
 namespace BrightPAS.Setup.Install;
 
+/// <summary>Input to DatabaseCare.ScheduledTasks, GatewayMainServer.MakePackageAsync and others.</summary>
 public sealed record InstallOptions
 {
     public string? SqlServer { get; init; }
@@ -73,8 +74,10 @@ public sealed record InstallOptions
     }
 }
 
+/// <summary>Choices for StepResult.Outcome.</summary>
 public enum StepOutcome { Done, AlreadyDone, Skipped, WhatIf, Failed }
 
+/// <summary>Returned by AdminTools.RunAsync, AdminTools.StatusAsync and others.</summary>
 public sealed record StepResult(StepOutcome Outcome, string Message)
 {
     public static StepResult Done(string m) => new(StepOutcome.Done, m);
@@ -113,6 +116,7 @@ public sealed class InstallContext(InstallOptions options, ISystemProbe probe, I
     public string? GatewayPassword { get; set; }
 }
 
+/// <summary>One step of an installation. Steps must be safe to run again after a failure.</summary>
 public interface IInstallStep
 {
     string Name { get; }
@@ -121,6 +125,7 @@ public interface IInstallStep
     Task<StepResult> RunAsync(InstallContext context, CancellationToken ct);
 }
 
+/// <summary>Where installation steps write what they do.</summary>
 public interface IInstallLog
 {
     void Info(string message);
@@ -132,14 +137,17 @@ public interface IInstallLog
     void AddSecret(string? secret);
 }
 
+/// <summary>Returned by IProcessRunner.RunPowerShellAsync, IProcessRunner.RunAsync and others.</summary>
 public sealed record ProcessResult(int ExitCode, string Output);
 
+/// <summary>Runs another program; replaced in tests.</summary>
 public interface IProcessRunner
 {
     Task<ProcessResult> RunPowerShellAsync(string script, CancellationToken ct);
     Task<ProcessResult> RunAsync(string fileName, string arguments, CancellationToken ct);
 }
 
+/// <summary>Runs another program and collects its output.</summary>
 public sealed class ProcessRunner(string? powerShellExe = null) : IProcessRunner
 {
     /// <summary>Windows PowerShell 5.1 on Windows; PowerShell 7 (pwsh) elsewhere, so tests can run the real thing.</summary>

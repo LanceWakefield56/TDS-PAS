@@ -1,7 +1,9 @@
 namespace BrightPAS.Setup.Checks;
 
+/// <summary>Choices for CheckResult.Status.</summary>
 public enum CheckStatus { Pass, Warning, Fail, Skipped }
 
+/// <summary>Returned by IPrerequisiteCheck.Run and Check.Run.</summary>
 public sealed record CheckResult(CheckStatus Status, string Detail, string? Fix = null)
 {
     public static CheckResult Pass(string detail) => new(CheckStatus.Pass, detail);

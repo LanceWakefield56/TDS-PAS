@@ -6,15 +6,22 @@ using BrightPAS.Modules.Theatre;
 
 namespace BrightPAS.Modules.Nursing;
 
+/// <summary>Request body for POST /api/nursing/care/services.</summary>
 public sealed record CareServiceInput(Guid? Id, string? Name, CareDiscipline Discipline, string? Activities, Guid? SiteId, bool IsActive);
+/// <summary>Request body for POST /api/nursing/care/referrals.</summary>
 public sealed record ReferralInput(Guid ServiceId, Guid PatientId, Guid? BookingId, CarePriority Priority, string? Reason);
+/// <summary>Request body for POST /api/nursing/care/contacts.</summary>
 public sealed record InterventionInput(Guid ServiceId, Guid? ReferralId, Guid? PatientId, Guid? BookingId, Guid? SiteId, DateOnly Date, string? Activity, int Minutes, int GroupSize,
     bool Completed, string? NotDoneReason, string? Consumables, decimal? ConsumablesCost, string? Notes);
+/// <summary>Returned by CareTeamService.WorklistAsync, CareTeamService.PatientAsync and others.</summary>
 public sealed record ReferralRow(Guid Id, Guid ServiceId, string Service, string Discipline, Guid PatientId, string Patient, string Mrn, Guid? BookingId, string Priority, string Reason,
     DateTimeOffset ReferredAt, string ReferredBy, string Status, string? AssignedTo, int WaitingDays, DateOnly? LastSeen, int Contacts, string? Outcome);
+/// <summary>Returned by CareTeamService.PatientAsync, CareTeamService.ContactsAsync and others.</summary>
 public sealed record InterventionRow(Guid Id, Guid ServiceId, string Service, Guid? ReferralId, Guid? PatientId, string? Patient, DateOnly Date, string Activity, int Minutes, int GroupSize,
     bool Completed, string? NotDoneReason, string? Consumables, decimal? ConsumablesCost, string? Notes, string Clinician);
+/// <summary>Returned by CareTeamService.Line.</summary>
 public sealed record WorkloadLine(string Name, int Patients, int Contacts, int Minutes, int NotCompleted, decimal Cost);
+/// <summary>Returned by CareTeamService.WorkloadAsync.</summary>
 public sealed record WorkloadReport(DateOnly From, DateOnly To, int NewReferrals, int Closed, int WaitingNow, double? AverageDaysToFirstContact, IReadOnlyList<WorkloadLine> ByService,
     IReadOnlyList<WorkloadLine> ByClinician, IReadOnlyList<WorkloadLine> ByActivity, IReadOnlyList<ReasonCount> NotDone);
 

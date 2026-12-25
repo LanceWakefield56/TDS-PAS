@@ -162,6 +162,7 @@ public static class Standards
 /// </summary>
 public sealed record ModuleSuite(string ModuleId, string Name, string[] AnonymousReads, (string Method, string Path, string Body)[] AnonymousWrites);
 
+/// <summary>The self-tests of each module, run from System health and after an installation.</summary>
 public static class ModuleSuites
 {
     public static readonly IReadOnlyList<ModuleSuite> All =

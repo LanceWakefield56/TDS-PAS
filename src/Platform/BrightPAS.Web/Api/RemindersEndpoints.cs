@@ -7,17 +7,23 @@ using BrightPAS.Web.Licensing;
 
 namespace BrightPAS.Web.Api;
 
-/// <summary>SMS & email reminders: outbox, replies, templates, settings, patient preferences, and SMS vendor callbacks.</summary>
+/// <summary>SMS &amp; email reminders: outbox, replies, templates, settings, patient preferences, and SMS vendor callbacks.</summary>
 public static class RemindersEndpoints
 {
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
     private static IResult Done(string? error) => error is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { error } });
 
+    /// <summary>Request body for PUT /api/reminders/templates.</summary>
     public sealed record TemplateRequest(MessageKind Kind, Channel Channel, string Language, string? Subject, string Body, bool IsActive);
+    /// <summary>Request body for PUT /api/reminders/patients/{id:guid}.</summary>
     public sealed record PreferenceRequest(bool AllowSms, bool AllowEmail, string Language);
+    /// <summary>Request body for POST /api/reminders/opt-outs.</summary>
     public sealed record OptOutRequest(Channel Channel, string Address, bool OptedOut);
+    /// <summary>Request body for POST /api/reminders/replies/{id:guid}/handled.</summary>
     public sealed record HandledRequest(string? Note);
+    /// <summary>Request body for POST /api/reminders/test.</summary>
     public sealed record TestRequest(Channel Channel, string To);
+    /// <summary>Request body for POST /api/reminders/simulate-reply.</summary>
     public sealed record SimulateReplyRequest(string From, string Body);
 
     /// <summary>True when the reminders module is fully licensed (used by other modules before queueing messages).</summary>

@@ -14,9 +14,13 @@ public static class AccessEndpoints
 {
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
 
+    /// <summary>Request body for POST /api/auth/passkey/complete and POST /api/access/me/passkeys/complete.</summary>
     public sealed record PasskeyFinish(string? State, string? Credential, string? Name);
+    /// <summary>Request body for POST /api/auth/badge.</summary>
     public sealed record BadgeBody(string? Badge, string? Pin);
+    /// <summary>Request body for PUT /api/access/sync.</summary>
     public sealed record ScimBody(bool On, string? StartRole);
+    /// <summary>Request body for PUT /api/access/card-roots.</summary>
     public sealed record CardRootsBody(string? Pem);
 
     public static void MapAccessEndpoints(this IEndpointRouteBuilder app)

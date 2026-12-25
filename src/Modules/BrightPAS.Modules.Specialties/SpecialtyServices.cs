@@ -5,23 +5,40 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Specialties;
 
+/// <summary>Request body for POST /api/maternity/pregnancies.</summary>
 public sealed record PregnancyInput(Guid PatientId, DateOnly? LastPeriod, DateOnly? DueDate, int Gravida, int Parity, string? Carer, string? RiskFactors);
+/// <summary>Request body for POST /api/maternity/pregnancies/{id:guid}/visits.</summary>
 public sealed record VisitInput(DateOnly Date, int? Systolic, int? Diastolic, int? FundalHeightCm, int? FetalHeartRate, int? UrineProtein, bool ReducedMovements, string? Note);
+/// <summary>Request body for POST /api/maternity/pregnancies/{id:guid}/births.</summary>
 public sealed record BirthInput(DateTimeOffset BornAt, BirthMode Mode, string BabySex, int WeightGrams, int Apgar1, int Apgar5, int BloodLossMl, string? Note);
+/// <summary>Request body for POST /api/icu/stays.</summary>
 public sealed record IcuAdmitInput(Guid PatientId, string Bed, string Reason);
+/// <summary>Request body for POST /api/icu/stays/{id:guid}/scores.</summary>
 public sealed record SofaInput(DateOnly Day, int? PaO2FiO2, bool Ventilated, int? Platelets, int? Bilirubin, int? MeanArterialPressure, int Vasopressors, int? Gcs, int? Creatinine, int? UrineMlPerDay);
+/// <summary>Request body for POST /api/icu/stays/{id:guid}/fluids.</summary>
 public sealed record FluidInput(int Ml, string What);
+/// <summary>Part of RegimenInput.Drugs.</summary>
 public sealed record RegimenDrugInput(string Drug, decimal Dose, bool PerSquareMetre, string Route, string Days);
+/// <summary>Request body for POST /api/oncology/regimens.</summary>
 public sealed record RegimenInput(Guid? Id, string Name, string? Tumour, int Cycles, int IntervalDays, bool IsActive, IReadOnlyList<RegimenDrugInput> Drugs);
+/// <summary>Request body for POST /api/oncology/plans.</summary>
 public sealed record PlanInput(Guid PatientId, Guid RegimenId, string? Intent, int HeightCm, decimal WeightKg, DateOnly StartOn);
+/// <summary>Request body for POST /api/oncology/plans/{id:guid}/cycles.</summary>
 public sealed record CycleInput(int Number, DateOnly Date, CycleStatus Status, int DosePercent, int ToxicityGrade, string? Toxicity, string? Note);
+/// <summary>Request body for POST /api/oncology/mdts.</summary>
 public sealed record MdtInput(Guid PatientId, DateOnly Date, string Tumour, string Question, string? Outcome, string? Attendees);
+/// <summary>Request body for POST /api/mentalhealth/episodes.</summary>
 public sealed record EpisodeInput(Guid PatientId, DateOnly StartedOn, string Team, string LegalStatus, DateOnly? LegalReviewDue, ObservationLevel Observation, string? KeyWorker);
+/// <summary>Request body for PUT /api/mentalhealth/episodes/{id:guid}.</summary>
 public sealed record EpisodeUpdate(string LegalStatus, DateOnly? LegalReviewDue, ObservationLevel Observation, string? KeyWorker);
+/// <summary>Request body for POST /api/mentalhealth/episodes/{id:guid}/risk.</summary>
 public sealed record RiskInput(string SelfHarm, string Others, string Vulnerability, string? Plan, DateOnly ReviewBy);
+/// <summary>Request body for POST /api/mentalhealth/episodes/{id:guid}/honos.</summary>
 public sealed record HonosInput(IReadOnlyList<int> Items, string Stage);
+/// <summary>Request body for POST /api/mentalhealth/episodes/{id:guid}/leave.</summary>
 public sealed record LeaveInput(DateTimeOffset From, DateTimeOffset Until, string Conditions);
 
+/// <summary>Small text helpers for this project: trims what users type to the length a column allows.</summary>
 internal static class Txt
 {
     public static string? Trim(string? v, int max) => string.IsNullOrWhiteSpace(v) ? null : v.Trim() is var t && t.Length > max ? t[..max] : v.Trim();

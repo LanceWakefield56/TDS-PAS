@@ -16,6 +16,7 @@ namespace BrightPAS.Web.Security;
 
 /// <summary>Microsoft 365 (Entra ID) sign-in settings. The client secret is never returned to the browser.</summary>
 public sealed record MicrosoftSettings(bool Enabled, string? TenantId, string? ClientId, bool HasSecret, string? PublicUrl, bool TrustMicrosoftMfa);
+/// <summary>Request body for PUT /api/admin/microsoft-signin.</summary>
 public sealed record MicrosoftSettingsEdit(bool Enabled, string? TenantId, string? ClientId, string? ClientSecret, string? PublicUrl, bool TrustMicrosoftMfa);
 
 /// <summary>
@@ -71,6 +72,7 @@ public sealed class MicrosoftSignInService(SettingsService settings, ISecretProt
         return errors;
     }
 
+    /// <summary>A Microsoft sign-in that has started but not come back yet.</summary>
     private sealed record Pending(string Verifier, string Nonce, DateTimeOffset Expires);
 
     private static string Random(int bytes) => Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(bytes));
@@ -101,6 +103,7 @@ public sealed class MicrosoftSignInService(SettingsService settings, ISecretProt
         return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString($"{Authority}/{s.TenantId}/oauth2/v2.0/authorize", q);
     }
 
+    /// <summary>Returned by MicrosoftSignInService.CompleteAsync.</summary>
     public sealed record MicrosoftIdentity(string Key, string? Email, string? Name, bool MfaDone);
 
     /// <summary>Exchanges the code and checks the ID token (signature, issuer = our tenant, audience, nonce, lifetime). Null + reason on failure.</summary>
@@ -165,6 +168,7 @@ public sealed class MicrosoftSignInService(SettingsService settings, ISecretProt
     }
 }
 
+/// <summary>Sign-in with Microsoft Entra ID.</summary>
 public static class MicrosoftSignInEndpoints
 {
     public static void MapMicrosoftSignIn(this IEndpointRouteBuilder app)

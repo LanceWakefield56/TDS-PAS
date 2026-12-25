@@ -21,10 +21,15 @@ public static class PortalEndpoints
     private static IResult Done(string? error) => error is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { error } });
     private static IResult Errors(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/portal/delegates and POST /api/portal/delegates/remove.</summary>
     public sealed record DelegateRequest(string UserName, Guid ClinicianId);
+    /// <summary>Request body for POST /api/portal/requests/{id:guid}/handle.</summary>
     public sealed record HandleRequest(PortalRequestStatus Status, string? Response);
+    /// <summary>Request body for POST /api/my/{token}/open, POST /api/my/{token}/questionnaire and others.</summary>
     public sealed record PortalDob(DateOnly DateOfBirth);
+    /// <summary>Request body for POST /api/my/{token}/slots.</summary>
     public sealed record PortalSlotsBody(DateOnly DateOfBirth, Guid? ClinicId, BrightPAS.Modules.Outpatients.VisitKind? Kind);
+    /// <summary>Request body for POST /api/my/{token}/book.</summary>
     public sealed record PortalBookBody(DateOnly DateOfBirth, Guid SessionId, TimeOnly Time, BrightPAS.Modules.Outpatients.VisitKind? Kind);
 
     private static bool Licensed(IServiceProvider sp, string module) => sp.GetRequiredService<LicenceCache>().Status.AccessTo(module) != BrightPAS.Licensing.ModuleAccess.None;
@@ -40,9 +45,13 @@ public static class PortalEndpoints
     private static async Task<bool> OnlineBookingAsync(IServiceProvider sp) =>
         Licensed(sp, BrightPAS.Modules.LabRequests.SelfBookModule.Id) && Licensed(sp, BrightPAS.Modules.Outpatients.OutpatientsModule.Id)
         && (await sp.GetRequiredService<BrightPAS.Modules.LabRequests.SelfBookService>().SettingsAsync()).PatientsOn;
+    /// <summary>Request body for POST /api/my/{token}/requests.</summary>
     public sealed record PortalRequestBody(DateOnly DateOfBirth, PortalRequestKind Kind, Guid? BookingId, string Message);
+    /// <summary>Request body for POST /api/my/{token}/documents.</summary>
     public sealed record PortalUpload(DateOnly DateOfBirth, string FileName, string ContentBase64, string? Title);
+    /// <summary>Request body for POST /api/portal/patients/{id:guid}/link.</summary>
     public sealed record LinkRequest(bool SendSms = false, bool SendEmail = false);
+    /// <summary>Request body for PUT /api/portal/settings.</summary>
     public sealed record PortalSettings(bool AutoSendOnBooking);
     public const string AutoSendKey = "portal.autoSendOnBooking";
 

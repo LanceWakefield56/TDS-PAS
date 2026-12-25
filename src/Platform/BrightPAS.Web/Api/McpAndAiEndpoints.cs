@@ -16,6 +16,7 @@ namespace BrightPAS.Web.Api;
 /// </summary>
 public static class McpAndAiEndpoints
 {
+    /// <summary>Request body for POST /api/messaging/mcp-clients.</summary>
     public sealed record McpCreate(string Name, int Days);
     private static string Me(ClaimsPrincipal u) => u.Identity?.Name ?? "unknown";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };

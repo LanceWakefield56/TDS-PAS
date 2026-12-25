@@ -8,6 +8,7 @@ using BrightPAS.Core.Modules;
 
 namespace BrightPAS.Modules.Rostering;
 
+/// <summary>The Rostering module. Staff rosters: shifts, regular shifts, leave and hours (replaces TeamUp).</summary>
 public sealed class RosteringModule : IPasModule
 {
     public const string Id = "rostering";
@@ -21,8 +22,11 @@ public sealed class RosteringModule : IPasModule
     }
 }
 
+/// <summary>Choices for StaffMember.Role and StaffEdit.Role.</summary>
 public enum StaffRole { Nurse = 1, AnaestheticTechnician = 2, HealthCareAssistant = 3, Reception = 4, Cssd = 5, Administration = 6, Manager = 7, Other = 8 }
+/// <summary>Choices for Leave.Type and LeaveRequest.Type.</summary>
 public enum LeaveType { Annual = 1, Sick = 2, Training = 3, Parental = 4, Other = 5 }
+/// <summary>Choices for Leave.Status.</summary>
 public enum LeaveStatus { Requested = 1, Approved = 2, Declined = 3, Cancelled = 4 }
 
 /// <summary>
@@ -37,6 +41,7 @@ public sealed class RosterRole
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>A staff member who can be put on the roster.</summary>
 public sealed class StaffMember
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -56,6 +61,7 @@ public sealed class StaffMember
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>Choices for SwapRequest.Status.</summary>
 public enum SwapStatus { Requested = 1, Accepted = 2, Approved = 3, Declined = 4, Cancelled = 5 }
 
 /// <summary>A shift swap or give-away: requested by the rostered person, accepted by a colleague, approved by the roster manager.</summary>
@@ -85,9 +91,11 @@ public sealed class Shift
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid StaffId { get; set; }
     public DateOnly Date { get; set; }
+    /// <summary>True when it covers the whole day.</summary>
     public bool AllDay { get; set; }
     public TimeOnly? Start { get; set; }
     public TimeOnly? End { get; set; }
+    /// <summary>Unpaid break in minutes.</summary>
     public int BreakMinutes { get; set; }
     /// <summary>Where or what: Theatre, Recovery, Endoscopy, CSSD, Reception, Office…</summary>
     public string? Area { get; set; }
@@ -95,30 +103,40 @@ public sealed class Shift
     public Guid? SiteId { get; set; }
     /// <summary>0.40.0: the job on this shift (null = not set).</summary>
     public Guid? RosterRoleId { get; set; }
+    /// <summary>True until the shift is confirmed.</summary>
     public bool IsTentative { get; set; }
     public string? Note { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
 }
 
+/// <summary>A shift that repeats.</summary>
 public sealed class ShiftTemplate
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid StaffId { get; set; }
+    /// <summary>Day of the week.</summary>
     public DayOfWeek DayOfWeek { get; set; }
+    /// <summary>True when it covers the whole day.</summary>
     public bool AllDay { get; set; }
     public TimeOnly? Start { get; set; }
     public TimeOnly? End { get; set; }
+    /// <summary>Unpaid break in minutes.</summary>
     public int BreakMinutes { get; set; }
+    /// <summary>Ward or area.</summary>
     public string? Area { get; set; }
     public Guid? SiteId { get; set; }
     public Guid? RosterRoleId { get; set; }
+    /// <summary>Repeats every this many weeks.</summary>
     public int EveryWeeks { get; set; } = 1;
+    /// <summary>First date.</summary>
     public DateOnly StartsOn { get; set; }
+    /// <summary>Last date.</summary>
     public DateOnly? EndsOn { get; set; }
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>Leave taken by a staff member.</summary>
 public sealed class Leave
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -134,6 +152,7 @@ public sealed class Leave
     public string? DecidedBy { get; set; }
 }
 
+/// <summary>Database tables of the Rostering module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class RosterDbContext(DbContextOptions<RosterDbContext> options) : DbContext(options)
 {
     public const string Schema = "roster";
@@ -241,6 +260,7 @@ public static class DefaultRosterRoles
 
 }
 
+/// <summary>Lets the dotnet ef tool create RosterDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class RosterDbContextFactory : IDesignTimeDbContextFactory<RosterDbContext>
 {
     public RosterDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<RosterDbContext>()
@@ -248,23 +268,34 @@ public sealed class RosterDbContextFactory : IDesignTimeDbContextFactory<RosterD
             s => s.MigrationsHistoryTable("__EFMigrationsHistory", RosterDbContext.Schema)).Options);
 }
 
+/// <summary>Request body for POST /api/roster/staff.</summary>
 public sealed record StaffEdit(Guid? Id, string Name, StaffRole Role, string? UserName, int? Colour, decimal? ContractedHours, string? Phone, bool IsActive,
     string? PayrollCode = null, string? EarningsRate = null, Guid? DefaultRosterRoleId = null);
+/// <summary>Request body for POST /api/roster/roles.</summary>
 public sealed record RosterRoleEdit(Guid? Id, string Name, int SortOrder, bool IsActive);
+/// <summary>Request body for POST /api/roster/swaps.</summary>
 public sealed record SwapCreate(Guid ShiftId, Guid? ToStaffId, Guid? OfferedShiftId, string? Note);
+/// <summary>Returned by RosterService.SwapsAsync.</summary>
 public sealed record SwapView(Guid Id, Guid ShiftId, string ShiftText, Guid FromStaffId, string FromName, Guid? ToStaffId, string? ToName, Guid? OfferedShiftId, string? OfferedText,
     string Status, string? Note, DateTimeOffset RequestedAt, string RequestedBy, string? AcceptedBy, string? DecidedBy, string? DecisionNote);
+/// <summary>Request body for POST /api/roster/shifts.</summary>
 public sealed record ShiftEdit(Guid? Id, Guid StaffId, DateOnly Date, bool AllDay, TimeOnly? Start, TimeOnly? End, int BreakMinutes, string? Area, bool IsTentative,
     string? Note, bool AcceptWarnings = false, Guid? SiteId = null, Guid? RosterRoleId = null);
+/// <summary>Request body for POST /api/roster/templates.</summary>
 public sealed record ShiftTemplateEdit(Guid? Id, Guid StaffId, DayOfWeek DayOfWeek, bool AllDay, TimeOnly? Start, TimeOnly? End, int BreakMinutes, string? Area,
     int EveryWeeks, DateOnly StartsOn, DateOnly? EndsOn, bool IsActive, Guid? SiteId = null, Guid? RosterRoleId = null);
+/// <summary>Request body for POST /api/roster/leave.</summary>
 public sealed record LeaveRequest(Guid StaffId, DateOnly From, DateOnly To, LeaveType Type, string? Note);
+/// <summary>Returned by RosterService.SaveShiftAsync.</summary>
 public sealed record ShiftResult(Shift? Shift, IReadOnlyList<string> Errors, IReadOnlyList<string> Warnings);
 
+/// <summary>Returned by RosterService.ShiftsAsync.</summary>
 public sealed record ShiftView(Guid Id, Guid StaffId, string StaffName, string Role, int Colour, DateOnly Date, bool AllDay, TimeOnly? Start, TimeOnly? End,
     int BreakMinutes, decimal Hours, string? Area, bool IsTentative, string? Note, bool OnLeave, Guid? SiteId = null, Guid? RosterRoleId = null, string? RosterRole = null);
+/// <summary>Returned by RosterService.LeaveAsync.</summary>
 public sealed record LeaveView(Guid Id, Guid StaffId, string StaffName, DateOnly From, DateOnly To, string Type, string Status, string? Note,
     DateTimeOffset RequestedAt, string RequestedBy, string? DecidedBy);
+/// <summary>Returned by RosterService.HoursAsync.</summary>
 public sealed record HoursRow(Guid StaffId, string StaffName, string Role, decimal Rostered, decimal? Contracted, int Shifts, int LeaveDays);
 
 /// <summary>Staff roster: staff list, shifts and all-day entries, regular shifts, leave requests and approval, and rostered hours.</summary>

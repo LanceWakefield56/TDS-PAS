@@ -3,24 +3,34 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Modules.Messaging;
 
+/// <summary>Input to FlowService.CheckAsync, FlowService.Name and others.</summary>
 public sealed record NodeEdit(string Key, NodeKind Kind, string? Label, int X, int Y, Guid? InterfaceId, Guid? MappingId, MatchMode Match, IReadOnlyList<FilterEdit>? Conditions,
     string? TaskTitle = null, string? TaskRole = null, int? DueMinutes = null, string? EscalateToRole = null, int? WaitMinutes = null);
+/// <summary>Input to FlowService.CheckAsync and FlowService.Graph.</summary>
 public sealed record EdgeEdit(string From, string To, EdgeBranch Branch);
+/// <summary>Request body for POST /api/messaging/flows and POST /api/messaging/flows/check.</summary>
 public sealed record FlowEdit(Guid? Id, string Name, string? Description, bool IsActive, IReadOnlyList<NodeEdit>? Nodes, IReadOnlyList<EdgeEdit>? Edges);
+/// <summary>Returned by FlowService.FlowsAsync.</summary>
 public sealed record FlowRow(Guid Id, string Name, string? Description, bool IsActive, string? Input, IReadOnlyList<string> Outputs, int Nodes, DateTimeOffset UpdatedAt, string UpdatedBy);
+/// <summary>Returned by FlowService.FlowAsync, and passed to ModuleSetupService.new.</summary>
 public sealed record FlowView(Guid Id, string Name, string? Description, bool IsActive, IReadOnlyList<NodeEdit> Nodes, IReadOnlyList<EdgeEdit> Edges, DateTimeOffset UpdatedAt, string UpdatedBy);
 
 /// <summary>One step of a flow run, shown on the canvas in the test harness.</summary>
 public sealed record FlowStep(string NodeKey, string Label, string Kind, string Outcome, string? Detail, string? Format, string? Content);
+/// <summary>Part of FlowRunResult.Outputs.</summary>
 public sealed record FlowOutput(string NodeKey, Guid InterfaceId, string Interface, string Format, string Content, IReadOnlyList<string> Problems);
+/// <summary>Part of FlowRunResult.Tasks.</summary>
 public sealed record FlowTaskRequest(string NodeKey, string Title, string Detail, string Role, int? DueMinutes, string? EscalateToRole);
+/// <summary>Part of FlowRunResult.Waits.</summary>
 public sealed record FlowWaitRequest(string NodeKey, string Content, MessageFormat Format, int Minutes);
+/// <summary>Returned by FlowService.TestAsync and FlowService.RunAsync, and passed to FlowService.ApplyAsync.</summary>
 public sealed record FlowRunResult(IReadOnlyList<FlowStep> Steps, IReadOnlyList<FlowOutput> Outputs, IReadOnlyList<string> Errors,
     IReadOnlyList<FlowTaskRequest>? Tasks = null, IReadOnlyList<FlowWaitRequest>? Waits = null);
 
 /// <summary>Visual message flows: build, check, run live and dry-run in the test harness.</summary>
 public sealed class FlowService(MsgDbContext db, MappingService mappings, MessagingService messages, AuditWriter audit, TimeProvider clock)
 {
+    /// <summary>Returned by FlowService.GraphAsync, and passed to FlowService.RunAsync.</summary>
     private sealed record Graph(IReadOnlyList<NodeEdit> Nodes, IReadOnlyList<EdgeEdit> Edges);
 
     public async Task<IReadOnlyList<FlowRow>> FlowsAsync(CancellationToken ct = default)

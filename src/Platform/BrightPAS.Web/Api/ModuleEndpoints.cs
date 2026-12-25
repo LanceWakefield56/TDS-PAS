@@ -17,20 +17,35 @@ public static class ModuleEndpoints
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
     private static IResult Done(string? error) => error is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { error } });
 
+    /// <summary>Request body for POST /api/labs/{id:guid}/acknowledge.</summary>
     public sealed record AckRequest(string? Comment);
+    /// <summary>Request body for POST /api/labs/{id:guid}/match.</summary>
     public sealed record MatchRequest(Guid PatientId, string Reason);
+    /// <summary>Request body for POST /api/labs/import.</summary>
     public sealed record ImportRequest(string Message);
+    /// <summary>Request body for POST /api/billing/invoices/{id:guid}/credit-note.</summary>
     public sealed record CreditNoteRequest(decimal Amount, string? Reason);
+    /// <summary>Request body for POST /api/theatre/bookings/{id:guid}/status.</summary>
     public sealed record StatusRequest(BookingStatus Status, string? Reason);
+    /// <summary>Request body for POST /api/theatre/sessions/{id:guid}/order.</summary>
     public sealed record ReorderRequest(Guid[] BookingIds);
+    /// <summary>Request body for POST /api/theatre/templates/generate.</summary>
     public sealed record GenerateRequest(DateOnly From, DateOnly To);
+    /// <summary>Request body for POST /api/theatre/appointments/{id:guid}/status.</summary>
     public sealed record AppointmentUpdate(AppointmentStatus Status, string? Reason, bool IsTentative, string? Notes);
+    /// <summary>Request body for POST /api/forms/.</summary>
     public sealed record CreateFormRequest(Guid PatientId, Guid? BookingId, bool SendSms = false, bool SendEmail = false);
+    /// <summary>Request body for POST /api/forms/{id:guid}/triage.</summary>
     public sealed record TriageRequest(TriageCategory Category, string Outcome, string? Notes, bool AddAllergyAlert);
+    /// <summary>Request body for POST /api/q/{token}/open.</summary>
     public sealed record DobRequest(DateOnly DateOfBirth);
+    /// <summary>Request body for POST /api/theatre/lists/pdf.</summary>
     public sealed record DayListPdfRequest(DateOnly Date, BrightPAS.Web.Security.ExportOptions? Export);
+    /// <summary>Request body for POST /api/q/{token}/save and POST /api/q/{token}/submit.</summary>
     public sealed record AnswersRequest(DateOnly DateOfBirth, Dictionary<string, string> Answers);
+    /// <summary>Request body for POST /api/billing/documents/{id:guid}/status.</summary>
     public sealed record DocStatusRequest(DocumentStatus Status, string? Reason);
+    /// <summary>Request body for PUT /api/billing/settings.</summary>
     public sealed record SettingsRequest(decimal SurgeonPercent, decimal AnaesthetistPercent, decimal GstPercent, int EstimateValidDays, int PaymentTermsDays, string? GstNumber, string? BankAccount);
 
     public static void MapModuleEndpoints(this IEndpointRouteBuilder app)

@@ -15,6 +15,7 @@ namespace BrightPAS.Modules.Adoption;
 /// <param name="Optional">Skipped when the thing isn't on screen (for example a module that isn't licensed).</param>
 public sealed record TutorialStep(string? Route, string Sel, string? Text, string Say, string Act = "look", string? Example = null, bool Optional = false);
 
+/// <summary>One tutorial: its steps, who it is for and its test tasks.</summary>
 /// <param name="Module">Licence the tutorial needs; empty = base system.</param>
 /// <param name="Roles">Roles it is meant for; empty = everyone.</param>
 public sealed record TutorialDef(string Key, string Title, string Summary, string Module, string[] Roles, int Minutes, IReadOnlyList<TutorialStep> Steps);
@@ -22,8 +23,10 @@ public sealed record TutorialDef(string Key, string Title, string Summary, strin
 /// <summary>Hands-on tasks (tutorials done in test mode, with no hints) plus a quiz.</summary>
 public sealed record AbilityTestDef(string Key, string Title, string Summary, string[] Roles, int PassPercent, string[] Tasks, IReadOnlyList<Question> Questions);
 
+/// <summary>Returned by TrainingCatalogue.PathFor.</summary>
 public sealed record PathItem(string Kind, string Key, string Title);
 
+/// <summary>The built-in tutorials, their steps and the ability tests, by role.</summary>
 public static class TrainingCatalogue
 {
     public const string Reception = "Reception / Booking", Nurse = "Nurse", Admin = "System Administrator", Anaesthetist = "Anaesthetist", Surgeon = "Surgeon / Endoscopist";
@@ -161,34 +164,51 @@ public static class TrainingCatalogue
         t.Tasks.Where(k => Tutorial(k) is { } d && (d.Module.Length == 0 || licensed(d.Module))).ToList();
 }
 
+/// <summary>Choices for TutorialRun.Mode and RunEdit.Mode.</summary>
 public enum TutorialMode { Watch = 1, Guided = 2, Practice = 3, Test = 4 }
 
+/// <summary>One run of a guided tutorial by a staff member.</summary>
 public sealed class TutorialRun
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string UserName { get; set; } = "";
+    /// <summary>Which tutorial.</summary>
     public string TutorialKey { get; set; } = "";
+    /// <summary>Guided, practice or test; see the values.</summary>
     public TutorialMode Mode { get; set; }
+    /// <summary>Steps finished.</summary>
     public int StepsDone { get; set; }
+    /// <summary>Steps in the tutorial.</summary>
     public int StepsTotal { get; set; }
+    /// <summary>True when all steps were finished.</summary>
     public bool Completed { get; set; }
+    /// <summary>The ability test it was part of.</summary>
     public Guid? AttemptId { get; set; }
     public DateTimeOffset At { get; set; }
 }
 
+/// <summary>One try at an ability test on the training copy.</summary>
 public sealed class AbilityAttempt
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string UserName { get; set; } = "";
+    /// <summary>Name of the staff member.</summary>
     public string DisplayName { get; set; } = "";
+    /// <summary>Which test.</summary>
     public string TestKey { get; set; } = "";
+    /// <summary>Title of the test.</summary>
     public string TestTitle { get; set; } = "";
     public DateTimeOffset StartedAt { get; set; }
     public DateTimeOffset? FinishedAt { get; set; }
+    /// <summary>Quiz questions right.</summary>
     public int QuizScore { get; set; }
+    /// <summary>Quiz questions asked.</summary>
     public int QuizTotal { get; set; }
+    /// <summary>Tasks finished on the screens.</summary>
     public int TasksDone { get; set; }
+    /// <summary>Tasks set.</summary>
     public int TasksTotal { get; set; }
+    /// <summary>Overall mark, in percent.</summary>
     public int Percent { get; set; }
     public bool Passed { get; set; }
     /// <summary>CERT-000001 when passed.</summary>
@@ -196,6 +216,7 @@ public sealed class AbilityAttempt
     public DateTimeOffset? ValidUntil { get; set; }
 }
 
+/// <summary>Settings for training (one row).</summary>
 public sealed class LmsSettings
 {
     public int Id { get; set; } = 1;
@@ -207,7 +228,9 @@ public sealed class LmsSettings
     public string UpdatedBy { get; set; } = "";
 }
 
+/// <summary>Request body for POST /api/training/tutorials/{key}/runs.</summary>
 public sealed record RunEdit(TutorialMode Mode, int StepsDone, Guid? AttemptId);
+/// <summary>Request body for PUT /api/training/admin/suite-settings.</summary>
 public sealed record LmsSettingsEdit(int RetakeWaitHours, int CertificateMonths);
 
 /// <summary>Training suite service: tutorial runs, learning paths, ability tests and certificates.</summary>

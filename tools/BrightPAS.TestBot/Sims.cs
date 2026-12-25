@@ -13,9 +13,13 @@ using Microsoft.Extensions.Logging;
 
 namespace BrightPAS.TestBot;
 
+/// <summary>Part of Sims.SmsOut.</summary>
 public sealed record Sms(string To, string Text, string Id, DateTimeOffset At, string From = "TDS");
+/// <summary>Input to MigrationService.PatientRegistration, XeroService.XeroInvoice and others.</summary>
 public sealed record Email(string From, string To, string Subject, string Body, DateTimeOffset At);
+/// <summary>Returned by MedicineSafetyService.AllergenOptionsAsync, ImagingService.ExportFilesAsync and others, and passed to GuidedQuestions.Pick.</summary>
 public sealed record Label(string Zpl, int Port, DateTimeOffset At);
+/// <summary>Part of Sims.HealthLink.</summary>
 public sealed record HlFile(string Name, string Message, string Problems, DateTimeOffset At);
 
 /// <summary>

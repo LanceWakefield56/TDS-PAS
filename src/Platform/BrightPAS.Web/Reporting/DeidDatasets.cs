@@ -50,6 +50,7 @@ internal static class PatientColumns
     }
 }
 
+/// <summary>De-identified data set of day-surgery episodes. Every column is classified before it can be exported.</summary>
 public sealed class EpisodesDataset(TheatreDbContext theatre, TheatreService theatreService, TriageDbContext triage, PatientsDbContext patients) : IDatasetSource
 {
     public string Key => "episodes";
@@ -84,6 +85,7 @@ public sealed class EpisodesDataset(TheatreDbContext theatre, TheatreService the
     }
 }
 
+/// <summary>De-identified data set of surgical site infections. Every column is classified before it can be exported.</summary>
 public sealed class SsiDataset(FollowUpDbContext followup, PatientsDbContext patients) : IDatasetSource
 {
     public string Key => "ssi";
@@ -109,6 +111,7 @@ public sealed class SsiDataset(FollowUpDbContext followup, PatientsDbContext pat
     }
 }
 
+/// <summary>De-identified data set of post-op follow-up. Every column is classified before it can be exported.</summary>
 public sealed class FollowUpDataset(FollowUpDbContext followup, PatientsDbContext patients) : IDatasetSource
 {
     public string Key => "followup";

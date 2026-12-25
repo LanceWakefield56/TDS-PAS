@@ -4,11 +4,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Services;
 
+/// <summary>Request body for PUT /api/services/settings.</summary>
 public sealed record SvcSettingsInput(int PorterTargetMinutes, int CleaningTargetMinutes, int HandoverTargetMinutes);
+/// <summary>Request body for POST /api/services/jobs.</summary>
 public sealed record JobInput(JobKind Kind, Guid? PatientId, string From, string? To, string Task, string? Detail, JobPriority Priority);
+/// <summary>Returned by JobService.ListAsync.</summary>
 public sealed record JobRow(Guid Id, string Number, string Kind, PatientBrief? Patient, Guid? BedId, string From, string? To, string Task, string? Detail, string Priority, string Status,
     DateTimeOffset RequestedAt, string RequestedBy, string? AssignedTo, DateTimeOffset? AssignedAt, DateTimeOffset? StartedAt, DateTimeOffset? DoneAt, string? CancelReason,
     int WaitMinutes, bool OverTarget);
+/// <summary>Returned by JobService.StatsAsync.</summary>
 public sealed record JobStats(string Kind, int Done, int Open, int? MedianResponseMinutes, int? MedianTotalMinutes, int TargetMinutes, int WithinTargetPercent);
 
 /// <summary>

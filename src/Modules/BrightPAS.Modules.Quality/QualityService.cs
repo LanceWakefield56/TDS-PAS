@@ -3,17 +3,27 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Modules.Quality;
 
+/// <summary>Request body for POST /api/quality/incidents.</summary>
 public sealed record IncidentReport(DateTimeOffset OccurredAt, string Location, IncidentCategory Category, string Description, string? ImmediateAction,
     Guid? PatientId, Guid? BookingId, Guid? EquipmentId, string? StaffInvolved, Harm Harm, bool Anonymous);
+/// <summary>Input to QualityService.TriageAsync.</summary>
 public sealed record IncidentTriage(int Sac, Harm Harm, bool AlwaysReport, string? Investigator, IReadOnlyList<Agency> Notify);
+/// <summary>Request body for POST /api/quality/incidents/{id:guid}/findings.</summary>
 public sealed record IncidentFindings(string? Findings, string? ContributingFactors, string? LearningSummary);
+/// <summary>Request body for POST /api/quality/incidents/{id:guid}/disclosures.</summary>
 public sealed record DisclosureEdit(DateTimeOffset At, string PersonTold, string Method, string? Notes);
+/// <summary>Request body for POST /api/quality/complaints.</summary>
 public sealed record ComplaintEdit(DateOnly ReceivedOn, string ReceivedVia, string Complainant, string? Contact, Guid? PatientId, string Summary, string Category, string Owner, Guid? IncidentId);
+/// <summary>Request body for POST /api/quality/complaints/{id:guid}/step.</summary>
 public sealed record ComplaintStep(string Step, DateOnly On, string? Text, ComplaintOutcome? Outcome, bool? HdcReferral, bool? AdvocacyInvolved);
+/// <summary>Request body for POST /api/quality/compliments.</summary>
 public sealed record ComplimentEdit(DateOnly ReceivedOn, string From, string? StaffNamed, string Text);
+/// <summary>Request body for POST /api/quality/risks and PUT /api/quality/risks/{id:guid}.</summary>
 public sealed record RiskEdit(bool IsHazard, string Title, RiskCategory Category, string Description, string Owner, int Likelihood, int Consequence, string? Controls,
     int? ResidualLikelihood, int? ResidualConsequence, string? Location, Guid? EquipmentId, DateOnly ReviewBy, RiskStatus Status);
+/// <summary>Request body for POST /api/quality/actions.</summary>
 public sealed record ActionEdit(ActionSource Source, Guid? SourceId, string? SourceRef, string Title, string? Detail, string Owner, DateOnly DueOn);
+/// <summary>Request body for POST /api/quality/policies and PUT /api/quality/policies/{id:guid}.</summary>
 public sealed record PolicyEdit(string Code, string Title, string Version, string Owner, string? Link, DateOnly ReviewBy, bool RequiresAcknowledgement, bool IsActive);
 
 /// <summary>Incidents, complaints, compliments, risks and hazards, corrective actions and the policy register (spec 7.12, 7.14.5–7.14.7).</summary>

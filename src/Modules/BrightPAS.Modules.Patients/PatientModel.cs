@@ -14,15 +14,19 @@ public sealed class Patient
     public string? Language { get; set; }
     public required string FamilyName { get; set; }
     public required string GivenNames { get; set; }
+    /// <summary>Name the patient likes to be called.</summary>
     public string? PreferredName { get; set; }
     /// <summary>Upper-case, macron-free search keys so "Māori" and "Maori" match.</summary>
     public string FamilyNameSearch { get; set; } = string.Empty;
+    /// <summary>Given names without accents, for searching.</summary>
     public string GivenNamesSearch { get; set; } = string.Empty;
     public DateOnly DateOfBirth { get; set; }
     public BirthSex Sex { get; set; }
     /// <summary>Gender as stated by the patient (free text/code until the HISO gender code set is configured).</summary>
     public string? Gender { get; set; }
+    /// <summary>Mobile phone number.</summary>
     public string? MobilePhone { get; set; }
+    /// <summary>Home phone number.</summary>
     public string? HomePhone { get; set; }
     public string? Email { get; set; }
     public string? AddressLine1 { get; set; }
@@ -42,6 +46,7 @@ public sealed class Patient
     public List<PatientAlert> Alerts { get; set; } = [];
 }
 
+/// <summary>Choices for Patient.Sex, IdentityCorrection.NewSex, CorrectionRequest.Sex and others.</summary>
 public enum BirthSex { Unknown = 0, Female = 1, Male = 2, Indeterminate = 3 }
 
 /// <summary>Up to six ethnicities per patient, HISO 10001 level-4 (5-digit) codes, in the order given.</summary>
@@ -52,6 +57,7 @@ public sealed class PatientEthnicity
     public required string Code { get; set; }
 }
 
+/// <summary>An alert or allergy shown on the patient's banner.</summary>
 public sealed class PatientAlert
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -64,13 +70,16 @@ public sealed class PatientAlert
     public DateTimeOffset RecordedAt { get; set; }
 }
 
+/// <summary>Choices for PatientAlert.Type.</summary>
 public enum AlertType { Allergy = 1, Infection = 2, Clinical = 3, Safety = 4, Administrative = 5 }
 
+/// <summary>Choices for PatientAlert.Severity.</summary>
 public enum AlertSeverity { Information = 1, Warning = 2, Critical = 3 }
 
 /// <summary>Single-row counter for MRN allocation.</summary>
 public sealed class MrnCounter
 {
     public int Id { get; set; } = 1;
+    /// <summary>The next hospital number.</summary>
     public long NextValue { get; set; } = 1;
 }

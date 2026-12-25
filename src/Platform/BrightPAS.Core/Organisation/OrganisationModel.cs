@@ -60,8 +60,10 @@ public sealed class Location
     public int SortOrder { get; set; }
 }
 
+/// <summary>Choices for Facility.Type.</summary>
 public enum FacilityType { SurgicalSuite = 1, Endoscopy = 2, Recovery = 3, Cssd = 4, Clinic = 5, Administration = 6 }
 
+/// <summary>Choices for Location.Type and LocationEdit.Type.</summary>
 public enum LocationType { Theatre = 1, ProcedureRoom = 2, PacuBay = 3, Stage2Recovery = 4, ConsultRoom = 5, CssdZone = 6, Office = 7 }
 
 /// <summary>0.68.0 (ADR 0085): which hospitals a staff member works at. Staff with no rows work at every hospital.</summary>

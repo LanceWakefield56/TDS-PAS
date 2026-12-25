@@ -15,8 +15,11 @@ public static class DrgEndpoints
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/drg/results, POST /api/drg/versions/{id:guid}/groups and others.</summary>
     public sealed record TextBody(string? Text);
+    /// <summary>Request body for POST /api/drg/group.</summary>
     public sealed record GroupBody(bool Regroup);
+    /// <summary>Request body for POST /api/drg/export.</summary>
     public sealed record ExportBody(bool OnlyToGroup, ExportOptions? Export);
 
     public static void MapDrgEndpoints(this IEndpointRouteBuilder app)

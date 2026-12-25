@@ -4,26 +4,40 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Modules.Messaging;
 
+/// <summary>Returned by MappingService.ParseCsv, and passed to MappingService.ToCsv.</summary>
 public sealed record EntryEdit(string From, string To, string? Description);
+/// <summary>Request body for POST /api/messaging/tables.</summary>
 public sealed record TableEdit(Guid? Id, string Name, string? Description, MissingCode WhenMissing, string? DefaultValue, IReadOnlyList<EntryEdit>? Entries);
+/// <summary>Returned by MappingService.TablesAsync.</summary>
 public sealed record TableRow(Guid Id, string Name, string? Description, string WhenMissing, string? DefaultValue, int Entries, int UsedByRules, DateTimeOffset UpdatedAt, string UpdatedBy);
+/// <summary>Returned by MappingService.TableAsync.</summary>
 public sealed record TableView(TableRow Table, IReadOnlyList<EntryEdit> Entries);
 
+/// <summary>Request body for POST /api/messaging/mappings.</summary>
 public sealed record NewMappingEdit(string Name, MessageFormat SourceFormat, MessageFormat TargetFormat, string? Description);
+/// <summary>Part of VersionEdit.Rules and VersionView.Rules.</summary>
 public sealed record RuleEdit(string Target, string? Source, RuleFunction Function, string? Argument, Guid? TranslationTableId,
     string? ConditionSource, ConditionOperator? ConditionOperator, string? ConditionValue);
+/// <summary>Part of NodeEdit.Conditions, VersionEdit.Filters and others.</summary>
 public sealed record FilterEdit(string Source, ConditionOperator Operator, string? Value);
+/// <summary>Request body for POST /api/messaging/versions/{id:guid}/draft.</summary>
 public sealed record VersionEdit(StartFrom StartFrom, string? Template, string? SampleInput, string? ChangeNote, IReadOnlyList<RuleEdit>? Rules, IReadOnlyList<FilterEdit>? Filters);
 
+/// <summary>Returned by MappingService.MappingsAsync.</summary>
 public sealed record MappingRow(Guid Id, string Name, string SourceFormat, string TargetFormat, string? Description, int? Live, int? Draft, int? Awaiting, int UsedInFlows);
+/// <summary>Part of MappingView.Versions.</summary>
 public sealed record VersionHeader(Guid Id, int Number, string Status, string EditedBy, DateTimeOffset EditedAt, string? ApprovedBy, DateTimeOffset? ApprovedAt, string? ChangeNote);
+/// <summary>Returned by MappingService.ViewAsync.</summary>
 public sealed record VersionView(Guid Id, int Number, string Status, string StartFrom, string? Template, string? SampleInput, string? ChangeNote, string EditedBy, DateTimeOffset EditedAt,
     string? SubmittedBy, DateTimeOffset? SubmittedAt, string? ApprovedBy, DateTimeOffset? ApprovedAt, IReadOnlyList<RuleEdit> Rules, IReadOnlyList<FilterEdit> Filters);
+/// <summary>Returned by MappingService.MappingAsync.</summary>
 public sealed record MappingView(MappingRow Mapping, IReadOnlyList<VersionHeader> Versions, VersionView Selected);
 
+/// <summary>Returned by MappingService.PreviewAsync.</summary>
 public sealed record PreviewResult(string? Output, IReadOnlyList<DocNode> OutputTree, bool FilteredOut, IReadOnlyList<string> Errors, IReadOnlyList<string> Warnings,
     IReadOnlyList<string> Steps, IReadOnlyList<DocNode> SourceTree, IReadOnlyList<string> SourceProblems);
 
+/// <summary>Returned by FlowService.MappingForRunAsync and MappingService.LiveAsync.</summary>
 public sealed record LiveMapping(Mapping Mapping, MappingVersion Version, IReadOnlyList<FilterRule> Filters, IReadOnlyList<MappingRule> Rules, IReadOnlyDictionary<Guid, Translation> Tables);
 
 /// <summary>Translation tables and versioned mappings (draft → submitted → approved by a second person → live; instant rollback).</summary>

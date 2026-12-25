@@ -147,6 +147,7 @@ public sealed class PatientGatewayService(IServiceScopeFactory scopes, ILogger<P
     }
 }
 
+/// <summary>Lets only the patient pages through when a request comes from the patient gateway.</summary>
 public static class PatientGatewayExtensions
 {
     /// <summary>Must run first after error handling: it decides what the gateway port may reach and who the client really is.</summary>

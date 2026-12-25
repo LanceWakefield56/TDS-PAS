@@ -26,10 +26,13 @@ public sealed class TriageFacts
     }
 }
 
+/// <summary>Part of TriageResult.Scores.</summary>
 public sealed record ScoreLine(string Name, string Value, string Detail);
 
+/// <summary>Part of TriageResult.Findings.</summary>
 public sealed record FindingResult(string Source, TriageOutcome Outcome, string Text, string? Precaution);
 
+/// <summary>Returned by TriageScoring.Calculate, and passed to TriageScoring.Add.</summary>
 public sealed class TriageResult
 {
     public decimal? Bmi { get; set; }

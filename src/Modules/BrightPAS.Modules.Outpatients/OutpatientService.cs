@@ -7,17 +7,26 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Outpatients;
 
+/// <summary>Request body for POST /api/outpatients/clinics.</summary>
 public sealed record ClinicInput(Guid? Id, string Code, string Name, string Specialty, string? Clinician, string? Location, Guid? SiteId, VisitMode DefaultMode, int NewMinutes, int FollowUpMinutes, bool IsActive);
+/// <summary>Request body for POST /api/outpatients/sessions.</summary>
 public sealed record SessionInput(Guid ClinicId, DateOnly Date, TimeOnly Start, TimeOnly End, string? Clinician);
+/// <summary>Request body for POST /api/outpatients/appointments.</summary>
 public sealed record BookInput(Guid SessionId, Guid PatientId, TimeOnly Time, VisitKind Kind, VisitMode? Mode, string? Reason);
+/// <summary>Request body for POST /api/outpatients/appointments/{id:guid}/complete.</summary>
 public sealed record OutcomeInput(VisitOutcome Outcome, int? FollowUpWeeks, string? Note);
+/// <summary>Request body for PUT /api/outpatients/settings.</summary>
 public sealed record SettingsInput(string? VideoUrlTemplate, int FollowUpLookAheadDays);
 
+/// <summary>Part of SessionRow.Appointments.</summary>
 public sealed record ApptRow(Guid Id, string Number, Guid PatientId, string Patient, string? Nhi, int? Age, DateTimeOffset StartsAt, int Minutes, string Kind, string Mode,
     string Status, string? Reason, DateTimeOffset? ArrivedAt, int? WaitingMinutes, string? Outcome, int? FollowUpWeeks, bool HasVideoLink);
+/// <summary>Returned by OutpatientService.DayAsync.</summary>
 public sealed record SessionRow(Guid Id, Guid ClinicId, string Clinic, string Specialty, string? Clinician, string? Location, DateOnly Date, TimeOnly Start, TimeOnly End,
     string Status, string? CancelReason, int Booked, int FreeSlots, IReadOnlyList<ApptRow> Appointments);
+/// <summary>Returned by OutpatientService.FollowUpsDueAsync.</summary>
 public sealed record FollowUpDue(Guid AppointmentId, Guid PatientId, string Patient, string? Nhi, Guid ClinicId, string Clinic, DateOnly LastSeen, DateOnly Due, bool Overdue);
+/// <summary>Returned by OutpatientService.StatsAsync.</summary>
 public sealed record OpdStats(DateOnly From, DateOnly To, int Booked, int Attended, int DidNotAttend, int DnaPercent, int Cancelled, int New, int FollowUp,
     int Video, int Phone, int InPerson, int? MedianWaitMinutes, IReadOnlyList<KeyValuePair<string, int>> ByOutcome);
 

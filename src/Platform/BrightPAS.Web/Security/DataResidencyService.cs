@@ -70,8 +70,10 @@ public sealed class DataResidencyService(IServiceProvider services, SettingsServ
     }
 }
 
+/// <summary>Where data is held and which outside services may be used.</summary>
 public static class DataResidencyEndpoints
 {
+    /// <summary>Request body for PUT /api/admin/residency/.</summary>
     public sealed record StrictEdit(bool Strict);
 
     public static void MapDataResidency(this IEndpointRouteBuilder app)

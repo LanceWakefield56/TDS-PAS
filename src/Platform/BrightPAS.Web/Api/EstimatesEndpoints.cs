@@ -24,12 +24,19 @@ public static class EstimatesEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/estimates/ and PUT /api/estimates/{id:guid}.</summary>
     public sealed record SaveRequest(EstimateForm Form, bool Issue);
+    /// <summary>Request body for POST /api/estimates/{id:guid}/cancel.</summary>
     public sealed record ReasonRequest(string? Reason);
+    /// <summary>Request body for POST /api/estimates/{id:guid}/link-patient.</summary>
     public sealed record LinkRequest(Guid PatientId);
+    /// <summary>Request body for POST /api/estimates/{id:guid}/pdf, POST /api/estimates/archive/{archiveId:guid} and others.</summary>
     public sealed record ExportRequest(ExportOptions? Export);
+    /// <summary>Request body for POST /api/estimates/templates and PUT /api/estimates/templates/{id:guid}/from-estimate.</summary>
     public sealed record TemplateSaveRequest(string? Name, string? Description, EstimateForm Form);
+    /// <summary>Request body for PUT /api/estimates/admin/procedures/{id:guid}/fees.</summary>
     public sealed record FeesRequest(IReadOnlyList<FeeEdit> Fees);
+    /// <summary>Request body for PUT /api/estimates/admin/procedures/{id:guid}/consumables.</summary>
     public sealed record ConsumablesRequest(IReadOnlyList<ConsumableEdit> Lines);
 
     private static object Calc(CalcResult r, bool costing) => new

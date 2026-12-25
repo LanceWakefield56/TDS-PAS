@@ -11,8 +11,10 @@ namespace BrightPAS.Modules.Triage;
 /// <summary>Booking an anaesthetist review. StartsAt is NZ local time.</summary>
 public sealed record ReviewEdit(Guid AssessmentId, Guid AnaesthetistId, ReviewMode Mode, DateTime StartsAt, int? Minutes, string? Phone, string? Reason);
 
+/// <summary>Request body for POST /api/triage/reviews/{id:guid}/finish.</summary>
 public sealed record ReviewFinish(ReviewStatus Status, string? Outcome);
 
+/// <summary>Returned by ReviewService.ListAsync.</summary>
 public sealed record ReviewRow(Guid Id, Guid AssessmentId, Guid PatientId, string Patient, string? Nhi, Guid AnaesthetistId, string Anaesthetist, ReviewMode Mode, DateTimeOffset StartsAt,
     int Minutes, ReviewStatus Status, string? JoinLink, string? Phone, string? Reason, string? Outcome, string? Procedure, DateOnly? ProcedureDate, string CreatedBy, string? DoneBy, DateTimeOffset? DoneAt);
 

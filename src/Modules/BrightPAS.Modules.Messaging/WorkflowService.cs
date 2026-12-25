@@ -3,7 +3,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Messaging;
 
+/// <summary>Request body for POST /api/messaging/tasks.</summary>
 public sealed record TaskEdit(string Title, string? Detail, string Role, int? DueMinutes, string? EscalateToRole, WorkTaskPriority Priority = WorkTaskPriority.Normal, Guid? PatientId = null);
+/// <summary>Returned by WorkflowService.CountsAsync.</summary>
 public sealed record TaskCounts(int Mine, int Overdue, int Escalated);
 
 /// <summary>

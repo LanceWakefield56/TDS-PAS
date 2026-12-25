@@ -15,6 +15,7 @@ namespace BrightPAS.Web.Security;
 
 /// <summary>Where the audit trail is copied for the organisation's security monitoring (SIEM).</summary>
 public sealed record AuditForwardSettings(string Mode, string? Folder, string? Host, int Port, bool Tls, long LastSequence, DateTimeOffset? LastSentAt, string? LastError);
+/// <summary>Request body for PUT /api/admin/audit-forwarding/.</summary>
 public sealed record AuditForwardEdit(string Mode, string? Folder, string? Host, int Port, bool Tls);
 
 /// <summary>
@@ -155,6 +156,7 @@ public sealed class AuditForwardWorker(IServiceScopeFactory scopes, ILogger<Audi
     }
 }
 
+/// <summary>Settings for copying the audit trail to another system.</summary>
 public static class AuditForwardEndpoints
 {
     public static void MapAuditForwarding(this IEndpointRouteBuilder app)

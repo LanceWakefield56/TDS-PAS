@@ -13,6 +13,7 @@ public interface IMessageTap
     Task RecordAsync(TappedMessage message, CancellationToken ct = default);
 }
 
+/// <summary>Adds the message tap to the service collection.</summary>
 public static class MessageTapExtensions
 {
     public static async Task RecordAllAsync(this IEnumerable<IMessageTap> taps, TappedMessage message, CancellationToken ct = default)

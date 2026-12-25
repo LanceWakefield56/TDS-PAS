@@ -8,6 +8,7 @@ using Microsoft.Data.SqlClient;
 
 namespace BrightPAS.Setup.Install;
 
+/// <summary>JSON settings shared by the gateway link files.</summary>
 internal static class GatewayJsonOptions
 {
     public static readonly JsonSerializerOptions Indented = new(JsonSerializerOptions.Web) { WriteIndented = true };

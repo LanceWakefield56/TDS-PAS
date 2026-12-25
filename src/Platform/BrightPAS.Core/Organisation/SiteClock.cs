@@ -9,6 +9,7 @@ namespace BrightPAS.Core.Organisation;
 /// </summary>
 public static class SiteClock
 {
+    /// <summary>Returned by SiteClock.Of.</summary>
     private sealed record Entry(string? ZoneId, TimeZoneInfo? Zone, string? Currency);
     private static readonly ConcurrentDictionary<Guid, Entry> Sites = new();
 

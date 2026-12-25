@@ -160,6 +160,7 @@ public sealed class LeaderGated(Func<IServiceProvider, IHostedService> factory, 
     }
 }
 
+/// <summary>Registers what a web farm needs: shared keys, one background server at a time and server heartbeats.</summary>
 public static class ClusterRegistration
 {
     /// <summary>Registers a background job that runs on one server only (the leader) – everywhere in single mode.</summary>

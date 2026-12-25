@@ -6,17 +6,28 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Services;
 
+/// <summary>Request body for PUT /api/services/stores.</summary>
 public sealed record StoreInput(Guid? Id, string Code, string Name, bool IsCentral, bool IsActive);
+/// <summary>Request body for PUT /api/services/items.</summary>
 public sealed record ItemInput(Guid? Id, string Code, string Name, string Unit, string? Gtin, decimal UnitCost, bool IsActive);
+/// <summary>Request body for PUT /api/services/pars.</summary>
 public sealed record ParInput(Guid StoreId, Guid ItemId, int Par);
+/// <summary>Input to SupplyService.CountAsync.</summary>
 public sealed record CountLine(Guid ItemId, int OnHand);
+/// <summary>Part of RequisitionInput.Lines.</summary>
 public sealed record ReqLineInput(Guid ItemId, int Quantity);
+/// <summary>Request body for POST /api/services/requisitions.</summary>
 public sealed record RequisitionInput(Guid StoreId, IReadOnlyList<ReqLineInput> Lines, string? Note);
+/// <summary>Input to SupplyService.PickAsync.</summary>
 public sealed record PickLine(Guid LineId, int Supplied);
+/// <summary>Returned by SupplyService.ParsAsync.</summary>
 public sealed record ParRow(Guid ItemId, string Code, string Name, string Unit, string? Gtin, int Par, int OnHand, int Short, DateTimeOffset? CountedAt, string? CountedBy);
+/// <summary>Part of RequisitionRow.Lines.</summary>
 public sealed record ReqLineRow(Guid Id, Guid ItemId, string Code, string Name, string Unit, int Quantity, int? Supplied, decimal Cost);
+/// <summary>Returned by SupplyService.RequisitionsAsync.</summary>
 public sealed record RequisitionRow(Guid Id, string Number, Guid StoreId, string Store, string Status, bool TopUp, DateTimeOffset RequestedAt, string RequestedBy,
     DateTimeOffset? PickedAt, string? PickedBy, DateTimeOffset? DeliveredAt, string? DeliveredBy, string? Note, decimal Cost, IReadOnlyList<ReqLineRow> Lines);
+/// <summary>Returned by Svc.PatientsAsync.</summary>
 public sealed record PatientBrief(Guid Id, string Mrn, string Name, string? Nhi, bool IsTest);
 
 /// <summary>Shared helpers for the support services.</summary>

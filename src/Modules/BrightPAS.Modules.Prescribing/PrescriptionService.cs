@@ -10,17 +10,24 @@ using BrightPAS.Modules.Reminders;
 
 namespace BrightPAS.Modules.Prescribing;
 
+/// <summary>Request body for POST /api/prescribing/prescribers and PUT /api/prescribing/prescribers/{id:guid}.</summary>
 public sealed record PrescriberInput(string? UserName, string? Name, string? HpiCpn, string? Registration, string? Scope, bool IsActive);
+/// <summary>Part of PrescriptionInput.Items.</summary>
 public sealed record ItemInput(Guid? MedicineId, string? Medicine, string? Directions, decimal Quantity, string? Unit, int Repeats, bool Controlled);
+/// <summary>Request body for POST /api/prescribing/prescriptions.</summary>
 public sealed record PrescriptionInput(Guid PatientId, Guid? EpisodeId, string? Note, IReadOnlyList<ItemInput> Items);
+/// <summary>Returned by PrescriptionService.ItemView.</summary>
 public sealed record ItemRow(Guid Id, Guid? MedicineId, string Medicine, string? NzmtId, string Directions, decimal Quantity, string Unit, int Repeats, bool Controlled);
+/// <summary>Returned by PrescriptionService.ListAsync, PrescriptionService.GetAsync and others.</summary>
 public sealed record PrescriptionRow(Guid Id, string Number, string NzepsId, Guid PatientId, string Patient, string? Nhi, Guid? EpisodeId, string Prescriber, string Status, string? Note,
     DateTimeOffset CreatedAt, DateTimeOffset? SignedAt, DateTimeOffset? SentAt, string? SendReference, string? SendError, DateTimeOffset? CancelledAt, string? CancelReason,
     int TimesPrinted, bool NeedsSignature, IReadOnlyList<ItemRow> Items);
+/// <summary>Input to IPrescriptionPdf.Render.</summary>
 public sealed record PrescriptionPdfModel(string ClinicName, IReadOnlyList<string> ClinicAddress, string? ClinicPhone, string? FacilityHpi, string Number, string NzepsId,
     DateOnly Date, string Patient, DateOnly DateOfBirth, string? Nhi, IReadOnlyList<string> PatientAddress, string Prescriber, string HpiCpn, string? Registration, string Scope,
     IReadOnlyList<ItemRow> Items, bool NeedsSignature, bool Sent, bool Reprint, string? Note);
 
+/// <summary>Makes the PDF of a prescription; implemented by the web project.</summary>
 public interface IPrescriptionPdf
 {
     byte[] Render(PrescriptionPdfModel m);

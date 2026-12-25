@@ -26,26 +26,33 @@ public sealed class PharmacyModule : IPasModule
     }
 }
 
+/// <summary>Choices for PharmLocation.Kind and LocationInput.Kind.</summary>
 public enum LocationKind { Pharmacy = 1, Ward = 2, Theatre = 3, Clinic = 4, Other = 5 }
 
 /// <summary>Stock in (Receive, AdjustUp), out (Dispense, Waste, AdjustDown) or between locations (Transfer).</summary>
 public enum MovementKind { Receive = 1, Transfer = 2, Dispense = 3, Waste = 4, AdjustUp = 5, AdjustDown = 6 }
 
+/// <summary>Choices for DispenseRequest.Source and RequestInput.Source.</summary>
 public enum RequestSource { Ward = 1, Discharge = 2, Outpatient = 3, Emergency = 4, Theatre = 5, Other = 6 }
 
 /// <summary>Requested → Checked (pharmacist) → Dispensed → Collected; or Rejected (at the check) / Cancelled.</summary>
 public enum RequestStatus { Requested = 1, Checked = 2, Dispensed = 3, Collected = 4, Rejected = 5, Cancelled = 6 }
 
+/// <summary>A medicine or product stocked by the pharmacy.</summary>
 public sealed class PharmItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public required string Code { get; set; }
     public required string Name { get; set; }
+    /// <summary>Tablet, injection and so on.</summary>
     public string? Form { get; set; }
+    /// <summary>Strength, with its unit.</summary>
     public string? Strength { get; set; }
     /// <summary>What one unit is, e.g. tablet, ampoule, mL, patch.</summary>
     public required string Unit { get; set; }
+    /// <summary>Units in a pack.</summary>
     public int PackSize { get; set; } = 1;
+    /// <summary>True for a controlled drug, which needs a witness.</summary>
     public bool IsControlled { get; set; }
     /// <summary>Flag when the pharmacy store total falls to or below this many units (0 = no flag).</summary>
     public int ReorderLevel { get; set; }
@@ -54,6 +61,7 @@ public sealed class PharmItem
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>A place that holds pharmacy stock.</summary>
 public sealed class PharmLocation
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -64,6 +72,7 @@ public sealed class PharmLocation
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>A batch of a pharmacy item with its expiry date.</summary>
 public sealed class PharmBatch
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -72,6 +81,7 @@ public sealed class PharmBatch
     public DateOnly Expiry { get; set; }
 }
 
+/// <summary>The quantity of a batch held in one place.</summary>
 public sealed class PharmStock
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -81,6 +91,7 @@ public sealed class PharmStock
     public int Quantity { get; set; }
 }
 
+/// <summary>One movement of pharmacy stock. Lines are never changed.</summary>
 public sealed class PharmMovement
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -100,11 +111,13 @@ public sealed class PharmMovement
     /// <summary>Item total at the To location after this movement.</summary>
     public int? ToBalance { get; set; }
     public Guid? PatientId { get; set; }
+    /// <summary>The dispensing request.</summary>
     public Guid? RequestId { get; set; }
     public string? Reference { get; set; }
     public string? Note { get; set; }
 }
 
+/// <summary>A request to the pharmacy to dispense an item.</summary>
 public sealed class DispenseRequest
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -112,8 +125,10 @@ public sealed class DispenseRequest
     public Guid PatientId { get; set; }
     public Guid ItemId { get; set; }
     public int Quantity { get; set; }
+    /// <summary>How the patient takes it.</summary>
     public string? Directions { get; set; }
     public RequestSource Source { get; set; }
+    /// <summary>True when urgent.</summary>
     public bool Urgent { get; set; }
     /// <summary>Location the stock comes from (usually the pharmacy store).</summary>
     public Guid LocationId { get; set; }
@@ -122,6 +137,7 @@ public sealed class DispenseRequest
     public required string RequestedBy { get; set; }
     public DateTimeOffset? CheckedAt { get; set; }
     public string? CheckedBy { get; set; }
+    /// <summary>Note from the pharmacist's check.</summary>
     public string? CheckNote { get; set; }
     public DateTimeOffset? DispensedAt { get; set; }
     public string? DispensedBy { get; set; }
@@ -131,6 +147,7 @@ public sealed class DispenseRequest
     public string? CancelReason { get; set; }
 }
 
+/// <summary>Settings and next number for the pharmacy (one row).</summary>
 public sealed class PharmSettings
 {
     public int Id { get; set; } = 1;
@@ -145,6 +162,7 @@ public sealed class PharmSettings
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Pharmacy module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class PharmDbContext(DbContextOptions<PharmDbContext> options) : DbContext(options)
 {
     public const string Schema = "pharm";
@@ -248,6 +266,7 @@ public sealed class PharmDbContext(DbContextOptions<PharmDbContext> options) : D
     }
 }
 
+/// <summary>Lets the dotnet ef tool create PharmDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class PharmDbContextFactory : IDesignTimeDbContextFactory<PharmDbContext>
 {
     public PharmDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<PharmDbContext>()

@@ -4,8 +4,11 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Modules.Consent;
 
+/// <summary>Input to ConsentSheetService.SheetEdit.</summary>
 public sealed record RiskEdit(string Text, RiskFrequency Frequency, bool Serious);
+/// <summary>Input to ConsentSheetService.SheetEdit.</summary>
 public sealed record LinkEdit(string Title, string Url);
+/// <summary>Returned by ConsentEndpoints.Edit, and passed to ConsentSheetService.Validate.</summary>
 public sealed record SheetEdit(string Code, string Name, string? ProcedureWords, string About, string Benefits, string Alternatives, string NoTreatment,
     string? Anaesthetic, string? Preparation, string? Recovery, IReadOnlyList<RiskEdit> Risks, IReadOnlyList<LinkEdit> Links);
 

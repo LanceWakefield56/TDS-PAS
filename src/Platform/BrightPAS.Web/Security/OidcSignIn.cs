@@ -16,6 +16,7 @@ namespace BrightPAS.Web.Security;
 
 /// <summary>Single sign-on settings for any OpenID Connect provider. The client secret is never returned to the browser.</summary>
 public sealed record OidcSettings(bool Enabled, string? ButtonText, string? Issuer, string? ClientId, bool HasSecret, string? PublicUrl, bool TrustProviderMfa, string? Scopes);
+/// <summary>Request body for PUT /api/admin/sso/.</summary>
 public sealed record OidcSettingsEdit(bool Enabled, string? ButtonText, string? Issuer, string? ClientId, string? ClientSecret, string? PublicUrl, bool TrustProviderMfa, string? Scopes);
 
 /// <summary>
@@ -78,6 +79,7 @@ public sealed class OidcSignInService(SettingsService settings, ISecretProtector
         return errors;
     }
 
+    /// <summary>A single sign-on that has started but not come back yet.</summary>
     private sealed record Pending(string Verifier, string Nonce, DateTimeOffset Expires);
     private static string Random(int bytes) => Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(bytes));
     private static string ScopeList(OidcSettings s) => string.Join(' ', new[] { "openid", "profile", "email" }.Concat((s.Scopes ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)).Distinct(StringComparer.Ordinal));
@@ -103,6 +105,7 @@ public sealed class OidcSignInService(SettingsService settings, ISecretProtector
         return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(config.AuthorizationEndpoint, q);
     }
 
+    /// <summary>Returned by OidcSignInService.CompleteAsync.</summary>
     public sealed record OidcIdentity(string Key, string? Email, string? Name, bool MfaDone);
 
     public async Task<(OidcIdentity? Who, string? Error)> CompleteAsync(string? code, string? state, CancellationToken ct = default)
@@ -165,6 +168,7 @@ public sealed class OidcSignInService(SettingsService settings, ISecretProtector
     }
 }
 
+/// <summary>Single sign-on with any OpenID Connect provider.</summary>
 public static class OidcSignInEndpoints
 {
     public static void MapOidcSignIn(this IEndpointRouteBuilder app)

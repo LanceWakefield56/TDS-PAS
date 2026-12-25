@@ -31,10 +31,15 @@ public sealed class PublicHealthModule : IPasModule
 
 /// <summary>How fast the health authority must be told.</summary>
 public enum Urgency { Immediate = 1, Within24Hours = 2, Within7Days = 3 }
+/// <summary>Choices for InfectionInput.Precaution, PhCondition.Precaution, IcInfection.Precaution and others.</summary>
 public enum Precaution { Standard = 1, Contact = 2, Droplet = 3, Airborne = 4 }
+/// <summary>Choices for PhNotification.Status.</summary>
 public enum NotificationStatus { Draft = 1, Sent = 2, Acknowledged = 3, Withdrawn = 4 }
+/// <summary>Choices for InfectionInput.Kind and IcInfection.Kind.</summary>
 public enum InfectionKind { Colonised = 1, Infection = 2 }
+/// <summary>Choices for IcContact.Status.</summary>
 public enum ContactStatus { ToScreen = 1, Screened = 2, Negative = 3, Positive = 4, NotNeeded = 5 }
+/// <summary>Choices for ImmRecord.Register.</summary>
 public enum RegisterStatus { NotSent = 1, Sent = 2, Accepted = 3, Rejected = 4, NotForRegister = 5 }
 
 /// <summary>A notifiable condition (country list, editable).</summary>
@@ -57,8 +62,10 @@ public sealed class PhNotification
     public Guid ConditionId { get; set; }
     /// <summary>Suspected, Probable or Confirmed.</summary>
     public required string Certainty { get; set; }
+    /// <summary>Date the illness began.</summary>
     public DateOnly? OnsetDate { get; set; }
     public DateTimeOffset DiagnosedAt { get; set; }
+    /// <summary>When it must be reported by.</summary>
     public DateTimeOffset DueBy { get; set; }
     public string? Notes { get; set; }
     public NotificationStatus Status { get; set; } = NotificationStatus.Draft;
@@ -68,6 +75,7 @@ public sealed class PhNotification
     public string? SentBy { get; set; }
     /// <summary>How it was sent: File, Phone, Email, Online form.</summary>
     public string? SentHow { get; set; }
+    /// <summary>Reference from the public health service.</summary>
     public string? AuthorityReference { get; set; }
     public DateTimeOffset? AcknowledgedAt { get; set; }
     public string? WithdrawnReason { get; set; }
@@ -82,32 +90,43 @@ public sealed class IcInfection
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
+    /// <summary>Organism.</summary>
     public required string Organism { get; set; }
     public InfectionKind Kind { get; set; } = InfectionKind.Colonised;
+    /// <summary>True when it began in hospital.</summary>
     public bool HospitalAcquired { get; set; }
+    /// <summary>Where in the body.</summary>
     public string? Site { get; set; }
     public string? Ward { get; set; }
     public DateTimeOffset DetectedAt { get; set; }
+    /// <summary>Kind of isolation; see the values.</summary>
     public Precaution Precaution { get; set; } = Precaution.Standard;
+    /// <summary>When isolation started.</summary>
     public DateTimeOffset? IsolationFrom { get; set; }
+    /// <summary>When isolation ended.</summary>
     public DateTimeOffset? IsolationTo { get; set; }
     /// <summary>The patient alert raised while in isolation (patients.Alerts).</summary>
     public Guid? AlertId { get; set; }
     public DateTimeOffset? ClearedAt { get; set; }
+    /// <summary>Why the patient was cleared.</summary>
     public string? ClearedReason { get; set; }
     public Guid? OutbreakId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public required string CreatedBy { get; set; }
 }
 
+/// <summary>An outbreak of infection.</summary>
 public sealed class IcOutbreak
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public required string Name { get; set; }
+    /// <summary>Organism.</summary>
     public required string Organism { get; set; }
+    /// <summary>Wards involved.</summary>
     public string? Wards { get; set; }
     public DateTimeOffset DeclaredAt { get; set; }
     public required string DeclaredBy { get; set; }
+    /// <summary>Actions taken.</summary>
     public string? Actions { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
     public string? ClosedBy { get; set; }
@@ -119,6 +138,7 @@ public sealed class IcContact
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid InfectionId { get; set; }
     public Guid PatientId { get; set; }
+    /// <summary>Where the contact happened.</summary>
     public required string Where { get; set; }
     public DateTimeOffset From { get; set; }
     public DateTimeOffset To { get; set; }
@@ -133,11 +153,14 @@ public sealed class ImmVaccine
     public Guid Id { get; set; } = Guid.NewGuid();
     public required string Code { get; set; }
     public required string Name { get; set; }
+    /// <summary>Diseases it protects against.</summary>
     public required string Protects { get; set; }
+    /// <summary>Number of doses in the course.</summary>
     public int Doses { get; set; } = 1;
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>A vaccine given to a patient.</summary>
 public sealed class ImmRecord
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -145,6 +168,7 @@ public sealed class ImmRecord
     public Guid VaccineId { get; set; }
     public int Dose { get; set; } = 1;
     public DateOnly GivenOn { get; set; }
+    /// <summary>Batch number.</summary>
     public string? Batch { get; set; }
     public DateOnly? Expiry { get; set; }
     /// <summary>Left arm, Right arm, Left thigh, Right thigh, Oral, Nasal.</summary>
@@ -154,19 +178,24 @@ public sealed class ImmRecord
     public string? GivenBy { get; set; }
     public string? Notes { get; set; }
     public RegisterStatus Register { get; set; } = RegisterStatus.NotSent;
+    /// <summary>Reference from the national register.</summary>
     public string? RegisterReference { get; set; }
+    /// <summary>Answer from the national register.</summary>
     public string? RegisterMessage { get; set; }
     public DateTimeOffset? SentAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public required string CreatedBy { get; set; }
 }
 
+/// <summary>Settings and next number for public health reporting (one row).</summary>
 public sealed class PhSettings
 {
     public int Id { get; set; } = 1;
     /// <summary>Who receives notifications (e.g. "Medical Officer of Health, Nelson Marlborough").</summary>
     public string? Authority { get; set; }
+    /// <summary>Phone number of the public health service.</summary>
     public string? AuthorityPhone { get; set; }
+    /// <summary>Email address of the public health service.</summary>
     public string? AuthorityEmail { get; set; }
     /// <summary>National immunisation register name (NIR, AIR, NIMS…).</summary>
     public string Register { get; set; } = "NIR";
@@ -178,11 +207,13 @@ public sealed class PhSettings
     public string ElectronicFormat { get; set; } = "HL7v2";
     /// <summary>0.77.0: last time lab results were looked through.</summary>
     public DateTimeOffset? LabsScannedAt { get; set; }
+    /// <summary>Last number given out.</summary>
     public int LastNumber { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Public health, infection control and immunisation module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class PhDbContext(DbContextOptions<PhDbContext> options) : DbContext(options)
 {
     public const string Schema = "ph";
@@ -297,6 +328,7 @@ public sealed class PhDbContext(DbContextOptions<PhDbContext> options) : DbConte
     }
 }
 
+/// <summary>Lets the dotnet ef tool create PhDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class PhDbContextFactory : IDesignTimeDbContextFactory<PhDbContext>
 {
     public PhDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<PhDbContext>()

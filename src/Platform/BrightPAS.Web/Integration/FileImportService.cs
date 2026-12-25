@@ -14,8 +14,10 @@ namespace BrightPAS.Web.Integration;
 /// <summary>What an imported file is for: the module that would normally receive it over the network.</summary>
 public enum ImportKind { Labs, Monitors, SaferSleep }
 
+/// <summary>Returned by FileImportService.ViaEngineAsync, FileImportService.DirectAsync and others, and passed to ImportSummary.From.</summary>
 public sealed record ImportItemResult(string Name, string Outcome, string? Detail, Guid? PatientId);
 
+/// <summary>Returned by CssdLogImport.ImportAsync, FileImportService.ImportAsync and others, and passed to ImportEndpoints.Run.</summary>
 public sealed record ImportSummary(int Messages, int Accepted, int Duplicates, int Rejected, IReadOnlyList<ImportItemResult> Items)
 {
     public static ImportSummary From(IReadOnlyList<ImportItemResult> items) => new(items.Count, items.Count(i => i.Outcome == "Accepted"),

@@ -10,6 +10,7 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Portal;
 
+/// <summary>The Specialist, PA &amp; patient portals module. Read-only portal for specialists and their practice assistants; secure patient portal links (appointments, requests, document upload).</summary>
 public sealed class PortalModule : IPasModule
 {
     public const string Id = "portal";
@@ -37,13 +38,18 @@ public sealed class PortalAccess
     public int FailedAttempts { get; set; }
     public DateTimeOffset? LockedUntil { get; set; }
     public DateTimeOffset? LastUsedAt { get; set; }
+    /// <summary>Files uploaded today.</summary>
     public int UploadsToday { get; set; }
+    /// <summary>The day the count is for.</summary>
     public DateOnly? UploadDay { get; set; }
 }
 
+/// <summary>Choices for PortalRequest.Kind and PortalRequestCreate.Kind.</summary>
 public enum PortalRequestKind { ChangeAppointment = 1, Cancel = 2, UpdateDetails = 3, Question = 4, EstimateAccepted = 5 }
+/// <summary>Choices for PortalRequest.Status.</summary>
 public enum PortalRequestStatus { Open = 1, Done = 2, Declined = 3 }
 
+/// <summary>A request a patient made through the portal.</summary>
 public sealed class PortalRequest
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -70,6 +76,7 @@ public sealed class Delegate
     public string CreatedBy { get; set; } = "";
 }
 
+/// <summary>Database tables of the Specialist, PA &amp; patient portals module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) : DbContext(options)
 {
     public const string Schema = "portal";
@@ -118,6 +125,7 @@ public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) :
     }
 }
 
+/// <summary>Lets the dotnet ef tool create PortalDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class PortalDbContextFactory : IDesignTimeDbContextFactory<PortalDbContext>
 {
     public PortalDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<PortalDbContext>()
@@ -125,8 +133,11 @@ public sealed class PortalDbContextFactory : IDesignTimeDbContextFactory<PortalD
             s => s.MigrationsHistoryTable("__EFMigrationsHistory", PortalDbContext.Schema)).Options);
 }
 
+/// <summary>Choices for PortalViewer.Error.</summary>
 public enum PortalOpenError { None, NotFound, Expired, Locked, WrongDetails }
+/// <summary>Input to PortalService.AddRequestAsync.</summary>
 public sealed record PortalRequestCreate(PortalRequestKind Kind, Guid? BookingId, string Message);
+/// <summary>Returned by PortalService.RequestsAsync.</summary>
 public sealed record PortalRequestRow(Guid Id, Guid PatientId, string PatientName, string Mrn, string Kind, Guid? BookingId, string Message, string Status, DateTimeOffset CreatedAt,
     string? HandledBy, DateTimeOffset? HandledAt, string? Response);
 

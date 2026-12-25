@@ -12,6 +12,7 @@ using BrightPAS.Modules.Theatre;
 
 namespace BrightPAS.Modules.EBookings;
 
+/// <summary>Request body for POST /api/ebookings/rooms/{id:guid}/files and POST /api/ebookings/{id:guid}/files.</summary>
 public sealed record EBookingFileInput(DocumentCategory Category, string FileName, string ContentBase64);
 
 /// <summary>A booking request as sent by the rooms (portal form, JSON file or HL7 message).</summary>
@@ -26,15 +27,18 @@ public sealed record EBookingInput(
     string? Allergies, string? Comorbidities, bool ResponsibleAdultArranged, bool ConsentSigned, DateOnly? ConsentSignedOn,
     string? ExternalRef = null, IReadOnlyList<EBookingFileInput>? Files = null, bool ConfirmDuplicate = false);
 
+/// <summary>Returned by EBookingService.SubmitAsync, and passed to EBookingsEndpoints.SubmitResult.</summary>
 public sealed record EBookingResult(BookingRequest? Request, IReadOnlyList<string> Errors, IReadOnlyList<string> Warnings, bool NeedsConfirm = false);
 
 /// <summary>What the booking office decides when accepting: these may differ from what the rooms asked for.</summary>
 public sealed record EBookingAccept(string? Procedure, Laterality Laterality, AnaestheticType Anaesthetic, int DurationMinutes, Priority Priority, string? Notes);
 
+/// <summary>Returned by EBookingService.ListAsync.</summary>
 public sealed record EBookingRow(Guid Id, string Number, string Status, string Source, DateTimeOffset SubmittedAt, Guid SpecialistId, string Specialist, string? RoomsName,
     string PatientName, string? Nhi, DateOnly DateOfBirth, bool PatientMatched, string Procedure, string Priority, string Funder, DateOnly? EarliestDate, DateOnly? LatestDate,
     int Files, bool AwaitingRooms, bool AwaitingTds, int Flags, string? WaitlistStatus, DateOnly? BookedFor, int DaysOpen);
 
+/// <summary>Returned by EBookingService.MatchesAsync, and passed to EBookingsEndpoints.View.</summary>
 public sealed record EBookingMatch(Guid Id, string Mrn, string? Nhi, string FamilyName, string GivenNames, DateOnly DateOfBirth, string Reason);
 
 /// <summary>Told when the booking office asks, accepts or declines – the web host emails the rooms contact (no patient details).</summary>

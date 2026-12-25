@@ -22,15 +22,25 @@ public static class EquityEndpoints
     private static IResult Done(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Done(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Password for an encrypted download.</summary>
     public sealed record DownloadBody(ExportOptions? Export);
+    /// <summary>Request body for POST /api/aubilling/items/import and POST /api/aubilling/claims/import.</summary>
     public sealed record CsvBody(string? Csv);
+    /// <summary>Request body for PUT /api/equity/patients/{id:guid}/iwi.</summary>
     public sealed record IwiBody(IReadOnlyList<IwiEdit>? Iwi);
+    /// <summary>Request body for POST /api/equity/patients/{id:guid}/review.</summary>
     public sealed record ReviewBody(bool SelfIdentified, string? Method);
+    /// <summary>Request body for POST /api/wardaudits/runs/{id:guid}/finish.</summary>
     public sealed record FinishBody(IReadOnlyList<ResponseEdit>? Responses, IReadOnlyList<ObservationEdit>? Observations, IReadOnlyList<ActionEdit>? Actions, string? Notes);
+    /// <summary>Request body for POST /api/wardaudits/runs.</summary>
     public sealed record StartBody(string? Template, string? Ward);
+    /// <summary>Request body for POST /api/visitors/trace.</summary>
     public sealed record TraceBody(string? Ward, DateOnly From, DateOnly To, ExportOptions? Export);
+    /// <summary>Request body for POST /api/wardaudits/export/handhygiene.</summary>
     public sealed record HhBody(DateOnly From, DateOnly To, ExportOptions? Export);
+    /// <summary>Request body for POST /api/staffhealth/followups/{id:guid}/done.</summary>
     public sealed record ResultBody(string? Result);
+    /// <summary>Request body for POST /api/staffhealth/me/exposure.</summary>
     public sealed record SelfExposure(DateTimeOffset? HappenedAt, ExposureKind Kind, string? Location, string? Description, bool SourceKnown, bool FirstAidDone);
 
     private static async Task<Dictionary<Guid, (string Name, string? Nhi)>> NamesAsync(PatientsDbContext patients, IEnumerable<Guid> ids)

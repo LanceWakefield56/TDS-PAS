@@ -12,6 +12,7 @@ namespace BrightPAS.Web.Integration;
 /// </summary>
 public sealed class KioskArrivals(LicenceCache licence, IServiceProvider sp, TimeProvider clock)
 {
+    /// <summary>Returned by KioskArrivals.CheckInAsync.</summary>
     public sealed record Result(bool Found, string Message, string? Name, IReadOnlyList<string> Appointments, string? Place, string? Directions);
 
     private const string NotFound = "Sorry, we couldn't find your booking. Please see the reception desk.";

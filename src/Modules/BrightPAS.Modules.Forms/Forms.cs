@@ -11,6 +11,7 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Forms;
 
+/// <summary>The Pre-admission forms module. Online patient health questionnaire and nurse triage.</summary>
 public sealed class FormsModule : IPasModule
 {
     public const string Id = "forms";
@@ -25,6 +26,7 @@ public sealed class FormsModule : IPasModule
     }
 }
 
+/// <summary>A pre-admission questionnaire sent to a patient.</summary>
 public sealed class FormRequest
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -44,35 +46,45 @@ public sealed class FormRequest
     public List<FormAnswer> Answers { get; set; } = [];
     /// <summary>Safety flags raised when the form was submitted (kept as shown to the nurse).</summary>
     public List<FormFlagRow> Flags { get; set; } = [];
+    /// <summary>Triage category suggested from the answers.</summary>
     public TriageCategory? SuggestedCategory { get; set; }
     public TriageCategory? TriageCategory { get; set; }
+    /// <summary>What the nurse decided.</summary>
     public string? TriageOutcome { get; set; }
+    /// <summary>The nurse's notes.</summary>
     public string? TriageNotes { get; set; }
     public string? TriagedBy { get; set; }
     public DateTimeOffset? TriagedAt { get; set; }
 }
 
+/// <summary>Choices for FormRequest.Status.</summary>
 public enum FormStatus { Sent = 1, Opened = 2, Submitted = 3, Triaged = 4, Cancelled = 5, Expired = 6 }
 /// <summary>Green: no call needed. Amber: nurse phone call. Red: anaesthetist review before the day.</summary>
 public enum TriageCategory { Green = 1, Amber = 2, Red = 3 }
 
+/// <summary>Returned by Questionnaire.Assess and FormService.FlagsOf.</summary>
 public sealed record FormFlag(string Level, string Text);
 
+/// <summary>One answer to a pre-admission question.</summary>
 public sealed class FormAnswer
 {
     public Guid RequestId { get; set; }
+    /// <summary>Which question.</summary>
     public string QuestionKey { get; set; } = "";
     public string Value { get; set; } = "";
 }
 
+/// <summary>A warning raised by the answers of a questionnaire.</summary>
 public sealed class FormFlagRow
 {
     public Guid RequestId { get; set; }
     public int Sequence { get; set; }
+    /// <summary>How serious it is; see the values.</summary>
     public string Level { get; set; } = "";
     public string Text { get; set; } = "";
 }
 
+/// <summary>Database tables of the Pre-admission forms module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class FormsDbContext(DbContextOptions<FormsDbContext> options) : DbContext(options)
 {
     public const string Schema = "forms";
@@ -133,6 +145,7 @@ public sealed class FormsDbContext(DbContextOptions<FormsDbContext> options) : D
     }
 }
 
+/// <summary>Lets the dotnet ef tool create FormsDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class FormsDbContextFactory : IDesignTimeDbContextFactory<FormsDbContext>
 {
     public FormsDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<FormsDbContext>()
@@ -140,7 +153,9 @@ public sealed class FormsDbContextFactory : IDesignTimeDbContextFactory<FormsDbC
             s => s.MigrationsHistoryTable("__EFMigrationsHistory", FormsDbContext.Schema)).Options);
 }
 
+/// <summary>Part of Questionnaire.AllQuestions and Section.Questions.</summary>
 public sealed record Question(string Id, string Text, string Type, bool Required = false, string[]? Options = null, string? DetailsPrompt = null, string? Help = null);
+/// <summary>Input to ConsentEndpoints.ReadRequest, EndoPdf.Letterhead and others.</summary>
 public sealed record Section(string Title, string? Intro, IReadOnlyList<Question> Questions);
 
 /// <summary>The pre-admission health questionnaire (version PAQ-1). Types: number, text, multiline, yesno, choice, confirm.</summary>
@@ -290,10 +305,13 @@ public static class Questionnaire
     }
 }
 
+/// <summary>Returned by FormService.PublicInfoAsync.</summary>
 public sealed record PublicForm(string Status, string? GivenName, string Clinic, DateTimeOffset ExpiresAt);
+/// <summary>Returned by FormService.ListAsync and FormService.GetAsync.</summary>
 public sealed record FormRow(Guid Id, Guid PatientId, string PatientName, string? Nhi, string Mrn, string Status, DateTimeOffset CreatedAt, string CreatedBy,
     DateTimeOffset ExpiresAt, DateTimeOffset? SubmittedAt, string? Suggested, string? Category, string? TriagedBy, IReadOnlyList<FormFlag> Flags);
 
+/// <summary>Pre-admission questionnaires: secret links, answers, flags and nurse triage.</summary>
 public sealed class FormService(FormsDbContext db, PatientsDbContext patients, PatientService patientService, AuditWriter audit, TimeProvider clock)
 {
     public static readonly TimeSpan LinkLifetime = TimeSpan.FromDays(14);

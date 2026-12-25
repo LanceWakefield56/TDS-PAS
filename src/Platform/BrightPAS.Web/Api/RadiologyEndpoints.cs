@@ -14,7 +14,9 @@ public static class RadiologyEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/radiology/orders/{id:guid}/vet.</summary>
     public sealed record VetBody(bool Approve, string? Text);
+    /// <summary>Request body for POST /api/radiology/orders/{id:guid}/addendum and POST /api/radiology/orders/{id:guid}/cancel.</summary>
     public sealed record TextBody(string? Text);
 
     public static void MapRadiologyEndpoints(this IEndpointRouteBuilder app)

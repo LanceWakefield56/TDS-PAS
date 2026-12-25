@@ -11,7 +11,9 @@ public sealed record Measurement(string Code, decimal Value, string? Unit, DateT
 /// <summary>A parsed monitor message: which monitor (keys to try), the NHI it carries (if any) and the measurements.</summary>
 public sealed record MonitorMessage(IReadOnlyList<string> DeviceKeys, string? Nhi, IReadOnlyList<Measurement> Values);
 
+/// <summary>Part of SaferSleepRecord.Drugs.</summary>
 public sealed record SaferSleepDrug(DateTimeOffset At, string Name, decimal? Dose, string? Unit, string? Route, string? Rate, string? Code);
+/// <summary>Returned by DeviceHl7.ParseSaferSleep.</summary>
 public sealed record SaferSleepRecord(string ControlId, string CaseNumber, string? VisitNumber, string? Nhi, bool IsCorrection, string? Anaesthetist, DateTimeOffset? Start, DateTimeOffset? End,
     string? Asa, string? Technique, string? Airway, string? Comments, IReadOnlyList<SaferSleepDrug> Drugs, IReadOnlyList<(DateTimeOffset At, string Text)> Events,
     IReadOnlyList<Measurement> Vitals, byte[]? Pdf);

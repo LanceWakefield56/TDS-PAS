@@ -36,7 +36,9 @@ public sealed partial class GalacticaVault(InstallOptions o, IInstallLog log, Ti
     /// <summary>Tables left out entirely: encryption keys, sessions and caches.</summary>
     private static readonly string[] SkipTables = ["core.KeyEscrow", "core.DataProtectionKeys", "identity.AspNetUserTokens", "core.Cache", "core.ClusterLeases", "identity.AspNetUserLogins"];
 
+    /// <summary>Input to GalacticaVault.Header.</summary>
     public sealed record SectionInfo(string Table, long Rows, long Offset, long Length, string Nonce, string Tag, string Sha256);
+    /// <summary>Returned by GalacticaVault.ReadHeader and GalacticaVault.InvalidDataException.</summary>
     public sealed record Header(string Format, DateTimeOffset Created, string Database, string WrappedKey, string KeyId, string? Previous, IReadOnlyList<SectionInfo> Sections);
 
     // ------------------------------------------------------------------ keys

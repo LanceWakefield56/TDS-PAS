@@ -7,24 +7,36 @@ using BrightPAS.Modules.Theatre;
 
 namespace BrightPAS.Modules.Nursing;
 
+/// <summary>Request body for POST /api/nursing/handover.</summary>
 public sealed record HandoverInput(Guid? PatientId, Guid? BookingId, DateOnly Date, HandoverArea Area, HandoverPriority Priority, string? Situation, string? Background,
     string? Assessment, string? Recommendation, bool Ongoing, Guid? SiteId = null);
+/// <summary>Returned by WardService.Row and WardService.PatientHandoverAsync.</summary>
 public sealed record HandoverRow(Guid Id, Guid? PatientId, Guid? BookingId, DateOnly Date, string Area, string Priority, string Situation, string? Background, string? Assessment,
     string? Recommendation, bool Ongoing, DateTimeOffset WrittenAt, string WrittenBy, DateTimeOffset? AcknowledgedAt, string? AcknowledgedBy, DateTimeOffset? EndedAt);
+/// <summary>Part of HandoverSheet.Patients.</summary>
 public sealed record SheetPatient(PatientPlan Plan, IReadOnlyList<string> Alerts, string? Diet, bool NilByMouth, string? Pathway, int PathwayOutstanding,
     IReadOnlyList<HandoverRow> Notes, IReadOnlyList<string> Loans);
+/// <summary>Returned by WardService.SheetAsync.</summary>
 public sealed record HandoverSheet(DateOnly Date, IReadOnlyList<SheetPatient> Patients, IReadOnlyList<HandoverRow> ShiftNotes, int Unacknowledged, IReadOnlyList<string> Warnings);
 
+/// <summary>Request body for PUT /api/nursing/diet.</summary>
 public sealed record DietInput(Guid BookingId, string? Diet, IReadOnlyList<string>? Extras, string? Drink, bool NilByMouth, string? Notes);
+/// <summary>Returned by WardService.KitchenAsync.</summary>
 public sealed record KitchenRow(Guid BookingId, string Patient, string Mrn, string Room, TimeOnly TheatreEnd, string? Diet, string? Extras, string? Drink, bool NilByMouth,
     IReadOnlyList<string> Allergies, string? Notes, bool Served, string? OrderedBy, string? PreviousDiet);
 
+/// <summary>Request body for PUT /api/nursing/discharge.</summary>
 public sealed record DischargeInput(Guid BookingId, TimeOnly? ExpectedTime, bool ExtraCare, string? DelayReason, string? DelayNote);
 
+/// <summary>Part of CapacityReport.Days.</summary>
 public sealed record DayCapacity(DateOnly Date, int Patients, int DidNotAttend, int CancelledOnDay, int Transferred, int PeakWard, TimeOnly? PeakAt, int Late, int OnTime);
+/// <summary>Input to CareTeamService.WorkloadReport.</summary>
 public sealed record ReasonCount(string Reason, int Count);
+/// <summary>Part of CapacityReport.BySurgeon.</summary>
 public sealed record SurgeonLate(string Surgeon, int Discharges, int Late, int AverageLateMinutes);
+/// <summary>Part of CapacityReport.Stay.</summary>
 public sealed record StayByAnaesthetic(string Anaesthetic, int Patients, int AverageMinutes);
+/// <summary>Returned by WardService.CapacityAsync.</summary>
 public sealed record CapacityReport(DateOnly From, DateOnly To, int WardPlaces, IReadOnlyList<DayCapacity> Days, IReadOnlyList<ReasonCount> LateReasons,
     IReadOnlyList<SurgeonLate> BySurgeon, IReadOnlyList<StayByAnaesthetic> Stay, IReadOnlyList<int> HourlyAverage, int FirstHour);
 

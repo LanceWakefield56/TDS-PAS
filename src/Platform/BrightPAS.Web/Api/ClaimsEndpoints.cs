@@ -7,24 +7,36 @@ using BrightPAS.Web.Security;
 
 namespace BrightPAS.Web.Api;
 
-/// <summary>Claims & payments (spec 7.12, ADR 0039): funders, prior approvals, claims, remittances, Xero, EFTPOS and NHI/HPI lookups.</summary>
+/// <summary>Claims &amp; payments (spec 7.12, ADR 0039): funders, prior approvals, claims, remittances, Xero, EFTPOS and NHI/HPI lookups.</summary>
 public static class ClaimsEndpoints
 {
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/claims/.</summary>
     public sealed record NewClaim(Guid InvoiceId, Guid FunderId, string? MemberNumber, string? AccClaimNumber, Guid? ApprovalId);
+    /// <summary>Request body for POST /api/claims/{id:guid}/ready.</summary>
     public sealed record ReadyRequest(string? MemberNumber, string? AccClaimNumber, Guid? ApprovalId);
+    /// <summary>Request body for POST /api/claims/{id:guid}/response.</summary>
     public sealed record ResponseRequest(bool Accepted, string? Text);
+    /// <summary>Request body for POST /api/claims/{id:guid}/write-off.</summary>
     public sealed record ReasonRequest(string? Reason);
+    /// <summary>Request body for POST /api/claims/batches.</summary>
     public sealed record BatchRequest(Guid FunderId, ExportOptions? Export);
+    /// <summary>Request body for POST /api/claims/remittances.</summary>
     public sealed record RemittanceRequest(Guid FunderId, string? FileName, string? Text);
+    /// <summary>Request body for POST /api/claims/xero/export.</summary>
     public sealed record XeroExportRequest(DateOnly From, DateOnly To, ExportOptions? Export);
+    /// <summary>Request body for POST /api/claims/terminal.</summary>
     public sealed record TerminalStart(Guid InvoiceId, decimal Amount);
+    /// <summary>Request body for PUT /api/claims/terminal/settings.</summary>
     public sealed record TerminalSettingsRequest(TerminalProvider Provider, string? TerminalId, string? WindcaveUrl = null, string? WindcaveUser = null, string? WindcaveKey = null);
+    /// <summary>Request body for POST /api/claims/terminal/{id:guid}/refund.</summary>
     public sealed record TerminalRefundRequest(decimal Amount, string? Reason);
+    /// <summary>Request body for POST /api/identity/nhi/{patientId:guid}/accept.</summary>
     public sealed record AcceptRequest(IReadOnlyList<string>? Fields);
+    /// <summary>Request body for POST /api/identity/practices/import.</summary>
     public sealed record ImportRequest(string? Text);
 
     private static object ClaimView(ClaimRow r) => new

@@ -11,11 +11,17 @@ namespace BrightPAS.Web.Api;
 public static class FormDesignerEndpoints
 {
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
+    /// <summary>Request body for POST /api/forms/designer/forms.</summary>
     public sealed record CreateRequest(string Code, string Name, FormCategory Category);
+    /// <summary>Request body for POST /api/forms/designer/import.</summary>
     public sealed record ImportRequest(string Code, string Name, FormCategory Category, string Kind, string? Text, string? Base64);
+    /// <summary>Request body for POST /api/forms/designer/versions/{id:guid}/publish.</summary>
     public sealed record PublishRequest(string? Note);
+    /// <summary>Request body for POST /api/forms/designer/entries.</summary>
     public sealed record StartRequest(Guid VersionId, Guid? PatientId, Guid? BookingId);
+    /// <summary>Request body for PUT /api/forms/designer/entries/{id:guid}.</summary>
     public sealed record SaveRequest(Dictionary<string, string>? Answers, bool Complete);
+    /// <summary>Request body for POST /api/forms/designer/entries/{id:guid}/void.</summary>
     public sealed record VoidRequest(string? Reason);
 
     private static object Field(FormField f) => new

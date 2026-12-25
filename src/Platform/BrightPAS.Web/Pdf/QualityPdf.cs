@@ -5,6 +5,7 @@ using BrightPAS.Modules.Quality;
 
 namespace BrightPAS.Web.Pdf;
 
+/// <summary>Input to QualityPdf.Pack.</summary>
 public sealed record QualityPackData(string Organisation, DateOnly Month, IReadOnlyList<IndicatorSeries> Indicators, IReadOnlyList<Incident> Incidents,
     IReadOnlyList<Complaint> Complaints, int Compliments, IReadOnlyList<Risk> Risks, IReadOnlyList<CorrectiveAction> Actions, IReadOnlyList<PolicyDocument> PoliciesDue, Func<Complaint, string?> Overdue, DateOnly Today);
 

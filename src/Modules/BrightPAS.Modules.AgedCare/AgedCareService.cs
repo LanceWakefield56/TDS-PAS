@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.AgedCare;
 
+/// <summary>Small helpers for this project: trimmed text, patient names and NZ dates.</summary>
 internal static class Ac
 {
     public static string? Trim(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(s.Trim().Length, max)];
@@ -13,27 +14,43 @@ internal static class Ac
     public static string Day(DateOnly d) => d.ToString("d MMM yyyy", CultureInfo.GetCultureInfo("en-NZ"));
 }
 
+/// <summary>Request body for POST /api/agedcare/settings.</summary>
 public sealed record AgedCareSettings(int FirstAssessmentDays, int RoutineMonths, int ChangeDays, int PlanDays, int PlanReviewMonths, int PreAdmissionMonths, int WarnDays);
 
+/// <summary>Request body for POST /api/agedcare/.</summary>
 public sealed record ResidentEdit(Guid? Id, Guid PatientId, string? Room, CareLevel Level, ResidentFunding Funding, string? NascReference, DateOnly AdmittedOn,
     DateOnly? AgreementSignedOn, string? Doctor, string? Attorney, bool AttorneyActive);
+/// <summary>Request body for POST /api/agedcare/{id:guid}/level.</summary>
 public sealed record LevelEdit(CareLevel Level, DateOnly On, string? NascReference, string Reason);
+/// <summary>Request body for POST /api/agedcare/{id:guid}/change.</summary>
 public sealed record ChangeEdit(DateOnly On, string Note);
+/// <summary>Request body for POST /api/agedcare/{id:guid}/leave.</summary>
 public sealed record LeaveEdit(DateOnly On, LeftReason Reason);
+/// <summary>Part of AssessmentEdit.Results.</summary>
 public sealed record ResultEdit(string Name, string? Score, bool Flagged);
+/// <summary>Request body for POST /api/agedcare/assessments.</summary>
 public sealed record AssessmentEdit(Guid ResidentId, InterRaiKind Kind, AssessmentReason Reason, DateOnly AssessedOn, string Assessor, string? Reference, string? Summary, IReadOnlyList<ResultEdit> Results);
+/// <summary>Part of PlanEdit.Items.</summary>
 public sealed record PlanItemEdit(string Need, string Goal, string Support, string? FromResult);
+/// <summary>Request body for POST /api/agedcare/plans.</summary>
 public sealed record PlanEdit(Guid? Id, Guid ResidentId, PlanKind Kind, string? AboutMe, string? FamilyInvolved, IReadOnlyList<PlanItemEdit> Items);
+/// <summary>Request body for POST /api/agedcare/plans/{id:guid}/review.</summary>
 public sealed record ReviewEdit(DateOnly On, string Outcome, string? FamilyInvolved);
 
 /// <summary>Something with a date. State is Overdue, Soon or Later.</summary>
 public sealed record DueItem(string What, DateOnly Due, int DaysLeft, string State);
+/// <summary>Returned by AgedCareService.RowsAsync, AgedCareService.ListAsync and others.</summary>
 public sealed record ResidentRow(Guid Id, Guid PatientId, string Number, string Mrn, string Name, int Age, string? Room, string Level, string Funding, string Status, DateOnly AdmittedOn,
     DateOnly? LeftOn, DateOnly? LastAssessment, IReadOnlyList<DueItem> Due, IReadOnlyList<string> Notes);
+/// <summary>Input to AgedCareService.ResidentDetail.</summary>
 public sealed record PlanView(CarePlan Plan, IReadOnlyList<PlanReview> Reviews, IReadOnlyList<string> NotCovered);
+/// <summary>Returned by AgedCareService.GetAsync.</summary>
 public sealed record ResidentDetail(ResidentRow Row, Resident Resident, IReadOnlyList<LevelChange> Levels, IReadOnlyList<Assessment> Assessments, IReadOnlyList<PlanView> Plans);
+/// <summary>Returned by AgedCareService.SummaryAsync.</summary>
 public sealed record AgedCareSummary(int Residents, IReadOnlyDictionary<string, int> ByLevel, int Overdue, int Soon, int AssessmentsOnTime, int AssessmentsExpected);
+/// <summary>Part of ImportResult.Lines.</summary>
 public sealed record ImportLine(int Line, string Nhi, string? Resident, string Kind, string Date, int Results, string? Problem);
+/// <summary>Returned by AgedCareService.ImportAsync.</summary>
 public sealed record ImportResult(IReadOnlyList<ImportLine> Lines, int Ready, int Saved, IReadOnlyList<string> Errors);
 
 /// <summary>

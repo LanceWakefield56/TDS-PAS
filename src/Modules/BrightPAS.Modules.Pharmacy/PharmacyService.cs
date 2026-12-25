@@ -5,23 +5,37 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Pharmacy;
 
+/// <summary>Request body for POST /api/pharmacy/items.</summary>
 public sealed record ItemInput(Guid? Id, string Code, string Name, string? Form, string? Strength, string Unit, int PackSize, bool IsControlled, int ReorderLevel, Guid? MedicineId, bool IsActive);
+/// <summary>Request body for POST /api/pharmacy/locations.</summary>
 public sealed record LocationInput(Guid? Id, string Code, string Name, LocationKind Kind, Guid? SiteId, bool IsActive);
+/// <summary>Request body for POST /api/pharmacy/stock/receive.</summary>
 public sealed record ReceiveInput(Guid ItemId, Guid LocationId, string BatchNumber, DateOnly Expiry, int Quantity, string? Supplier, string? Witness);
+/// <summary>Request body for POST /api/pharmacy/stock/transfer.</summary>
 public sealed record TransferInput(Guid ItemId, Guid FromLocationId, Guid ToLocationId, int Quantity, Guid? BatchId, string? Witness, string? Note);
+/// <summary>Request body for POST /api/pharmacy/stock/waste.</summary>
 public sealed record WasteInput(Guid LocationId, Guid BatchId, int Quantity, string? Reason, string? Witness);
+/// <summary>Request body for POST /api/pharmacy/stock/count.</summary>
 public sealed record CountInput(Guid LocationId, Guid BatchId, int Counted, string? Reason, string? Witness);
+/// <summary>Request body for POST /api/pharmacy/requests.</summary>
 public sealed record RequestInput(Guid PatientId, Guid ItemId, int Quantity, string? Directions, RequestSource Source, bool Urgent, Guid? LocationId);
+/// <summary>Request body for PUT /api/pharmacy/settings.</summary>
 public sealed record PharmSettingsInput(int ExpiryWarnDays, bool RequireCheck, int TurnaroundMinutes);
 
+/// <summary>Part of StockRow.Batches.</summary>
 public sealed record BatchRow(Guid BatchId, string BatchNumber, DateOnly Expiry, int Quantity, bool Expired, bool ExpiringSoon);
+/// <summary>Returned by PharmacyService.StockAsync, and passed to PharmacyService.LabelOf.</summary>
 public sealed record StockRow(Guid ItemId, string Code, string Name, string? Strength, string Unit, bool IsControlled, int ReorderLevel, Guid LocationId, string Location,
     int Quantity, bool BelowReorder, bool HasExpired, bool HasExpiringSoon, IReadOnlyList<BatchRow> Batches);
+/// <summary>Returned by PharmacyService.QueueAsync, PharmacyService.ForPatientAsync and others.</summary>
 public sealed record RequestRow(Guid Id, string Number, Guid PatientId, string Patient, string? Nhi, Guid ItemId, string Item, bool IsControlled, int Quantity, string Unit,
     string? Directions, string Source, bool Urgent, string Status, DateTimeOffset RequestedAt, string RequestedBy, int WaitingMinutes, bool Late, string? CheckedBy, string? CheckNote,
     string? DispensedBy, string? Witness, int InStock);
+/// <summary>Returned by PharmacyService.RegisterAsync.</summary>
 public sealed record RegisterLine(DateTimeOffset At, string Kind, string BatchNumber, int In, int Out, int Balance, string By, string? Witness, string? Patient, string? Reference, string? Note);
+/// <summary>Returned by PharmacyService.AlertsAsync.</summary>
 public sealed record PharmAlert(string Kind, Guid ItemId, string Item, string Location, string Detail);
+/// <summary>Returned by PharmacyService.StatsAsync.</summary>
 public sealed record PharmStats(DateOnly From, DateOnly To, int Requests, int Dispensed, int Rejected, int Cancelled, int Urgent, int? MedianTurnaroundMinutes, int LateCount,
     int UnitsWasted, int UnitsReceived, IReadOnlyList<KeyValuePair<string, int>> BySource, IReadOnlyList<KeyValuePair<string, int>> TopItems);
 

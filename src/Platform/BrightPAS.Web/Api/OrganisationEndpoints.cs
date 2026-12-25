@@ -12,7 +12,9 @@ public static class OrganisationEndpoints
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
     private static IResult Errors(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for PUT /api/admin/roles/.</summary>
     public sealed record RolePermissions(string Name, string[] Permissions);
+    /// <summary>Request body for POST /api/admin/roles/.</summary>
     public sealed record NewRole(string Name, string? Description);
 
     public static void MapOrganisationEndpoints(this IEndpointRouteBuilder app)

@@ -13,11 +13,14 @@ using BrightPAS.Web.Licensing;
 
 namespace BrightPAS.Web.Api;
 
+/// <summary>Request body for POST /api/admin/hospitals/.</summary>
 public sealed record HospitalEdit(Guid? Id, string Name, string? Code, string? TimeZone, string? Currency, string? HpiFacilityId,
     string? AddressLine1, string? City, string? Postcode, string? Phone, bool IsActive = true);
 
+/// <summary>Request body for PUT /api/admin/hospitals/staff.</summary>
 public sealed record StaffHospitals(string UserName, Guid[] SiteIds, Guid? HomeSiteId);
 
+/// <summary>How much one hospital uses BrightPAS, for licence reports.</summary>
 public sealed record HospitalUsage(Guid SiteId, string Name, string? Code, int StaffAssigned, int StaffActive, int TheatreLists, int Bookings,
     int EdVisits, int Theatres);
 
@@ -195,10 +198,12 @@ public sealed partial class HospitalService(PasDbContext core, SettingsService s
     }
 }
 
+/// <summary>The hospitals (sites) of the organisation and which one the user works in.</summary>
 public static class HospitalEndpoints
 {
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
 
+    /// <summary>Request body for PUT /api/admin/hospitals/separate.</summary>
     public sealed record SeparateRequest(bool Separate);
 
     public static void MapHospitalEndpoints(this IEndpointRouteBuilder app)

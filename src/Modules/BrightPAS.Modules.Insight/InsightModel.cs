@@ -11,6 +11,7 @@ namespace BrightPAS.Modules.Insight;
 // for other countries (AU, UK, US layouts). Each is its own licence and schema. The datasets themselves are supplied by the
 // web host (IReportData), so a dataset is offered only while its module is licensed.
 
+/// <summary>The Report builder module. Build your own reports from BrightPAS data: pick a dataset, columns, filters and totals; save, share and export them.</summary>
 public sealed class ReportsModule : IPasModule
 {
     public const string Id = "reports";
@@ -23,6 +24,7 @@ public sealed class ReportsModule : IPasModule
     }
 }
 
+/// <summary>The Data warehouse and BI module. Daily facts loaded from every licensed module into one place, ready for Power BI, Tableau or Excel.</summary>
 public sealed class WarehouseModule : IPasModule
 {
     public const string Id = "warehouse";
@@ -35,6 +37,7 @@ public sealed class WarehouseModule : IPasModule
     }
 }
 
+/// <summary>The Data governance module. A catalogue of your data: owner, classification and how long it is kept, with access requests for restricted data.</summary>
 public sealed class GovernanceModule : IPasModule
 {
     public const string Id = "governance";
@@ -47,6 +50,7 @@ public sealed class GovernanceModule : IPasModule
     }
 }
 
+/// <summary>The Government returns (other countries) module. Admitted patient returns in Australian, UK and US layouts: build, check, download and record when they were sent.</summary>
 public sealed class ReturnsModule : IPasModule
 {
     public const string Id = "returns";
@@ -61,13 +65,16 @@ public sealed class ReturnsModule : IPasModule
 
 // ---------- Report builder (rpt) ----------
 
+/// <summary>A report built by a user.</summary>
 public sealed class SavedReport
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
+    /// <summary>Data set it reads.</summary>
     public string Dataset { get; set; } = "";
     /// <summary>The <see cref="ReportDefinition"/> as JSON.</summary>
     public string Definition { get; set; } = "";
+    /// <summary>User who built it.</summary>
     public string Owner { get; set; } = "";
     /// <summary>Everyone who can use the report builder can see and run it.</summary>
     public bool Shared { get; set; }
@@ -75,17 +82,23 @@ public sealed class SavedReport
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
+/// <summary>One run of a report, kept for audit.</summary>
 public sealed class ReportRun
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>The report.</summary>
     public Guid? ReportId { get; set; }
+    /// <summary>Data set read.</summary>
     public string Dataset { get; set; } = "";
+    /// <summary>Rows returned.</summary>
     public int Rows { get; set; }
+    /// <summary>True when the result was downloaded.</summary>
     public bool Exported { get; set; }
     public DateTimeOffset At { get; set; }
     public string By { get; set; } = "";
 }
 
+/// <summary>Database tables of the Report builder module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class RptDbContext(DbContextOptions<RptDbContext> options) : DbContext(options)
 {
     public const string Schema = "rpt";
@@ -115,6 +128,7 @@ public sealed class WarehouseSettings
     public int DaysBack { get; set; } = 7;
     /// <summary>NZ hour the nightly load runs from.</summary>
     public int LoadHour { get; set; } = 2;
+    /// <summary>Last day loaded.</summary>
     public DateOnly? LastLoadedFor { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public string UpdatedBy { get; set; } = "";
@@ -125,25 +139,32 @@ public sealed class Fact
 {
     public long Id { get; set; }
     public DateOnly Day { get; set; }
+    /// <summary>Data set the fact belongs to.</summary>
     public string Dataset { get; set; } = "";
+    /// <summary>What it is broken down by.</summary>
     public string Dimension { get; set; } = "";
     public string Member { get; set; } = "";
+    /// <summary>How many.</summary>
     public int Count { get; set; }
     public decimal? Amount { get; set; }
 }
 
+/// <summary>One load of the reporting warehouse.</summary>
 public sealed class WarehouseLoad
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public DateOnly FromDay { get; set; }
     public DateOnly ToDay { get; set; }
+    /// <summary>Number of facts written.</summary>
     public int Facts { get; set; }
     public DateTimeOffset StartedAt { get; set; }
     public DateTimeOffset FinishedAt { get; set; }
     public string By { get; set; } = "";
+    /// <summary>Problems found while loading.</summary>
     public string? Problems { get; set; }
 }
 
+/// <summary>Database tables of the Data warehouse and BI module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class DwDbContext(DbContextOptions<DwDbContext> options) : DbContext(options)
 {
     public const string Schema = "dw";
@@ -166,7 +187,9 @@ public sealed class DwDbContext(DbContextOptions<DwDbContext> options) : DbConte
 
 // ---------- Data governance (gov) ----------
 
+/// <summary>Choices for CatalogueEntry.Classification and CatalogueInput.Classification.</summary>
 public enum Classification { Public = 1, Internal = 2, Confidential = 3, Restricted = 4 }
+/// <summary>Choices for AccessRequest.Status.</summary>
 public enum AccessStatus { Pending = 1, Approved = 2, Declined = 3, Withdrawn = 4 }
 
 /// <summary>What the organisation records about one dataset. Without an entry a dataset is Confidential if it shows patient details, Internal otherwise.</summary>
@@ -174,20 +197,26 @@ public sealed class CatalogueEntry
 {
     public string Dataset { get; set; } = "";
     public Classification Classification { get; set; }
+    /// <summary>Person accountable for the data.</summary>
     public string Owner { get; set; } = "";
+    /// <summary>Person who looks after the data day to day.</summary>
     public string? Steward { get; set; }
+    /// <summary>Years it must be kept.</summary>
     public int RetentionYears { get; set; }
+    /// <summary>Legal reason for holding it.</summary>
     public string? LawfulBasis { get; set; }
     public string? Notes { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public string UpdatedBy { get; set; } = "";
 }
 
+/// <summary>A request to use a data set, and the decision.</summary>
 public sealed class AccessRequest
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Dataset { get; set; } = "";
     public string RequestedBy { get; set; } = "";
+    /// <summary>What the data is for.</summary>
     public string Purpose { get; set; } = "";
     public AccessStatus Status { get; set; } = AccessStatus.Pending;
     public DateTimeOffset RequestedAt { get; set; }
@@ -197,6 +226,7 @@ public sealed class AccessRequest
     public string? Note { get; set; }
 }
 
+/// <summary>Database tables of the Data governance module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class GovDbContext(DbContextOptions<GovDbContext> options) : DbContext(options)
 {
     public const string Schema = "gov";
@@ -223,8 +253,10 @@ public sealed class GovDbContext(DbContextOptions<GovDbContext> options) : DbCon
 
 // ---------- Government returns (ret) ----------
 
+/// <summary>Choices for GovReturn.Status.</summary>
 public enum ReturnStatus { Draft = 1, Ready = 2, Submitted = 3, Withdrawn = 4 }
 
+/// <summary>A return prepared for a government agency.</summary>
 public sealed class GovReturn
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -233,7 +265,9 @@ public sealed class GovReturn
     public DateOnly ToDay { get; set; }
     /// <summary>Draft = has problems to fix; Ready = passed every check.</summary>
     public ReturnStatus Status { get; set; } = ReturnStatus.Draft;
+    /// <summary>Number of records.</summary>
     public int Records { get; set; }
+    /// <summary>Number of problems found.</summary>
     public int ProblemCount { get; set; }
     /// <summary>One problem per line ("Record 3, SEX: …").</summary>
     public string Problems { get; set; } = "";
@@ -245,6 +279,7 @@ public sealed class GovReturn
     public string? Reference { get; set; }
 }
 
+/// <summary>Database tables of the Government returns (other countries) module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class RetDbContext(DbContextOptions<RetDbContext> options) : DbContext(options)
 {
     public const string Schema = "ret";
@@ -261,6 +296,7 @@ public sealed class RetDbContext(DbContextOptions<RetDbContext> options) : DbCon
     }
 }
 
+/// <summary>Storage rules shared by this project's tables, so unit tests on SQLite store dates and money like SQL Server.</summary>
 internal static class InsightDb
 {
     public static void Conventions(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade db, ModelConfigurationBuilder c)
@@ -276,7 +312,11 @@ internal static class InsightDb
         .UseSqlServer("Server=localhost;Database=BrightPAS;Integrated Security=true;TrustServerCertificate=true", s => s.MigrationsHistoryTable("__EFMigrationsHistory", schema)).Options;
 }
 
+/// <summary>Lets the dotnet ef tool create RptDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class RptDbContextFactory : IDesignTimeDbContextFactory<RptDbContext> { public RptDbContext CreateDbContext(string[] args) => new(InsightDb.Design<RptDbContext>(RptDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create DwDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class DwDbContextFactory : IDesignTimeDbContextFactory<DwDbContext> { public DwDbContext CreateDbContext(string[] args) => new(InsightDb.Design<DwDbContext>(DwDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create GovDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class GovDbContextFactory : IDesignTimeDbContextFactory<GovDbContext> { public GovDbContext CreateDbContext(string[] args) => new(InsightDb.Design<GovDbContext>(GovDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create RetDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class RetDbContextFactory : IDesignTimeDbContextFactory<RetDbContext> { public RetDbContext CreateDbContext(string[] args) => new(InsightDb.Design<RetDbContext>(RetDbContext.Schema)); }

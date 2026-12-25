@@ -22,6 +22,7 @@ public sealed class DemoClock(TimeProvider inner) : TimeProvider
         return new Restore(previous);
     }
 
+    /// <summary>Puts the demo clock back to the real time when disposed.</summary>
     private sealed class Restore(DateTimeOffset? previous) : IDisposable
     {
         public void Dispose() => Override.Value = previous;

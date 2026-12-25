@@ -42,8 +42,11 @@ public sealed record SetupAnswers
     public bool DemoData { get; init; }
     public string? LicenceFile { get; init; }
 
+    /// <summary>The hospital sizes offered by Setup.</summary>
     public static class Sizes { public const string Small = "small", Medium = "medium", Large = "large"; public static readonly string[] All = [Small, Medium, Large]; }
+    /// <summary>The server roles offered by Setup.</summary>
     public static class Roles { public const string AllInOne = "all-in-one", App = "app", Sql = "sql", Gateway = "gateway", ExtraApp = "extra-app"; public static readonly string[] All = [AllInOne, App, Sql, Gateway, ExtraApp]; }
+    /// <summary>Where SQL Server can be: this server or another.</summary>
     public static class SqlLocations { public const string ThisServer = "this", Other = "other", Listener = "listener"; public static readonly string[] All = [ThisServer, Other, Listener]; }
     public static readonly string[] PatientPageChoices = ["none", "gateway"];
     public static readonly string[] OffSiteChoices = ["none", "cloudflare-access", "tailscale"];
@@ -154,6 +157,7 @@ public sealed record SetupAnswers
 /// <summary>`check --answers file.json`: does this server suit the chosen size and role?</summary>
 public static class SizingChecks
 {
+    /// <summary>Returned by SizingChecks.For.</summary>
     public sealed record Minimum(int Cores, int MemoryGb, int DiskGb);
 
     public static Minimum For(string size, string role) => (size, role) switch

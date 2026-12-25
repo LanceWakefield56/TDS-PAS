@@ -9,6 +9,7 @@ namespace BrightPAS.Modules.Adoption;
 // Security people-proofing, service and adoption (0.79.0, ADR 0096): security awareness (lessons, practice phishing, "report this",
 // unusual-activity alerts), staff training, helpdesk, data migration, and finance/HR/payroll system links. Each is its own licence and schema.
 
+/// <summary>The Security awareness module. Short security lessons and quizzes for every staff member, practice phishing emails, a "report this" button, and alerts when an account behaves unusually.</summary>
 public sealed class AwarenessModule : IPasModule
 {
     public const string Id = "awareness";
@@ -21,6 +22,7 @@ public sealed class AwarenessModule : IPasModule
     }
 }
 
+/// <summary>The Staff training module. Courses with quizzes, in-screen tutorials (guided, watch-me and practice), learning paths by role, ability tests with certificates, and a manager view.</summary>
 public sealed class TrainingModule : IPasModule
 {
     public const string Id = "training";
@@ -34,6 +36,7 @@ public sealed class TrainingModule : IPasModule
     }
 }
 
+/// <summary>The Helpdesk module. Staff raise problems and questions from any screen; IT and support track them to resolution with response times.</summary>
 public sealed class HelpdeskModule : IPasModule
 {
     public const string Id = "helpdesk";
@@ -46,6 +49,7 @@ public sealed class HelpdeskModule : IPasModule
     }
 }
 
+/// <summary>The Data migration module. Bring patients across from an old system: check the file first, import, and undo a batch if needed.</summary>
 public sealed class MigrationModule : IPasModule
 {
     public const string Id = "migration";
@@ -58,6 +62,7 @@ public sealed class MigrationModule : IPasModule
     }
 }
 
+/// <summary>The Finance, HR and payroll links module. Journals and time sheets as import files for Oracle, SAP and Workday (alongside Xero).</summary>
 public sealed class ErpModule : IPasModule
 {
     public const string Id = "erp";
@@ -75,27 +80,37 @@ public sealed record Question(string Text, string[] Choices, int Answer);
 
 // ---------- Security awareness (aw) ----------
 
+/// <summary>Choices for AwReport.Kind and ReportEdit.Kind.</summary>
 public enum ReportKind { Email = 1, Link = 2, Phone = 3, Text = 4, Usb = 5, Person = 6, Other = 7 }
+/// <summary>Choices for AwReport.Status.</summary>
 public enum ReportStatus { New = 1, Checked = 2, Closed = 3 }
+/// <summary>Choices for AwCampaign.Status.</summary>
 public enum CampaignStatus { Draft = 1, Sent = 2, Closed = 3 }
+/// <summary>Choices for AwAlert.Status.</summary>
 public enum AlertStatus { Open = 1, Closed = 2 }
 
+/// <summary>A security lesson finished by a staff member.</summary>
 public sealed class AwCompletion
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string UserName { get; set; } = "";
+    /// <summary>Which lesson.</summary>
     public string LessonKey { get; set; } = "";
+    /// <summary>Quiz score.</summary>
     public int Score { get; set; }
     public int Total { get; set; }
     public bool Passed { get; set; }
     public DateTimeOffset At { get; set; }
 }
 
+/// <summary>A practice phishing campaign sent to staff for training.</summary>
 public sealed class AwCampaign
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
+    /// <summary>Which practice email was used.</summary>
     public string Template { get; set; } = "";
+    /// <summary>Which staff receive it.</summary>
     public string Audience { get; set; } = "";
     public CampaignStatus Status { get; set; } = CampaignStatus.Draft;
     public DateTimeOffset CreatedAt { get; set; }
@@ -104,6 +119,7 @@ public sealed class AwCampaign
     public List<AwTarget> Targets { get; set; } = [];
 }
 
+/// <summary>One staff member in a practice phishing campaign and what they did.</summary>
 public sealed class AwTarget
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -119,27 +135,33 @@ public sealed class AwTarget
     public DateTimeOffset? ReportedAt { get; set; }
 }
 
+/// <summary>A suspicious email reported by a staff member.</summary>
 public sealed class AwReport
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public ReportKind Kind { get; set; }
     public string Details { get; set; } = "";
+    /// <summary>Code of the practice email, when it was one of ours.</summary>
     public string? PracticeCode { get; set; }
+    /// <summary>True when the email was a practice one.</summary>
     public bool IsPractice { get; set; }
     public string ReportedBy { get; set; } = "";
     public DateTimeOffset At { get; set; }
     public ReportStatus Status { get; set; } = ReportStatus.New;
     public string? Outcome { get; set; }
     public string? CheckedBy { get; set; }
+    /// <summary>Helpdesk ticket made from the report.</summary>
     public string? TicketNumber { get; set; }
 }
 
+/// <summary>Unusual use of BrightPAS by one user in an hour, for a manager to check.</summary>
 public sealed class AwAlert
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string UserName { get; set; } = "";
     public string Kind { get; set; } = "";
     public string Detail { get; set; } = "";
+    /// <summary>How many times it happened in the hour.</summary>
     public int Count { get; set; }
     public DateTimeOffset At { get; set; }
     public AlertStatus Status { get; set; } = AlertStatus.Open;
@@ -147,18 +169,25 @@ public sealed class AwAlert
     public string? Note { get; set; }
 }
 
+/// <summary>Limits that trigger an unusual-use alert (one row).</summary>
 public sealed class AwSettings
 {
     public int Id { get; set; } = 1;
     /// <summary>Lessons are due again after this many months.</summary>
     public int RefreshMonths { get; set; } = 12;
+    /// <summary>True when unusual use is watched.</summary>
     public bool AlertsOn { get; set; } = true;
+    /// <summary>Patient records opened in an hour before an alert.</summary>
     public int ViewsPerHour { get; set; } = 150;
+    /// <summary>Exports in an hour before an alert.</summary>
     public int ExportsPerHour { get; set; } = 20;
+    /// <summary>Failed sign-ins in an hour before an alert.</summary>
     public int FailedSignInsPerHour { get; set; } = 10;
+    /// <summary>When activity was last checked.</summary>
     public DateTimeOffset? LastScan { get; set; }
 }
 
+/// <summary>Database tables of the Security awareness module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class AwDbContext(DbContextOptions<AwDbContext> options) : DbContext(options)
 {
     public const string Schema = "aw";
@@ -200,14 +229,17 @@ public sealed class AwDbContext(DbContextOptions<AwDbContext> options) : DbConte
 
 // ---------- Staff training (lms) ----------
 
+/// <summary>A training course with its quiz.</summary>
 public sealed class Course
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = "";
     public string Title { get; set; } = "";
+    /// <summary>What the course covers.</summary>
     public string Summary { get; set; } = "";
     /// <summary>Plain text; a blank line starts a new paragraph.</summary>
     public string Body { get; set; } = "";
+    /// <summary>The quiz questions (JSON).</summary>
     public string QuestionsJson { get; set; } = "[]";
     /// <summary>Roles that must do it (comma-separated); empty = everyone.</summary>
     public string Roles { get; set; } = "";
@@ -218,17 +250,21 @@ public sealed class Course
     public string UpdatedBy { get; set; } = "";
 }
 
+/// <summary>A course finished by a staff member.</summary>
 public sealed class CourseCompletion
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>The course.</summary>
     public Guid CourseId { get; set; }
     public string UserName { get; set; } = "";
+    /// <summary>Quiz score.</summary>
     public int Score { get; set; }
     public int Total { get; set; }
     public bool Passed { get; set; }
     public DateTimeOffset At { get; set; }
 }
 
+/// <summary>Database tables of the Staff training module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options) : DbContext(options)
 {
     public const string Schema = "lms";
@@ -263,10 +299,14 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options) : DbCon
 
 // ---------- Helpdesk (hd) ----------
 
+/// <summary>Choices for Ticket.Category and TicketEdit.Category.</summary>
 public enum TicketCategory { Access = 1, Fault = 2, Question = 3, Request = 4, Security = 5 }
+/// <summary>Choices for Ticket.Priority, TicketEdit.Priority, TicketUpdate.Priority.</summary>
 public enum TicketPriority { Low = 1, Normal = 2, High = 3, Urgent = 4 }
+/// <summary>Choices for Ticket.Status and TicketUpdate.Status.</summary>
 public enum TicketStatus { New = 1, InProgress = 2, Waiting = 3, Resolved = 4, Closed = 5 }
 
+/// <summary>A request to the IT helpdesk.</summary>
 public sealed class Ticket
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -287,6 +327,7 @@ public sealed class Ticket
     public List<TicketNote> Notes { get; set; } = [];
 }
 
+/// <summary>A note on a helpdesk ticket.</summary>
 public sealed class TicketNote
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -298,6 +339,7 @@ public sealed class TicketNote
     public bool Internal { get; set; }
 }
 
+/// <summary>Database tables of the Helpdesk module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class HdDbContext(DbContextOptions<HdDbContext> options) : DbContext(options)
 {
     public const string Schema = "hd";
@@ -321,18 +363,25 @@ public sealed class HdDbContext(DbContextOptions<HdDbContext> options) : DbConte
 
 // ---------- Data migration (mig) ----------
 
+/// <summary>Choices for MigBatch.Status.</summary>
 public enum BatchStatus { Checked = 1, Imported = 2, Undone = 3 }
 
+/// <summary>One file of old records checked and brought in.</summary>
 public sealed class MigBatch
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Kind { get; set; } = "Patients";
     public string FileName { get; set; } = "";
     public BatchStatus Status { get; set; } = BatchStatus.Checked;
+    /// <summary>Rows in the file.</summary>
     public int Rows { get; set; }
+    /// <summary>Rows ready to import.</summary>
     public int Ready { get; set; }
+    /// <summary>Rows that match a patient already here.</summary>
     public int Duplicates { get; set; }
+    /// <summary>Rows with errors.</summary>
     public int Errors { get; set; }
+    /// <summary>Rows imported.</summary>
     public int Imported { get; set; }
     /// <summary>Up to 200 problems: "row 12: date of birth not a date".</summary>
     public string Problems { get; set; } = "";
@@ -342,20 +391,28 @@ public sealed class MigBatch
     public string CreatedBy { get; set; } = "";
     public DateTimeOffset? ImportedAt { get; set; }
     public string? ImportedBy { get; set; }
+    /// <summary>When the import was undone.</summary>
     public DateTimeOffset? UndoneAt { get; set; }
+    /// <summary>User who undid the import.</summary>
     public string? UndoneBy { get; set; }
 }
 
+/// <summary>A patient created by an import, so it can be undone.</summary>
 public sealed class MigRow
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>The import.</summary>
     public Guid BatchId { get; set; }
+    /// <summary>Row in the file.</summary>
     public int RowNumber { get; set; }
     public Guid PatientId { get; set; }
+    /// <summary>Hospital number given.</summary>
     public string Mrn { get; set; } = "";
+    /// <summary>Number in the old system.</summary>
     public string? OldId { get; set; }
 }
 
+/// <summary>Database tables of the Data migration module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class MigDbContext(DbContextOptions<MigDbContext> options) : DbContext(options)
 {
     public const string Schema = "mig";
@@ -376,33 +433,46 @@ public sealed class MigDbContext(DbContextOptions<MigDbContext> options) : DbCon
 
 // ---------- Finance, HR and payroll links (erp) ----------
 
+/// <summary>Choices for ErpSettings.System, ErpExport.System, ErpSettingsEdit.System.</summary>
 public enum ErpSystem { Oracle = 1, Sap = 2, Workday = 3, Generic = 4 }
 
+/// <summary>Link to the finance, HR or payroll system (one row).</summary>
 public sealed class ErpSettings
 {
     public int Id { get; set; } = 1;
+    /// <summary>Which system; see the values.</summary>
     public ErpSystem System { get; set; } = ErpSystem.Generic;
     /// <summary>Oracle ledger name, SAP company code or Workday company reference.</summary>
     public string Company { get; set; } = "";
     public string Currency { get; set; } = "NZD";
+    /// <summary>Account for money owed to us.</summary>
     public string ReceivablesAccount { get; set; } = "1200";
+    /// <summary>Account for sales.</summary>
     public string SalesAccount { get; set; } = "4000";
+    /// <summary>Account for GST.</summary>
     public string TaxAccount { get; set; } = "2200";
+    /// <summary>Bank account code.</summary>
     public string BankAccount { get; set; } = "1000";
+    /// <summary>Default cost centre.</summary>
     public string CostCentre { get; set; } = "";
+    /// <summary>Source name put on journals.</summary>
     public string JournalSource { get; set; } = "BrightPAS";
+    /// <summary>Pay code for worked time.</summary>
     public string TimeCode { get; set; } = "Regular";
     public DateTimeOffset? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>A file of journals or time made for the finance or payroll system.</summary>
 public sealed class ErpExport
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Kind { get; set; } = "";
+    /// <summary>System the file is for.</summary>
     public ErpSystem System { get; set; }
     public DateOnly FromDay { get; set; }
     public DateOnly ToDay { get; set; }
+    /// <summary>Number of lines.</summary>
     public int Lines { get; set; }
     public decimal Total { get; set; }
     public string FileName { get; set; } = "";
@@ -410,6 +480,7 @@ public sealed class ErpExport
     public string CreatedBy { get; set; } = "";
 }
 
+/// <summary>Database tables of the Finance, HR and payroll links module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class ErpDbContext(DbContextOptions<ErpDbContext> options) : DbContext(options)
 {
     public const string Schema = "erp";
@@ -434,6 +505,7 @@ public sealed class ErpDbContext(DbContextOptions<ErpDbContext> options) : DbCon
     }
 }
 
+/// <summary>Storage rules shared by this project's tables, so unit tests on SQLite store dates and money like SQL Server.</summary>
 internal static class AdoptDb
 {
     public static void Conventions(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade db, ModelConfigurationBuilder c)
@@ -449,8 +521,13 @@ internal static class AdoptDb
         .UseSqlServer("Server=localhost;Database=BrightPAS;Integrated Security=true;TrustServerCertificate=true", s => s.MigrationsHistoryTable("__EFMigrationsHistory", schema)).Options;
 }
 
+/// <summary>Lets the dotnet ef tool create AwDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class AwDbContextFactory : IDesignTimeDbContextFactory<AwDbContext> { public AwDbContext CreateDbContext(string[] args) => new(AdoptDb.Design<AwDbContext>(AwDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create LmsDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class LmsDbContextFactory : IDesignTimeDbContextFactory<LmsDbContext> { public LmsDbContext CreateDbContext(string[] args) => new(AdoptDb.Design<LmsDbContext>(LmsDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create HdDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class HdDbContextFactory : IDesignTimeDbContextFactory<HdDbContext> { public HdDbContext CreateDbContext(string[] args) => new(AdoptDb.Design<HdDbContext>(HdDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create MigDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class MigDbContextFactory : IDesignTimeDbContextFactory<MigDbContext> { public MigDbContext CreateDbContext(string[] args) => new(AdoptDb.Design<MigDbContext>(MigDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create ErpDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class ErpDbContextFactory : IDesignTimeDbContextFactory<ErpDbContext> { public ErpDbContext CreateDbContext(string[] args) => new(AdoptDb.Design<ErpDbContext>(ErpDbContext.Schema)); }

@@ -18,8 +18,10 @@ public sealed record PasContextCatalogue(IReadOnlyList<Type> ContextTypes, Datab
 public sealed record DatabaseTarget(string Provider, string? Server, int? Port, string? Database, bool WindowsSignIn, string? UserName, string? Password,
     bool TrustServerCertificate, string? ConnectionString);
 
+/// <summary>Returned by DatabaseMoveService.CheckAsync.</summary>
 public sealed record TargetCheck(bool Ok, IReadOnlyList<string> Errors, string? ServerVersion, bool DatabaseExists, bool Empty, string? Summary);
 
+/// <summary>Part of MoveState.Tables.</summary>
 public sealed record TableCount(string Table, long Source, long Target)
 {
     public bool Match => Source == Target;
@@ -264,6 +266,7 @@ public sealed partial class DatabaseMoveService(IServiceScopeFactory scopes, Pas
 
     private void Progress(string step) { lock (_gate) _state.Step = step; }
 
+    /// <summary>Input to DatabaseMoveService.ToSqlServer and DatabaseMoveService.ToPostgres.</summary>
     private sealed record TablePlan(string Schema, string Name, IReadOnlyList<string> Columns, IReadOnlyList<Type> Types, IReadOnlyList<string> TargetTypes);
 
     private async Task CopyAsync(DatabaseProvider p, string cs, CancellationToken ct)
@@ -589,6 +592,7 @@ public sealed partial class DatabaseMoveService(IServiceScopeFactory scopes, Pas
     }
 }
 
+/// <summary>Stops changes while the database is being moved to another server.</summary>
 public static class DatabaseMoveGuard
 {
     /// <summary>While a copy runs (and until the administrator switches or cancels) changes are refused, so nothing is left behind in the old database.</summary>

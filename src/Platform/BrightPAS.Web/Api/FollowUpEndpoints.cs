@@ -17,13 +17,21 @@ public static class FollowUpEndpoints
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
 
+    /// <summary>Request body for PUT /api/followup/settings.</summary>
     public sealed record SettingsRequest(string? DutyMobile, string? PublicUrl, bool SendCheckInLinks, int LinkDays, bool GpLetter, DateOnly? StartFrom);
+    /// <summary>Request body for POST /api/followup/contacts/{id:guid}/reschedule.</summary>
     public sealed record RescheduleRequest(DateOnly DueOn, string? Reason);
+    /// <summary>Request body for POST /api/followup/contacts/{id:guid}/assign.</summary>
     public sealed record AssignRequest(string? To);
+    /// <summary>Request body for POST /api/followup/contacts/{id:guid}/cancel and POST /api/followup/contacts/{id:guid}/close-escalation.</summary>
     public sealed record ReasonRequest(string? Reason);
+    /// <summary>Request body for POST /api/followup/contacts/{id:guid}/incident.</summary>
     public sealed record IncidentRequest(string Description, Harm Harm);
+    /// <summary>Request body for POST /api/followup/ssi/{id:guid}/confirm.</summary>
     public sealed record ConfirmRequest(SsiClass Class, string? Note);
+    /// <summary>Request body for POST /api/c/{token}/open.</summary>
     public sealed record DobRequest(DateOnly DateOfBirth);
+    /// <summary>Request body for POST /api/c/{token}/submit.</summary>
     public sealed record CheckInRequest(DateOnly DateOfBirth, Dictionary<string, string>? Answers);
 
     private static object View(Contact c, string patient, string? nhi, string? phone) => new

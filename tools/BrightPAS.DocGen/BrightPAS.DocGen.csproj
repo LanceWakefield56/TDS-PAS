@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Developer documentation tool: builds the data dictionary and code map from the real database model and source notes,
+       and stops a build when notes are missing (docs/developer-guide.md, "Notes and data dictionary"). Not shipped to customers. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>BrightPAS-DocGen</AssemblyName>
+    <RootNamespace>BrightPAS.DocGen</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <PackageReference Include="ClosedXML" Version="0.105.0" />
+    <ProjectReference Include="..\..\src\Platform\BrightPAS.Web\BrightPAS.Web.csproj" />
+  </ItemGroup>
+</Project>

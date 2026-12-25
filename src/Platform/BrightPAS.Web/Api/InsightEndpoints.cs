@@ -18,10 +18,15 @@ public static class InsightEndpoints
     private static IResult Done(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Done(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/reports/run and POST /api/reports/export.</summary>
     public sealed record RunBody(ReportDefinition Definition, Guid? ReportId, string? Format, ExportOptions? Export);
+    /// <summary>Request body for POST /api/warehouse/load.</summary>
     public sealed record LoadBody(DateOnly From, DateOnly To);
+    /// <summary>Request body for POST /api/returns/.</summary>
     public sealed record ReturnBody(string Format, DateOnly From, DateOnly To);
+    /// <summary>Request body for POST /api/returns/{id:guid}/submitted.</summary>
     public sealed record SubmitBody(string? Reference);
+    /// <summary>Request body for POST /api/returns/{id:guid}/download.</summary>
     public sealed record DownloadBody(ExportOptions? Export);
 
     public static void MapInsightEndpoints(this IEndpointRouteBuilder app)

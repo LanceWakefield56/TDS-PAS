@@ -11,6 +11,7 @@ namespace BrightPAS.Core;
 /// </summary>
 public static class Regional
 {
+    /// <summary>Returned by Regional.CountryOf.</summary>
     public sealed record Country(string Code, string Name, string Culture, string Currency, string TimeZone, string TaxName, decimal TaxPercent);
 
     /// <summary>Countries with a ready-made start (order agreed with Lance: New Zealand, Australia, then UK and US).</summary>

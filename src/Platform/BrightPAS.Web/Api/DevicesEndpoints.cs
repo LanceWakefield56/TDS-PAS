@@ -19,9 +19,13 @@ public static class DevicesEndpoints
     private static IResult Done(string? error) => error is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { error } });
     private static IResult Errors(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/devices/monitors and PUT /api/devices/monitors/{id:guid}.</summary>
     public sealed record MonitorEdit(Guid EquipmentId, string Code, bool IsActive);
+    /// <summary>Request body for POST /api/devices/episodes/{id:guid}/connect.</summary>
     public sealed record ConnectRequest(Guid MonitorId);
+    /// <summary>Request body for POST /api/devices/captures/{id:guid}/reject.</summary>
     public sealed record RejectRequest(string Reason);
+    /// <summary>Request body for POST /api/devices/records/{id:guid}/file.</summary>
     public sealed record FileRequest(Guid EpisodeId);
 
     private static async Task<IResult> Guard(Func<Task<IResult>> f)

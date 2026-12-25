@@ -49,6 +49,7 @@ public sealed class RemoteAccessService(IServiceScopeFactory scopes, ILogger<Rem
     private volatile Compiled _current = Compile(new(DefaultInternal, DefaultProxies, DefaultHeader, DefaultBlocked));
     private DateTimeOffset _loaded = DateTimeOffset.MinValue;
 
+    /// <summary>Returned by RemoteAccessService.Compile.</summary>
     private sealed record Compiled(RemoteAccessSettings Settings, IPNetwork[] Internal, IPNetwork[] Proxies, string[] BlockedPrefixes);
 
     public RemoteAccessSettings Current => _current.Settings;
@@ -162,6 +163,7 @@ public sealed class RemoteAccessService(IServiceScopeFactory scopes, ILogger<Rem
     public static bool IsExternal(HttpContext ctx) => ctx.Items.TryGetValue(ExternalItem, out var v) && v is true;
 }
 
+/// <summary>Rules for use from outside the hospital network.</summary>
 public static class RemoteAccessExtensions
 {
     /// <summary>Must run before rate limiting, CSRF and sign-in, so they all see the real client address.</summary>

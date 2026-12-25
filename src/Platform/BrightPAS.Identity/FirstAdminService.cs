@@ -7,8 +7,10 @@ using BrightPAS.Shared;
 
 namespace BrightPAS.Identity;
 
+/// <summary>Choices for FirstAdminResult.Error.</summary>
 public enum FirstAdminError { None, AlreadyCompleted, InvalidCode, CodeExpired, PasswordRejected, InvalidMfaCode, NotStarted }
 
+/// <summary>Returned by FirstAdminService.StartAsync and FirstAdminService.CompleteAsync.</summary>
 public sealed record FirstAdminResult(FirstAdminError Error, TotpEnrolment? Enrolment = null, IReadOnlyList<string>? RecoveryCodes = null, IReadOnlyList<string>? Messages = null)
 {
     public bool Succeeded => Error == FirstAdminError.None;

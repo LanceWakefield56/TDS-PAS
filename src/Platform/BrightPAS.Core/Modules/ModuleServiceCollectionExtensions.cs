@@ -9,6 +9,7 @@ public sealed class PasDatabaseOptions(Action<DbContextOptionsBuilder, string> c
     public void Configure(DbContextOptionsBuilder builder, string migrationsSchema) => configure(builder, migrationsSchema);
 }
 
+/// <summary>Registers the modules: calls each module's ConfigureServices once at start.</summary>
 public static class ModuleServiceCollectionExtensions
 {
     /// <summary>Registers the given modules in dependency order, plus the module catalogue.</summary>

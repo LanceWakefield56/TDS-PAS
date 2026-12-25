@@ -6,7 +6,9 @@ namespace BrightPAS.Modules.Endoscopy;
 /// </summary>
 public static class Terminology
 {
+    /// <summary>Input to Terminology.Label.</summary>
     public sealed record Item(string Code, string Label, string? Patient = null);
+    /// <summary>Part of Terminology.FindingKinds.</summary>
     public sealed record FindingKind(string Code, string Label, bool Upper, bool Lower, string? GradeLabel, string[] Grades, string Patient);
 
     public static readonly Item[] UpperSites =
@@ -116,7 +118,7 @@ public static class Terminology
         _ => "Gastroscopy and colonoscopy",
     };
 
-    /// <summary>Best guess of the procedure from the booking text ("Colonoscopy +/- polypectomy", "Gastroscopy & colonoscopy", "OGD").</summary>
+    /// <summary>Best guess of the procedure from the booking text ("Colonoscopy +/- polypectomy", "Gastroscopy &amp; colonoscopy", "OGD").</summary>
     public static ProcedureKind? Guess(string? procedure)
     {
         var p = (procedure ?? "").ToLowerInvariant();

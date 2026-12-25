@@ -2,7 +2,9 @@ using System.Globalization;
 
 namespace BrightPAS.Modules.Drg;
 
+/// <summary>Request body for POST /api/drg/try.</summary>
 public sealed record GroupInput(string Sex, int AgeYears, DateOnly AdmissionDate, DateOnly DischargeDate, string PrincipalDiagnosis, IReadOnlyList<string> OtherDiagnoses, IReadOnlyList<string> Procedures);
+/// <summary>Returned by DrgService.TryAsync and Grouper.Group.</summary>
 public sealed record GroupResult(bool Grouped, string? DrgCode, string? Title, string? Mdc, int Los, StayBand? Band, decimal? Weight, decimal? Funding, string Trace);
 
 /// <summary>Table-driven DRG grouping (0.61.0, ADR 0078): first matching rule, then the stay is compared with the DRG's trim points.

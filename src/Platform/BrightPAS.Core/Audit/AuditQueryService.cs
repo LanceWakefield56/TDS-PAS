@@ -3,6 +3,7 @@ using BrightPAS.Core.Data;
 
 namespace BrightPAS.Core.Audit;
 
+/// <summary>Returned by AuditQueryService.VerifyAsync.</summary>
 public sealed record AuditIntegrityResult(bool Intact, long Records, long? FirstBrokenSequence, DateTimeOffset CheckedAt);
 
 /// <summary>Read access to the audit log for the Privacy Officer, plus integrity verification of the hash chain.</summary>

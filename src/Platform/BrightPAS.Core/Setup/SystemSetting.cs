@@ -22,8 +22,10 @@ public enum ExportProtection
     Optional = 2,
 }
 
+/// <summary>Request body for PUT /api/admin/security-settings.</summary>
 public sealed record SecuritySettings(ExportProtection ExportProtection, int MinExportPasswordLength, int MaxUploadMegabytes, int PortalLinkDays);
 
+/// <summary>Reads and writes core.Settings, the name and value settings of the whole system.</summary>
 public sealed class SettingsService(PasDbContext db, AuditWriter audit, TimeProvider clock)
 {
     public const string ExportProtectionKey = "export.protection";
@@ -78,10 +80,13 @@ public sealed class KeyEscrowRecord
     public int Id { get; set; } = 1;
     public string PublicKey { get; set; } = "";
     public string Fingerprint { get; set; } = "";
+    /// <summary>When key recovery was set up.</summary>
     public DateTimeOffset SetUpAt { get; set; }
+    /// <summary>User who set up key recovery.</summary>
     public string SetUpBy { get; set; } = "";
     public string? Sealed { get; set; }
     public DateTimeOffset? SealedAt { get; set; }
     public string? KeyIds { get; set; }
+    /// <summary>Number of keys sealed.</summary>
     public int KeyCount { get; set; }
 }

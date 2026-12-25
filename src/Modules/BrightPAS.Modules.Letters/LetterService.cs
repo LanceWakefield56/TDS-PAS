@@ -9,12 +9,17 @@ using BrightPAS.Modules.Theatre;
 
 namespace BrightPAS.Modules.Letters;
 
+/// <summary>Request body for PUT /api/letters/templates.</summary>
 public sealed record TemplateEdit(string Code, string Name, LetterKind Kind, RecipientType Recipient, string Subject, string Body, bool IsActive = true);
+/// <summary>Request body for POST /api/letters/practices.</summary>
 public sealed record PracticeEdit(Guid? Id, string Name, string? HpiFacilityId, string? HealthLinkEdi, string? AddressLine1, string? AddressLine2, string? City,
     string? Postcode, string? Phone, string? Email, DeliveryChannel PreferredChannel, bool IsActive);
+/// <summary>Request body for POST /api/letters/.</summary>
 public sealed record NewLetter(Guid PatientId, string TemplateCode, Guid? BookingId, Guid? ReferralId);
+/// <summary>Request body for PUT /api/letters/{id:guid}.</summary>
 public sealed record DraftEdit(string RecipientName, string? RecipientAddress, string Subject, string Body, string? Author);
 
+/// <summary>Returned by LetterService.ListAsync.</summary>
 public sealed record LetterRow(Guid Id, string Number, Guid PatientId, string PatientName, string? Nhi, string Mrn, string Kind, string Recipient, string RecipientName,
     string Subject, string Status, string Channel, DateTimeOffset CreatedAt, string CreatedBy, DateTimeOffset? SentAt, string? AckCode, bool CanHealthLink);
 

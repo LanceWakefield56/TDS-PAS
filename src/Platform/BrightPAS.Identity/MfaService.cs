@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace BrightPAS.Identity;
 
+/// <summary>Returned by MfaService.BeginTotpEnrolmentAsync.</summary>
 public sealed record TotpEnrolment(string SharedKey, string OtpAuthUri);
 
 /// <summary>

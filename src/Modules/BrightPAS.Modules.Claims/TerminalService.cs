@@ -6,10 +6,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Claims;
 
+/// <summary>Request body for POST /api/claims/terminal/{id:guid}/complete.</summary>
 public sealed record TerminalResult(bool Approved, string? AuthCode, string? CardType, string? Last4, string? ResponseText);
+/// <summary>Part of Settlement.ByCard.</summary>
 public sealed record SettlementRow(string CardType, int Count, decimal Total);
+/// <summary>Returned by TerminalService.SettlementAsync.</summary>
 public sealed record Settlement(DateOnly Date, int Approved, decimal Total, int Declined, int Pending, IReadOnlyList<SettlementRow> ByCard, IReadOnlyList<TerminalTransaction> Transactions,
     int Refunds = 0, decimal RefundTotal = 0m);
+/// <summary>Request body for POST /api/claims/terminal.</summary>
 public sealed record TerminalStart(bool Ok, string? Error);
 /// <summary>What the terminal says about a transaction: not finished yet (Complete false), or the result.</summary>
 public sealed record TerminalPoll(bool Complete, TerminalResult? Result);
@@ -21,6 +25,7 @@ public interface ITerminalApi
     Task<TerminalPoll> StatusAsync(string url, string user, string key, string station, string txnRef, CancellationToken ct);
 }
 
+/// <summary>Input to TerminalService.SaveSettingsAsync.</summary>
 public sealed record TerminalSettingsEdit(TerminalProvider Provider, string? TerminalId, string? WindcaveUrl = null, string? WindcaveUser = null, string? WindcaveKey = null);
 
 /// <summary>

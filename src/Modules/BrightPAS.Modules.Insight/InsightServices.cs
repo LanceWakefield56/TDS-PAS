@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Insight;
 
+/// <summary>Request body for POST /api/reports/saved.</summary>
 public sealed record ReportInput(Guid? Id, string Name, bool Shared, ReportDefinition Definition);
 
 /// <summary>Saved reports and the run log (0.76.0). Running happens in the web host, which loads the dataset and checks governance.</summary>
@@ -71,8 +72,11 @@ public sealed class ReportService(RptDbContext db, TimeProvider clock)
         await db.Runs.AsNoTracking().OrderByDescending(r => r.At).Take(Math.Clamp(take, 1, 500)).ToListAsync(ct);
 }
 
+/// <summary>Request body for PUT /api/warehouse/settings.</summary>
 public sealed record WarehouseSettingsInput(bool NightlyLoad, int DaysBack, int LoadHour);
+/// <summary>Returned by WarehouseService.LoadAsync and WarehouseService.NightlyAsync.</summary>
 public sealed record LoadResult(int Facts, int Days, IReadOnlyList<string> Problems);
+/// <summary>Returned by WarehouseService.FactsAsync.</summary>
 public sealed record FactRow(DateOnly Day, string Member, int Count, decimal? Amount);
 
 /// <summary>
@@ -211,8 +215,11 @@ public sealed class WarehouseService(DwDbContext db, TimeProvider clock)
     }
 }
 
+/// <summary>Request body for PUT /api/governance/catalogue.</summary>
 public sealed record CatalogueInput(string Dataset, Classification Classification, string Owner, string? Steward, int RetentionYears, string? LawfulBasis, string? Notes);
+/// <summary>Request body for POST /api/governance/requests.</summary>
 public sealed record AccessInput(string Dataset, string Purpose);
+/// <summary>Request body for POST /api/governance/requests/{id:guid}/decide.</summary>
 public sealed record DecisionInput(bool Approve, DateOnly? ExpiresOn, string? Note);
 
 /// <summary>
@@ -299,10 +306,12 @@ public sealed class GovernanceService(GovDbContext db, TimeProvider clock)
         await db.Requests.AsNoTracking().Where(r => user == null || r.RequestedBy == user).OrderByDescending(r => r.RequestedAt).Take(200).ToListAsync(ct);
 }
 
+/// <summary>One field of a government return.</summary>
 /// <param name="Transform">"" (as is), "date:FORMAT", "map:A=1;B=2;*=9", "const:X", "upper", "int".</param>
 /// <param name="Pattern">Regular expression the finished value must match (when not empty).</param>
 public sealed record ReturnField(string Name, string Source, string Transform, bool Required, string? Pattern, int MaxLength, string Help);
 
+/// <summary>Returned by ReturnsService.Format, and passed to ReturnsService.Build.</summary>
 public sealed record ReturnFormat(string Id, string Country, string Name, string Dataset, string Delimiter, bool Header, IReadOnlyList<ReturnField> Fields, string Note);
 
 /// <summary>

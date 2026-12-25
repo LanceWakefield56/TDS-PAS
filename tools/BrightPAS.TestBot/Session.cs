@@ -5,10 +5,14 @@ using Microsoft.Playwright;
 
 namespace BrightPAS.TestBot;
 
+/// <summary>Input to Attack.RunAsync, Attack.HostileInputAsync and others.</summary>
 public sealed record DemoAccount(string UserName, string DisplayName, string Purpose);
+/// <summary>Input to Bot.StartAsync.</summary>
 public sealed record DemoInfo(string Password, string TotpSecret, IReadOnlyList<DemoAccount> Accounts);
+/// <summary>Returned by Session.IssuesSinceAsync.</summary>
 public sealed record NetIssue(string Kind, string Method, string Path, int Status, string Detail, string PageUrl);
 
+/// <summary>Makes the two-step sign-in codes for the demonstration accounts.</summary>
 public static class Totp
 {
     public static long Step(DateTimeOffset now) => now.ToUnixTimeSeconds() / 30;

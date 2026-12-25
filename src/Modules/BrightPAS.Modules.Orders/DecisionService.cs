@@ -6,6 +6,7 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Orders;
 
+/// <summary>Request body for POST /api/orders/assess.</summary>
 public sealed record AssessInput(Guid PatientId, AssessmentKind Kind, Dictionary<string, string> Answers);
 
 /// <summary>Scored assessments and the alerts they raise (0.69.0, ADR 0086). Suggestions only: a clinician acknowledges each alert.</summary>

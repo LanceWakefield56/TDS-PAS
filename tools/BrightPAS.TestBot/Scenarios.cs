@@ -19,6 +19,7 @@ public sealed partial class Scenarios(Bot bot, Sims sims) : IAsyncDisposable
     private readonly List<Func<Task>> _restore = [];
     private static readonly string[] Candidates = ["admin", "reception", "nurse", "pa", "finance", "privacy", "roster", "integration", "hreid"];
     private const string Area = "devices";
+    /// <summary>Input to Scenarios.CheckZpl.</summary>
     private record TestPatient(string Id, string Family, string Given, string Dob, string Sex, string? Nhi, string Mrn, string? Mobile);
     private TestPatient? _patient;
 

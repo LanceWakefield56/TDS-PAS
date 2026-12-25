@@ -14,6 +14,7 @@ namespace BrightPAS.Shared;
 /// </summary>
 public static class KeyEscrow
 {
+    /// <summary>Returned by KeyEscrow.Read and KeyEscrow.InvalidDataException.</summary>
     public sealed record Envelope(int Version, string Fingerprint, DateTimeOffset SealedAt, int KeyCount, string WrappedKey, string Nonce, string Tag, string Cipher);
 
     /// <summary>A new recovery key pair: the public key (PEM) to keep in BrightPAS, the private key (encrypted PEM) to download once.</summary>

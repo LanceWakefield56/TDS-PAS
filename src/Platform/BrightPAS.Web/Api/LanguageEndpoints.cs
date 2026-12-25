@@ -7,6 +7,7 @@ namespace BrightPAS.Web.Api;
 /// <summary>Languages (0.43.0): the organisation's own translations (from a translator) on top of the drafts built into the web app.</summary>
 public static class LanguageEndpoints
 {
+    /// <summary>Request body for PUT /api/admin/languages/{language}.</summary>
     public sealed record SaveTranslations(Dictionary<string, string> Texts);
 
     public static void MapLanguageEndpoints(this IEndpointRouteBuilder app)

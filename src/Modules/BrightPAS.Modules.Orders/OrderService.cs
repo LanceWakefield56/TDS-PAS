@@ -6,14 +6,23 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Orders;
 
+/// <summary>Part of SetInput.Items.</summary>
 public sealed record SetItemInput(OrderKind Kind, string? Code, string Text, string? Detail, bool Selected);
+/// <summary>Request body for POST /api/orders/sets.</summary>
 public sealed record SetInput(Guid? Id, string Name, string? Description, string? Specialty, bool IsActive, IReadOnlyList<SetItemInput> Items);
+/// <summary>Part of PlaceInput.Lines.</summary>
 public sealed record OrderLine(OrderKind Kind, string? Code, string Text, string? Detail, OrderPriority Priority);
+/// <summary>Request body for POST /api/orders/place.</summary>
 public sealed record PlaceInput(Guid PatientId, Guid? SetId, IReadOnlyList<OrderLine> Lines);
+/// <summary>Part of PathwayInput.Steps.</summary>
 public sealed record StepInput(int Day, string Text);
+/// <summary>Request body for POST /api/orders/pathways.</summary>
 public sealed record PathwayInput(Guid? Id, string Name, string? Description, bool IsActive, IReadOnlyList<StepInput> Steps);
+/// <summary>Request body for POST /api/orders/pathways/start.</summary>
 public sealed record StartPathwayInput(Guid PatientId, Guid PathwayId, DateOnly? StartOn);
+/// <summary>Request body for POST /api/orders/patient-pathways/{id:guid}/steps.</summary>
 public sealed record StepRecordInput(Guid StepId, bool Variance, string? Note);
+/// <summary>Request body for PUT /api/orders/settings.</summary>
 public sealed record OrdSettingsInput(bool AlertsOn, int AssessmentHours, bool SendToModules);
 
 /// <summary>Order sets, orders and care pathways (0.69.0, ADR 0086). Sending on to other modules is done by the web layer (OrdersLink).</summary>

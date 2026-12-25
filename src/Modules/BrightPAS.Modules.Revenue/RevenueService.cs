@@ -5,21 +5,33 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Revenue;
 
+/// <summary>Request body for POST /api/revenue/payers.</summary>
 public sealed record PayerInput(Guid? Id, string Code, string Name, string Country, PayerKind Kind, ClaimFormat Format, string? PayerNumber, int TimelyFilingDays, bool MemberIsNationalId, bool IsActive);
+/// <summary>Request body for POST /api/revenue/fees.</summary>
 public sealed record FeeInput(Guid? Id, string Country, string CodeSystem, string Code, string Description, decimal Amount, string Currency, bool IsActive);
+/// <summary>Request body for POST /api/revenue/charges.</summary>
 public sealed record ChargeInput(Guid PatientId, Guid PayerId, Guid FeeId, DateOnly ServiceDate, int Units, string? Diagnoses, string? Clinician, string? ProviderNumber, string? MemberNumber);
+/// <summary>Request body for PUT /api/revenue/settings.</summary>
 public sealed record RcmSettingsInput(string? BillingName, string? BillingNumber, string? TaxId, int FilingWarnDays);
+/// <summary>Request body for POST /api/revenue/claims/{id:guid}/resubmit.</summary>
 public sealed record ResubmitInput(string? MemberNumber, string? Diagnoses, string? Note);
 
+/// <summary>Returned by RevenueService.ChargesAsync.</summary>
 public sealed record ChargeRow(Guid Id, Guid PatientId, string Patient, string Payer, string Country, string Code, string Description, DateOnly ServiceDate, int Units, decimal Amount,
     string Currency, string? Diagnoses, string? Clinician, string? ProviderNumber, string Status, string? Claim, int FilingDaysLeft, bool FilingWarning);
+/// <summary>Returned by RevenueService.ClaimsAsync.</summary>
 public sealed record ClaimRow(Guid Id, string Number, Guid PatientId, string Patient, Guid PayerId, string Payer, string Country, string Format, string Status, decimal Total, decimal Paid,
     decimal Adjusted, decimal Outstanding, string Currency, string? MemberNumber, DateTimeOffset CreatedAt, DateTimeOffset? SubmittedAt, string? DenialCode, string? DenialText, string? Notes,
     int Submissions, IReadOnlyList<string> Problems, IReadOnlyList<string> Lines);
+/// <summary>Returned by RevenueService.BatchesAsync and RevenueService.ToBatch.</summary>
 public sealed record BatchRow(Guid Id, string Number, string Payer, string Format, int Claims, decimal Total, string FileName, DateTimeOffset CreatedAt, string CreatedBy);
+/// <summary>Returned by RevenueService.SubmitAsync.</summary>
 public sealed record SubmitResult(BatchRow? Batch, int Held, IReadOnlyList<string> Problems);
+/// <summary>Returned by RevenueService.RemittanceAsync.</summary>
 public sealed record RemitResult(int Paid, int PartPaid, int Denied, IReadOnlyList<string> Problems);
+/// <summary>Part of RcmStats.Ageing.</summary>
 public sealed record AgeingRow(string Payer, string Currency, decimal Days0To30, decimal Days31To60, decimal Days61To90, decimal Over90, decimal Total);
+/// <summary>Returned by RevenueService.StatsAsync.</summary>
 public sealed record RcmStats(int Charges, int ClaimsSubmitted, decimal Billed, decimal Collected, decimal Outstanding, int Denied, decimal? DenialRate, int? MedianDaysToPay,
     IReadOnlyList<KeyValuePair<string, int>> TopDenials, IReadOnlyList<AgeingRow> Ageing);
 

@@ -106,6 +106,7 @@ public sealed class Hl7Message
     }
 }
 
+/// <summary>One segment (line) of an HL7 v2 message, with its fields.</summary>
 public sealed class Hl7Segment(Hl7Message message, string name, string[] fields)
 {
     public string Name { get; } = name;
@@ -138,6 +139,7 @@ public sealed class Hl7Segment(Hl7Message message, string name, string[] fields)
     public int Repetitions(int field) => Raw(field).Length == 0 ? 0 : Raw(field).Split(message.RepetitionSep).Length;
 }
 
+/// <summary>An HL7 message that cannot be read.</summary>
 public sealed class Hl7Exception(string message) : Exception(message);
 
 /// <summary>MLLP framing: &lt;VT&gt; message &lt;FS&gt;&lt;CR&gt;.</summary>

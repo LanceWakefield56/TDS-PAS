@@ -17,7 +17,9 @@ public static class OrdersEndpoints
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
     private static IResult Done(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/orders/{id:guid}/done, POST /api/orders/{id:guid}/cancel and others.</summary>
     public sealed record EndBody(string? Reason);
+    /// <summary>Request body for POST /api/orders/alerts/{id:guid}/ack.</summary>
     public sealed record AckBody(string? Note);
 
     public static void MapOrdersEndpoints(this IEndpointRouteBuilder app)

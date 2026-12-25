@@ -3,24 +3,38 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Modules.Emr;
 
+/// <summary>Request body for POST /api/emr/episodes/{id:guid}/assessments and POST /api/emr/assessments/score.</summary>
 public sealed record AssessmentRequest(AssessmentKind Kind, IReadOnlyDictionary<string, string> Answers, string? Actions);
+/// <summary>Request body for POST /api/emr/episodes/{id:guid}/checks and POST /api/medicines/check.</summary>
 public sealed record CheckRequest(CheckPhase Phase, IReadOnlyList<string> Confirmed, IReadOnlyDictionary<string, string> Team, string? Notes);
+/// <summary>Request body for PUT /api/emr/episodes/{id:guid}/intraop.</summary>
 public sealed record IntraopEdit(DateTimeOffset? InTheatreAt, DateTimeOffset? AnaestheticStartAt, DateTimeOffset? KnifeToSkinAt, DateTimeOffset? ClosureAt, DateTimeOffset? OutOfTheatreAt,
     string? Position, string? PositioningAids, string? SkinPrep, string? DiathermyUnit, string? DiathermyPadSite, bool? PadSiteSkinIntactAfter, string? TourniquetSite, int? TourniquetPressure,
     DateTimeOffset? TourniquetOnAt, DateTimeOffset? TourniquetOffAt, bool SmokeEvacuation, string? WoundClass, string? Drains, string? Dressings, string? Notes);
+/// <summary>Request body for POST /api/emr/episodes/{id:guid}/counts.</summary>
 public sealed record CountRequest(CountStage Stage, string Item, int Expected, int Counted, string CheckedBy);
+/// <summary>Request body for POST /api/emr/episodes/{id:guid}/specimens.</summary>
 public sealed record SpecimenRequest(string Site, string Test, string? Container);
+/// <summary>Request body for POST /api/emr/episodes/{id:guid}/observations.</summary>
 public sealed record ObservationRequest(DateTimeOffset? At, int? RespiratoryRate, int? SpO2, bool OnOxygen, decimal? OxygenLitres, int? SystolicBp, int? DiastolicBp, int? HeartRate,
     decimal? TemperatureC, string? Consciousness, int? Pain, int? Sedation, string Source = "Manual", Guid? DeviceId = null);
+/// <summary>Request body for POST /api/emr/episodes/{id:guid}/medications.</summary>
 public sealed record MedicationRequest(string Medicine, string Dose, string Route, DateTimeOffset? GivenAt, string? Barcode, Guid? ControlledDrugId, string? WitnessedBy, string? Notes,
     string? OverrideReason = null, Guid? MedicineId = null, decimal? WeightKg = null, string? PatientBarcode = null, Guid? OrderId = null);
+/// <summary>Request body for POST /api/emr/controlled-drugs/register.</summary>
 public sealed record CdRequest(Guid ControlledDrugId, CdMovement Movement, int Quantity, string WitnessedBy, string? Reference);
+/// <summary>Request body for POST /api/emr/episodes/{id:guid}/fluids.</summary>
 public sealed record FluidRequest(DateTimeOffset? At, bool IsInput, string Kind, int Millilitres);
+/// <summary>Request body for POST /api/emr/episodes/{id:guid}/blood.</summary>
 public sealed record BloodRequest(string UnitNumber, string Product, DateTimeOffset ReceivedAt, bool ColdChainOk, string CheckedBy1, string CheckedBy2);
+/// <summary>Request body for PUT /api/emr/blood/{id:guid}.</summary>
 public sealed record BloodUpdate(DateTimeOffset? StartedAt, DateTimeOffset? StoppedAt, bool Reaction, string? ReactionDetails, bool Returned);
+/// <summary>Request body for POST /api/emr/episodes/{id:guid}/notes.</summary>
 public sealed record NoteRequest(NoteKind Kind, string Text, bool Sign, Guid? AmendsNoteId);
+/// <summary>Request body for POST /api/emr/episodes/{id:guid}/discharge.</summary>
 public sealed record DischargeRequest(string? EscortName, string? EscortPhone, string? OvernightCarer, bool EscortConfirmed, string? EscortOverrideReason, bool CriteriaMet,
     string? Destination, DateOnly? FollowUpCallOn, bool Transfer = false);
+/// <summary>Returned by EmrService.Score.</summary>
 public sealed record ScoreResult(int Score, string Risk, string Advice);
 
 /// <summary>The perioperative and clinical record for an episode (one theatre booking). Every write is audited against the patient.</summary>

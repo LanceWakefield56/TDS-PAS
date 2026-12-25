@@ -50,12 +50,14 @@ public abstract class SystemProbeBase : ISystemProbe
     public static ISystemProbe Create() => OperatingSystem.IsWindows() ? new WindowsSystemProbe() : new NonWindowsSystemProbe();
 }
 
+/// <summary>Answers the checks on Linux, where Windows features do not exist.</summary>
 public sealed class NonWindowsSystemProbe : SystemProbeBase
 {
     public override bool IsWindows => false;
     public override bool IsAdministrator => false;
 }
 
+/// <summary>Reads the real state of a Windows server for the checks.</summary>
 [SupportedOSPlatform("windows")]
 public sealed class WindowsSystemProbe : SystemProbeBase
 {

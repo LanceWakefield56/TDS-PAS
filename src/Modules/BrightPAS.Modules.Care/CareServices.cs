@@ -5,22 +5,38 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Care;
 
+/// <summary>Request body for POST /api/flow/level.</summary>
 public sealed record EscalationInput(FlowLevel Level, string Reason, string? Actions);
+/// <summary>Request body for POST /api/community/enrolments.</summary>
 public sealed record EnrolInput(Guid PatientId, CareKind Kind, string Programme, DateOnly StartedOn, string Plan, string? EscalationPlan, string? Lead);
+/// <summary>Request body for POST /api/community/enrolments/{id:guid}/contacts.</summary>
 public sealed record ContactInput(ContactKind Kind, DateTimeOffset DueAt);
+/// <summary>Request body for POST /api/community/enrolments/{id:guid}/readings.</summary>
 public sealed record HomeReadingInput(string Kind, decimal Value, DateTimeOffset? At);
+/// <summary>Request body for POST /api/endoflife/plans.</summary>
 public sealed record CarePlanInput(Guid PatientId, string Wishes, string? PreferredPlace, string? Spokesperson, string? DocumentRef, DateOnly ReviewedOn);
+/// <summary>Request body for POST /api/endoflife/resus.</summary>
 public sealed record ResusInput(Guid PatientId, ResusDecision Decision, string? Limits, string Reason, string DiscussedWith, DateOnly? ReviewOn);
+/// <summary>Request body for POST /api/endoflife/deaths.</summary>
 public sealed record DeathInput(Guid PatientId, DateTimeOffset DiedAt, string Place, bool Expected, DateTimeOffset VerifiedAt, bool CoronerReferred, string? Notes);
+/// <summary>Request body for POST /api/endoflife/mortuary/{id:guid}.</summary>
 public sealed record MortuaryInput(DateTimeOffset? In, string? Place, string? CertifiedBy, DateTimeOffset? ReleasedAt, string? ReleasedTo);
+/// <summary>Request body for POST /api/endoflife/donations.</summary>
 public sealed record DonationInput(Guid? Id, Guid PatientId, DonationKind Kind, string? Coordinator, DonationOutcome Outcome, string? Note);
+/// <summary>Request body for POST /api/pastoral/requests.</summary>
 public sealed record ChaplainInput(Guid PatientId, string? Faith, string Request, bool Urgent);
+/// <summary>Request body for POST /api/pastoral/volunteers.</summary>
 public sealed record VolunteerInput(Guid? Id, string Name, string? Phone, string Roles, DateOnly? CheckedOn, DateOnly? CheckExpires, bool IsActive);
+/// <summary>Request body for POST /api/pastoral/volunteers/{id:guid}/shifts.</summary>
 public sealed record ShiftInput(DateOnly Date, decimal Hours, string Area);
+/// <summary>Request body for POST /api/pastoral/responses.</summary>
 public sealed record FeedbackInput(FeedbackKind Kind, string Area, int? Rating, bool? WouldRecommend, string? Comment, string? StaffNamed, Guid? PatientId);
+/// <summary>Returned by EndOfLifeService.SummaryAsync.</summary>
 public sealed record EolSummary(CarePlan? Plan, ResusOrder? Resus, Death? Death, IReadOnlyList<DonationReferral> Donations, IReadOnlyList<ResusOrder> PastResus);
+/// <summary>Returned by PastoralService.StatsAsync.</summary>
 public sealed record FeedbackStats(int Responses, int Compliments, decimal? AverageRating, int? RecommendPercent, IReadOnlyList<(string Area, int Count, decimal? Average)> ByArea);
 
+/// <summary>Small text helpers for this project: trims what users type to the length a column allows.</summary>
 internal static class Txt
 {
     public static string? Trim(string? v, int max) => string.IsNullOrWhiteSpace(v) ? null : v.Trim() is var t && t.Length > max ? t[..max] : v.Trim();

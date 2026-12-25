@@ -18,15 +18,25 @@ public static class PerformanceEndpoints
     private static IResult Done(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Done(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/dataquality/run, POST /api/costing/runs and others.</summary>
     public sealed record RangeBody(DateOnly From, DateOnly To);
+    /// <summary>Request body for POST /api/benchmarking/import.</summary>
     public sealed record TextBody(string? Text);
+    /// <summary>Request body for PUT /api/registries/{id:guid}.</summary>
     public sealed record AnswersBody(Dictionary<string, string>? Answers);
+    /// <summary>Request body for POST /api/registries/{id:guid}/exclude.</summary>
     public sealed record ReasonBody(string? Reason);
+    /// <summary>Request body for POST /api/registries/batches/{batch}/download and POST /api/pophealth/outreach/{id:guid}/download.</summary>
     public sealed record DownloadBody(ExportOptions? Export);
+    /// <summary>Request body for POST /api/pophealth/done.</summary>
     public sealed record DoneBody(Guid PatientId, string? Programme, DateOnly Day, string? Where);
+    /// <summary>Request body for POST /api/pophealth/needs.</summary>
     public sealed record NeedBody(Guid PatientId, string? Need, string? Notes);
+    /// <summary>Request body for PUT /api/pophealth/needs/{id:guid}.</summary>
     public sealed record NeedUpdateBody(NeedStatus Status, string? ReferredTo, string? Notes);
+    /// <summary>Request body for POST /api/pophealth/outreach.</summary>
     public sealed record OutreachBody(string? Name, string? Programme, string? From, int? Ahead);
+    /// <summary>Request body for PUT /api/pophealth/outreach/items/{id:guid}.</summary>
     public sealed record ItemBody(OutreachStatus Status, string? Notes);
 
     private static string? CheckRange(RangeBody b) => b.To < b.From || b.To.DayNumber - b.From.DayNumber > 3660 ? "Pick a range of up to 10 years, start before end." : null;

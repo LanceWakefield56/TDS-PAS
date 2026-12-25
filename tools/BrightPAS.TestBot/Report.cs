@@ -5,6 +5,7 @@ using System.Text.Json;
 
 namespace BrightPAS.TestBot;
 
+/// <summary>Choices for Finding.Outcome and Note.Outcome.</summary>
 public enum Outcome { Fail, Warn, Pass, Skip, Info }
 
 /// <summary>One check result. Area = signin/pages/buttons/forms/screens/permissions/devices/sizes; Where = page or device.</summary>
@@ -13,6 +14,7 @@ public sealed record Finding(string Area, string Account, string Where, string C
 /// <summary>Something a virtual device received (a label, an SMS, an email, a HealthLink file, a lab message, an export).</summary>
 public sealed record DeviceItem(string Device, string Title, string Body, string? Image, DateTimeOffset At);
 
+/// <summary>Collects the robot's results and writes report.html.</summary>
 public sealed class Report
 {
     private static readonly JsonSerializerOptions JsonOut = new() { WriteIndented = true, Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };

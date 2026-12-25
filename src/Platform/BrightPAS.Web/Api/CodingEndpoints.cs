@@ -24,12 +24,19 @@ public static class CodingEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/coding/events/{id:guid}/reportable.</summary>
     public sealed record ReportableRequest(bool Reportable, string? Reason);
+    /// <summary>Request body for POST /api/coding/events/{id:guid}/health-nz-error.</summary>
     public sealed record MessageRequest(string Message);
+    /// <summary>Request body for POST /api/coding/codes/import and POST /api/coding/nbrs/acknowledgement.</summary>
     public sealed record TextRequest(string Text);
+    /// <summary>Request body for POST /api/coding/nmds/files.</summary>
     public sealed record PeriodRequest(DateOnly PeriodTo);
+    /// <summary>Request body for POST /api/coding/nmds/files/{id:guid}/mark.</summary>
     public sealed record MarkRequest(SubmissionStatus Status, string? Notes);
+    /// <summary>Request body for POST /api/coding/nmds/files/{id:guid}/download and POST /api/coding/nbrs/batches/{id:guid}/download.</summary>
     public sealed record DownloadRequest(ExportOptions? Export);
+    /// <summary>Request body for PUT /api/coding/clinicians/{id:guid}.</summary>
     public sealed record RegistrationRequest(string ProfessionalGroup, string RegistrationNumber);
 
     private static object Shape(CodingCheck c) => new { level = c.Level.ToString(), c.Rule, c.Message, c.Item };

@@ -7,15 +7,22 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Scribe;
 
+/// <summary>Request body for PUT /api/scribe/settings.</summary>
 public sealed record SettingsEdit(ScribeProvider Provider, SpeechMode Speech, string? SpeechUrl, string? SpeechModel, string? SpeechKey, DraftMode Draft, string? DraftUrl, string? DraftModel, string? DraftKey,
     string? CloudPrivacyReference, string? MedowPiaReference, string? MedowSupplierAssessment, string? MedowAgreementReference, string? MedowLaunchUrl, int AudioRetentionDays);
+/// <summary>Returned by ScribeService.SettingsAsync.</summary>
 public sealed record SettingsView(ScribeProvider Provider, SpeechMode Speech, string? SpeechUrl, string? SpeechModel, bool SpeechKeySet, DraftMode Draft, string? DraftUrl, string? DraftModel, bool DraftKeySet,
     string? CloudPrivacyReference, string? CloudApprovedBy, DateTimeOffset? CloudApprovedAt, string? MedowPiaReference, string? MedowSupplierAssessment, string? MedowAgreementReference, string? MedowLaunchUrl,
     bool InboundTokenSet, string? MedowApprovedBy, DateTimeOffset? MedowApprovedAt, int AudioRetentionDays, bool DictationAvailable);
+/// <summary>Request body for POST /api/scribe/templates and PUT /api/scribe/templates/{id:guid}.</summary>
 public sealed record TemplateEdit(string Code, string Name, ScribeContext Context, string Sections);
+/// <summary>Request body for POST /api/scribe/dictionary and PUT /api/scribe/dictionary/{id:guid}.</summary>
 public sealed record TermEdit(string Term, string? SoundsLike, string Category);
+/// <summary>Request body for POST /api/scribe/sessions.</summary>
 public sealed record NewSession(Guid PatientId, Guid? BookingId, ScribeContext Context, Guid TemplateId);
+/// <summary>Returned by ScribeService.EnginesAsync, and passed to ScribeEngines.TranscribeAsync.</summary>
 public sealed record Engine(string Url, string? Model, string? Key);
+/// <summary>Returned by ScribeService.AccuracyAsync.</summary>
 public sealed record AccuracyRow(string Clinician, string Engine, int Sessions, decimal? MeanEditPercent, decimal? MaxEditPercent);
 
 /// <summary>BrightPAS Scribe state: settings, templates with governance approval, the custom dictionary, AI-recording consent and sessions. Every action is audited.</summary>

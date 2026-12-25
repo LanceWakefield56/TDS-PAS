@@ -34,23 +34,33 @@ public enum BcmaMode { Off = 0, Advise = 1, Enforce = 2 }
 /// <summary>Off: print only. Simulator: training (nothing leaves BrightPAS). Nzeps: the NZ electronic prescription service (Health NZ), once connected.</summary>
 public enum NzepsProvider { Off = 1, Simulator = 2, Nzeps = 3 }
 
+/// <summary>Choices for OrderInput.Kind and MedOrder.Kind.</summary>
 public enum OrderKind { Once = 1, Regular = 2, AsNeeded = 3 }
 
+/// <summary>Choices for MedOrder.Status.</summary>
 public enum OrderStatus { Active = 1, Given = 2, Stopped = 3 }
 
+/// <summary>Choices for BcmaScan.Result.</summary>
 public enum BcmaResult { Clear = 1, Warnings = 2, Overridden = 3, Stopped = 4 }
 
+/// <summary>Choices for Prescription.Status.</summary>
 public enum RxStatus { Draft = 1, Signed = 2, Sent = 3, Failed = 4, Cancelled = 5 }
 
+/// <summary>Settings for prescribing and barcode checks (one row).</summary>
 public sealed class RxSettings
 {
     public int Id { get; set; } = 1;
+    /// <summary>Barcode checks off, advise or enforce.</summary>
     public BcmaMode BcmaMode { get; set; } = BcmaMode.Off;
     /// <summary>Warn when a medicine is given without a current order on the chart (anaesthetists' theatre drugs are usually not ordered first).</summary>
     public bool WarnWithoutOrder { get; set; }
+    /// <summary>Which prescription service; see the values.</summary>
     public NzepsProvider Provider { get; set; } = NzepsProvider.Off;
+    /// <summary>Web address of the NZ ePrescription Service.</summary>
     public string? NzepsUrl { get; set; }
+    /// <summary>Client id issued by Health NZ.</summary>
     public string? NzepsClientId { get; set; }
+    /// <summary>Key, encrypted.</summary>
     public string? NzepsKeyProtected { get; set; }
     /// <summary>HPI facility id of TDS (Fxxxxx-C), printed and sent with every prescription.</summary>
     public string? FacilityHpi { get; set; }
@@ -96,8 +106,11 @@ public sealed class MedOrder
     public string PrescribedBy { get; set; } = "";
     public DateTimeOffset? StoppedAt { get; set; }
     public string? StoppedBy { get; set; }
+    /// <summary>Why it was stopped.</summary>
     public string? StopReason { get; set; }
+    /// <summary>How many times it was given.</summary>
     public int TimesGiven { get; set; }
+    /// <summary>When it was last given.</summary>
     public DateTimeOffset? LastGivenAt { get; set; }
 }
 
@@ -107,20 +120,29 @@ public sealed class BcmaScan
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
     public Guid EpisodeId { get; set; }
+    /// <summary>The medicine order.</summary>
     public Guid? OrderId { get; set; }
     /// <summary>The emr.Medications row, once saved.</summary>
     public Guid? MedicationId { get; set; }
     public string Medicine { get; set; } = "";
     public DateTimeOffset At { get; set; }
+    /// <summary>User who scanned.</summary>
     public string User { get; set; } = "";
+    /// <summary>Advise or enforce at the time.</summary>
     public BcmaMode Mode { get; set; }
+    /// <summary>True when the wristband was scanned.</summary>
     public bool PatientScanned { get; set; }
+    /// <summary>True when it was the right patient.</summary>
     public bool? PatientMatched { get; set; }
+    /// <summary>True when the pack was scanned.</summary>
     public bool PackScanned { get; set; }
+    /// <summary>Pack barcode number (GTIN).</summary>
     public string? Gtin { get; set; }
+    /// <summary>Batch number from the pack.</summary>
     public string? Batch { get; set; }
     public DateOnly? Expiry { get; set; }
     public string? Serial { get; set; }
+    /// <summary>True when it was the right medicine.</summary>
     public bool? PackMatched { get; set; }
     public BcmaResult Result { get; set; }
     public string? OverrideReason { get; set; }
@@ -145,31 +167,38 @@ public sealed class Prescription
     public string CreatedBy { get; set; } = "";
     public DateTimeOffset? SignedAt { get; set; }
     public DateTimeOffset? SentAt { get; set; }
+    /// <summary>Reference from the prescription service.</summary>
     public string? SendReference { get; set; }
+    /// <summary>Error from the prescription service.</summary>
     public string? SendError { get; set; }
     public DateTimeOffset? CancelledAt { get; set; }
     public string? CancelledBy { get; set; }
     public string? CancelReason { get; set; }
+    /// <summary>How many times it was printed.</summary>
     public int TimesPrinted { get; set; }
     public List<PrescriptionItem> Items { get; set; } = [];
 }
 
+/// <summary>One medicine on a prescription.</summary>
 public sealed class PrescriptionItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PrescriptionId { get; set; }
     public Guid? MedicineId { get; set; }
     public string Medicine { get; set; } = "";
+    /// <summary>NZMT medicine id.</summary>
     public string? NzmtId { get; set; }
     /// <summary>Directions as the patient reads them ("Take 1 or 2 tablets every 4 to 6 hours when needed for pain. Max 8 in 24 hours.").</summary>
     public string Directions { get; set; } = "";
     public decimal Quantity { get; set; }
     public string Unit { get; set; } = "tablet";
+    /// <summary>Number of repeats.</summary>
     public int Repeats { get; set; }
     /// <summary>A controlled drug – needs the prescriber's own signature on the printed copy.</summary>
     public bool Controlled { get; set; }
 }
 
+/// <summary>Database tables of the Prescribing and barcode medicine checks module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class RxDbContext(DbContextOptions<RxDbContext> options) : DbContext(options)
 {
     public const string Schema = "rx";
@@ -276,6 +305,7 @@ public sealed class RxDbContext(DbContextOptions<RxDbContext> options) : DbConte
     }
 }
 
+/// <summary>Lets the dotnet ef tool create RxDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class RxDbContextFactory : IDesignTimeDbContextFactory<RxDbContext>
 {
     public RxDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<RxDbContext>()

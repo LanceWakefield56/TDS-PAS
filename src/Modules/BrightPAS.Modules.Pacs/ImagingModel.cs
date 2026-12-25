@@ -27,6 +27,7 @@ public sealed class ImagingModule : IPasModule
     }
 }
 
+/// <summary>Choices for Study.Status.</summary>
 public enum StudyStatus { Unmatched = 1, Filed = 2, Deleted = 3 }
 
 /// <summary>How the study was put with its patient.</summary>
@@ -35,6 +36,7 @@ public enum MatchMethod { Accession = 1, PatientIdAndBirthDate = 2, Person = 3 }
 /// <summary>Where the pictures came from. Network is for the later vendor link (DICOM C-STORE).</summary>
 public enum ImageSource { Upload = 1, Folder = 2, Network = 3, Demo = 4 }
 
+/// <summary>Choices for ImagingRequest.Status.</summary>
 public enum RequestStatus { Requested = 1, Done = 2, Cancelled = 3 }
 
 /// <summary>
@@ -48,14 +50,17 @@ public sealed class ImagingRequest
     /// <summary>The episode (theatre booking) the imaging is for, if any.</summary>
     public Guid? BookingId { get; set; }
     public string AccessionNumber { get; set; } = "";
+    /// <summary>DICOM id given to the study.</summary>
     public string StudyInstanceUid { get; set; } = "";
     /// <summary>DICOM modality code: CR, DX, CT, MR, US, XA, RF, MG, OT.</summary>
     public string Modality { get; set; } = "DX";
+    /// <summary>Examination asked for.</summary>
     public string Examination { get; set; } = "";
     public string? BodyPart { get; set; }
     public string? ClinicalNotes { get; set; }
     public DateOnly? WantedOn { get; set; }
     public RequestStatus Status { get; set; } = RequestStatus.Requested;
+    /// <summary>The study that answered the request.</summary>
     public Guid? StudyId { get; set; }
     public DateTimeOffset RequestedAt { get; set; }
     public string RequestedBy { get; set; } = "";
@@ -72,48 +77,66 @@ public sealed class Study
     public Guid? PatientId { get; set; }
     /// <summary>The episode (theatre booking) the study belongs to, if any.</summary>
     public Guid? BookingId { get; set; }
+    /// <summary>The imaging request it answers.</summary>
     public Guid? RequestId { get; set; }
     public MatchMethod? MatchedBy { get; set; }
+    /// <summary>Accession number linking it to the request.</summary>
     public string? AccessionNumber { get; set; }
+    /// <summary>Date in the image files.</summary>
     public DateOnly? StudyDate { get; set; }
+    /// <summary>Time in the image files.</summary>
     public string? StudyTime { get; set; }
     public string? Description { get; set; }
     /// <summary>Modalities in the study, comma separated (e.g. "CR" or "CT,SR").</summary>
     public string Modalities { get; set; } = "";
     public string? BodyPart { get; set; }
+    /// <summary>Referrer in the image files.</summary>
     public string? ReferringPhysician { get; set; }
+    /// <summary>Where the images were taken.</summary>
     public string? Institution { get; set; }
     // What the pictures themselves say about the patient (kept so a person can check the match).
+    /// <summary>Patient id in the image files.</summary>
     public string? FilePatientId { get; set; }
+    /// <summary>Patient name in the image files.</summary>
     public string? FilePatientName { get; set; }
+    /// <summary>Date of birth in the image files.</summary>
     public DateOnly? FileBirthDate { get; set; }
+    /// <summary>Sex in the image files.</summary>
     public string? FileSex { get; set; }
     public ImageSource Source { get; set; }
     public DateTimeOffset ReceivedAt { get; set; }
     public string ReceivedBy { get; set; } = "";
     public DateTimeOffset? FiledAt { get; set; }
     public string? FiledBy { get; set; }
+    /// <summary>Number of images.</summary>
     public int ImageCount { get; set; }
     public long Bytes { get; set; }
     /// <summary>Radiology report or clinician's note on the images (free text).</summary>
     public string? Report { get; set; }
+    /// <summary>When the report was written.</summary>
     public DateTimeOffset? ReportAt { get; set; }
+    /// <summary>User who wrote the report.</summary>
     public string? ReportBy { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }
     public string? DeletedBy { get; set; }
+    /// <summary>Why it was deleted.</summary>
     public string? DeletedReason { get; set; }
     public List<Series> Series { get; set; } = [];
 }
 
+/// <summary>One series of images in a study.</summary>
 public sealed class Series
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid StudyId { get; set; }
     public string SeriesInstanceUid { get; set; } = "";
+    /// <summary>DICOM modality code.</summary>
     public string Modality { get; set; } = "";
+    /// <summary>Number of the series in the study.</summary>
     public int? SeriesNumber { get; set; }
     public string? Description { get; set; }
     public string? BodyPart { get; set; }
+    /// <summary>Number of images.</summary>
     public int ImageCount { get; set; }
     public List<Image> Images { get; set; } = [];
 }
@@ -122,19 +145,29 @@ public sealed class Series
 public sealed class Image
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>The study.</summary>
     public Guid StudyId { get; set; }
     public Guid SeriesId { get; set; }
     public string SopInstanceUid { get; set; } = "";
+    /// <summary>DICOM kind of image.</summary>
     public string SopClassUid { get; set; } = "";
+    /// <summary>Number of the image in its series.</summary>
     public int? InstanceNumber { get; set; }
+    /// <summary>Height in pixels.</summary>
     public int Rows { get; set; }
+    /// <summary>Width in pixels.</summary>
     public int Columns { get; set; }
+    /// <summary>Number of frames.</summary>
     public int Frames { get; set; } = 1;
+    /// <summary>How pixel values become grey or colour.</summary>
     public string? Photometric { get; set; }
+    /// <summary>DICOM encoding of the file.</summary>
     public string TransferSyntax { get; set; } = "";
     /// <summary>False when BrightPAS cannot draw it (e.g. a compression it has no decoder for, or a report object); it can still be downloaded.</summary>
     public bool Viewable { get; set; }
+    /// <summary>Suggested brightness.</summary>
     public double? WindowCentre { get; set; }
+    /// <summary>Suggested contrast.</summary>
     public double? WindowWidth { get; set; }
     /// <summary>Millimetres per pixel (row, column) when the file says, for future measuring.</summary>
     public string? PixelSpacing { get; set; }
@@ -144,6 +177,7 @@ public sealed class Image
     public DateTimeOffset ReceivedAt { get; set; }
 }
 
+/// <summary>Database tables of the Imaging (PACS) module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class ImagingDbContext(DbContextOptions<ImagingDbContext> options) : DbContext(options)
 {
     public const string Schema = "imaging";
@@ -230,6 +264,7 @@ public sealed class ImagingDbContext(DbContextOptions<ImagingDbContext> options)
     }
 }
 
+/// <summary>Lets the dotnet ef tool create ImagingDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class ImagingDbContextFactory : IDesignTimeDbContextFactory<ImagingDbContext>
 {
     public ImagingDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<ImagingDbContext>()

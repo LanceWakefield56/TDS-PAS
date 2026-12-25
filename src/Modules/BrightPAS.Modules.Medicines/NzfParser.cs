@@ -7,14 +7,18 @@ namespace BrightPAS.Modules.Medicines;
 /// <summary>One line of text from a PDF page: left position (points), font size, bold, and the words joined.</summary>
 public sealed record NzfLine(int Page, double X, double Size, bool Bold, string Text);
 
+/// <summary>Returned by NzfParser.ParseDosing and NzfParser.ReadPopulationLine.</summary>
 public sealed record NzfDoseRow(string Indication, string Route, string RouteCodes, string Population, string Dose,
     int? MinAgeYears, int? MaxAgeYears, decimal? MinWeightKg, decimal? MaxWeightKg, bool Neonate,
     string? Unit, decimal? MaxSingle, decimal? MaxSinglePerKg, decimal? MaxDaily, decimal? MaxDailyPerKg, decimal? IntervalHours, bool Titration);
 
+/// <summary>Input to NzfParser.ParsePreps.</summary>
 public sealed record NzfPrep(string Form, string Strength, string? Subsidy);
 
+/// <summary>Returned by NzfParser.ParseMono.</summary>
 public sealed record NzfMono(string Name, string? Synonyms, string? Chapter, IReadOnlyDictionary<string, string> Sections, IReadOnlyList<NzfDoseRow> Doses, IReadOnlyList<NzfPrep> Preparations);
 
+/// <summary>Returned by NzfParser.Parse, and passed to NzfService.AddNamesAsync.</summary>
 public sealed record NzfDocumentParsed(string Edition, int? Release, DateOnly? ReleaseDate, IReadOnlyList<NzfMono> Monographs, IReadOnlyList<string> Problems);
 
 /// <summary>

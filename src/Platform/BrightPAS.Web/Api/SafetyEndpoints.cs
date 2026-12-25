@@ -22,10 +22,15 @@ public static class SafetyEndpoints
         return (from ?? t.AddDays(-30), t);
     }
 
+    /// <summary>Request body for POST /api/medrec/import.</summary>
     public sealed record CsvBody(string? Csv);
+    /// <summary>Request body for POST /api/safeguarding/restraints/{id:guid}/debrief and POST /api/photos/photos/{id:guid}/withdraw.</summary>
     public sealed record TextBody(string? Text);
+    /// <summary>Request body for POST /api/photos/photos.</summary>
     public sealed record PhotoBody(Guid PatientId, Guid? WoundId, PhotoKind Kind, string? BodySite, PhotoConsent Consent, decimal? LengthMm, decimal? WidthMm, decimal? DepthMm, string? Note, string? ContentBase64);
+    /// <summary>Request body for POST /api/theatreutil/sessions/{id:guid}/order.</summary>
     public sealed record OrderBody(IReadOnlyList<Guid>? Order);
+    /// <summary>Request body for POST /api/safeguarding/restraints/download and POST /api/theatreutil/download.</summary>
     public sealed record DownloadBody(DateOnly? From, DateOnly? To, ExportOptions? Export);
 
     public static void MapSafetyEndpoints(this IEndpointRouteBuilder app)

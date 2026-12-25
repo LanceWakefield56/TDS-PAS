@@ -17,12 +17,19 @@ public static class RecordsEndpoints
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
 
+    /// <summary>Request body for POST /api/records/scans.</summary>
     public sealed record UploadBody(string? FileName, string? ContentBase64);
+    /// <summary>Request body for POST /api/records/scans/{id:guid}/reject.</summary>
     public sealed record ReasonBody(string? Reason);
+    /// <summary>Request body for POST /api/records/downtime/{id:guid}/end.</summary>
     public sealed record NotesBody(string? Notes);
+    /// <summary>Request body for POST /api/records/rules/starter.</summary>
     public sealed record CountryBody(string? Country);
+    /// <summary>Request body for PUT /api/records/settings/destruction.</summary>
     public sealed record AllowBody(bool Allowed);
+    /// <summary>Request body for POST /api/records/downtime/pack and POST /api/records/retention/register.</summary>
     public sealed record ExportBody(ExportOptions? Export);
+    /// <summary>Request body for POST /api/records/retention/{id:guid}/archive.</summary>
     public sealed record PasswordBody(string? Password);
 
     public static void MapRecordsEndpoints(this IEndpointRouteBuilder app)

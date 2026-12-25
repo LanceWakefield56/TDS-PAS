@@ -19,6 +19,7 @@ namespace BrightPAS.Web.Integration;
 /// <summary>Live state of each listener, shown on the messaging dashboard.</summary>
 public sealed class MessagingRuntime
 {
+    /// <summary>Input to MessagingRuntime.Set.</summary>
     public sealed record ListenerState(Guid InterfaceId, string Kind, int Port, bool Running, string? Problem, DateTimeOffset Since, int Connections, DateTimeOffset? LastActivity);
     private readonly ConcurrentDictionary<Guid, ListenerState> _states = new();
     public IReadOnlyDictionary<Guid, ListenerState> States => _states;
@@ -34,6 +35,7 @@ public sealed class MessagingRuntime
 /// <summary>Inbound processing: store → hand to a BrightPAS module (e.g. lab results) → acknowledge → run the flows.</summary>
 public sealed class MessagingPipeline(MessagingService messages, FlowService flows, IServiceProvider sp, LicenceCache licence, TimeProvider clock, ILogger<MessagingPipeline> log)
 {
+    /// <summary>Returned by MessagingPipeline.ReceiveAsync and MessagingPipeline.ProcessAsync.</summary>
     public sealed record InboundResult(Guid MessageId, MsgStatus Status, string? Ack, string? Error);
 
     public async Task<InboundResult> ReceiveAsync(Interface i, string content, string receivedBy, Guid? parentId = null, CancellationToken ct = default)

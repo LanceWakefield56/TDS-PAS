@@ -519,7 +519,10 @@ app.MapFallbackToFile("index.html").AllowAnonymous(); // the app shell itself ho
 try { app.Run(); }
 catch (Exception ex) when (ex is not OperationCanceledException) { BrightPAS.Web.Security.PasLogging.StartupFailed(ex, builder.Configuration); throw; }
 
+/// <summary>Request body for POST /api/setup/first-admin/start.</summary>
 internal sealed record StartFirstAdmin(string Code, string UserName, string DisplayName, string Password);
+/// <summary>Request body for POST /api/setup/first-admin/complete.</summary>
 internal sealed record CompleteFirstAdmin(string Code, string UserName, string TotpCode);
 
+/// <summary>Starts the web site: registers modules, security, workers and endpoints. The order of the middleware matters.</summary>
 public partial class Program;

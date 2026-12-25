@@ -174,6 +174,7 @@ public sealed class PatientsDbContext(DbContextOptions<PatientsDbContext> option
     }
 }
 
+/// <summary>Lets the dotnet ef tool create PatientsDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class PatientsDbContextFactory : IDesignTimeDbContextFactory<PatientsDbContext>
 {
     public PatientsDbContext CreateDbContext(string[] args) =>

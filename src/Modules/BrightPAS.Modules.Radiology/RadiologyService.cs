@@ -5,19 +5,28 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Radiology;
 
+/// <summary>Request body for POST /api/radiology/rooms.</summary>
 public sealed record RoomInput(Guid? Id, string Code, string Name, string Modality, Guid? SiteId, bool IsActive);
+/// <summary>Request body for POST /api/radiology/exams.</summary>
 public sealed record ExamInput(Guid? Id, string Code, string Name, string Modality, string? BodyPart, int Minutes, bool UsesContrast, bool IsActive);
+/// <summary>Request body for POST /api/radiology/orders.</summary>
 public sealed record OrderInput(Guid PatientId, Guid ExamId, Priority Priority, OrderSource Source, string ClinicalQuestion, string? Referrer);
+/// <summary>Request body for POST /api/radiology/orders/{id:guid}/book.</summary>
 public sealed record BookInput(Guid RoomId, DateOnly Date, TimeOnly Time);
+/// <summary>Request body for POST /api/radiology/orders/{id:guid}/perform.</summary>
 public sealed record PerformInput(decimal? Dose, string? DoseUnit, bool ContrastGiven, PregnancyCheck Pregnancy, string? Note);
+/// <summary>Request body for POST /api/radiology/orders/{id:guid}/report.</summary>
 public sealed record ReportInput(string? Findings, string? Conclusion, bool Critical, string? CriticalToldTo);
+/// <summary>Request body for PUT /api/radiology/settings.</summary>
 public sealed record RisSettingsInput(bool RequireVetting, bool RequirePregnancyCheck, int RoutineReportHours, int UrgentReportHours, int StatReportHours);
 
+/// <summary>Returned by RadiologyService.ListAsync, RadiologyService.ForPatientAsync and others.</summary>
 public sealed record OrderRow(Guid Id, string Number, Guid PatientId, string Patient, string? Nhi, int? Age, string Sex, Guid ExamId, string Exam, string Modality, bool UsesContrast,
     string Priority, string Source, string ClinicalQuestion, string? Referrer, string Status, DateTimeOffset RequestedAt, string RequestedBy, string? Protocol, string? RejectReason,
     Guid? RoomId, string? Room, DateTimeOffset? BookedFor, int? Minutes, DateTimeOffset? PerformedAt, string? PerformedBy, decimal? Dose, string? DoseUnit, bool ContrastGiven, string Pregnancy,
     bool NeedsPregnancyCheck, string? Findings, string? Conclusion, bool Critical, string? CriticalToldTo, DateTimeOffset? CriticalToldAt, DateTimeOffset? ReportedAt, string? ReportedBy,
     string? Addenda, string? ImagingAccession, int? ReportDueInMinutes, bool Overdue);
+/// <summary>Returned by RadiologyService.StatsAsync.</summary>
 public sealed record RisStats(DateOnly From, DateOnly To, int Ordered, int Performed, int Reported, int Rejected, int Cancelled, int Critical, int? MedianWaitHours,
     int? MedianReportMinutes, int ReportedLate, IReadOnlyList<KeyValuePair<string, int>> ByModality, IReadOnlyList<KeyValuePair<string, int>> ByPriority);
 

@@ -6,11 +6,16 @@ using BrightPAS.Modules.Theatre;
 
 namespace BrightPAS.Modules.Nursing;
 
+/// <summary>Request body for POST /api/nursing/loan-items.</summary>
 public sealed record LoanItemInput(Guid? Id, string? Name, string? Category, string? AssetTag, string? Notes, Guid? SiteId = null);
+/// <summary>Request body for POST /api/nursing/loans.</summary>
 public sealed record LendInput(Guid ItemId, Guid PatientId, Guid? BookingId, DateOnly? DueBack, string? Notes);
+/// <summary>Request body for POST /api/nursing/loans/{id:guid}/return.</summary>
 public sealed record ReturnInput(string? Condition, bool Withdraw, string? WithdrawReason);
+/// <summary>Returned by LoanService.ItemsAsync.</summary>
 public sealed record LoanItemRow(Guid Id, string Name, string? Category, string AssetTag, string Status, string? Notes, string? WithdrawnReason, Guid? LoanId,
     string? Patient, Guid? PatientId, DateOnly? DueBack, bool Overdue, Guid? SiteId = null);
+/// <summary>Returned by LoanService.LoansAsync.</summary>
 public sealed record LoanRow(Guid Id, Guid ItemId, string Item, string AssetTag, Guid PatientId, string Patient, string Mrn, DateTimeOffset LoanedAt, string LoanedBy,
     DateOnly? DueBack, DateTimeOffset? ReturnedAt, string? ReturnedBy, string? ReturnCondition, string? Notes, bool Overdue);
 

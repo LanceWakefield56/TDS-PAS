@@ -18,6 +18,7 @@ public static class NasCredential
 
     public static string DefaultPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BrightPAS", "Secrets", "nas-credential.bin");
 
+    /// <summary>The network share user name and encrypted password as kept in the file.</summary>
     private sealed record Stored(string Share, string User, string Password);
 
     /// <summary>The share part of a path (\\nas\BrightPAS\copies → \\nas\BrightPAS).</summary>
@@ -76,6 +77,7 @@ public static class NasCredential
         };
     }
 
+    /// <summary>The structure Windows needs to connect to a network share.</summary>
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct NetResource
     {

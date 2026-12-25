@@ -11,6 +11,7 @@ public sealed class AddOnChoice
     public int Quantity { get; set; } = 1;
 }
 
+/// <summary>Part of EstimateInputs.OtherCharges, EstimateInputs.Adjustment and others.</summary>
 public sealed class ChargeLine
 {
     public string? Description { get; set; }
@@ -42,8 +43,10 @@ public sealed class EstimateInputs
     }, JsonSerializerOptions.Web);
 }
 
+/// <summary>Part of CalcResult.Lines and CalcResult.Additional.</summary>
 public sealed record CalcLine(string Label, decimal? Amount, string? Display = null, string? Note = null);
 
+/// <summary>Returned by EstimateCalculator.Calculate and EstimateService.PreviewAsync, and passed to EstimateCalculator.Warn.</summary>
 public sealed class CalcResult
 {
     public string Title { get; set; } = "";

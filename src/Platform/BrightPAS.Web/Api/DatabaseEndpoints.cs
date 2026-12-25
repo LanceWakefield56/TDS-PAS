@@ -7,6 +7,7 @@ namespace BrightPAS.Web.Api;
 /// <summary>Move the database (0.38.0, ADR 0051): system administrators only.</summary>
 public static class DatabaseEndpoints
 {
+    /// <summary>Request body for POST /api/admin/database/switch.</summary>
     public sealed record SwitchRequest(string? Confirm);
 
     public static void MapDatabaseEndpoints(this IEndpointRouteBuilder app)

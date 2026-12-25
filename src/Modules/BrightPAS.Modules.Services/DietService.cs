@@ -5,7 +5,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Services;
 
+/// <summary>Request body for POST /api/services/diets.</summary>
 public sealed record DietInput(Guid PatientId, string Diet, int? FoodLevel, int? DrinkLevel, string? Allergies, string? Notes, string Ward, string? Bed);
+/// <summary>Returned by DietService.CurrentAsync, DietService.ForPatientAsync and others.</summary>
 public sealed record DietRow(Guid Id, PatientBrief? Patient, string Diet, int? FoodLevel, string Food, int? DrinkLevel, string Drink, string? Allergies, string? Notes,
     string Ward, string? Bed, DateTimeOffset OrderedAt, string OrderedBy, DateTimeOffset? EndedAt, string? EndedBy);
 

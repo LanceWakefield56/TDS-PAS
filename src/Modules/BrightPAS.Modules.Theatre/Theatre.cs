@@ -9,6 +9,7 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Theatre;
 
+/// <summary>The Theatre bookings module. Theatre lists, procedure bookings and the day's list.</summary>
 public sealed class TheatreModule : IPasModule
 {
     public const string Id = "theatre";
@@ -28,7 +29,9 @@ public sealed class TheatreSession
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid LocationId { get; set; }
     public DateOnly Date { get; set; }
+    /// <summary>Start time.</summary>
     public TimeOnly StartTime { get; set; }
+    /// <summary>End time.</summary>
     public TimeOnly EndTime { get; set; }
     public SessionType Type { get; set; }
     /// <summary>Surgeon or endoscopist (core.Clinicians).</summary>
@@ -36,12 +39,14 @@ public sealed class TheatreSession
     /// <summary>Anaesthetist (core.Clinicians), if any.</summary>
     public Guid? AnaesthetistId { get; set; }
     public string? Notes { get; set; }
+    /// <summary>True when the list was cancelled.</summary>
     public bool IsCancelled { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
     public List<TheatreBooking> Bookings { get; set; } = [];
 }
 
+/// <summary>Choices for TheatreSession.Type, SessionTemplate.Type, NewSession.Type and others.</summary>
 public enum SessionType { Surgical = 1, Endoscopy = 2, Mixed = 3 }
 
 /// <summary>A recurring theatre list, e.g. "Dr Hall, Theatre 1, Tuesday 08:00–12:30, every week". Lists are generated from templates for a date range.</summary>
@@ -49,21 +54,28 @@ public sealed class SessionTemplate
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid LocationId { get; set; }
+    /// <summary>Day of the week.</summary>
     public DayOfWeek DayOfWeek { get; set; }
+    /// <summary>Start time.</summary>
     public TimeOnly StartTime { get; set; }
+    /// <summary>End time.</summary>
     public TimeOnly EndTime { get; set; }
+    /// <summary>Surgery, endoscopy or mixed.</summary>
     public SessionType Type { get; set; }
     public Guid SurgeonId { get; set; }
     public Guid? AnaesthetistId { get; set; }
     /// <summary>1 = every week, 2 = every second week, … counted from <see cref="StartsOn"/>.</summary>
     public int EveryWeeks { get; set; } = 1;
+    /// <summary>First date.</summary>
     public DateOnly StartsOn { get; set; }
+    /// <summary>Last date.</summary>
     public DateOnly? EndsOn { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
 }
 
+/// <summary>A patient's place on a theatre list.</summary>
 public sealed class TheatreBooking
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -90,10 +102,15 @@ public sealed class TheatreBooking
     public List<BookingCheck> Checks { get; set; } = [];
     /// <summary>Office only: entered in the external billing systems (e.g. Incisive and Xero).</summary>
     public bool BilledExternally { get; set; }
+    /// <summary>When the patient entered theatre.</summary>
     public TimeOnly? TheatreIn { get; set; }
+    /// <summary>When the patient left theatre.</summary>
     public TimeOnly? TheatreOut { get; set; }
+    /// <summary>Instrument trays needed.</summary>
     public string? TraysNeeded { get; set; }
+    /// <summary>Instrument trays used.</summary>
     public string? TraysUsed { get; set; }
+    /// <summary>Equipment to borrow.</summary>
     public string? LoanItems { get; set; }
     /// <summary>Endoscope used (traceability).</summary>
     public string? ScopeId { get; set; }
@@ -103,14 +120,18 @@ public sealed class TheatreBooking
 public sealed class BookingCheck
 {
     public Guid BookingId { get; set; }
+    /// <summary>Which item on the booking checklist.</summary>
     public string ItemKey { get; set; } = "";
     public DateTimeOffset CheckedAt { get; set; }
     public string CheckedBy { get; set; } = "";
 }
 
+/// <summary>Choices for TheatreBooking.Payment, NewBooking.Payment, BookingDetails.Payment.</summary>
 public enum PaymentType { NotSet = 0, SelfFunded = 1, Insurer = 2, Acc = 3, HealthNz = 4, NoCharge = 5 }
 
+/// <summary>Choices for Appointment.Kind and NewAppointment.Kind.</summary>
 public enum AppointmentKind { Consultation = 1, FollowUp = 2, PhoneCall = 3, PreAdmission = 4, Other = 5 }
+/// <summary>Choices for Appointment.Status.</summary>
 public enum AppointmentStatus { Booked = 1, Confirmed = 2, Arrived = 3, Completed = 4, Cancelled = 5, DidNotAttend = 6 }
 
 /// <summary>A clinic appointment that is not a theatre case: consultation, follow-up, phone call or pre-admission visit.</summary>
@@ -119,13 +140,17 @@ public sealed class Appointment
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
     public DateOnly Date { get; set; }
+    /// <summary>Start time.</summary>
     public TimeOnly StartTime { get; set; }
+    /// <summary>Length in minutes.</summary>
     public int DurationMinutes { get; set; } = 15;
     public AppointmentKind Kind { get; set; }
     /// <summary>Clinician seen (core.Clinicians).</summary>
     public Guid ClinicianId { get; set; }
     public Guid? LocationId { get; set; }
+    /// <summary>True when it is free.</summary>
     public bool NoCharge { get; set; }
+    /// <summary>True until it is confirmed.</summary>
     public bool IsTentative { get; set; }
     public AppointmentStatus Status { get; set; } = AppointmentStatus.Booked;
     public string? CancelReason { get; set; }
@@ -134,10 +159,14 @@ public sealed class Appointment
     public string CreatedBy { get; set; } = "";
 }
 
+/// <summary>Choices for TheatreBooking.Laterality and NewBooking.Laterality.</summary>
 public enum Laterality { NotApplicable = 0, Left = 1, Right = 2, Bilateral = 3 }
+/// <summary>Choices for TheatreBooking.Anaesthetic and NewBooking.Anaesthetic.</summary>
 public enum AnaestheticType { General = 1, Sedation = 2, Regional = 3, Local = 4, None = 5 }
+/// <summary>Choices for TheatreBooking.Status.</summary>
 public enum BookingStatus { Booked = 1, Confirmed = 2, Arrived = 3, InTheatre = 4, Recovery = 5, Discharged = 6, Cancelled = 7, DidNotAttend = 8 }
 
+/// <summary>Database tables of the Theatre bookings module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class TheatreDbContext(DbContextOptions<TheatreDbContext> options) : DbContext(options)
 {
     public const string Schema = "theatre";
@@ -218,6 +247,7 @@ public sealed class TheatreDbContext(DbContextOptions<TheatreDbContext> options)
     }
 }
 
+/// <summary>Lets the dotnet ef tool create TheatreDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class TheatreDbContextFactory : IDesignTimeDbContextFactory<TheatreDbContext>
 {
     public TheatreDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<TheatreDbContext>()
@@ -225,28 +255,39 @@ public sealed class TheatreDbContextFactory : IDesignTimeDbContextFactory<Theatr
             s => s.MigrationsHistoryTable("__EFMigrationsHistory", TheatreDbContext.Schema)).Options);
 }
 
+/// <summary>Request body for POST /api/theatre/sessions.</summary>
 public sealed record NewSession(Guid LocationId, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, SessionType Type, Guid SurgeonId, Guid? AnaesthetistId, string? Notes);
+/// <summary>Request body for POST /api/theatre/templates.</summary>
 public sealed record TemplateEdit(Guid? Id, Guid LocationId, DayOfWeek DayOfWeek, TimeOnly StartTime, TimeOnly EndTime, SessionType Type, Guid SurgeonId,
     Guid? AnaesthetistId, int EveryWeeks, DateOnly StartsOn, DateOnly? EndsOn, bool IsActive);
+/// <summary>Returned by TheatreService.GenerateFromTemplatesAsync.</summary>
 public sealed record GenerateResult(int Created, IReadOnlyList<string> Skipped);
 
+/// <summary>Request body for POST /api/theatre/bookings.</summary>
 public sealed record NewBooking(Guid SessionId, Guid PatientId, string Procedure, Laterality Laterality, int DurationMinutes, AnaestheticType Anaesthetic,
     string? Notes, bool AcceptWarnings = false, PaymentType Payment = PaymentType.NotSet, bool IsTentative = false);
+/// <summary>Request body for PUT /api/theatre/bookings/{id:guid}/details.</summary>
 public sealed record BookingDetails(bool IsTentative, PaymentType Payment, string? DepositNote, IReadOnlyList<string>? Checklist, bool BilledExternally,
     TimeOnly? TheatreIn, TimeOnly? TheatreOut, string? TraysNeeded, string? TraysUsed, string? LoanItems, string? ScopeId, string? Notes);
+/// <summary>Request body for POST /api/theatre/appointments.</summary>
 public sealed record NewAppointment(Guid PatientId, DateOnly Date, TimeOnly StartTime, int DurationMinutes, AppointmentKind Kind, Guid ClinicianId, Guid? LocationId,
     bool NoCharge, bool IsTentative, string? Notes, bool AcceptWarnings = false);
+/// <summary>Returned by TheatreService.AppointmentsAsync, and passed to ListPrivacy.Apply.</summary>
 public sealed record AppointmentView(Guid Id, Guid PatientId, string PatientName, string? Nhi, string Mrn, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime,
     int DurationMinutes, string Kind, Guid ClinicianId, string Clinician, string? LocationName, bool NoCharge, bool IsTentative, string Status, string? CancelReason, string? Notes);
+/// <summary>Returned by TheatreService.BookAsync.</summary>
 public sealed record BookingResult(TheatreBooking? Booking, IReadOnlyList<string> Errors, IReadOnlyList<string> Warnings);
 
+/// <summary>Returned by TheatreService.BookingWithSessionAsync, and passed to ListPrivacy.Apply.</summary>
 public sealed record BookingView(Guid Id, Guid PatientId, string PatientName, string? Nhi, string Mrn, DateOnly DateOfBirth, int Order, string Procedure,
     string Laterality, int DurationMinutes, string Anaesthetic, string Status, string? CancelReason, string? Notes, TimeOnly PlannedStart, TimeOnly PlannedEnd,
     bool IsTentative, string Payment, string? DepositNote, IReadOnlyList<string> Checklist, bool BilledExternally, TimeOnly? TheatreIn, TimeOnly? TheatreOut,
     string? TraysNeeded, string? TraysUsed, string? LoanItems, string? ScopeId, string? Phone);
+/// <summary>Returned by TheatreService.SessionsAsync, TheatreService.BookingWithSessionAsync and others, and passed to ListPrivacy.FullFor.</summary>
 public sealed record SessionView(Guid Id, Guid LocationId, string LocationName, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Type, Guid SurgeonId, string Surgeon,
     Guid? AnaesthetistId, string? Anaesthetist, string? Notes, bool IsCancelled, int BookedMinutes, int AvailableMinutes, bool Overrun, IReadOnlyList<BookingView> Bookings);
 
+/// <summary>Theatre lists, bookings and appointments: overlaps, order and planned times, status changes and the booking gates of other modules.</summary>
 public sealed class TheatreService(TheatreDbContext db, PasDbContext core, PatientsDbContext patients, AuditWriter audit, TimeProvider clock, IEnumerable<BrightPAS.Core.Modules.IBookingConfirmGate> gates)
 {
     /// <summary>Minutes allowed between cases for cleaning and set-up when planning start times.</summary>

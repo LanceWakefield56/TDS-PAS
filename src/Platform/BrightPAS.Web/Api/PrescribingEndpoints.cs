@@ -13,7 +13,9 @@ public static class PrescribingEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/prescribing/orders/{id:guid}/stop and POST /api/prescribing/prescriptions/{id:guid}/cancel.</summary>
     public sealed record StopRequest(string? Reason);
+    /// <summary>Request body for POST /api/prescribing/scan.</summary>
     public sealed record ScanRequest(Guid PatientId, string? Wristband, string? Pack);
 
     private static object SettingsView(RxSettings s) => new

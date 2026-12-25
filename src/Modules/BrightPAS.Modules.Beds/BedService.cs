@@ -6,19 +6,30 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Beds;
 
+/// <summary>Request body for POST /api/beds/wards.</summary>
 public sealed record WardInput(Guid? Id, string Code, string Name, string? Specialty, Guid? SiteId, bool IsActive, int SortOrder);
+/// <summary>Request body for POST /api/beds/beds.</summary>
 public sealed record BedInput(Guid? Id, Guid WardId, string Code, string? Features, bool IsActive, int SortOrder);
+/// <summary>Input to BedService.RequestAsync.</summary>
 public sealed record RequestInput(Guid PatientId, AdmissionSource Source, string Specialty, string? Consultant, string? Reason, string? Needs, Guid? EdAttendanceId = null);
+/// <summary>Request body for POST /api/beds/admissions/{id:guid}/discharge.</summary>
 public sealed record DischargeInput(DischargeDestination Destination, string? Note);
+/// <summary>Request body for PUT /api/beds/settings.</summary>
 public sealed record SettingsInput(int RequestWaitHours, int OccupancyWarnPercent);
 
+/// <summary>Part of BedRow.Patient.</summary>
 public sealed record Occupant(Guid AdmissionId, string Number, Guid PatientId, string Patient, string? Nhi, int? Age, string Specialty, string? Consultant,
     DateTimeOffset AdmittedAt, int Days, DateOnly? ExpectedDischarge, bool DueToday, bool PastExpected);
+/// <summary>Part of WardRow.BedList.</summary>
 public sealed record BedRow(Guid Id, string Code, string? Features, string State, string? ClosedReason, DateTimeOffset? StateSince, Occupant? Patient);
+/// <summary>Part of Board.Wards.</summary>
 public sealed record WardRow(Guid Id, string Code, string Name, string? Specialty, int Beds, int Occupied, int Free, int Cleaning, int Closed, int OccupancyPercent, bool Busy, IReadOnlyList<BedRow> BedList);
+/// <summary>Part of Board.Requests.</summary>
 public sealed record RequestRow(Guid Id, string Number, Guid PatientId, string Patient, string? Nhi, string Source, string Specialty, string? Consultant,
     string? Reason, string? Needs, DateTimeOffset RequestedAt, int WaitMinutes, bool Overdue, Guid? EdAttendanceId);
+/// <summary>Returned by BedService.BoardAsync.</summary>
 public sealed record Board(IReadOnlyList<WardRow> Wards, IReadOnlyList<RequestRow> Requests, int Beds, int Occupied, int Free, int OccupancyPercent, int DueOutToday);
+/// <summary>Returned by BedService.StatsAsync.</summary>
 public sealed record BedStats(DateOnly From, DateOnly To, int Admissions, int Discharges, double? AverageStayDays, int? MedianWaitMinutes,
     int DischargedBeforeEleven, int BedDaysUsed, int BedDaysAvailable, int OccupancyPercent, IReadOnlyList<KeyValuePair<string, int>> ByDestination);
 

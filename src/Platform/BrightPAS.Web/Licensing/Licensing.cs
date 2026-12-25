@@ -17,6 +17,7 @@ public sealed class LicenceCache
     internal void Set(LicenceStatus s, string code, DateTimeOffset at) { _status = s; InstallationCode = code; CheckedAt = at; }
 }
 
+/// <summary>Reads the installed licence and activation and says which modules may be used.</summary>
 public sealed class LicensingService(PasDbContext db, LicenceCache cache, TimeProvider clock, IConfiguration config,
     IHttpClientFactory httpFactory, AuditWriter audit, ILogger<LicensingService> log)
 {
@@ -189,6 +190,7 @@ public sealed class LicenceHeartbeat(IServiceScopeFactory scopes, ILogger<Licenc
     }
 }
 
+/// <summary>RequireModule: refuses an endpoint when its module is not licensed. Every module endpoint must use it.</summary>
 public static class LicensingEndpointExtensions
 {
     /// <summary>

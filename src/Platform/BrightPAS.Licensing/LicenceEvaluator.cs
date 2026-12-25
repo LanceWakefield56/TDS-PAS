@@ -10,6 +10,7 @@ namespace BrightPAS.Licensing;
 /// </summary>
 public static class LicenceEvaluator
 {
+    /// <summary>Input to LicenceEvaluator.Evaluate.</summary>
     public sealed record Input(
         string? LicenceText,
         string InstallationCode,

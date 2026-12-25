@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Equity;
 
+/// <summary>Small helpers for this project: trimmed text, reference numbers and money.</summary>
 internal static class Eq
 {
     public static string? Trim(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(s.Trim().Length, max)];
@@ -14,8 +15,11 @@ internal static class Eq
 }
 
 // ================================================================== funding eligibility
+/// <summary>Request body for POST /api/eligibility/checks.</summary>
 public sealed record EligibilityEdit(Guid PatientId, EligibilityBasis Basis, string? Evidence, string? DocumentNumber, DateOnly? VisaExpires, bool TwoYears, bool PreviouslyEligible, string? Notes);
+/// <summary>Request body for POST /api/eligibility/accounts.</summary>
 public sealed record NonResidentEdit(Guid PatientId, string? Treatment, string? Country, string? Insurer, string? PolicyNumber, string? InsurerContact, decimal Estimate, decimal? Deposit, bool AccCovered, string? Notes);
+/// <summary>Request body for POST /api/eligibility/accounts/{id:guid}/step.</summary>
 public sealed record AccountStep(string Step, decimal? Amount, string? Reference);
 
 /// <summary>
@@ -182,8 +186,11 @@ public sealed class EligibilityService(EligDbContext db, PatientsDbContext patie
 }
 
 // ================================================================== equity
+/// <summary>Request body for POST /api/equity/whanau.</summary>
 public sealed record WhanauEdit(Guid PatientId, string? Name, string? Relationship, WhanauRole Role, string? Phone, string? Email, string? Iwi, bool IsPrimary, string? Notes);
+/// <summary>Input to EquityService.SetIwiAsync.</summary>
 public sealed record IwiEdit(string? Iwi, string? Hapu, string? Marae);
+/// <summary>Returned by EquityService.CheckCode, and passed to EquityService.PatientEquity.</summary>
 public sealed record EthnicityCheckResult(string Code, string Group, bool Valid, bool Residual);
 
 /// <summary>
@@ -301,6 +308,7 @@ public sealed class EquityService(EqDbContext db, PatientsDbContext patients, Au
         return null;
     }
 
+    /// <summary>Returned by EquityService.ForPatientAsync.</summary>
     public sealed record PatientEquity(IReadOnlyList<WhanauContact> Whanau, IReadOnlyList<IwiAffiliation> Iwi, EthnicityReview? Review, IReadOnlyList<EthnicityCheckResult> Codes, string Prioritised, IReadOnlyList<string> Problems);
 
     public async Task<PatientEquity?> ForPatientAsync(Guid patientId, CancellationToken ct = default)
@@ -314,7 +322,9 @@ public sealed class EquityService(EqDbContext db, PatientsDbContext patients, Au
             codes.Select(CheckCode).ToList(), Prioritised(codes), Problems(codes, review is { SelfIdentified: true }));
     }
 
+    /// <summary>Input to EquityService.QualitySummary.</summary>
     public sealed record QualityRow(Guid PatientId, string Name, string? Nhi, IReadOnlyList<string> Problems);
+    /// <summary>Returned by EquityService.QualityAsync.</summary>
     public sealed record QualitySummary(int Patients, int Recorded, int Residual, int Reviewed, IReadOnlyList<QualityRow> Rows);
 
     /// <summary>Ethnicity data quality across non-test patients: recorded, residual codes, confirmed with the patient; and the first problems to fix.</summary>
@@ -337,10 +347,15 @@ public sealed class EquityService(EqDbContext db, PatientsDbContext patients, Au
 }
 
 // ================================================================== Australian private billing
+/// <summary>Request body for POST /api/aubilling/items.</summary>
 public sealed record PlItemEdit(string? BillingCode, string? Name, string? Sponsor, string? Group, decimal Benefit);
+/// <summary>Request body for POST /api/aubilling/uses.</summary>
 public sealed record PlUseEdit(Guid PatientId, Guid ItemId, int Quantity, string? Serial, string? Surgeon, DateOnly? UsedOn);
+/// <summary>Request body for POST /api/aubilling/claims.</summary>
 public sealed record TerminalClaimEdit(Guid PatientId, FundTerminal Terminal, string? Fund, string? MemberNumber, string? MemberRef, string? Items, decimal Fee);
+/// <summary>Request body for POST /api/aubilling/claims/{id:guid}/answer.</summary>
 public sealed record TerminalAnswer(bool Approved, decimal Benefit, string? ResponseCode, string? ResponseText, string? TerminalRef);
+/// <summary>Request body for POST /api/aubilling/pbs.</summary>
 public sealed record PbsEdit(Guid PatientId, string? PbsCode, string? Medicine, int Quantity, int Repeats, bool Concessional, bool SafetyNet, decimal Dpmq);
 
 /// <summary>
@@ -588,6 +603,7 @@ public sealed class AuBillingService(AubDbContext db, PatientsDbContext patients
         return (d, []);
     }
 
+    /// <summary>Returned by AuBillingService.TallyAsync.</summary>
     public sealed record SafetyNetTally(decimal Spent, decimal Threshold, bool Reached);
 
     /// <summary>What this patient has paid this calendar year at this hospital towards the safety net (their family's other pharmacies are not known).</summary>
@@ -610,10 +626,15 @@ public sealed class AuBillingService(AubDbContext db, PatientsDbContext patients
 }
 
 // ================================================================== ward audits
+/// <summary>Part of AuditTemplate.Questions.</summary>
 public sealed record AuditQuestion(string Key, string Text);
+/// <summary>Returned by AuditCatalogue.Find.</summary>
 public sealed record AuditTemplate(string Key, string Name, string Description, bool HandHygiene, IReadOnlyList<AuditQuestion> Questions);
+/// <summary>Input to WardAuditService.FinishAsync.</summary>
 public sealed record ResponseEdit(string Key, AuditAnswer Answer, string? Comment);
+/// <summary>Input to WardAuditService.FinishAsync.</summary>
 public sealed record ObservationEdit(int Moment, HhRole Role, HhAction Action, bool Gloves);
+/// <summary>Input to WardAuditService.FinishAsync.</summary>
 public sealed record ActionEdit(string? Text, string? Owner, DateOnly? DueOn);
 
 /// <summary>Ward audits (0.82.0, ADR 0099): the built-in audit forms and their scoring.</summary>
@@ -644,6 +665,7 @@ public static class AuditCatalogue
     public static AuditTemplate? Find(string key) => All.FirstOrDefault(t => string.Equals(t.Key, key, StringComparison.Ordinal));
 }
 
+/// <summary>Hand hygiene and ward audits: starts them, records answers, scores them and follows up actions.</summary>
 public sealed class WardAuditService(WaDbContext db, AuditWriter audit, TimeProvider clock)
 {
     public async Task<(AuditRun? Run, IReadOnlyList<string> Errors)> StartAsync(string templateKey, string? ward, string user, CancellationToken ct = default)
@@ -719,6 +741,7 @@ public sealed class WardAuditService(WaDbContext db, AuditWriter audit, TimeProv
         return q.OrderByDescending(r => r.StartedAt).Take(200).ToListAsync(ct);
     }
 
+    /// <summary>Returned by WardAuditService.DetailAsync.</summary>
     public sealed record RunDetail(AuditRun Run, IReadOnlyList<AuditResponse> Responses, IReadOnlyList<HhObservation> Observations, IReadOnlyList<AuditAction> Actions);
 
     public async Task<RunDetail?> DetailAsync(Guid id, CancellationToken ct = default)
@@ -732,6 +755,7 @@ public sealed class WardAuditService(WaDbContext db, AuditWriter audit, TimeProv
     public Task<List<AuditAction>> OpenActionsAsync(CancellationToken ct = default) =>
         db.Actions.AsNoTracking().Where(a => a.DoneAt == null).OrderBy(a => a.DueOn).Take(300).ToListAsync(ct);
 
+    /// <summary>Returned by WardAuditService.SummaryAsync.</summary>
     public sealed record SummaryRow(string Ward, string Month, string Audit, int Audits, int Score, int Possible, int Percent);
 
     /// <summary>Scores by ward, month and audit for the last <paramref name="months"/> months (NZ time).</summary>
@@ -765,11 +789,14 @@ public sealed class WardAuditService(WaDbContext db, AuditWriter audit, TimeProv
 }
 
 // ================================================================== visitors
+/// <summary>Request body for PUT /api/visitors/rules.</summary>
 public sealed record VisitRuleEdit(string? Ward, TimeOnly OpenFrom, TimeOnly OpenTo, int MaxPerPatient, int MaxOnWard, int OutbreakMaxPerPatient, bool OutbreakOn, bool Screening, string? Note);
+/// <summary>Request body for POST /api/visitors/visits.</summary>
 public sealed record SignInEdit(string? Ward, Guid? PatientId, string? VisitorName, string? Phone, string? Relationship, bool Unwell, bool CloseContact, string? ExceptionReason);
 
 /// <summary>Wards in an active outbreak (from infection control, when that module is licensed).</summary>
 public interface IActiveOutbreaks { Task<IReadOnlySet<string>> WardsAsync(CancellationToken ct = default); }
+/// <summary>Used when infection control is not installed: no ward has an outbreak.</summary>
 public sealed class NoOutbreaks : IActiveOutbreaks { public Task<IReadOnlySet<string>> WardsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()); }
 
 /// <summary>
@@ -797,6 +824,7 @@ public sealed class VisitorService(VisDbContext db, IActiveOutbreaks outbreaks, 
         return [];
     }
 
+    /// <summary>Returned by VisitorService.WardsAsync.</summary>
     public sealed record WardState(VisitRule Rule, bool Outbreak, bool OutbreakFromInfectionControl, int OnWard, int Limit);
 
     public async Task<IReadOnlyList<WardState>> WardsAsync(CancellationToken ct = default)
@@ -887,9 +915,13 @@ public sealed class VisitorService(VisDbContext db, IActiveOutbreaks outbreaks, 
 }
 
 // ================================================================== staff health
+/// <summary>Request body for POST /api/staffhealth/vaccinations.</summary>
 public sealed record VaccinationEdit(string? StaffKey, string? StaffName, Vaccine Vaccine, string? Dose, DateOnly? GivenOn, bool Immune, bool Declined, string? DeclineReason, string? Evidence, DateOnly? NextDueOn);
+/// <summary>Request body for POST /api/staffhealth/exposures.</summary>
 public sealed record ExposureEdit(string? StaffKey, string? StaffName, DateTimeOffset? HappenedAt, ExposureKind Kind, string? Location, string? Description, Guid? SourcePatientId, bool SourceKnown, bool FirstAidDone, string? AccClaim);
+/// <summary>Request body for POST /api/staffhealth/fittests.</summary>
 public sealed record FitTestEdit(string? StaffKey, string? StaffName, string? Mask, string? Size, string? Method, FitResult Result, int? FitFactor, DateOnly? TestedOn);
+/// <summary>Returned by StaffHealthService.DueAsync, and passed to StaffHealthService.StaffRecord.</summary>
 public sealed record DueItem(string Kind, string StaffKey, string StaffName, string What, DateOnly DueOn, bool Overdue, Guid Id);
 
 /// <summary>
@@ -1044,6 +1076,7 @@ public sealed class StaffHealthService(ShDbContext db, AuditWriter audit, TimePr
         return vac.Concat(fit).Concat(fol).OrderBy(d => d.DueOn).ThenBy(d => d.StaffName, StringComparer.Ordinal).ToList();
     }
 
+    /// <summary>Returned by StaffHealthService.RecordAsync.</summary>
     public sealed record StaffRecord(string StaffKey, IReadOnlyList<StaffVaccination> Vaccinations, IReadOnlyList<Exposure> Exposures, IReadOnlyList<ExposureFollowUp> FollowUps, IReadOnlyList<FitTest> FitTests, IReadOnlyList<DueItem> Due);
 
     public async Task<StaffRecord> RecordAsync(string staffKey, CancellationToken ct = default)
@@ -1055,6 +1088,7 @@ public sealed class StaffHealthService(ShDbContext db, AuditWriter audit, TimePr
             await db.FitTests.AsNoTracking().Where(f => f.StaffKey == staffKey).OrderByDescending(f => f.TestedOn).ToListAsync(ct), await DueAsync(60, staffKey, ct));
     }
 
+    /// <summary>Returned by StaffHealthService.StaffAsync.</summary>
     public sealed record StaffRow(string StaffKey, string StaffName, int Vaccinations, int OpenExposures, DateOnly? FitDue);
 
     public async Task<IReadOnlyList<StaffRow>> StaffAsync(CancellationToken ct = default)

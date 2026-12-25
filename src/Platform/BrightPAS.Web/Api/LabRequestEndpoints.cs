@@ -21,13 +21,21 @@ public static class LabRequestEndpoints
     private static IResult Done(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Done(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/labrequests/sheets/import.</summary>
     public sealed record ImportSheetBody(string? Name, Guid? DestinationId, string? FileName, string? Text);
+    /// <summary>Request body for POST /api/labrequests/requests/{id:guid}/cancel.</summary>
     public sealed record ReasonBody(string? Reason);
+    /// <summary>Request body for POST /api/labrequests/requests/{id:guid}/form.</summary>
     public sealed record FormBody(ExportOptions? Export);
+    /// <summary>Request body for POST /api/labrequests/requests/{id:guid}/labels.</summary>
     public sealed record LabelsBody(Guid? PrinterId);
+    /// <summary>Request body for POST /api/labrequests/results/{reportId:guid}/release.</summary>
     public sealed record ReleaseBody(Guid PatientId, string? Note);
+    /// <summary>Request body for POST /api/selfbook/rooms/book.</summary>
     public sealed record RoomsBookBody(string? Nhi, DateOnly DateOfBirth, string? FamilyName, Guid SessionId, TimeOnly Time, VisitKind Kind, string? Reason);
+    /// <summary>Request body for POST /api/selfbook/shortnotice/{id:guid}/offer.</summary>
     public sealed record OfferBody(string? Slot, Guid? SessionId, TimeOnly? Time);
+    /// <summary>Request body for POST /api/selfbook/offers/{id:guid}/answer.</summary>
     public sealed record AnswerBody(OfferOutcome Outcome);
 
     public static void MapLabRequestEndpoints(this IEndpointRouteBuilder app)

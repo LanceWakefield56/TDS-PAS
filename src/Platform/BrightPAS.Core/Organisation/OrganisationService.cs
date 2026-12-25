@@ -5,14 +5,18 @@ using BrightPAS.Core.Data;
 
 namespace BrightPAS.Core.Organisation;
 
+/// <summary>Request body for PUT /api/admin/organisation/.</summary>
 public sealed record OrganisationDetails(string OrganisationName, string? HpiOrganisationId, string SiteName, string? HpiFacilityId, string? AddressLine1,
     string? AddressLine2, string? Suburb, string? City, string? Postcode, string? Phone, string? Email);
 
+/// <summary>Request body for POST /api/admin/organisation/locations.</summary>
 public sealed record LocationEdit(Guid? Id, Guid FacilityId, string Code, string Name, LocationType Type, bool IsActive, int SortOrder);
 
+/// <summary>Request body for POST /api/admin/organisation/clinicians.</summary>
 public sealed record ClinicianEdit(Guid? Id, string Name, ClinicianType Type, string? Specialty, string? HpiCpn, string? Phone, string? Email, string? PracticeName,
     string? UserName, bool IsActive, int? Colour = null);
 
+/// <summary>Request body for POST /api/admin/organisation/procedures.</summary>
 public sealed record ProcedureEdit(Guid? Id, string Code, string Name, string Service, int DefaultMinutes, string DefaultAnaesthetic, bool SideRequired, string? FeeCode, bool IsActive);
 
 /// <summary>Organisation set-up screens: clinic details, theatres and rooms, clinician register and procedure catalogue. Every change is audited.</summary>

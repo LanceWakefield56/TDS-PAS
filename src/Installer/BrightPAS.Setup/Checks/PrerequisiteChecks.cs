@@ -86,6 +86,7 @@ public static class PrerequisiteChecks
         }),
     ];
 
+    /// <summary>One check: its name, group and the test to run.</summary>
     internal sealed class Check(string category, string name, Func<SetupContext, ISystemProbe, CheckResult> run) : IPrerequisiteCheck
     {
         public string Name => name;

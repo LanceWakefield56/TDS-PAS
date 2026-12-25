@@ -14,8 +14,11 @@ public static class NursingEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/nursing/pathways/{id:guid}/end.</summary>
     public sealed record EndRequest(bool Stop, string? Reason);
+    /// <summary>Request body for POST /api/nursing/loan-items/{id:guid}/withdraw.</summary>
     public sealed record ReasonRequest(string? Reason);
+    /// <summary>Request body for POST /api/nursing/care/referrals/{id:guid}/close.</summary>
     public sealed record CloseReferralRequest(bool Decline, string? Outcome);
 
     public static void MapNursingEndpoints(this IEndpointRouteBuilder app)

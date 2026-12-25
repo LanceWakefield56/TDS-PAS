@@ -13,8 +13,11 @@ public static class PharmacyEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/pharmacy/requests/{id:guid}/cancel.</summary>
     public sealed record ReasonBody(string? Reason);
+    /// <summary>Request body for POST /api/pharmacy/requests/{id:guid}/check.</summary>
     public sealed record CheckBody(bool Approve, string? Note);
+    /// <summary>Request body for POST /api/pharmacy/requests/{id:guid}/dispense.</summary>
     public sealed record WitnessBody(string? Witness);
 
     public static void MapPharmacyEndpoints(this IEndpointRouteBuilder app)

@@ -52,6 +52,7 @@ public static class CsvText
     public static string Row(params string?[] cells) => string.Join(",", cells.Select(Cell));
 }
 
+/// <summary>Returned by MigrationService.Read, and passed to MigrationService.DuplicatesAsync.</summary>
 public sealed record MigrationRow(int RowNumber, PatientRegistration Patient, string? OldId);
 
 /// <summary>
@@ -249,6 +250,7 @@ public sealed class MigrationService(MigDbContext db, PatientsDbContext patients
     public const string Template = "family_name,given_names,date_of_birth,sex,nhi,mobile,home_phone,email,address1,address2,suburb,city,postcode,old_id\r\n";
 }
 
+/// <summary>Request body for PUT /api/erp/settings.</summary>
 public sealed record ErpSettingsEdit(ErpSystem System, string? Company, string? Currency, string? ReceivablesAccount, string? SalesAccount, string? TaxAccount, string? BankAccount, string? CostCentre, string? JournalSource, string? TimeCode);
 
 /// <summary>One general ledger line (debit or credit).</summary>

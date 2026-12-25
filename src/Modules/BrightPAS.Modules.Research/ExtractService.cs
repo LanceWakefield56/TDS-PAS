@@ -14,6 +14,7 @@ public interface IDatasetSource
     Task<IReadOnlyList<DataRow>> RowsAsync(DateOnly @from, DateOnly to, CancellationToken ct);
 }
 
+/// <summary>Request body for POST /api/research/extracts.</summary>
 public sealed record ExtractEdit(string Title, string Dataset, DeidLevel Level, DateOnly FromDate, DateOnly ToDate, ExtractPurpose Purpose, string Recipient,
     string? EthicsReference, string? MaoriDataGovernance, int SmallCell, bool RemoveSmallGroups, IReadOnlyList<string> Columns);
 

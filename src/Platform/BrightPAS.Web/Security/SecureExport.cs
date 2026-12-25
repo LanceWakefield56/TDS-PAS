@@ -25,6 +25,7 @@ public sealed record ExportOptions(bool Protect, string? Password, string? Forma
 /// </summary>
 public sealed class SecureExportService(SettingsService settings, AuditWriter audit, TimeProvider clock)
 {
+    /// <summary>Input to SecureExportService.ExportAsync and SecureExportService.Zip.</summary>
     public sealed record ExportFile(string Name, byte[] Content);
 
     public async Task<IResult> ExportAsync(ExportOptions? options, string baseName, IReadOnlyList<ExportFile> files, string user, string what, string? patientId = null,

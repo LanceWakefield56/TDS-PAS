@@ -7,9 +7,13 @@ namespace BrightPAS.Web.Api;
 /// <summary>System administration API: users, roles and permissions, organisation settings and the audit log (administrator permissions only).</summary>
 public static class AdminEndpoints
 {
+    /// <summary>Request body for POST /api/admin/users/.</summary>
     public sealed record CreateUserRequest(string UserName, string DisplayName, string[] Roles, string Password);
+    /// <summary>Request body for PUT /api/admin/users/{id:guid}/roles.</summary>
     public sealed record RolesRequest(string[] Roles);
+    /// <summary>Request body for POST /api/admin/users/{id:guid}/reset-password.</summary>
     public sealed record PasswordRequest(string Password);
+    /// <summary>Request body for POST /api/admin/licence/.</summary>
     public sealed record LicenceUpload(string? Text);
 
     public static void MapAdminEndpoints(this IEndpointRouteBuilder app)

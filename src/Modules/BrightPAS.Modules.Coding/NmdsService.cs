@@ -10,6 +10,7 @@ namespace BrightPAS.Modules.Coding;
 /// <summary>One record for the private hospital load file.</summary>
 public sealed record NmdsRecord(string RecordId, string Purchaser, string Agency, string Facility, Patient Patient, CodedEpisode Episode, IReadOnlyList<CodedItem> Items, string CodingSystem);
 
+/// <summary>Returned by NmdsService.PreviewAsync.</summary>
 public sealed record NmdsPreview(IReadOnlyList<Guid> Ready, IReadOnlyList<string> Problems, int Resubmissions, string? FileName);
 
 /// <summary>

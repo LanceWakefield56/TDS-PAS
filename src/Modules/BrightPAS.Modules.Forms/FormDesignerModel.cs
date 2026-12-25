@@ -3,10 +3,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Forms;
 
+/// <summary>Choices for FormDesign.Category.</summary>
 public enum FormCategory { Clinical = 1, Consent = 2, Audit = 3, Cssd = 4, Admin = 5, PatientQuestionnaire = 6 }
+/// <summary>Choices for FormDesignVersion.Status.</summary>
 public enum DesignStatus { Draft = 1, Testing = 2, Published = 3, Retired = 4 }
+/// <summary>Choices for FormDesignVersion.Source.</summary>
 public enum DesignSource { Designer = 1, Csv = 2, Fhir = 3, Pdf = 4, Copy = 5 }
+/// <summary>Choices for FormField.Type and FieldEdit.Type.</summary>
 public enum FieldType { Heading = 1, Text = 2, LongText = 3, Number = 4, Date = 5, YesNo = 6, Choice = 7, MultiChoice = 8, Signature = 9, Calculated = 10, Nhi = 11 }
+/// <summary>Choices for FormEntry.Status.</summary>
 public enum EntryStatus { InProgress = 1, Completed = 2, Voided = 3 }
 
 /// <summary>A form (spec 7.23) – the code stays the same across versions.</summary>
@@ -29,10 +34,13 @@ public sealed class FormDesignVersion
     public int Version { get; set; }
     public DesignStatus Status { get; set; } = DesignStatus.Draft;
     public DesignSource Source { get; set; } = DesignSource.Designer;
+    /// <summary>Text at the top of the form.</summary>
     public string? Header { get; set; }
+    /// <summary>Text at the bottom of the form.</summary>
     public string? Footer { get; set; }
     /// <summary>Third-party or licensed content (e.g. a licensed outcome measure): who holds the licence. Publishing a flagged form needs it.</summary>
     public bool ThirdParty { get; set; }
+    /// <summary>Copyright or licence of the form.</summary>
     public string? LicenceNote { get; set; }
     public string? ApprovedBy { get; set; }
     public DateTimeOffset? ApprovedAt { get; set; }
@@ -44,34 +52,46 @@ public sealed class FormDesignVersion
     public List<FormField> Fields { get; set; } = [];
 }
 
+/// <summary>One field on a designed form.</summary>
 public sealed class FormField
 {
     public Guid VersionId { get; set; }
     public string Key { get; set; } = "";
     public int Sequence { get; set; }
+    /// <summary>Section heading it sits under.</summary>
     public string? Section { get; set; }
     public string Label { get; set; } = "";
+    /// <summary>Kind of field; see the values.</summary>
     public FieldType Type { get; set; }
+    /// <summary>True when it must be answered.</summary>
     public bool Required { get; set; }
+    /// <summary>Lowest number allowed.</summary>
     public decimal? Min { get; set; }
+    /// <summary>Highest number allowed.</summary>
     public decimal? Max { get; set; }
     /// <summary>Show only when the field <see cref="ShowIfKey"/> has the value <see cref="ShowIfValue"/>.</summary>
     public string? ShowIfKey { get; set; }
+    /// <summary>Shown only when the other field has this value.</summary>
     public string? ShowIfValue { get; set; }
     /// <summary>Calculated fields: bmi(weight,height) · sum(a,b,…) (scores of choices, yes = 1) · count(a,b,…) (answers that are yes).</summary>
     public string? Calculation { get; set; }
     /// <summary>The record data element the answer flows into (see <see cref="FormLogic.DataElements"/>).</summary>
     public string? MapsTo { get; set; }
+    /// <summary>Help text under the field.</summary>
     public string? Help { get; set; }
     public List<FieldOption> Options { get; set; } = [];
 }
 
+/// <summary>One choice of a field on a designed form.</summary>
 public sealed class FieldOption
 {
+    /// <summary>The form version.</summary>
     public Guid VersionId { get; set; }
+    /// <summary>Which field.</summary>
     public string FieldKey { get; set; } = "";
     public int Sequence { get; set; }
     public string Value { get; set; } = "";
+    /// <summary>Points the choice adds.</summary>
     public int? Score { get; set; }
 }
 
@@ -91,13 +111,16 @@ public sealed class FormEntry
     public List<EntryValue> Values { get; set; } = [];
 }
 
+/// <summary>One answer on a filled-in form.</summary>
 public sealed class EntryValue
 {
     public Guid EntryId { get; set; }
+    /// <summary>Which field.</summary>
     public string FieldKey { get; set; } = "";
     public string Value { get; set; } = "";
 }
 
+/// <summary>How the form designer's tables are stored (keys, lengths, indexes); called from the Forms database context.</summary>
 public static class FormDesignerModel
 {
     public static void Configure(ModelBuilder b)

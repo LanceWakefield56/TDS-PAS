@@ -6,13 +6,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.LabRequests;
 
+/// <summary>Request body for PUT /api/selfbook/settings.</summary>
 public sealed record SbkSettingsEdit(bool PatientsOn, bool RoomsOn);
+/// <summary>Request body for PUT /api/selfbook/clinics.</summary>
 public sealed record OnlineClinicEdit(Guid ClinicId, bool ForPatients, bool ForRooms, bool NewPatients, int DaysAhead, int MinNoticeHours, string? Note);
+/// <summary>Returned by SelfBookService.OnlineClinicsAsync.</summary>
 public sealed record OnlineClinicRow(Guid ClinicId, string Code, string Name, string Specialty, string? Clinician, bool ForPatients, bool ForRooms, bool NewPatients, int DaysAhead, int MinNoticeHours, string? Note);
+/// <summary>Returned by SelfBookService.SlotsAsync.</summary>
 public sealed record FreeSlot(Guid SessionId, Guid ClinicId, string Clinic, string Specialty, string? Clinician, string? Location, DateOnly Date, TimeOnly Time, DateTimeOffset StartsAt);
+/// <summary>Request body for POST /api/selfbook/shortnotice.</summary>
 public sealed record ShortNoticeInput(Guid PatientId, ShortNoticeKind Kind, Guid? ClinicId, string? Surgeon, string? Procedure, int Minutes, int NoticeHours, string Days, string? Note);
+/// <summary>Returned by SelfBookService.ShortNoticeAsync, SelfBookService.RowsAsync and others.</summary>
 public sealed record ShortNoticeRow(Guid Id, Guid PatientId, string Patient, string? Nhi, string? Mobile, string Kind, Guid? ClinicId, string? Clinic, string? Surgeon, string? Procedure,
     int Minutes, int NoticeHours, string Days, string? Note, string Status, DateTimeOffset AddedAt, DateTimeOffset? LastOfferAt, int Offers);
+/// <summary>Returned by SelfBookService.FreedSlotsAsync.</summary>
 public sealed record FreedSlot(Guid SessionId, Guid ClinicId, string Clinic, DateOnly Date, TimeOnly Time, DateTimeOffset StartsAt, int Minutes, int Candidates);
 
 /// <summary>

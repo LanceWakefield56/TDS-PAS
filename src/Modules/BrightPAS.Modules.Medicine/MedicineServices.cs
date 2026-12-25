@@ -6,18 +6,30 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Medicine;
 
+/// <summary>Request body for POST /api/renal/patients.</summary>
 public sealed record RenalInput(Guid PatientId, DialysisModality Modality, string Access, decimal DryWeightKg, string Days, string? Shift, string? Chair, string? Notes, RenalStatus Status);
+/// <summary>Request body for POST /api/renal/patients/{id:guid}/sessions.</summary>
 public sealed record SessionInput(DateOnly Date, string? Chair, decimal PreWeightKg, decimal PostWeightKg, int Minutes, int? PreSystolic, int? PostSystolic, decimal? PreUrea, decimal? PostUrea, string? Complications);
+/// <summary>Request body for POST /api/bloodbank/groups.</summary>
 public sealed record GroupInput(Guid PatientId, string BloodGroup, bool AntibodiesFound, string? Antibodies, DateTimeOffset SampleAt, string? SpecialRequirements);
+/// <summary>Request body for POST /api/bloodbank/units.</summary>
 public sealed record UnitInput(string UnitNumber, BloodProduct Product, string BloodGroup, DateOnly Expires);
+/// <summary>Request body for POST /api/bloodbank/issue.</summary>
 public sealed record IssueInput(Guid PatientId, Guid UnitId, string Indication);
+/// <summary>Request body for POST /api/bloodbank/transfusions/{id:guid}/start.</summary>
 public sealed record CheckInput(string SecondChecker, string PatientNumberRead, string UnitNumberRead);
+/// <summary>Request body for POST /api/bloodbank/transfusions/{id:guid}/observations.</summary>
 public sealed record ObsInput(string Stage, decimal? Temperature, int? Pulse, int? Systolic, int? RespRate);
+/// <summary>Request body for POST /api/bloodbank/transfusions/{id:guid}/finish.</summary>
 public sealed record FinishInput(bool Completed, int? VolumeMl, string? Reaction, string? Note);
+/// <summary>Request body for POST /api/cardiology/procedures.</summary>
 public sealed record ProcedureInput(Guid PatientId, CardTestKind Kind, DateOnly Date, string? Rhythm, int? Lvef, string Findings, string? Operator);
+/// <summary>Request body for POST /api/cardiology/devices.</summary>
 public sealed record DeviceInput(Guid? Id, Guid PatientId, string Kind, string Maker, string Model, string Serial, DateOnly Implanted, bool MriConditional, int CheckMonths, DateOnly? LastCheck, bool IsActive, string? Note);
+/// <summary>Request body for POST /api/cardiology/scores and POST /api/medscores/scores.</summary>
 public sealed record ScoreInput(Guid PatientId, string Kind, Dictionary<string, string> Answers);
 
+/// <summary>Helpers that read the answers of a clinical form: text, yes/no and numbers.</summary>
 internal static class T
 {
     public static string? Trim(string? v, int max) => string.IsNullOrWhiteSpace(v) ? null : v.Trim() is var t && t.Length > max ? t[..max] : v.Trim();

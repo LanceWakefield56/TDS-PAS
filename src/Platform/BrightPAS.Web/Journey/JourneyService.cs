@@ -26,11 +26,13 @@ public enum StageState { Done, Now, Waiting, Blocked, Later, Skipped }
 /// <summary>One thing to do. <c>To</c> is a screen path in the app; <c>Permission</c> is what the person needs to do it.</summary>
 public sealed record JourneyAction(string Label, string To, string Permission);
 
+/// <summary>Returned by JourneyService.Skip, JourneyService.LaterStages and others, and passed to JourneyService.Build.</summary>
 public sealed record JourneyStage(string Key, string Label, StageState State, string? Detail, DateTimeOffset? When, JourneyAction? Action);
 
 /// <summary>One episode of care: from referral (or estimate, or booking) to coding.</summary>
 public sealed record JourneyCase(string Id, string Title, DateOnly? SurgeryDate, string Status, IReadOnlyList<JourneyStage> Stages, JourneyStage? Next, IReadOnlyList<string> Blockers);
 
+/// <summary>Returned by JourneyService.ForPatientAsync.</summary>
 public sealed record JourneyView(Guid PatientId, string Patient, string? Nhi, IReadOnlyList<JourneyCase> Cases, IReadOnlyList<JourneyAction> Starts);
 
 /// <summary>An item on someone's Today list: a patient, what to do and why.</summary>

@@ -13,6 +13,7 @@ using BrightPAS.Modules.Theatre;
 
 namespace BrightPAS.Modules.EBookings;
 
+/// <summary>Returned by EBookingImporter.ImportAsync.</summary>
 public sealed record ImportOutcome(int Received, IReadOnlyList<string> Numbers, IReadOnlyList<string> Problems);
 
 /// <summary>
@@ -103,6 +104,7 @@ public sealed class EBookingImporter(EBookingService service, PasDbContext core,
         public List<JsonFile>? Attachments { get; set; }
     }
 
+    /// <summary>The patient part of a booking request file.</summary>
     public sealed class JsonPatient
     {
         public string? Nhi { get; set; }
@@ -119,6 +121,7 @@ public sealed class EBookingImporter(EBookingService service, PasDbContext core,
         public string? Interpreter { get; set; }
     }
 
+    /// <summary>One attached file in a booking request file.</summary>
     public sealed class JsonFile
     {
         public string? Category { get; set; }
@@ -126,6 +129,7 @@ public sealed class EBookingImporter(EBookingService service, PasDbContext core,
         public string? ContentBase64 { get; set; }
     }
 
+    /// <summary>The whole booking request file as the rooms send it.</summary>
     private sealed class JsonEnvelope { public List<JsonBooking>? Bookings { get; set; } }
 
     private async Task<List<(EBookingInput?, string?, EBookingSource, string)>> FromJsonAsync(string text, CancellationToken ct)

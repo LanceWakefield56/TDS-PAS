@@ -15,6 +15,7 @@ using BrightPAS.Web.Licensing;
 
 namespace BrightPAS.Web.Integration;
 
+/// <summary>Input to EndoscopyDicomHost.Update.</summary>
 public sealed record EndoDicomStatus(bool Enabled, bool Listening, int Port, string AeTitle, string? Error, DateTimeOffset? LastActivity, int Images, int Videos, int Worklist, int Unmatched, string? ImportProblem = null);
 
 /// <summary>
@@ -170,8 +171,10 @@ public sealed class EndoscopyDicomHost(IServiceScopeFactory scopes, ILogger<Endo
     public override void Dispose() { Stop(); base.Dispose(); }
 }
 
+/// <summary>What the DICOM receiver needs for each connection.</summary>
 public sealed record EndoScpContext(string AeTitle, HashSet<string> CallingAes, List<IPAddress> TowerIps, bool AnyDevice, IServiceScopeFactory Scopes, EndoscopyDicomHost Host, ILogger Log);
 
+/// <summary>Receives endoscopy images over DICOM from allowed towers.</summary>
 public sealed class EndoDicomScp(INetworkStream stream, Encoding fallbackEncoding, ILogger log, DicomServiceDependencies dependencies)
     : DicomService(stream, fallbackEncoding, log, dependencies), IDicomServiceProvider, IDicomCEchoProvider, IDicomCFindProvider, IDicomCStoreProvider, IDicomNServiceProvider
 {
@@ -404,6 +407,7 @@ public sealed class EndoDicomScp(INetworkStream stream, Encoding fallbackEncodin
 /// </summary>
 public static class EndoDicomImport
 {
+    /// <summary>Returned by EndoDicomImport.StoreAsync.</summary>
     public sealed record Result(bool Stored, bool Matched, bool Video, string? Error, bool NotUnderstood = false);
 
     public static async Task<Result> StoreAsync(DicomDataset ds, string who, IServiceProvider sp, Guid? procedureId = null)

@@ -29,7 +29,9 @@ public sealed class FhirClient
 public sealed class FhirToken
 {
     public string TokenHash { get; set; } = "";
+    /// <summary>The connected system.</summary>
     public Guid ClientId { get; set; }
+    /// <summary>What it may read or write.</summary>
     public string Scopes { get; set; } = "";
     public DateTimeOffset ExpiresAt { get; set; }
 }
@@ -41,6 +43,7 @@ public sealed class FhirJti
     public DateTimeOffset ExpiresAt { get; set; }
 }
 
+/// <summary>Makes and checks the secrets and tokens of connected FHIR systems. Only hashes are stored.</summary>
 public static class FhirSecrets
 {
     public static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));

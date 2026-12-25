@@ -39,6 +39,7 @@ public static class ClinicalMaths
     }
 
     // ---- ICU: SOFA ----
+    /// <summary>The six organ scores that add up to the SOFA score.</summary>
     public sealed record SofaParts(int Respiration, int Coagulation, int Liver, int Cardiovascular, int Neurological, int Renal)
     {
         public int Total => Respiration + Coagulation + Liver + Cardiovascular + Neurological + Renal;

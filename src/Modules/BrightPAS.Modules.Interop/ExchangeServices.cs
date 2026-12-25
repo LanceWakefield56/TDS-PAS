@@ -7,8 +7,11 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Interop;
 
+/// <summary>Request body for PUT /api/exchange/settings.</summary>
 public sealed record ExchangeSettingsInput(ExchangeNetwork Network, string? Endpoint, bool Enabled);
+/// <summary>Input to ExchangeService.CreateShareAsync and ExchangeService.Document.</summary>
 public sealed record SummarySection(string Title, IReadOnlyList<string> Lines);
+/// <summary>Returned by ExchangeService.InboxAsync.</summary>
 public sealed record ReceivedRow(Received Item, string? Patient);
 
 /// <summary>
@@ -253,7 +256,9 @@ public sealed class ExchangeService(XchgDbContext db, PatientsDbContext patients
         await db.Received.AsNoTracking().Where(r => r.Id == receivedId).Select(r => r.Document).SingleOrDefaultAsync(ct);
 }
 
+/// <summary>Request body for PUT /api/openehr/settings.</summary>
 public sealed record EhrSettingsInput(string? CdrUrl, bool Enabled, string? SystemId);
+/// <summary>Input to OpenEhrService.VitalsAsync.</summary>
 public sealed record VitalReading(string Kind, decimal Value, DateTimeOffset At);
 
 /// <summary>

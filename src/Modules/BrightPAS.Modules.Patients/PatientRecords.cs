@@ -11,9 +11,12 @@ namespace BrightPAS.Modules.Patients;
 // Documents & scanning (0.10.0): attachments to the patient (optionally a booking). Contents are encrypted at rest.
 // =====================================================================================================================
 
+/// <summary>Choices for PatientDocument.Category and NewPatientDocument.Category.</summary>
 public enum DocumentCategory { Referral = 1, Consent = 2, Clinical = 3, Correspondence = 4, Identity = 5, Insurance = 6, Results = 7, Imaging = 8, Other = 9 }
+/// <summary>Choices for PatientDocument.Source and NewPatientDocument.Source.</summary>
 public enum DocumentSource { Upload = 1, Scan = 2, Portal = 3 }
 
+/// <summary>A document filed on a patient's record, stored encrypted.</summary>
 public sealed class PatientDocument
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -31,7 +34,9 @@ public sealed class PatientDocument
     public DocumentSource Source { get; set; }
     public DateTimeOffset UploadedAt { get; set; }
     public string UploadedBy { get; set; } = "";
+    /// <summary>True when removed from view; the row is kept.</summary>
     public bool IsDeleted { get; set; }
+    /// <summary>Why it was removed.</summary>
     public string? DeletedReason { get; set; }
     public string? DeletedBy { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }
@@ -44,6 +49,7 @@ public interface IDocumentCipher
     byte[] Unprotect(byte[] cipher);
 }
 
+/// <summary>Choices for DocumentText.Status.</summary>
 public enum TextStatus { Pending = 1, Done = 2, NoText = 3, Failed = 4 }
 
 /// <summary>Searchable text of a document (text layer or OCR), encrypted like the document itself.</summary>
@@ -54,6 +60,7 @@ public sealed class DocumentText
     /// <summary>"text" (PDF text layer) or "ocr" (Tesseract).</summary>
     public string? Method { get; set; }
     public byte[]? Content { get; set; }
+    /// <summary>Number of characters of text.</summary>
     public int CharCount { get; set; }
     public int Attempts { get; set; }
     public string? Message { get; set; }
@@ -66,12 +73,16 @@ public interface IDocumentTextExtractor
     Task<(string? Text, string Method, string? Problem)> ExtractAsync(string contentType, byte[] content, CancellationToken ct);
 }
 
+/// <summary>Returned by DocumentService.SearchAsync.</summary>
 public sealed record DocumentHit(Guid Id, string Title, string Category, DateTimeOffset UploadedAt, string Snippet, int Matches);
 
+/// <summary>Request body for POST /api/patients/{id:guid}/documents.</summary>
 public sealed record NewPatientDocument(Guid PatientId, Guid? BookingId, DocumentCategory Category, string? Title, string FileName, string ContentBase64, DocumentSource Source);
+/// <summary>Returned by DocumentService.ListAsync.</summary>
 public sealed record DocumentRow(Guid Id, Guid PatientId, Guid? BookingId, string Category, string Title, string FileName, string ContentType, long SizeBytes, string Source,
     DateTimeOffset UploadedAt, string UploadedBy, string TextStatus = "Pending");
 
+/// <summary>Files documents on a patient's record. Contents are encrypted before they are stored.</summary>
 public sealed class DocumentService(PatientsDbContext db, IDocumentCipher cipher, AuditWriter audit, TimeProvider clock)
 {
     public const int DefaultMaxMegabytes = 20;
@@ -239,6 +250,7 @@ public sealed class DocumentService(PatientsDbContext db, IDocumentCipher cipher
 // Patient identity correction (second-person check) and merge.
 // =====================================================================================================================
 
+/// <summary>Choices for IdentityCorrection.Status and PatientMerge.Status.</summary>
 public enum ChangeStatus { Pending = 1, Approved = 2, Rejected = 3, Cancelled = 4 }
 
 /// <summary>A requested change to a patient's identity (name, date of birth, sex, NHI). Applied only after a second person approves.</summary>
@@ -246,11 +258,17 @@ public sealed class IdentityCorrection
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
+    /// <summary>Corrected family name.</summary>
     public string? NewFamilyName { get; set; }
+    /// <summary>Corrected given names.</summary>
     public string? NewGivenNames { get; set; }
+    /// <summary>Corrected date of birth.</summary>
     public DateOnly? NewDateOfBirth { get; set; }
+    /// <summary>Corrected sex.</summary>
     public BirthSex? NewSex { get; set; }
+    /// <summary>Corrected NHI number.</summary>
     public string? NewNhi { get; set; }
+    /// <summary>True when the NHI number is to be removed.</summary>
     public bool ClearNhi { get; set; }
     /// <summary>Summary of the values before the change (for the audit trail and the approver).</summary>
     public string Before { get; set; } = "";
@@ -271,6 +289,7 @@ public sealed class PatientMerge
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid SurvivorId { get; set; }
     public Guid DuplicateId { get; set; }
+    /// <summary>Details of the duplicate record at the time of the merge.</summary>
     public string DuplicateSummary { get; set; } = "";
     public string Reason { get; set; } = "";
     public ChangeStatus Status { get; set; } = ChangeStatus.Pending;
@@ -284,8 +303,11 @@ public sealed class PatientMerge
     public string? Result { get; set; }
 }
 
+/// <summary>Request body for POST /api/patients/{id:guid}/identity-corrections.</summary>
 public sealed record CorrectionRequest(Guid PatientId, string? FamilyName, string? GivenNames, DateOnly? DateOfBirth, BirthSex? Sex, string? Nhi, bool ClearNhi, string Reason, string? Evidence);
+/// <summary>Request body for POST /api/patients/merges.</summary>
 public sealed record MergeRequest(Guid SurvivorId, Guid DuplicateId, string Reason);
+/// <summary>Request body for POST /api/patients/identity-corrections/{cid:guid}/decide and POST /api/patients/merges/{mid:guid}/decide.</summary>
 public sealed record Decision(bool Approve, string? Note);
 
 /// <summary>Moves a duplicate patient's records to the survivor in one module. Implemented per module in the web host.</summary>
@@ -295,6 +317,7 @@ public interface IPatientMergeParticipant
     Task<int> MoveAsync(Guid fromPatientId, Guid toPatientId, CancellationToken ct);
 }
 
+/// <summary>Corrects patient identity details and merges duplicate records; every module moves its own rows through IPatientMergeParticipant.</summary>
 public sealed class IdentityService(PatientsDbContext db, AuditWriter audit, TimeProvider clock, IEnumerable<IPatientMergeParticipant> participants)
 {
     private static string Describe(Patient p) => $"{p.FamilyName.ToUpperInvariant()}, {p.GivenNames}; DOB {p.DateOfBirth:yyyy-MM-dd}; {p.Sex}; NHI {p.Nhi ?? "none"}; MRN {p.Mrn}";
@@ -458,10 +481,12 @@ public sealed class IdentityService(PatientsDbContext db, AuditWriter audit, Tim
 // Wristbands and labels (Zebra ZPL).
 // =====================================================================================================================
 
+/// <summary>Choices for LabelPrinter.Kind and PrinterEdit.Kind.</summary>
 public enum PrinterKind { Wristband = 1, Label = 2 }
 /// <summary>Zpl = Zebra network printer (BrightPAS sends to port 9100). Dymo = basic DYMO LabelWriter on the workstation (printed from the browser through the Windows driver).</summary>
 public enum PrinterLanguage { Zpl = 1, Dymo = 2 }
 
+/// <summary>A label or wristband printer.</summary>
 public sealed class LabelPrinter
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -472,14 +497,20 @@ public sealed class LabelPrinter
     public string? MediaCode { get; set; }
     /// <summary>Printer IP address or host name on the TDS network (Zebra raw printing, port 9100). Empty for DYMO.</summary>
     public string Host { get; set; } = "";
+    /// <summary>Network port.</summary>
     public int Port { get; set; } = 9100;
+    /// <summary>Dots per inch.</summary>
     public int Dpi { get; set; } = 300;
+    /// <summary>Label width in mm.</summary>
     public int WidthMm { get; set; } = 25;
+    /// <summary>Label length in mm.</summary>
     public int LengthMm { get; set; } = 280;
+    /// <summary>True when used unless another is chosen.</summary>
     public bool IsDefault { get; set; }
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>Request body for POST /api/admin/printers.</summary>
 public sealed record PrinterEdit(Guid? Id, string Name, PrinterKind Kind, string Host, int Port, int Dpi, int WidthMm, int LengthMm, bool IsDefault, bool IsActive,
     PrinterLanguage Language = PrinterLanguage.Zpl, string? MediaCode = null);
 
@@ -538,7 +569,9 @@ public sealed class PrintLocation
     public string Name { get; set; } = "";
     /// <summary>Comma-separated IPv4/IPv6 ranges in CIDR form (e.g. 10.1.20.0/24), or single addresses. Empty = chosen by hand only.</summary>
     public string IpRanges { get; set; } = "";
+    /// <summary>Printer for wristbands.</summary>
     public Guid? WristbandPrinterId { get; set; }
+    /// <summary>Printer for labels.</summary>
     public Guid? LabelPrinterId { get; set; }
     /// <summary>Windows/Citrix printer name for documents (shown to staff; the browser prints documents).</summary>
     public string? DocumentPrinter { get; set; }
@@ -554,6 +587,7 @@ public interface IPrinterRouting
     Task<Guid?> PrinterForAsync(PrinterKind kind, CancellationToken ct = default);
 }
 
+/// <summary>Prints wristbands and labels on the ZPL printers.</summary>
 public sealed class LabelService(PatientsDbContext db, AuditWriter audit, IPrinterRouting? routing = null)
 {
     /// <summary>The chosen printer, else the print location's printer, else the default of that kind (active only).</summary>
@@ -732,23 +766,31 @@ public sealed class LabelService(PatientsDbContext db, AuditWriter audit, IPrint
 // Emergency transfer record: what was sent with the patient (the pack itself is assembled by the web host).
 // =====================================================================================================================
 
+/// <summary>A patient transferred to another hospital.</summary>
 public sealed class TransferRecord
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
     public Guid? BookingId { get; set; }
+    /// <summary>Hospital the patient went to.</summary>
     public string ReceivingFacility { get; set; } = "";
     public string Reason { get; set; } = "";
     /// <summary>SBAR handover.</summary>
     public string? Situation { get; set; }
+    /// <summary>ISBAR: background.</summary>
     public string? Background { get; set; }
+    /// <summary>ISBAR: assessment.</summary>
     public string? Assessment { get; set; }
+    /// <summary>ISBAR: recommendation.</summary>
     public string? Recommendation { get; set; }
+    /// <summary>Who went with the patient.</summary>
     public string? Escort { get; set; }
+    /// <summary>Ambulance, private car and so on.</summary>
     public string? TransportMode { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
 }
 
+/// <summary>Request body for POST /api/patients/{id:guid}/transfers.</summary>
 public sealed record TransferEdit(Guid PatientId, Guid? BookingId, string ReceivingFacility, string Reason, string? Situation, string? Background, string? Assessment,
     string? Recommendation, string? Escort, string? TransportMode);

@@ -26,7 +26,9 @@ public sealed class EmpiModule : IPasModule
     }
 }
 
+/// <summary>Choices for EmpiIdentity.State.</summary>
 public enum LinkState { Unlinked = 1, Review = 2, AutoLinked = 3, Linked = 4 }
+/// <summary>Choices for EmpiCandidate.Status.</summary>
 public enum CandidateStatus { Open = 1, Linked = 2, NotSame = 3, MergeRequested = 4 }
 
 /// <summary>A system that holds patient identities (assigning authority).</summary>
@@ -57,6 +59,7 @@ public sealed class EmpiIdentity
     public string? Phone { get; set; }
     public Guid? PatientId { get; set; }
     public LinkState State { get; set; } = LinkState.Unlinked;
+    /// <summary>How alike it was to the person it was linked to.</summary>
     public int? Score { get; set; }
     public DateTimeOffset ReceivedAt { get; set; }
     public DateTimeOffset? LinkedAt { get; set; }
@@ -72,6 +75,7 @@ public sealed class EmpiCandidate
     /// <summary>Second patient for register duplicates (PatientId is the other).</summary>
     public Guid? OtherPatientId { get; set; }
     public Guid PatientId { get; set; }
+    /// <summary>How alike the two records are; higher is more alike.</summary>
     public int Score { get; set; }
     /// <summary>How the score was made, e.g. "NHI same +10; birth date same +5; family name sounds alike +2".</summary>
     public required string Reasons { get; set; }
@@ -82,17 +86,20 @@ public sealed class EmpiCandidate
     public string? Note { get; set; }
 }
 
+/// <summary>Settings for the master patient index (one row).</summary>
 public sealed class EmpiSettings
 {
     public int Id { get; set; } = 1;
     /// <summary>Link without a person at or above AutoLinkScore (default off).</summary>
     public bool AutoLink { get; set; }
     public int AutoLinkScore { get; set; } = 18;
+    /// <summary>Score from which a person must check the match.</summary>
     public int ReviewScore { get; set; } = 8;
     public DateTimeOffset? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Master patient index (EMPI) module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class EmpiDbContext(DbContextOptions<EmpiDbContext> options) : DbContext(options)
 {
     public const string Schema = "empi";
@@ -153,6 +160,7 @@ public sealed class EmpiDbContext(DbContextOptions<EmpiDbContext> options) : DbC
     }
 }
 
+/// <summary>Lets the dotnet ef tool create EmpiDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class EmpiDbContextFactory : IDesignTimeDbContextFactory<EmpiDbContext>
 {
     public EmpiDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<EmpiDbContext>()

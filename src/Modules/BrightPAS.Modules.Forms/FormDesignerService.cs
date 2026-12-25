@@ -7,9 +7,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Forms;
 
+/// <summary>Returned by PdfFormImport.Options.</summary>
 public sealed record OptionEdit(string Value, int? Score);
+/// <summary>Returned by FormDesignerService.ParseCsv and FormDesignerService.ParseFhir, and passed to FormDesignerService.CreateAsync.</summary>
 public sealed record FieldEdit(string? Key, string? Section, string Label, FieldType Type, bool Required, decimal? Min, decimal? Max, string? ShowIfKey, string? ShowIfValue,
     string? Calculation, string? MapsTo, string? Help, IReadOnlyList<OptionEdit>? Options);
+/// <summary>Request body for PUT /api/forms/designer/versions/{id:guid}.</summary>
 public sealed record VersionEdit(string Name, string? Header, string? Footer, bool ThirdParty, string? LicenceNote, IReadOnlyList<FieldEdit> Fields);
 
 /// <summary>Where mapped answers go when an entry is completed (implemented in the web app: allergies → patient alerts, measurements → triage).</summary>

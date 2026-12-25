@@ -6,9 +6,12 @@ using BrightPAS.Web.Security;
 
 namespace BrightPAS.Web.Api;
 
+/// <summary>Sign-in, two-step codes, sign-out and password change.</summary>
 public static class AuthEndpoints
 {
+    /// <summary>Request body for POST /api/auth/login.</summary>
     public sealed record LoginRequest(string UserName, string Password);
+    /// <summary>Request body for POST /api/auth/mfa and POST /api/auth/enrol/complete.</summary>
     public sealed record CodeRequest(string Code);
 
     public static void MapAuthEndpoints(this IEndpointRouteBuilder app)

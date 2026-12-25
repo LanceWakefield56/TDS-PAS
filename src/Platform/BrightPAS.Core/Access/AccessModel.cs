@@ -21,6 +21,7 @@ public sealed class StaffCredential
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
     public DateTimeOffset? LastUsedAt { get; set; }
+    /// <summary>Wrong PIN tries since the last success.</summary>
     public int FailedPins { get; set; }
 }
 
@@ -34,6 +35,7 @@ public sealed class AccessReview
     public string Scope { get; set; } = "all";
     public DateTimeOffset StartedAt { get; set; }
     public string StartedBy { get; set; } = "";
+    /// <summary>Date all decisions are due.</summary>
     public DateOnly DueDate { get; set; }
     /// <summary>Open, Closed.</summary>
     public string Status { get; set; } = "Open";
@@ -47,10 +49,13 @@ public sealed class AccessReviewItem
     public Guid Id { get; set; }
     public Guid ReviewId { get; set; }
     public string UserName { get; set; } = "";
+    /// <summary>Name of the staff member at the time of the review.</summary>
     public string DisplayName { get; set; } = "";
     /// <summary>Roles at the start of the review, comma separated.</summary>
     public string Roles { get; set; } = "";
+    /// <summary>When they last signed in.</summary>
     public DateTimeOffset? LastSignInAt { get; set; }
+    /// <summary>True when the account has administrator rights.</summary>
     public bool Privileged { get; set; }
     /// <summary>Who should decide (a manager's user name); empty = any reviewer.</summary>
     public string? Reviewer { get; set; }
@@ -61,5 +66,6 @@ public sealed class AccessReviewItem
     public string? Note { get; set; }
     public string? DecidedBy { get; set; }
     public DateTimeOffset? DecidedAt { get; set; }
+    /// <summary>True once the decision has been carried out.</summary>
     public bool Applied { get; set; }
 }

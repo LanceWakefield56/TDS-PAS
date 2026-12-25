@@ -32,6 +32,7 @@ public sealed class EBookingsModule : IPasModule
 /// <summary>Submitted: waiting for the booking office. Query: TDS asked the rooms a question. Accepted: on the waitlist. Declined / Withdrawn: closed.</summary>
 public enum EBookingStatus { Submitted = 1, Query = 2, Accepted = 3, Declined = 4, Withdrawn = 5 }
 
+/// <summary>Choices for BookingRequest.Source.</summary>
 public enum EBookingSource { Portal = 1, File = 2, Hl7 = 3 }
 
 /// <summary>A booking request from a specialist's rooms. Patient details are kept as sent until the booking office matches or registers the patient.</summary>
@@ -46,57 +47,86 @@ public sealed class BookingRequest
 
     /// <summary>Specialist (core.Clinicians) the patient is booked with.</summary>
     public Guid SpecialistId { get; set; }
+    /// <summary>Name of the specialist's rooms.</summary>
     public string? RoomsName { get; set; }
+    /// <summary>Person to contact at the rooms.</summary>
     public string ContactName { get; set; } = "";
+    /// <summary>Phone number of the rooms.</summary>
     public string? ContactPhone { get; set; }
+    /// <summary>Email address of the rooms.</summary>
     public string? ContactEmail { get; set; }
 
     // Patient as sent by the rooms.
+    /// <summary>Patient's NHI number as sent.</summary>
     public string? Nhi { get; set; }
     public string FamilyName { get; set; } = "";
     public string GivenNames { get; set; } = "";
     public DateOnly DateOfBirth { get; set; }
+    /// <summary>Patient's sex as sent.</summary>
     public Patients.BirthSex Sex { get; set; }
+    /// <summary>Patient's mobile number.</summary>
     public string? MobilePhone { get; set; }
     public string? Email { get; set; }
     public string? AddressLine1 { get; set; }
     public string? Suburb { get; set; }
     public string? City { get; set; }
     public string? Postcode { get; set; }
+    /// <summary>Language, when an interpreter is needed.</summary>
     public string? InterpreterLanguage { get; set; }
     /// <summary>Patient (patients.Patients) once matched or registered by the booking office.</summary>
     public Guid? PatientId { get; set; }
 
     // What is booked.
+    /// <summary>Surgical or endoscopy.</summary>
     public ServiceType Service { get; set; } = ServiceType.Surgical;
     /// <summary>Procedure list item (core.Procedures), when picked.</summary>
     public Guid? ProcedureItemId { get; set; }
     public string Procedure { get; set; } = "";
+    /// <summary>Side of the body.</summary>
     public Laterality Laterality { get; set; }
+    /// <summary>Kind of anaesthetic planned.</summary>
     public AnaestheticType Anaesthetic { get; set; } = AnaestheticType.General;
+    /// <summary>Expected length in minutes.</summary>
     public int DurationMinutes { get; set; } = 30;
     public Priority Priority { get; set; } = Priority.Routine;
+    /// <summary>Who pays; see the values.</summary>
     public Funder Funder { get; set; }
     /// <summary>Insurer approval number, ACC claim number or Health NZ referral id.</summary>
     public string? FunderReference { get; set; }
+    /// <summary>Name of the insurer.</summary>
     public string? InsurerName { get; set; }
+    /// <summary>Earliest date that suits.</summary>
     public DateOnly? EarliestDate { get; set; }
+    /// <summary>Latest date that suits.</summary>
     public DateOnly? LatestDate { get; set; }
+    /// <summary>When the patient is free.</summary>
     public string? Availability { get; set; }
     public string? ClinicalNotes { get; set; }
 
     // Pre-operative details.
+    /// <summary>Weight in kg.</summary>
     public decimal? WeightKg { get; set; }
+    /// <summary>Height in cm.</summary>
     public decimal? HeightCm { get; set; }
+    /// <summary>ASA physical status class.</summary>
     public int? Asa { get; set; }
+    /// <summary>True when the patient has diabetes.</summary>
     public bool Diabetic { get; set; }
+    /// <summary>True when the patient has sleep apnoea.</summary>
     public bool SleepApnoea { get; set; }
+    /// <summary>True when the patient takes a blood thinner.</summary>
     public bool Anticoagulated { get; set; }
+    /// <summary>Which blood thinner and the plan.</summary>
     public string? AnticoagulantDetails { get; set; }
+    /// <summary>Allergies as sent.</summary>
     public string? Allergies { get; set; }
+    /// <summary>Other health conditions.</summary>
     public string? Comorbidities { get; set; }
+    /// <summary>True when an adult will take the patient home.</summary>
     public bool ResponsibleAdultArranged { get; set; }
+    /// <summary>True when the rooms hold a signed consent.</summary>
     public bool ConsentSigned { get; set; }
+    /// <summary>Date the consent was signed.</summary>
     public DateOnly? ConsentSignedOn { get; set; }
 
     public DateTimeOffset SubmittedAt { get; set; }
@@ -120,6 +150,7 @@ public sealed class BookingRequestFile
     public string FileName { get; set; } = "";
     public string ContentType { get; set; } = "";
     public long SizeBytes { get; set; }
+    /// <summary>The file, encrypted.</summary>
     public byte[] Content { get; set; } = [];
     public DateTimeOffset AddedAt { get; set; }
     public string AddedBy { get; set; } = "";
@@ -132,12 +163,15 @@ public sealed class BookingRequestMessage
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid RequestId { get; set; }
+    /// <summary>True when the hospital wrote it, false for the rooms.</summary>
     public bool FromTds { get; set; }
+    /// <summary>Name of the writer.</summary>
     public string Author { get; set; } = "";
     public string Text { get; set; } = "";
     public DateTimeOffset At { get; set; }
 }
 
+/// <summary>Settings for bookings from specialists' rooms (one row).</summary>
 public sealed class EBookingSettings
 {
     public int Id { get; set; } = 1;
@@ -146,14 +180,19 @@ public sealed class EBookingSettings
     public string? WatchFolder { get; set; }
     /// <summary>Email the rooms contact when the booking office asks a question, accepts or declines (no patient details in the email; needs Reminders email set up).</summary>
     public bool EmailRooms { get; set; }
+    /// <summary>Largest file accepted, in MB.</summary>
     public int MaxFileMegabytes { get; set; } = 10;
+    /// <summary>Text shown to the rooms.</summary>
     public string? Instructions { get; set; }
+    /// <summary>When the import folder was last checked.</summary>
     public DateTimeOffset? LastCheckedAt { get; set; }
+    /// <summary>Last problem with the import folder.</summary>
     public string? LastProblem { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Bookings from specialists' rooms module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class EBookingsDbContext(DbContextOptions<EBookingsDbContext> options) : DbContext(options)
 {
     public const string Schema = "ebookings";
@@ -249,6 +288,7 @@ public sealed class EBookingsDbContext(DbContextOptions<EBookingsDbContext> opti
     }
 }
 
+/// <summary>Lets the dotnet ef tool create EBookingsDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class EBookingsDbContextFactory : IDesignTimeDbContextFactory<EBookingsDbContext>
 {
     public EBookingsDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<EBookingsDbContext>()

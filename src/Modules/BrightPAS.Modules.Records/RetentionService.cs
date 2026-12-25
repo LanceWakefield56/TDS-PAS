@@ -6,8 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Records;
 
+/// <summary>Request body for PUT /api/records/rules.</summary>
 public sealed record RuleInput(Guid? Id, string Country, string Name, RetentionBasis Basis, int Years, string? Source, bool IsActive);
+/// <summary>Request body for POST /api/records/retention/{id:guid}/keep.</summary>
 public sealed record KeepInput(string? Reason, int Years);
+/// <summary>Returned by RetentionService.ReviewsAsync.</summary>
 public sealed record ReviewRow(Guid Id, PatientBrief? Patient, DateOnly LastContact, DateOnly DueOn, string Rule, string Status, string? Reason, DateOnly? KeepUntil,
     string? ArchiveSha256, DateTimeOffset? ArchivedAt, string? ArchivedBy, DateTimeOffset? RequestedAt, string? RequestedBy, DateTimeOffset? ApprovedAt, string? ApprovedBy,
     DateTimeOffset? DestroyedAt, string? Register);

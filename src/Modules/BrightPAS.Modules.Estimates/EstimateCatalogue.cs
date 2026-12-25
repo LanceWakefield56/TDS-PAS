@@ -3,13 +3,19 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Modules.Estimates;
 
+/// <summary>Request body for POST /api/estimates/admin/specialties and PUT /api/estimates/admin/specialties/{id:guid}.</summary>
 public sealed record SpecialtyEdit(string Name, string? DefaultNotes, bool IsActive, IReadOnlyList<Guid>? SurgeonIds = null);
+/// <summary>Request body for POST /api/estimates/admin/procedures and PUT /api/estimates/admin/procedures/{id:guid}.</summary>
 public sealed record ProcedureEdit(string Code, Guid SpecialtyId, string? Group, string Name, string? PrintTitle, int Minutes, Anaesthetic DefaultAnaesthetic,
     decimal? Facility, decimal? FacilitySpecial, decimal? Anaesthetist, decimal? AnaesthetistSpecial, decimal? ConsumablesLine, string? IncludedAddOnCodes,
     DateOnly? EffectiveFrom, bool IsActive, string? Source);
+/// <summary>Input to EstimateCatalogue.SaveFeesAsync.</summary>
 public sealed record FeeEdit(Guid? SurgeonId, decimal? Fee, decimal? SpecialFee, string? Notes);
+/// <summary>Input to EstimateCatalogue.SaveConsumablesAsync.</summary>
 public sealed record ConsumableEdit(Guid? StockItemId, string Description, decimal Quantity, decimal? UnitCost);
+/// <summary>Request body for POST /api/estimates/admin/surgeons and PUT /api/estimates/admin/surgeons/{id:guid}.</summary>
 public sealed record SurgeonEdit(string Name, Guid? ClinicianId, bool IsActive, IReadOnlyList<Guid> SpecialtyIds);
+/// <summary>Request body for POST /api/estimates/admin/addons and PUT /api/estimates/admin/addons/{id:guid}.</summary>
 public sealed record AddOnEdit(string Code, Guid SpecialtyId, string? Group, string Name, decimal Fee, AddOnType Type, Guid? SurgeonId, string? Source, bool IsActive);
 
 /// <summary>Usage of a price-list item: anything used by an estimate or template can only be hidden, so old estimates and the audit trail stay intact.</summary>
@@ -262,6 +268,7 @@ public sealed class EstimateCatalogue(EstDbContext db, AuditWriter audit, TimePr
     }
 
     // ------------------------------------------------------------------ price-change impact (handover "still to do")
+    /// <summary>Returned by EstimateCatalogue.PriceImpactAsync.</summary>
     public sealed record PriceImpact(string Code, string Name, decimal? Current, decimal? Next, DateOnly EffectiveFrom, string Field, int OpenEstimates);
 
     /// <summary>Scheduled price changes and how many issued estimates (still valid) are on the old price.</summary>

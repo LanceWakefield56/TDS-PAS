@@ -7,9 +7,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Performance;
 
+/// <summary>One data quality rule: what it checks and how.</summary>
 /// <param name="Test">Given a column reader, null = the rule does not apply to this record, true = passes, false = fails.</param>
 public sealed record DqRule(string Dataset, string Key, string Name, string Kind, Func<Func<string, object?>, bool?> Test);
 
+/// <summary>Returned by DataQualityService.Evaluate.</summary>
 public sealed record DqOutcome(string Dataset, DqRule Rule, int Checked, int Failed, IReadOnlyList<string> Examples)
 {
     public decimal Score => Checked == 0 ? 100m : Math.Round(100m * (Checked - Failed) / Checked, 1);
@@ -103,7 +105,9 @@ public sealed class DataQualityService(DqDbContext db, TimeProvider clock)
         await db.Results.AsNoTracking().Where(r => r.RunId == runId).OrderBy(r => r.Dataset).ThenBy(r => r.Score).ToListAsync(ct);
 }
 
+/// <summary>Returned by BenchmarkService.ImportAsync.</summary>
 public sealed record BenchImport(int Added, int Updated, IReadOnlyList<string> Errors);
+/// <summary>One of our measures next to the figures of similar hospitals.</summary>
 public sealed record Comparison(Benchmark Benchmark, decimal? Ours, int Cases, string Verdict);
 
 /// <summary>Benchmarking (0.77.0): peer and national figures for clinical indicators, loaded from files, compared with ours for the same period.</summary>
@@ -163,6 +167,7 @@ public sealed class BenchmarkService(BenchDbContext db, TimeProvider clock)
     }
 }
 
+/// <summary>Request body for POST /api/costing/rates.</summary>
 public sealed record RateInput(Guid? Id, string Code, string Name, CostDriver Driver, decimal Rate, string Pool, bool Active);
 /// <summary>A patient event to cost: how much of each driver it used, and (for theatre) what was invoiced.</summary>
 public sealed record CostEvent(Guid PatientId, CostKind Kind, string Reference, DateOnly Day, string Label, IReadOnlyDictionary<CostDriver, decimal> Use, decimal? Revenue);
@@ -259,9 +264,13 @@ public sealed class CostingService(CostDbContext db, TimeProvider clock)
             .OrderBy(x => x.Kind).ThenByDescending(x => x.Item4).ToList();
 }
 
+/// <summary>Part of RegistryDef.Fields.</summary>
 public sealed record RegistryField(string Key, string Label, string Type, IReadOnlyList<string>? Options, bool Required, decimal? Min = null, decimal? Max = null);
+/// <summary>Returned by RegistryService.Registry and RegistryService.Match, and passed to RegistryService.Check.</summary>
 public sealed record RegistryDef(string Id, string Name, IReadOnlyList<string> Keywords, IReadOnlyList<RegistryField> Fields, string Note);
+/// <summary>Returned by PerformanceLinks.RegistryCasesAsync, and passed to RegistryService.FindAsync.</summary>
 public sealed record RegistryCase(Guid BookingId, Guid PatientId, string Procedure, DateOnly Day);
+/// <summary>Input to RegistryService.BatchFileAsync.</summary>
 public sealed record PatientIds(string Mrn, string? Nhi, DateOnly DateOfBirth, string Sex);
 
 /// <summary>

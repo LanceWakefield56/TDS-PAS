@@ -8,6 +8,7 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Billing;
 
+/// <summary>The Estimates &amp; invoices module. Fee schedule, estimates, invoices, payments and fee splits.</summary>
 public sealed class BillingModule : IPasModule
 {
     public const string Id = "billing";
@@ -21,28 +22,39 @@ public sealed class BillingModule : IPasModule
     }
 }
 
+/// <summary>Billing defaults and next document numbers (one row).</summary>
 public sealed class BillingSettings
 {
     public int Id { get; set; } = 1;
     public decimal SurgeonPercent { get; set; } = 40m;
+    /// <summary>Usual anaesthetist share, in percent.</summary>
     public decimal AnaesthetistPercent { get; set; } = 20m;
+    /// <summary>GST rate, in percent.</summary>
     public decimal GstPercent { get; set; } = 15m;
+    /// <summary>Days an estimate stays valid.</summary>
     public int EstimateValidDays { get; set; } = 30;
+    /// <summary>Days a customer has to pay.</summary>
     public int PaymentTermsDays { get; set; } = 20;
+    /// <summary>GST number printed on invoices.</summary>
     public string? GstNumber { get; set; }
+    /// <summary>Bank account printed on invoices.</summary>
     public string? BankAccount { get; set; }
+    /// <summary>Next estimate number.</summary>
     public int NextEstimateNumber { get; set; } = 1;
     public int NextInvoiceNumber { get; set; } = 1;
     /// <summary>Credit notes CN000001… (0.34.0).</summary>
     public int NextCreditNoteNumber { get; set; } = 1;
 }
 
+/// <summary>An item in the price list.</summary>
 public sealed class FeeItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = "";
     public string Description { get; set; } = "";
+    /// <summary>Price excluding GST.</summary>
     public decimal Price { get; set; }
+    /// <summary>True when GST is added.</summary>
     public bool GstApplicable { get; set; } = true;
     /// <summary>Procedure fees are split between surgeon, anaesthetist and the facility; consumables and facility fees are not.</summary>
     public bool Split { get; set; }
@@ -52,9 +64,13 @@ public sealed class FeeItem
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>Choices for BillingDocument.Kind.</summary>
 public enum DocumentKind { Estimate = 1, Invoice = 2 }
+/// <summary>Choices for BillingDocument.Status.</summary>
 public enum DocumentStatus { Draft = 1, Issued = 2, Accepted = 3, Declined = 4, Expired = 5, Invoiced = 6, PartPaid = 7, Paid = 8, Void = 9 }
+/// <summary>Choices for BillingDocument.Payer and NewDocument.Payer.</summary>
 public enum Payer { SelfFunded = 1, Insurer = 2, Acc = 3, HealthNz = 4, Other = 5 }
+/// <summary>Choices for Payment.Method and NewPayment.Method.</summary>
 public enum PaymentMethod { Eftpos = 1, CreditCard = 2, BankTransfer = 3, Insurer = 4, Acc = 5, Cash = 6, Other = 7, CreditNote = 8 }
 
 /// <summary>An estimate or an invoice.</summary>
@@ -67,9 +83,12 @@ public sealed class BillingDocument
     public Guid? BookingId { get; set; }
     public Guid? SourceEstimateId { get; set; }
     public Payer Payer { get; set; }
+    /// <summary>Name of the insurer or other payer.</summary>
     public string? PayerName { get; set; }
+    /// <summary>The payer's policy, claim or approval number.</summary>
     public string? PayerReference { get; set; }
     public string? Surgeon { get; set; }
+    /// <summary>Anaesthetist named on the document.</summary>
     public string? Anaesthetist { get; set; }
     public DocumentStatus Status { get; set; } = DocumentStatus.Draft;
     public decimal GstPercent { get; set; }
@@ -84,6 +103,7 @@ public sealed class BillingDocument
     public List<Payment> Payments { get; set; } = [];
 }
 
+/// <summary>One line on an estimate or invoice. Prices are copied when the line is made, so later price changes do not alter it.</summary>
 public sealed class BillingLine
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -93,11 +113,14 @@ public sealed class BillingLine
     public string Description { get; set; } = "";
     public decimal Quantity { get; set; } = 1;
     public decimal UnitPrice { get; set; }
+    /// <summary>True when GST is added.</summary>
     public bool GstApplicable { get; set; } = true;
+    /// <summary>Surgeon's share of the line, in percent.</summary>
     public decimal SurgeonPercent { get; set; }
     public decimal AnaesthetistPercent { get; set; }
 }
 
+/// <summary>A payment, or credit note, against an invoice.</summary>
 public sealed class Payment
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -110,6 +133,7 @@ public sealed class Payment
     public string RecordedBy { get; set; } = "";
 }
 
+/// <summary>Database tables of the Estimates &amp; invoices module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options) : DbContext(options)
 {
     public const string Schema = "billing";
@@ -193,6 +217,7 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options)
     }
 }
 
+/// <summary>Lets the dotnet ef tool create BillingDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class BillingDbContextFactory : IDesignTimeDbContextFactory<BillingDbContext>
 {
     public BillingDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<BillingDbContext>()
@@ -200,12 +225,17 @@ public sealed class BillingDbContextFactory : IDesignTimeDbContextFactory<Billin
             s => s.MigrationsHistoryTable("__EFMigrationsHistory", BillingDbContext.Schema)).Options);
 }
 
+/// <summary>Returned by BillingService.Calculate.</summary>
 public sealed record Totals(decimal Subtotal, decimal Gst, decimal Total, decimal Paid, decimal Balance, decimal SurgeonShare, decimal AnaesthetistShare, decimal FacilityShare);
+/// <summary>Input to BillingService.BuildLines.</summary>
 public sealed record LineInput(string? Code, string? Description, decimal Quantity, decimal? UnitPrice);
+/// <summary>Request body for POST /api/billing/estimates and POST /api/billing/invoices.</summary>
 public sealed record NewDocument(Guid PatientId, Payer Payer, string? PayerName, string? PayerReference, string? Surgeon, string? Anaesthetist,
     string? Notes, IReadOnlyList<LineInput> Lines, Guid? BookingId = null);
+/// <summary>Request body for POST /api/billing/invoices/{id:guid}/payments.</summary>
 public sealed record NewPayment(DateOnly PaidOn, decimal Amount, PaymentMethod Method, string? Reference);
 
+/// <summary>Price list, estimates, invoices and payments. Totals and shares are always worked out here, never on the screen, and rounded to the cent.</summary>
 public sealed class BillingService(BillingDbContext db, PatientsDbContext patients, AuditWriter audit, TimeProvider clock)
 {
     public static decimal Money(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);

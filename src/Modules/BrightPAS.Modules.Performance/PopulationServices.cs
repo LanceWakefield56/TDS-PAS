@@ -11,9 +11,13 @@ public sealed record PopPerson(Guid Id, string Mrn, string Name, DateOnly DateOf
 public sealed record PopEvent(Guid PatientId, DateOnly Day, string Text);
 /// <summary>Hospital use in the last 12 months.</summary>
 public sealed record PopUse(int Admissions, int EdVisits);
+/// <summary>Request body for POST /api/pophealth/programmes.</summary>
 public sealed record ProgrammeInput(Guid? Id, string? Code, string? Name, ProgrammeKind Kind, string? Sex, int MinAge, int MaxAge, int IntervalMonths, string? DoneWords, string? AfterWords, bool IsActive);
+/// <summary>Returned by PopulationHealthService.Assess.</summary>
 public sealed record PopDue(bool Eligible, DateOnly? LastDone, DateOnly? Due, DateOnly? Trigger);
+/// <summary>Returned by PopulationHealthService.OverdueAsync.</summary>
 public sealed record OverdueRow(Guid PatientId, string Mrn, string Name, int Age, string Sex, bool IsTest, string? Phone, DateOnly? LastDone, DateOnly Due, int DaysOverdue);
+/// <summary>Returned by PopulationHealthService.RiskAsync.</summary>
 public sealed record RiskRow(Guid PatientId, string Mrn, string Name, int Age, int Score, string Level, IReadOnlyList<string> Reasons);
 
 /// <summary>

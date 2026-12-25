@@ -6,14 +6,17 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Devices;
 
+/// <summary>Request body for PUT /api/devices/settings.</summary>
 public sealed record DeviceSettingsEdit(int TheatreChartMinutes, int RecoveryChartMinutes, int WardChartMinutes, int StoreEverySeconds, int OfflineAfterSeconds, int UnassociatedKeepHours, int KeepMonitorMessagesHours,
     bool AutoConnectByNhi, bool SaferSleepEnabled, string? SaferSleepOutCode, string? SaferSleepApplication, string? SaferSleepFacility, SendAdtOn SendOn, bool FileDrugsToEmr);
 
+/// <summary>Returned by DeviceService.ImportAsync and DeviceService.IngestAsync.</summary>
 public sealed record IngestResult(bool Accepted, string? Error, Guid? PatientId, int Stored, string? Monitor);
 
 /// <summary>Which captured values the nurse accepts, plus what only a person can assess (consciousness, pain, oxygen, sedation).</summary>
 public sealed record ValidateRequest(bool HeartRate, bool SpO2, bool BloodPressure, bool RespiratoryRate, bool Temperature, string? Consciousness, int? Pain, bool OnOxygen, decimal? OxygenLitres, int? Sedation);
 
+/// <summary>Returned by DeviceService.LiveAsync.</summary>
 public sealed record LiveValue(string Code, string Label, decimal Value, string? Unit, DateTimeOffset At);
 
 /// <summary>Bedside monitor feeds: monitor register, HL7 ingest, connecting patients, chart captures and nurse validation.</summary>

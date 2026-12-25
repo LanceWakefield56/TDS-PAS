@@ -16,13 +16,21 @@ public static class ServicesEndpoints
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
 
+    /// <summary>Request body for POST /api/services/requisitions/{id:guid}/cancel, POST /api/services/jobs/{id:guid}/cancel and others.</summary>
     public sealed record ReasonBody(string? Reason);
+    /// <summary>Request body for POST /api/services/jobs/{id:guid}/assign.</summary>
     public sealed record AssignBody(string? To);
+    /// <summary>Request body for POST /api/services/stores/{id:guid}/count.</summary>
     public sealed record CountBody(IReadOnlyList<CountLine> Lines, bool TopUp);
+    /// <summary>Request body for POST /api/services/requisitions/{id:guid}/pick.</summary>
     public sealed record PickBody(IReadOnlyList<PickLine>? Lines);
+    /// <summary>Request body for POST /api/services/items/import.</summary>
     public sealed record TextBody(string? Text);
+    /// <summary>Request body for POST /api/services/handovers/{id:guid}/done.</summary>
     public sealed record PatientBody(Guid? PatientId);
+    /// <summary>Request body for POST /api/services/requisitions/picklist.</summary>
     public sealed record ExportBody(ExportOptions? Export);
+    /// <summary>Request body for POST /api/services/diets/meallist.</summary>
     public sealed record MealListBody(string? Ward, ExportOptions? Export);
 
     public static void MapServicesEndpoints(this IEndpointRouteBuilder app)

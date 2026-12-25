@@ -12,6 +12,7 @@ namespace BrightPAS.Gateway;
 /// <summary>A standby main server for the gateway (0.90).</summary>
 public sealed record GatewayServer(Uri Address, string? Sha256 = null);
 
+/// <summary>Input to Forwarder.Handler.</summary>
 public sealed record GatewayConfig
 {
     /// <summary>Every server the gateway may forward to, main first, each with the certificate thumbprint it must show.</summary>

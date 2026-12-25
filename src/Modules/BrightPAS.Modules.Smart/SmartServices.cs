@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Smart;
 
+/// <summary>Small helpers for this project: trimmed text, reference numbers and CSV lines.</summary>
 internal static class Sm
 {
     public static string? Trim(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(s.Trim().Length, max)];
@@ -50,12 +51,19 @@ internal static class Sm
 // ================================================================== AI assistant
 /// <summary>One numbered item from the patient's record that an answer can point to.</summary>
 public sealed record RecordFact(int N, string Kind, DateOnly? Date, string Text);
+/// <summary>Returned by RecordDigest.CatalogueAsync, and passed to IAssistEngine.AskAsync.</summary>
 public sealed record CatalogueItem(string Code, string Name);
+/// <summary>Input to AiAssistantService.AskAsync.</summary>
 public sealed record AssistAsk(Guid PatientId, AssistKind Kind, string? Question);
+/// <summary>Returned by AiAssistantService.ConfigAsync, and passed to IAssistEngine.AskAsync.</summary>
 public sealed record EngineConfig(AssistMode Mode, string? Url, string? Model, string? Key);
+/// <summary>Returned by IAssistEngine.AskAsync and NoAssistEngine.AskAsync.</summary>
 public sealed record EngineAnswer(string Answer, string Engine, bool DeIdentified);
+/// <summary>Returned by AiAssistantService.SettingsAsync.</summary>
 public sealed record AssistSettingsView(AssistMode Mode, string? Url, string? Model, bool HasKey, string? PrivacyReference, bool Summary, bool Questions, bool Notes, bool Orders);
+/// <summary>Request body for PUT /api/aiassist/settings.</summary>
 public sealed record AssistSettingsEdit(AssistMode Mode, string? Url, string? Model, string? Key, string? PrivacyReference, bool Summary, bool Questions, bool Notes, bool Orders);
+/// <summary>Request body for POST /api/aiassist/requests/{id:guid}/decide.</summary>
 public sealed record AssistDecision(bool Accept, string? FinalText, string? Feedback);
 
 /// <summary>Sends the record and the ask to an on-site or cloud language model. The web host supplies the real one (it de-identifies for the cloud).</summary>
@@ -64,6 +72,7 @@ public interface IAssistEngine
     Task<EngineAnswer> AskAsync(EngineConfig config, Guid patientId, AssistKind kind, string? question, IReadOnlyList<RecordFact> facts, IReadOnlyList<CatalogueItem> catalogue, CancellationToken ct = default);
 }
 
+/// <summary>Used when no AI engine is set up: the assistant answers from built-in rules only.</summary>
 public sealed class NoAssistEngine : IAssistEngine
 {
     public Task<EngineAnswer> AskAsync(EngineConfig config, Guid patientId, AssistKind kind, string? question, IReadOnlyList<RecordFact> facts, IReadOnlyList<CatalogueItem> catalogue, CancellationToken ct = default) =>
@@ -312,6 +321,7 @@ public sealed partial class AiAssistantService(AiaDbContext db, PatientsDbContex
     public async Task<IReadOnlyList<AssistRequest>> ForPatientAsync(Guid patientId, CancellationToken ct = default) =>
         await db.Requests.AsNoTracking().Where(r => r.PatientId == patientId).OrderByDescending(r => r.At).Take(50).ToListAsync(ct);
 
+    /// <summary>Returned by AiAssistantService.UsageAsync.</summary>
     public sealed record Usage(string Kind, int Asked, int Accepted, int Rejected, int Unsupported);
 
     public async Task<IReadOnlyList<Usage>> UsageAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
@@ -324,14 +334,20 @@ public sealed partial class AiAssistantService(AiaDbContext db, PatientsDbContex
 }
 
 // ================================================================== smart pumps
+/// <summary>Request body for POST /api/pumps/library.</summary>
 public sealed record DrugEdit(Guid? Id, string Drug, string CareArea, decimal Concentration, string ConcentrationText, DoseUnit Unit, decimal? SoftMin, decimal? SoftMax, decimal? HardMin, decimal? HardMax, bool IsActive);
+/// <summary>Request body for POST /api/pumps/devices.</summary>
 public sealed record PumpEdit(Guid? Id, string Serial, string Model, string Ward, string? Bed, bool IsActive);
+/// <summary>Request body for POST /api/pumps/orders.</summary>
 public sealed record PumpOrderEdit(Guid PatientId, Guid DrugId, decimal Dose, decimal? WeightKg, decimal VolumeMl, string Ward, string? OverrideReason, string? CheckedBy);
+/// <summary>Returned by PumpService.Check.</summary>
 public sealed record PumpCheck(decimal? Rate, string? Warning, IReadOnlyList<string> Errors);
+/// <summary>Request body for POST /api/alarms/raise.</summary>
 public sealed record AlarmIn(AlarmSource Source, string Type, string Ward, string? Bed, Guid? PatientId, string? Device, string? Message, AlarmPriority? Priority);
 
 /// <summary>Where pump alarms go: the alarm routing module when it is licensed, otherwise nowhere.</summary>
 public interface IAlarmSink { Task RaiseAsync(AlarmIn alarm, CancellationToken ct = default); }
+/// <summary>Used when no other module listens for alarms: does nothing.</summary>
 public sealed class NoAlarmSink : IAlarmSink { public Task RaiseAsync(AlarmIn alarm, CancellationToken ct = default) => Task.CompletedTask; }
 
 /// <summary>
@@ -589,6 +605,7 @@ public sealed class PumpService(PumpDbContext db, PatientsDbContext patients, IA
 }
 
 // ================================================================== alarm routing
+/// <summary>Request body for POST /api/alarms/rules.</summary>
 public sealed record AlarmRuleEdit(Guid? Id, string Name, AlarmSource Source, string? TypeContains, string? Ward, AlarmPriority Priority, string First, string? Second, string? Third, int EscalateAfterSeconds, bool IsActive);
 
 /// <summary>
@@ -728,6 +745,7 @@ public sealed class AlarmService(AlmDbContext db, AuditWriter audit, TimeProvide
     public async Task<IReadOnlyList<AlarmDelivery>> DeliveriesAsync(Guid alarmId, CancellationToken ct = default) =>
         await db.Deliveries.AsNoTracking().Where(d => d.AlarmId == alarmId).OrderBy(d => d.Level).ToListAsync(ct);
 
+    /// <summary>Returned by AlarmService.StatsAsync.</summary>
     public sealed record Stat(string Priority, int Alarms, int Escalated, int NoRoute, int? MedianSecondsToAnswer);
 
     public async Task<IReadOnlyList<Stat>> StatsAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
@@ -759,8 +777,11 @@ public sealed class AlarmService(AlmDbContext db, AuditWriter audit, TimeProvide
 }
 
 // ================================================================== dispensing cabinets
+/// <summary>Request body for POST /api/cabinets.</summary>
 public sealed record CabinetEdit(Guid? Id, string Name, string Ward, CabinetVendor Vendor, bool IsRobot, bool IsActive);
+/// <summary>Request body for POST /api/cabinets/pockets.</summary>
 public sealed record PocketEdit(Guid? Id, Guid CabinetId, string Pocket, string Medicine, bool Controlled, int Par, int Stock);
+/// <summary>Request body for POST /api/cabinets/use.</summary>
 public sealed record CabinetUse(Guid PocketId, CabinetAction Action, int Quantity, Guid? PatientId, bool Override, string? OverrideReason, string? Witness, int? Counted);
 
 /// <summary>

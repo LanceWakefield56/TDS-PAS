@@ -23,9 +23,13 @@ public static class PatientRecordsEndpoints
     private static IResult Done(string? error) => error is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { error } });
     private static IResult Errors(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/patients/documents/{docId:guid}/delete.</summary>
     public sealed record DeleteRequest(string Reason);
+    /// <summary>Request body for POST /api/patients/{id:guid}/print, POST /api/patients/{id:guid}/print/zpl and others.</summary>
     public sealed record PrintRequest(PrinterKind Kind, int Copies, Guid? PrinterId);
+    /// <summary>Request body for POST /api/patients/{id:guid}/transfer-pack/export.</summary>
     public sealed record TransferExport(TransferEdit Transfer, ExportOptions? Export);
+    /// <summary>Request body for POST /api/admin/users/{id:guid}/offboard.</summary>
     public sealed record OffboardRequest(bool DeactivateAccount, bool EndRoster, bool DeactivateClinician, bool RemovePortalLinks, DateOnly? LastDay, string? Reason);
 
     public static void MapPatientRecordsEndpoints(this IEndpointRouteBuilder app)

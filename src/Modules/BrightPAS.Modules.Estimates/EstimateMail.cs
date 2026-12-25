@@ -6,8 +6,10 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Estimates;
 
+/// <summary>Returned by EstimateMail.BuildAsync, and passed to IEstimateMailer.SendAsync.</summary>
 public sealed record OutgoingEmail(string FromAddress, string? FromName, string To, string? Bcc, string Subject, string Body, string AttachmentName, byte[] Attachment);
 
+/// <summary>Returned by IEstimateMailer.SendAsync.</summary>
 public sealed record MailSendResult(bool Ok, string? Error, bool Permanent = false);
 
 /// <summary>
@@ -21,10 +23,13 @@ public interface IEstimateMailer
     byte[] Draft(OutgoingEmail m);
 }
 
+/// <summary>Choices for RecipientCheck.Level.</summary>
 public enum CheckLevel { Info = 1, Warning = 2, Stop = 3 }
 
+/// <summary>Returned by EstimateMail.ChecksAsync.</summary>
 public sealed record RecipientCheck(CheckLevel Level, string Message);
 
+/// <summary>Request body for POST /api/estimates/{id:guid}/email/draft and POST /api/estimates/{id:guid}/email/send.</summary>
 public sealed record SendRequest(Recipient Recipient, string To, PdfPassword? Password, string? TypedPassword, bool Confirmed);
 
 /// <summary>Email safety: right-recipient checks, the PDF password rule, Outlook drafts and the Outbox with its hold period.</summary>

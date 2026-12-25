@@ -7,6 +7,7 @@ namespace BrightPAS.Licensing;
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, WriteIndented = false,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+/// <summary>The JSON settings used to sign and read licences. Changing them would break licences already issued.</summary>
 [JsonSerializable(typeof(LicenceDocument))]
 [JsonSerializable(typeof(ActivationToken))]
 [JsonSerializable(typeof(IntegrityManifest))]
@@ -113,6 +114,7 @@ public static class LicenceCodec
     }
 }
 
+/// <summary>Returned by LicenceCodec.VerifyIntegrity, LicenceCodec.VerifyLicence and others.</summary>
 public sealed record VerifyResult<T>(T? Value, string? Error, TrustedKey? Key) where T : class
 {
     public bool Ok => Value is not null;

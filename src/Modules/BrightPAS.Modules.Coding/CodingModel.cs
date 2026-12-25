@@ -45,7 +45,9 @@ public sealed class ClinicalCode
     public string Description { get; set; } = "";
     /// <summary>"M" or "F" when the code is valid for one sex only.</summary>
     public string? Sex { get; set; }
+    /// <summary>Youngest age the code is valid for.</summary>
     public int? AgeFromYears { get; set; }
+    /// <summary>Oldest age the code is valid for.</summary>
     public int? AgeToYears { get; set; }
     /// <summary>ACS 0049 (Twelfth Edition): a code that must never be assigned.</summary>
     public bool NeverAssign { get; set; }
@@ -69,6 +71,7 @@ public sealed class ProcedureMap
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
+/// <summary>Choices for CodingAdvice.Source and AdviceEdit.Source.</summary>
 public enum AdviceSource { IhacpaRule = 1, IhacpaFaq = 2, NzConvention = 3, NmdsRequirement = 4, Local = 5 }
 
 /// <summary>
@@ -82,13 +85,16 @@ public sealed class CodingAdvice
     public string Reference { get; set; } = "";
     public string Title { get; set; } = "";
     public AdviceSource Source { get; set; }
+    /// <summary>Classification edition the advice applies to.</summary>
     public string Edition { get; set; } = "";
+    /// <summary>True when it applies in New Zealand.</summary>
     public bool AppliesToNz { get; set; } = true;
     public DateOnly? ReviewedOn { get; set; }
     /// <summary>Space-separated code prefixes the advice concerns (K635, 92509, S, U50-Y98 ranges as "U5 V W X Y").</summary>
     public string CodePrefixes { get; set; } = "";
     /// <summary>Summary in TDS's own words; the published text stays with its publisher (link).</summary>
     public string Summary { get; set; } = "";
+    /// <summary>Web address of the advice.</summary>
     public string? Link { get; set; }
     public bool IsActive { get; set; } = true;
     public string UpdatedBy { get; set; } = "";
@@ -101,10 +107,12 @@ public sealed class ClinicianRegistration
     public Guid ClinicianId { get; set; }
     /// <summary>NBRS professional group code: MC Medical Council of NZ, HB District.</summary>
     public string ProfessionalGroup { get; set; } = "MC";
+    /// <summary>Registration number with the professional body.</summary>
     public string RegistrationNumber { get; set; } = "";
 }
 
 // ------------------------------------------------------------------ coded episodes
+/// <summary>Choices for CodedEpisode.Status.</summary>
 public enum CodingStatus { ToCode = 1, InProgress = 2, Coded = 3, Submitted = 4, Rejected = 5, NotReportable = 6 }
 
 /// <summary>One hospital event (an eMR episode) to be coded and reported.</summary>
@@ -114,7 +122,9 @@ public sealed class CodedEpisode
     public Guid EpisodeId { get; set; }
     public Guid PatientId { get; set; }
     public Guid BookingId { get; set; }
+    /// <summary>Date of admission.</summary>
     public DateOnly AdmissionDate { get; set; }
+    /// <summary>Date of discharge.</summary>
     public DateOnly DischargeDate { get; set; }
     /// <summary>NMDS purchaser code (from the booking's payment type through the settings).</summary>
     public string PurchaserCode { get; set; } = "";
@@ -127,6 +137,7 @@ public sealed class CodedEpisode
     public string? NotReportableReason { get; set; }
     public string? CodedBy { get; set; }
     public DateTimeOffset? CodedAt { get; set; }
+    /// <summary>Note from the clinical coder.</summary>
     public string? CoderNote { get; set; }
     /// <summary>The last NMDS file the event was sent in.</summary>
     public Guid? SubmissionId { get; set; }
@@ -150,6 +161,7 @@ public sealed class CodedItem
     public DateOnly? Date { get; set; }
 }
 
+/// <summary>Choices for NmdsSubmission.Status and NbrsBatch.Status.</summary>
 public enum SubmissionStatus { Created = 1, Sent = 2, Accepted = 3, Errors = 4, Replaced = 5 }
 
 /// <summary>An NMDS load file (AAA0YYMM.CSV) and its history.</summary>
@@ -157,10 +169,13 @@ public sealed class NmdsSubmission
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string FileName { get; set; } = "";
+    /// <summary>Last day covered.</summary>
     public DateOnly PeriodTo { get; set; }
+    /// <summary>Number of records.</summary>
     public int Records { get; set; }
     public byte[] Content { get; set; } = [];
     public SubmissionStatus Status { get; set; } = SubmissionStatus.Created;
+    /// <summary>True when it corrects an earlier file.</summary>
     public bool IsResubmission { get; set; }
     public string CreatedBy { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
@@ -169,10 +184,12 @@ public sealed class NmdsSubmission
     public string? Notes { get; set; }
 }
 
+/// <summary>One coded episode included in an NMDS file.</summary>
 public sealed class NmdsSubmissionEvent
 {
     public Guid SubmissionId { get; set; }
     public Guid CodedEpisodeId { get; set; }
+    /// <summary>Record id used in the file.</summary>
     public string RecordId { get; set; } = "";
 }
 
@@ -184,23 +201,39 @@ public sealed class NbrsEntry
     /// <summary>Local booking system entry identifier (max 14), unique within the facility.</summary>
     public string LocalId { get; set; } = "";
     public Guid PatientId { get; set; }
+    /// <summary>The waitlist entry reported.</summary>
     public Guid? WaitlistEntryId { get; set; }
+    /// <summary>Health NZ facility code.</summary>
     public string FacilityCode { get; set; } = "";
     /// <summary>Booking source code (NBRS data dictionary, e.g. 2 public specialist, 4 primary care).</summary>
     public string BookingSource { get; set; } = "";
+    /// <summary>Date the referral was received.</summary>
     public DateOnly? ReferralDate { get; set; }
+    /// <summary>Date of the first specialist assessment.</summary>
     public DateOnly? FirstAssessmentDate { get; set; }
+    /// <summary>Date the priority score was given.</summary>
     public DateOnly? CpacDate { get; set; }
+    /// <summary>Priority score (CPAC).</summary>
     public string? CpacScore { get; set; }
+    /// <summary>Which priority scoring tool was used.</summary>
     public string? CpacSystem { get; set; }
+    /// <summary>Health NZ purchaser code.</summary>
     public string PurchaserCode { get; set; } = "";
+    /// <summary>Health NZ specialty code.</summary>
     public string HealthSpecialty { get; set; } = "";
+    /// <summary>Planned procedure code.</summary>
     public string ClinicalCode { get; set; } = "";
+    /// <summary>Classification the code belongs to.</summary>
     public string ClinicalCodeType { get; set; } = "O";
+    /// <summary>Area where the patient lives (domicile code).</summary>
     public string? DomicileCode { get; set; }
+    /// <summary>Professional group of the responsible clinician.</summary>
     public string? ProfessionalGroup { get; set; }
+    /// <summary>Registration number of the responsible clinician.</summary>
     public string? ResponsibilityCode { get; set; }
+    /// <summary>Registration number of the assessing clinician.</summary>
     public string? AssessorCode { get; set; }
+    /// <summary>Professional group of the assessing clinician.</summary>
     public string? AssessorGroup { get; set; }
     /// <summary>1 normal, 2 staged, 3 planned, 4 surveillance.</summary>
     public string? StagedFlag { get; set; }
@@ -209,6 +242,7 @@ public sealed class NbrsEntry
     public List<NbrsEvent> Events { get; set; } = [];
 }
 
+/// <summary>Choices for NbrsEvent.Result.</summary>
 public enum NbrsResult { Pending = 0, Sent = 1, Accepted = 2, Rejected = 3 }
 
 /// <summary>One BE record: a status change (01 booked, 20 exited …) or a data change / delete / erase.</summary>
@@ -218,26 +252,40 @@ public sealed class NbrsEvent
     public Guid EntryId { get; set; }
     /// <summary>A add, C change, D delete, E erase.</summary>
     public string Action { get; set; } = "A";
+    /// <summary>NBRS booking status code.</summary>
     public string? StatusCode { get; set; }
+    /// <summary>Date the status applies from.</summary>
     public DateOnly? StatusDate { get; set; }
+    /// <summary>Date the patient was given certainty of treatment.</summary>
     public DateOnly? CertaintyDate { get; set; }
+    /// <summary>Date the booking was made.</summary>
     public DateOnly? BookingMadeDate { get; set; }
+    /// <summary>Date the patient is booked for.</summary>
     public DateOnly? BookedForDate { get; set; }
     public string? DeferredBy { get; set; }
+    /// <summary>Date the patient left the waitlist.</summary>
     public DateOnly? ExitDate { get; set; }
+    /// <summary>NBRS code for why the patient left.</summary>
     public string? ExitCategory { get; set; }
+    /// <summary>Agency code holding the contract.</summary>
     public string? ContractAgency { get; set; }
+    /// <summary>Facility code where treatment happens.</summary>
     public string? TreatmentFacility { get; set; }
+    /// <summary>Our id for the entry in the NBRS file.</summary>
     public string? ClientSystemId { get; set; }
+    /// <summary>Our id for the event in the NBRS file.</summary>
     public int EventLocalId { get; set; }
     public Guid? BatchId { get; set; }
+    /// <summary>Line in the file.</summary>
     public int? LineNumber { get; set; }
     public NbrsResult Result { get; set; }
+    /// <summary>Errors and warnings returned.</summary>
     public string? Messages { get; set; }
     public string CreatedBy { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
 }
 
+/// <summary>A file sent to the National Booking Reporting System (NBRS).</summary>
 public sealed class NbrsBatch
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -245,11 +293,16 @@ public sealed class NbrsBatch
     public string Environment { get; set; } = "CMPL";
     public int Number { get; set; }
     public string FileName { get; set; } = "";
+    /// <summary>Number of records.</summary>
     public int Records { get; set; }
+    /// <summary>The file as sent.</summary>
     public byte[] Content { get; set; } = [];
     public SubmissionStatus Status { get; set; } = SubmissionStatus.Created;
+    /// <summary>Number accepted.</summary>
     public int Accepted { get; set; }
+    /// <summary>Number rejected.</summary>
     public int Rejected { get; set; }
+    /// <summary>Number with warnings.</summary>
     public int Warnings { get; set; }
     public string CreatedBy { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
@@ -257,21 +310,29 @@ public sealed class NbrsBatch
 }
 
 // ------------------------------------------------------------------ settings
+/// <summary>Clinical coding and national collection settings (one row).</summary>
 public sealed class CodingSettings
 {
     public int Id { get; set; } = 1;
     /// <summary>Clinical coding system id in use (16 = ICD-10-AM/ACHI/ACS Twelfth Edition, NZ from 1 July 2023).</summary>
     public string CodingSystem { get; set; } = "16";
+    /// <summary>Classification edition in use.</summary>
     public string EditionName { get; set; } = "ICD-10-AM/ACHI/ACS Twelfth Edition";
     /// <summary>NMDS health agency code and health agency facility (HAF) code allocated by Health NZ.</summary>
     public string? HealthAgencyCode { get; set; }
+    /// <summary>Health NZ facility code.</summary>
     public string? FacilityCode { get; set; }
     /// <summary>Three-letter file acronym allocated by Health NZ (NMDS and NBRS).</summary>
     public string? FileAcronym { get; set; }
+    /// <summary>Purchaser code for self-funded patients.</summary>
     public string? PurchaserSelfFunded { get; set; }
+    /// <summary>Purchaser code for insured patients.</summary>
     public string? PurchaserInsurer { get; set; }
+    /// <summary>Purchaser code for ACC.</summary>
     public string? PurchaserAcc { get; set; }
+    /// <summary>Purchaser code for Health NZ contracts.</summary>
     public string? PurchaserHealthNz { get; set; }
+    /// <summary>Purchaser code when there is no charge.</summary>
     public string? PurchaserNoCharge { get; set; }
     /// <summary>
     /// NZ convention on ACS 0029: only one hospital reports a contracted event, preferably the public hospital – the contract says which.
@@ -280,14 +341,19 @@ public sealed class CodingSettings
     public bool TdsReportsContractedEvents { get; set; }
     /// <summary>NMDS reporting requirement: events reported within 21 days of discharge.</summary>
     public int ReportWithinDays { get; set; } = 21;
+    /// <summary>NBRS agency code.</summary>
     public string? NbrsAgencyCode { get; set; }
+    /// <summary>Test or live NBRS.</summary>
     public string NbrsEnvironment { get; set; } = "CMPL";
+    /// <summary>Next batch number for the NBRS compliance (test) system.</summary>
     public int NextNbrsBatchCmpl { get; set; } = 1;
+    /// <summary>Next batch number for the live NBRS system.</summary>
     public int NextNbrsBatchProd { get; set; } = 1;
     public string UpdatedBy { get; set; } = "";
     public DateTimeOffset? UpdatedAt { get; set; }
 }
 
+/// <summary>Database tables of the Coding &amp; statutory reporting module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class CodingDbContext(DbContextOptions<CodingDbContext> options) : DbContext(options)
 {
     public const string Schema = "coding";
@@ -409,6 +475,7 @@ public sealed class CodingDbContext(DbContextOptions<CodingDbContext> options) :
     }
 }
 
+/// <summary>Lets the dotnet ef tool create CodingDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class CodingDbContextFactory : IDesignTimeDbContextFactory<CodingDbContext>
 {
     public CodingDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<CodingDbContext>()

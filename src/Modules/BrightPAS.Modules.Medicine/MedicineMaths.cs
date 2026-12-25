@@ -73,6 +73,7 @@ public static class MedicineMaths
     }
 
     // ---- Cardiology ----
+    /// <summary>Returned by MedicineMaths.Cha2ds2Vasc, MedicineMaths.HasBled and others.</summary>
     public sealed record ScoreResult(int Score, string Advice);
 
     /// <summary>CHA₂DS₂-VASc: heart failure, hypertension, age ≥75 (2), diabetes, stroke/TIA (2), vascular disease, age 65–74, female.</summary>
@@ -109,6 +110,7 @@ public static class MedicineMaths
     }
 
     // ---- General medicine ----
+    /// <summary>Returned by MedicineMaths.Curb65, MedicineMaths.Abcd2 and others.</summary>
     public sealed record MedResult(decimal Value, string Result, string Advice);
 
     /// <summary>CURB-65 for pneumonia: confusion, urea &gt;7, resp ≥30, SBP &lt;90 or DBP ≤60, age ≥65.</summary>

@@ -9,11 +9,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Claims;
 
+/// <summary>Request body for POST /api/claims/funders.</summary>
 public sealed record FunderEdit(Guid? Id, string Code, string Name, FunderKind Kind, SubmitBy SubmitBy, bool PriorApprovalRequired, string? ClaimsEmail, string? ProviderNumber, bool IsActive, string? Notes);
+/// <summary>Request body for POST /api/claims/approvals.</summary>
 public sealed record ApprovalEdit(Guid PatientId, Guid? BookingId, Guid FunderId, string? MemberNumber, string? AccClaimNumber, string Procedure, decimal AmountRequested, string? Notes);
+/// <summary>Request body for POST /api/claims/approvals/{id:guid}/decide.</summary>
 public sealed record ApprovalDecision(ApprovalStatus Status, string? Reference, decimal? ApprovedAmount, DateOnly? ValidUntil, string? Notes);
+/// <summary>Returned by ClaimsService.ChecksAsync and ClaimsService.MarkReadyAsync.</summary>
 public sealed record ClaimCheck(string Item, bool Ok, string? Fix);
+/// <summary>Returned by ClaimsService.ImportRemittanceAsync.</summary>
 public sealed record RemittanceResult(Remittance? Remittance, IReadOnlyList<string> Errors);
+/// <summary>Returned by ClaimsService.ClaimsAsync and ClaimsService.RowsAsync, and passed to ClaimsEndpoints.ClaimView.</summary>
 public sealed record ClaimRow(Claim Claim, string Funder, string Patient, string? Mrn, string? Invoice, int AgeDays);
 
 /// <summary>

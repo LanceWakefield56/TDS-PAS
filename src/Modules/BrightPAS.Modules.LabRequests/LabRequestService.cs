@@ -9,23 +9,33 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.LabRequests;
 
+/// <summary>Request body for PUT /api/labrequests/settings.</summary>
 public sealed record LreqSettingsEdit(string Facility, Guid? DefaultDestinationId, int MakeDaysAhead, string? CopiesFolder);
+/// <summary>Request body for POST /api/labrequests/destinations.</summary>
 public sealed record DestinationEdit(Guid? Id, string Code, string Name, DestinationKind Kind, string? Folder, string? ReceivingApp, string? ReceivingFacility, bool IsActive, string? AckFolder = null);
 /// <summary>The HL7 order a request would send, checked against the HISO 10008.2 rules BrightPAS can check (0.90): problems stop the send, warnings do not.</summary>
 public sealed record OrderCheck(string Message, IReadOnlyList<string> Problems, IReadOnlyList<string> Warnings);
+/// <summary>Request body for POST /api/labrequests/sheets.</summary>
 public sealed record SheetEdit(Guid? Id, string Name, Guid? DestinationId, IReadOnlyList<SheetItem> Items, bool IsActive, string? ImportedFrom = null);
+/// <summary>Returned by LabRequestService.SheetsAsync.</summary>
 public sealed record SheetRow(Guid Id, string Name, Guid? DestinationId, IReadOnlyList<SheetItem> Items, bool IsActive, string? ImportedFrom, DateTimeOffset UpdatedAt);
+/// <summary>Request body for POST /api/labrequests/requests.</summary>
 public sealed record RequestInput(Guid PatientId, Guid? DestinationId, Guid? SheetId, IReadOnlyList<string> Codes, RequestPriority Priority, bool Fasting, RequestFunding Funding,
     string? AccClaim, string? InsurerRef, string? ClinicalNotes, string RequesterName, string? RequesterHpi, IReadOnlyList<CopyTo>? Copies);
+/// <summary>Returned by LabRequestService.ListAsync, LabRequestService.GetAsync and others.</summary>
 public sealed record RequestRow(Guid Id, string Number, Guid PatientId, string Patient, string? Nhi, DateOnly? DateOfBirth, string? Destination, string Kind, IReadOnlyList<SheetItem> Tests,
     IReadOnlyList<TubeGroup> Tubes, string Priority, bool Fasting, string Funding, string? AccClaim, string? InsurerRef, string? ClinicalNotes, string RequesterName, string? RequesterHpi,
     IReadOnlyList<CopyTo> Copies, string Status, DateTimeOffset CreatedAt, string CreatedBy, DateTimeOffset? SentAt, string? SentFile, bool Standing, string? CancelReason,
     string Ack = "None", DateTimeOffset? AckAt = null, string? AckText = null);
+/// <summary>Returned by LabRequestService.Tubes.</summary>
 public sealed record TubeGroup(string Tube, IReadOnlyList<string> Codes);
+/// <summary>Request body for POST /api/labrequests/standing.</summary>
 public sealed record StandingInput(Guid PatientId, string Title, IReadOnlyList<string> Codes, Guid? DestinationId, int EveryDays, int Remaining, DateOnly FirstDue, DateOnly? EndsOn,
     string? Reason, string RequesterName, string? RequesterHpi);
+/// <summary>Returned by LabRequestService.StandingAsync.</summary>
 public sealed record StandingRow(Guid Id, Guid PatientId, string Patient, string? Nhi, string? Mobile, string Title, IReadOnlyList<SheetItem> Tests, int EveryDays, int Remaining,
     DateOnly NextDue, DateOnly? EndsOn, string? Reason, bool Active, bool Due, bool Overdue, DateOnly? LastMade);
+/// <summary>Returned by LabRequestService.CopiesAsync.</summary>
 public sealed record CopyRow(Guid Id, Guid RequestId, string RequestNumber, Guid ReportId, string ToName, string? ToHpi, string? ToEdi, string Status, DateTimeOffset CreatedAt, DateTimeOffset? SentAt, string? FileName);
 /// <summary>What the labs inbox knows about a result report that answers one of our requests.</summary>
 public sealed record ResultFound(Guid ReportId, string PlacerOrderNumber, Guid? PatientId);
@@ -391,6 +401,7 @@ public sealed partial class LabRequestService(LreqDbContext db, PatientsDbContex
         return n;
     }
 
+    /// <summary>Returned by LabRequestService.ParseAck.</summary>
     public sealed record AckFound(string ControlId, AckStatus Status, string? Text);
 
     /// <summary>Reads MSA-1 (AA/CA accepted, AR/CR rejected, AE/CE error), MSA-2 (our control id) and the reason (MSA-3 and ERR) from an HL7 acknowledgement.</summary>

@@ -5,20 +5,32 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Empi;
 
+/// <summary>Request body for POST /api/empi/sources.</summary>
 public sealed record SourceInput(Guid? Id, string Code, string Name, string? Authority, bool IsActive);
+/// <summary>Request body for POST /api/empi/identities.</summary>
 public sealed record IdentityInput(string SourceCode, string LocalId, string FamilyName, string GivenNames, DateOnly? DateOfBirth, string? Sex, string? HealthId, string? Postcode, string? Phone);
+/// <summary>Request body for PUT /api/empi/settings.</summary>
 public sealed record EmpiSettingsInput(bool AutoLink, int AutoLinkScore, int ReviewScore);
 
+/// <summary>Returned by EmpiService.View.</summary>
 public sealed record PersonView(Guid? PatientId, string? Mrn, string Name, DateOnly? DateOfBirth, string Sex, string? HealthId, string? Postcode, string? Phone);
+/// <summary>Returned by EmpiService.IdentitiesAsync.</summary>
 public sealed record IdentityRow(Guid Id, string Source, string SourceName, string LocalId, PersonView Person, string State, int? Score, Guid? PatientId, string? Patient, string? Mrn,
     DateTimeOffset ReceivedAt, DateTimeOffset? LinkedAt, string? LinkedBy);
+/// <summary>Returned by EmpiService.CandidatesAsync.</summary>
 public sealed record CandidateRow(Guid Id, string Kind, int Score, string Reasons, string Status, PersonView Left, PersonView Right, string? LeftSource, Guid? IdentityId, DateTimeOffset FoundAt,
     string? DecidedBy, string? Note);
+/// <summary>Returned by EmpiService.ReceiveAsync.</summary>
 public sealed record ReceiveResult(Guid? IdentityId, string State, Guid? PatientId, int? Score, IReadOnlyList<string> Errors);
+/// <summary>Returned by EmpiService.ImportAsync.</summary>
 public sealed record EmpiImportResult(int Linked, int Review, int Unlinked, IReadOnlyList<string> Problems);
+/// <summary>Input to EmpiService.Xref.</summary>
 public sealed record XrefRow(string Source, string SourceName, string? Authority, string LocalId, string State);
+/// <summary>Returned by EmpiService.XrefAsync.</summary>
 public sealed record Xref(Guid PatientId, string Mrn, string? Nhi, string? NationalId, string Name, IReadOnlyList<XrefRow> Identities);
+/// <summary>Input to EmpiService.EmpiStats.</summary>
 public sealed record SourceStats(string Code, string Name, int Identities, int Linked, int Review, int Unlinked);
+/// <summary>Returned by EmpiService.StatsAsync.</summary>
 public sealed record EmpiStats(int Identities, int Linked, int Review, int Unlinked, int OpenCandidates, int DuplicatesOpen, int MergesRequested, int NotSame, IReadOnlyList<SourceStats> Sources);
 
 /// <summary>Enterprise master patient index (0.62.0, ADR 0079).</summary>

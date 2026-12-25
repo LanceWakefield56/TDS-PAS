@@ -9,14 +9,19 @@ using BrightPAS.Modules.Reminders;
 
 namespace BrightPAS.Modules.Payments;
 
+/// <summary>Returned by StatementService.ReadSnapshot.</summary>
 public sealed record StatementLine(Guid InvoiceId, string Number, DateOnly? IssuedOn, DateOnly? DueOn, decimal Total, decimal Paid, decimal Balance,
     bool Shortfall = false);
+/// <summary>Returned by StatementService.RunsAsync.</summary>
 public sealed record RunRow(Guid Id, DateOnly StatementDate, DateTimeOffset CreatedAt, string CreatedBy, int Count, decimal Total, DateTimeOffset? SentAt, int ToPrint, int Printed);
+/// <summary>Returned by StatementService.StatementsAsync, StatementService.ForPatientAsync and others.</summary>
 public sealed record StatementRow(Guid Id, string Number, Guid PatientId, string Patient, decimal TotalDue, decimal Overdue, string Delivery, string Status, DateTimeOffset? SentAt, string? Note, decimal BalanceNow);
+/// <summary>Returned by StatementService.ModelAsync, and passed to IStatementPdf.Render.</summary>
 public sealed record StatementPdfModel(string ClinicName, IReadOnlyList<string> ClinicAddress, string? ClinicPhone, string? ClinicEmail, string? GstNumber, string? BankAccount,
     string Number, DateOnly StatementDate, string PatientName, IReadOnlyList<string> PatientAddress, string? Nhi, IReadOnlyList<StatementLine> Lines, decimal TotalDue, decimal Overdue,
     string? PayUrl, string? Message, string? Language = null); // 0.46.0: the patient's preferred language
 
+/// <summary>Makes the PDF of a statement; implemented by the web project.</summary>
 public interface IStatementPdf
 {
     /// <summary>One or more statements in one PDF (each on its own page) – one for download, many for the posting batch.</summary>

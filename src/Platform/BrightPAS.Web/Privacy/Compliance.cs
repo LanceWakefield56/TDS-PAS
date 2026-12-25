@@ -22,6 +22,7 @@ public sealed record ControlRow(string Id, string Title, string How, string Owne
 /// </summary>
 public sealed class ComplianceService(SystemHealthService health, SettingsService settings, PasDbContext db, PasIdentityDbContext identity, TimeProvider clock)
 {
+    /// <summary>Input to ComplianceService.State.</summary>
     private sealed record Control(string Id, string Title, string How, string Owner, string Iso, string Nzism, string Ism, string Dspt, string Hipaa);
 
     private static readonly Control[] Controls =
@@ -113,7 +114,9 @@ public sealed class ComplianceService(SystemHealthService health, SettingsServic
     }
 }
 
+/// <summary>Request body for POST /api/privacy/requests/.</summary>
 public sealed record PrivacyRequestNew(string Kind, Guid? PatientId, string RequestedBy, string? Details, DateOnly? ReceivedOn);
+/// <summary>Request body for PUT /api/privacy/requests/{id:guid}.</summary>
 public sealed record PrivacyRequestEdit(string Status, string? Outcome, DateOnly? ExtendedTo, string? ExtensionReason);
 
 /// <summary>0.50.0: the privacy requests register (Privacy Officer) and the patient's own copy.</summary>
@@ -174,6 +177,7 @@ public sealed class PrivacyRequestService(PasDbContext db, BrightPAS.Core.Audit.
     }
 }
 
+/// <summary>The compliance control map and privacy requests.</summary>
 public static class ComplianceEndpoints
 {
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
@@ -243,5 +247,6 @@ public static class ComplianceEndpoints
         });
     }
 
+    /// <summary>Request body for POST /api/admin/compliance/export and POST /api/privacy/requests/{id:guid}/copy.</summary>
     public sealed record ExportRequest(ExportOptions? Export);
 }

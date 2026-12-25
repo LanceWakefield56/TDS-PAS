@@ -20,9 +20,13 @@ public static class DicomEndpoints
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
     private static IResult Bad(string e) => Results.BadRequest(new { errors = new[] { e } });
 
+    /// <summary>Request body for POST /api/dicom/nodes/{id:guid}/query.</summary>
     public sealed record QueryBody(string? PatientId, string? PatientName, string? Dates, string? Accession);
+    /// <summary>Request body for POST /api/dicom/nodes/{id:guid}/retrieve.</summary>
     public sealed record RetrieveBody(string? StudyUid);
+    /// <summary>Request body for POST /api/dicom/studies/{id:guid}/send.</summary>
     public sealed record SendBody(Guid NodeId);
+    /// <summary>Request body for POST /api/dicom/studies/{id:guid}/deidentify.</summary>
     public sealed record DeidentifyBody(string? Pseudonym, ExportOptions? Export);
 
     public static void MapDicomEndpoints(this IEndpointRouteBuilder app)

@@ -18,12 +18,19 @@ public static class ScribeEndpoints
     private static IResult Errors(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
     private static IResult Bad(string m) => Results.BadRequest(new { errors = new[] { m } });
 
+    /// <summary>Request body for POST /api/scribe/consent.</summary>
     public sealed record ConsentRequest(Guid PatientId, Guid? SessionId, bool Given, bool Standing);
+    /// <summary>Request body for POST /api/scribe/sessions/{id:guid}/stop.</summary>
     public sealed record StopRequest(decimal? Seconds);
+    /// <summary>Request body for PUT /api/scribe/sessions/{id:guid}/speaker.</summary>
     public sealed record SpeakerRequest(int Seq, string Speaker);
+    /// <summary>Request body for POST /api/scribe/sessions/{id:guid}/check, POST /api/scribe/sessions/{id:guid}/paste and others.</summary>
     public sealed record TextRequest(string Text);
+    /// <summary>Request body for POST /api/scribe/sessions/{id:guid}/discard.</summary>
     public sealed record ReasonRequest(string Reason);
+    /// <summary>Request body for POST /api/scribe/templates/{id:guid}/approve.</summary>
     public sealed record ApproveRequest(bool Approve);
+    /// <summary>Request body for POST /api/scribe/inbound.</summary>
     public sealed record InboundDraft(Guid SessionId, string Text, string? Product);
 
     private static async Task<IResult> Guard(Func<Task<IResult>> f)

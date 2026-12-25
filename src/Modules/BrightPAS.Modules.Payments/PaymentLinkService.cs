@@ -11,6 +11,7 @@ using BrightPAS.Modules.Reminders;
 
 namespace BrightPAS.Modules.Payments;
 
+/// <summary>Returned by IWindcaveApi.CreateSessionAsync.</summary>
 public sealed record GatewayStart(string? RedirectUrl, string? SessionId, string? Error);
 /// <summary>What the provider says about a payment session. Complete = the patient has finished (approved, declined or cancelled).</summary>
 public sealed record GatewayResult(bool Complete, bool Approved, bool Cancelled, string? CardType, string? Last4, string? AuthCode, string? ResponseText, decimal? Amount,
@@ -27,15 +28,21 @@ public interface IWindcaveApi
     Task<GatewayRefund> RefundAsync(string baseUrl, string user, string key, string transactionId, decimal amount, string merchantReference, CancellationToken ct);
 }
 
+/// <summary>Returned by PaymentLinkService.DueAsync and PlanService.OptionsAsync.</summary>
 public sealed record InvoiceDue(Guid InvoiceId, string Number, DateOnly? IssuedOn, DateOnly? DueOn, decimal Total, decimal Paid, decimal Balance);
+/// <summary>Returned by PaymentLinkService.ViewAsync and PaymentLinkService.BuildViewAsync.</summary>
 public sealed record PublicPayView(string ClinicName, string ClinicPhone, string FirstName, string? StatementNumber, DateOnly? StatementDate, IReadOnlyList<InvoiceDue> Invoices,
     decimal Balance, decimal Minimum, bool CanPay, string? WhyNot, IReadOnlyList<PublicPaymentRow> Payments, bool Simulator);
+/// <summary>Input to PaymentLinkService.PublicPayView.</summary>
 public sealed record PublicPaymentRow(string Status, decimal Amount, DateTimeOffset StartedAt, string? Card, string? Message);
+/// <summary>Returned by PaymentLinkService.LinksAsync.</summary>
 public sealed record LinkRow(Guid Id, Guid PatientId, string Patient, Guid? InvoiceId, string? InvoiceNumber, Guid? StatementId, string? StatementNumber, string Status,
     DateTimeOffset CreatedAt, string CreatedBy, DateTimeOffset ExpiresAt, DateTimeOffset? LastOpenedAt, bool Expired);
+/// <summary>Returned by PaymentLinkService.PaymentsAsync.</summary>
 public sealed record PaymentRow(Guid Id, Guid PatientId, string Patient, decimal Amount, string Status, string Provider, string MerchantReference, string? Card, string? AuthCode,
     string? ResponseText, DateTimeOffset StartedAt, DateTimeOffset? CompletedAt, bool NeedsAttention, string? AttentionReason, string? ResolvedNote, IReadOnlyList<string> AppliedTo,
     decimal Refunded = 0m);
+/// <summary>Request body for PUT /api/payments/settings.</summary>
 public sealed record SettingsInput(GatewayProvider Provider, string? PublicUrl, int LinkDays, decimal MinimumPayment, string? WindcaveUrl, string? WindcaveUser, string? WindcaveKey,
     decimal StatementMinimum, string? StatementMessage, int AutoStatementDay = 0, bool AutoSendStatements = false, int OverdueFirstDays = 0, int OverdueSecondDays = 0,
     bool IncludeShortfalls = false, int PlanReminderDays = 2);

@@ -15,9 +15,13 @@ public static class ImagingEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/imaging/studies/{id:guid}/file.</summary>
     public sealed record FileRequest(Guid PatientId, Guid? BookingId, bool ConfirmMismatch);
+    /// <summary>Request body for PUT /api/imaging/studies/{id:guid}/episode.</summary>
     public sealed record EpisodeRequest(Guid? BookingId);
+    /// <summary>Request body for PUT /api/imaging/studies/{id:guid}/report.</summary>
     public sealed record ReportRequest(string? Text);
+    /// <summary>Request body for POST /api/imaging/studies/{id:guid}/export.</summary>
     public sealed record ExportRequest(ExportOptions? Export);
 
     private static async Task<byte[]> Body(HttpRequest req, long max)

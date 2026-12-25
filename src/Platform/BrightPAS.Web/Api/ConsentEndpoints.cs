@@ -14,22 +14,36 @@ public static class ConsentEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/consent/sheets and PUT /api/consent/sheets/{id:guid}.</summary>
     public sealed record SheetRequest(string? Code, string? Name, string? ProcedureWords, string? About, string? Benefits, string? Alternatives, string? NoTreatment,
         string? Anaesthetic, string? Preparation, string? Recovery, IReadOnlyList<RiskEdit>? Risks, IReadOnlyList<LinkEdit>? Links);
+    /// <summary>Request body for POST /api/consent/sheets/{id:guid}/approve.</summary>
     public sealed record ApproveRequest(string? Note);
+    /// <summary>Request body for POST /api/consent/.</summary>
     public sealed record PrepareRequest(Guid BookingId, Guid SheetId, string? ExtraRisks, string? NoteToPatient);
+    /// <summary>Request body for PUT /api/consent/{id:guid}.</summary>
     public sealed record DraftRequest(string? ExtraRisks, string? NoteToPatient);
+    /// <summary>Request body for POST /api/consent/questions/{questionId:guid}/answer.</summary>
     public sealed record TextRequest(string? Text);
+    /// <summary>Request body for POST /api/consent/{id:guid}/withdraw.</summary>
     public sealed record ReasonRequest(string? Reason);
+    /// <summary>Request body for PUT /api/consent/settings.</summary>
     public sealed record SettingsRequest(string? PublicUrl, int LinkDays, bool RequireBeforeConfirm, int PrepareDaysAhead, bool? RequireConfirmBeforeTheatre = null, string[]? AdmissionItems = null, int? MinDaysBefore = null);
+    /// <summary>Request body for POST /api/consent/{id:guid}/confirm.</summary>
     public sealed record ConfirmRequest(string? Text, string? SignerName, string? Signature, bool SignedOnPaper, string? Clinician = null, string[]? ItemsCovered = null,
         bool AbleToConsent = false, string? Interpreter = null, bool? ObserversAgreed = null, string? TissueWish = null);
+    /// <summary>Request body for POST /api/consent/{id:guid}/anaesthetic.</summary>
     public sealed record AnaestheticRequest(string? Anaesthetist, string? Text);
+    /// <summary>Request body for POST /api/e/{token}/open.</summary>
     public sealed record DobRequest(DateOnly DateOfBirth);
+    /// <summary>Request body for POST /api/e/{token}/read.</summary>
     public sealed record ReadRequest(DateOnly DateOfBirth, string? Section);
+    /// <summary>Request body for POST /api/e/{token}/ask.</summary>
     public sealed record AskRequest(DateOnly DateOfBirth, string? Text);
+    /// <summary>Request body for POST /api/e/{token}/sign.</summary>
     public sealed record SignRequest(DateOnly DateOfBirth, SignerKind Signer, string? SignerName, string? Relationship, string? Interpreter, string? Signature,
         bool Understood, bool HadChanceToAsk, bool Agree);
+    /// <summary>Request body for POST /api/e/{token}/withdraw.</summary>
     public sealed record WithdrawRequest(DateOnly DateOfBirth, string? Reason);
 
     private static SheetEdit Edit(SheetRequest r) => new(r.Code ?? "", r.Name ?? "", r.ProcedureWords, r.About ?? "", r.Benefits ?? "", r.Alternatives ?? "", r.NoTreatment ?? "",

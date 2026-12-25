@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.FollowUp;
 
+/// <summary>Request body for POST /api/followup/ssi.</summary>
 public sealed record SsiOpen(Guid BookingId, Guid? ContactId, DateOnly OnsetOn, string Signs, SsiSource Source, bool Antibiotics, bool ReturnToTheatre, bool Readmitted, string? Microbiology);
 
 /// <summary>

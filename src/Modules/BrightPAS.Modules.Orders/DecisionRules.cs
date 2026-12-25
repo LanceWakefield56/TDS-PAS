@@ -5,6 +5,7 @@ namespace BrightPAS.Modules.Orders;
 /// <summary>One question on an assessment: a tick box (yes/no) or a number.</summary>
 public sealed record Question(string Key, string Text, bool IsNumber = false, bool Bleeding = false);
 
+/// <summary>Returned by DecisionRules.Score.</summary>
 public sealed record RuleResult(int Score, RiskLevel Level, string Advice, bool Alert);
 
 /// <summary>

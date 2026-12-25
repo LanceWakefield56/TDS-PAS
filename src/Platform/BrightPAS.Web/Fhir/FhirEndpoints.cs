@@ -66,6 +66,7 @@ public static class FhirEndpoints
             await fhir.SwitchOffAsync(id, u.Identity!.Name!) is { } err ? Results.BadRequest(new { errors = new[] { err } }) : Results.Ok());
     }
 
+    /// <summary>Request body for PUT /api/admin/fhir/enabled.</summary>
     public sealed record EnabledEdit(bool Enabled);
 
     private static async Task<(FhirServer.Caller? Who, IResult? Refused)> CheckAsync(string type, HttpRequest r, FhirServer fhir)

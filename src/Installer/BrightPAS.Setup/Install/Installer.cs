@@ -1,5 +1,6 @@
 namespace BrightPAS.Setup.Install;
 
+/// <summary>Returned by Installer.RunAsync.</summary>
 public sealed record StepRecord(IInstallStep Step, StepResult Result);
 
 /// <summary>Runs the platform installation steps in order and stops at the first failure.</summary>

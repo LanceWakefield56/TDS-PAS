@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Engagement;
 
+/// <summary>Small helpers for this project: secret links (made at random, stored only as a hash), trimmed text and reference numbers.</summary>
 internal static class Eng
 {
     public static string Hash(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
@@ -19,8 +20,11 @@ internal static class Eng
 }
 
 // ================================================================== e-signature
+/// <summary>Part of SignRequestEdit.Signers.</summary>
 public sealed record SignerEdit(string? Name, SignerRole Role, SignVia Via);
+/// <summary>Request body for POST /api/esign/requests.</summary>
 public sealed record SignRequestEdit(Guid PatientId, Guid DocumentId, string? Title, IReadOnlyList<SignerEdit>? Signers);
+/// <summary>Request body for POST /api/esign/signers/{id:guid}/sign.</summary>
 public sealed record SignatureInput(string? TypedName, string? SignaturePngBase64, bool Agree);
 
 /// <summary>
@@ -167,9 +171,13 @@ public sealed class ESignService(EsgDbContext db, PatientsDbContext patients, Au
 }
 
 // ================================================================== contact centre
+/// <summary>Request body for POST /api/contact/calls.</summary>
 public sealed record CallEdit(CallDirection Direction, Guid? PatientId, string? CallerName, string? Phone, CallReason Reason, string? Notes, bool CallBack, DateTimeOffset? CallBackBy, string? AssignedTo, int? Seconds);
+/// <summary>Request body for POST /api/contact/calls/{id:guid}/close.</summary>
 public sealed record CallClose(string? Outcome);
+/// <summary>Input to ContactCentreService.CreateCampaignAsync.</summary>
 public sealed record CampaignEdit(string? Name, CampaignChannel Channel, string? Message, string? Audience, DateOnly? AppointmentsOn, IReadOnlyList<Guid>? PatientIds);
+/// <summary>Input to ContactCentreService.CreateCampaignAsync.</summary>
 public sealed record CampaignTargetRow(Guid PatientId, string Name, string? Mobile, string? Email, bool OptedOut);
 
 /// <summary>Contact centre (0.81.0, ADR 0098): calls with call-backs, web chat from the portal, and reminder campaigns.</summary>
@@ -377,6 +385,7 @@ public sealed class ContactCentreService(CcDbContext db, PatientsDbContext patie
 }
 
 // ================================================================== proxy access
+/// <summary>Request body for POST /api/proxy/grants.</summary>
 public sealed record ProxyEdit(Guid PatientId, string? Name, string? Relationship, string? Mobile, string? Email, ProxyAuthority Authority, string? Evidence, IReadOnlyList<string>? Scopes, DateOnly? ExpiresOn);
 
 /// <summary>
@@ -484,6 +493,7 @@ public sealed class ProxyService(PrxDbContext db, PatientsDbContext patients, Au
 }
 
 // ================================================================== medical certificates
+/// <summary>Request body for POST /api/medcerts/certificates.</summary>
 public sealed record CertEdit(Guid PatientId, CertKind Kind, DateOnly From, DateOnly To, string? Reason, bool ShowReason, string? Restrictions, string? CaringFor, string? ClinicianName, string? Registration, bool ShareToPortal);
 
 /// <summary>Medical certificates and sick notes (0.81.0, ADR 0098): numbered, issued by a clinician with their registration number.</summary>
@@ -566,8 +576,11 @@ public sealed class MedCertService(McDbContext db, PatientsDbContext patients, A
 }
 
 // ================================================================== third-party record requests
+/// <summary>Request body for POST /api/recordreq/requests.</summary>
 public sealed record RecordRequestEdit(Guid PatientId, RequesterType RequesterType, string? RequesterName, string? Organisation, string? Contact, RequestAuthority Authority, string? AuthorityRef, string? Scope, DateOnly? ReceivedOn, decimal Fee);
+/// <summary>Input to RecordRequestService.SetItemsAsync.</summary>
 public sealed record RecordItemEdit(Guid DocumentId, bool Include, string? WithholdPages, string? WithholdReason);
+/// <summary>Request body for POST /api/recordreq/requests/{id:guid}/decide.</summary>
 public sealed record RecordDecision(RecordRequestStatus Status, string? RefusalReason, bool FeePaid);
 
 /// <summary>

@@ -5,8 +5,11 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Modules.Medicines;
 
+/// <summary>Returned by NzfService.ImportAsync.</summary>
 public sealed record NzfImportResult(Guid ReleaseId, string Edition, int? Release, DateOnly? ReleaseDate, int Monographs, int Doses, int Preparations, int IngredientsAdded, int AliasesAdded, bool AlreadyImported, IReadOnlyList<string> Problems);
+/// <summary>Request body for PUT /api/medicines/nzf/settings.</summary>
 public sealed record NzfSettingsEdit(string? NzfUrl, string? NzfcUrl, bool AutoDownload, string? WatchFolder = null);
+/// <summary>Returned by NzfService.SuggestAsync.</summary>
 public sealed record NzfSuggestion(DoseRuleEdit Rule, string Edition, string Source);
 
 /// <summary>

@@ -15,8 +15,10 @@ namespace BrightPAS.Web.Licensing;
 public sealed record SetupCheck(string Key, string Title, string Explanation, bool Ok, string Status, bool Optional,
     string? ActionLabel = null, string? ActionLink = null, string? ActionPermission = null, string? WhoCanDoIt = null);
 
+/// <summary>Whether a module is licensed, set up and ready.</summary>
 public enum ModuleState { NotLicensed, NeedsSetUp, Active, ReadOnly, ComingLater }
 
+/// <summary>Returned by ModuleSetupService.ListAsync.</summary>
 public sealed record ModuleRow(string Id, string Name, string Description, bool Available, string Access, string State, DateTimeOffset? SetUpAt, string? SetUpBy,
     int? RequiredStepsOpen, bool HasWizard, string? SkippedChecks);
 

@@ -4,14 +4,20 @@ using BrightPAS.Core.Data;
 
 namespace BrightPAS.Modules.Assets;
 
+/// <summary>Request body for POST /api/assets/suppliers.</summary>
 public sealed record SupplierEdit(Guid? Id, string Name, string? ContactName, string? Email, string? Phone, string? XeroContactName, bool IsActive);
+/// <summary>Request body for POST /api/assets/equipment.</summary>
 public sealed record EquipmentEdit(Guid? Id, string AssetNumber, string Name, EquipmentCategory Category, string? Make, string? Model, string? SerialNumber, Guid? LocationId,
     string? Owner, Guid? SupplierId, DateOnly? PurchasedOn, decimal? Value, DateOnly? WarrantyUntil, RiskClass Risk, string? NetworkAddress, string? Notes);
+/// <summary>Request body for POST /api/assets/equipment/plans.</summary>
 public sealed record PlanEdit(Guid EquipmentId, MaintenanceKind Kind, int IntervalMonths, DateOnly NextDue, string? DoneBy);
+/// <summary>Request body for POST /api/assets/equipment/maintenance.</summary>
 public sealed record MaintenanceEdit(Guid EquipmentId, MaintenanceKind Kind, DateOnly DoneOn, string DoneBy, bool Passed, string? TagNumber, string? Notes);
+/// <summary>Returned by EquipmentService.ListAsync and EquipmentService.Row.</summary>
 public sealed record EquipmentRow(Guid Id, string AssetNumber, string Name, string Category, string? Make, string? Model, string? SerialNumber, Guid? LocationId,
     string? Owner, Guid? SupplierId, string? Supplier, DateOnly? PurchasedOn, decimal? Value, DateOnly? WarrantyUntil, string Risk, string Status, string? OutOfServiceReason,
     string? LockedOutBy, DateTimeOffset? LockedOutAt, string? NetworkAddress, string? Notes, DateOnly? NextDue, string? NextDueKind, string DueState);
+/// <summary>Returned by EquipmentService.DueAsync.</summary>
 public sealed record DueRow(Guid EquipmentId, string AssetNumber, string Name, string Kind, DateOnly NextDue, string State, string? DoneBy);
 
 /// <summary>Equipment register, planned maintenance (PPM, calibration, test-and-tag, biomedical checks) and out-of-service lockout.</summary>

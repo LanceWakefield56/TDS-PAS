@@ -6,6 +6,7 @@ using BrightPAS.Identity;
 
 namespace BrightPAS.Web.Security;
 
+/// <summary>Sets up the sign-in cookie, time-outs and permission policies.</summary>
 public static class PasAuthentication
 {
     /// <summary>Full sign-in cookie (after password and MFA).</summary>

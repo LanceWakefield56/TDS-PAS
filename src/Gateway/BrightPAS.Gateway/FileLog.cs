@@ -41,6 +41,7 @@ public sealed class FileLogProvider(string folder, int keepDays) : ILoggerProvid
 
     public void Dispose() { }
 
+    /// <summary>Writes one category of log lines to the gateway's log file.</summary>
     private sealed class FileLogger(FileLogProvider owner, string category) : ILogger
     {
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;

@@ -8,23 +8,35 @@ using static BrightPAS.Modules.Endoscopy.Terminology;
 
 namespace BrightPAS.Modules.Endoscopy;
 
+/// <summary>Request body for PUT /api/endoscopy/procedures/{id:guid}/details.</summary>
 public sealed record DetailsEdit(ProcedureKind Kind, Guid? EndoscopistId, string? EndoscopistName, string? Assistants, Guid? UpperScopeId, Guid? LowerScopeId, Guid? TowerId,
     bool NbspScreening, string? NbspNumber, IReadOnlyList<string>? Indications, string? OtherIndication, bool ConsentConfirmed, SedationKind Sedation, string? SedationNotes,
     bool Co2, bool WaterAssisted, bool ScopeGuide, bool PositionChange, bool AbdominalPressure);
+/// <summary>Request body for PUT /api/endoscopy/procedures/{id:guid}/procedure.</summary>
 public sealed record ProcedureEdit(DateTimeOffset? UpperStartAt, DateTimeOffset? UpperEndAt, UpperExtent? UpperExtent, bool? Retroflexion, bool? UpperPhotoDocumentation,
     DateTimeOffset? InsertedAt, DateTimeOffset? CaecumAt, DateTimeOffset? WithdrawalStartAt, DateTimeOffset? EndedAt, LowerExtent? LowerExtent,
     bool? AppendicealOrifice, bool? IleocaecalValve, bool? TerminalIleum, bool? CaecumPhotographed, int? BbpsRight, int? BbpsTransverse, int? BbpsLeft,
     bool? RectalRetroflexion, string? IncompleteReason, int? Comfort);
+/// <summary>Request body for PUT /api/endoscopy/procedures/{id:guid}/report.</summary>
 public sealed record ReportEdit(string? Complication, string? ComplicationDetails, string? Diagnosis, string? Recommendations, string? FollowUp, int? SurveillanceMonths, string? PatientAdvice);
+/// <summary>Request body for POST /api/endoscopy/procedures/{id:guid}/findings and PUT /api/endoscopy/procedures/{id:guid}/findings/{itemId:guid}.</summary>
 public sealed record FindingEdit(string Site, string Kind, string? Grade, int? SizeMm, string? Description);
+/// <summary>Request body for POST /api/endoscopy/procedures/{id:guid}/polyps and PUT /api/endoscopy/procedures/{id:guid}/polyps/{itemId:guid}.</summary>
 public sealed record PolypEdit(string Site, int? DistanceCm, int SizeMm, string Paris, string? Nice, string? Jnet, string Technique, bool? Lifted, string Resection,
     string Retrieved, string? Pot, string Complete, int Clips, bool Tattooed, string? Notes);
+/// <summary>Request body for PUT /api/endoscopy/polyps/{itemId:guid}/histology.</summary>
 public sealed record HistologyEdit(string? Histology, string? Dysplasia, string? Notes);
+/// <summary>Request body for POST /api/endoscopy/procedures/{id:guid}/tattoos and PUT /api/endoscopy/procedures/{id:guid}/tattoos/{itemId:guid}.</summary>
 public sealed record TattooEdit(string Site, int? DistanceCm, string Position, string Ink, decimal? VolumeMl, int? Injections, Guid? PolypId, string? Reason);
+/// <summary>Request body for POST /api/endoscopy/procedures/{id:guid}/therapy and PUT /api/endoscopy/procedures/{id:guid}/therapy/{itemId:guid}.</summary>
 public sealed record InterventionEdit(string Kind, string Site, int? Count, string? Pot, string? Purpose, string? Details, string? Result);
+/// <summary>Request body for PUT /api/endoscopy/media/{mediaId:guid}.</summary>
 public sealed record MediaEdit(string? Site, string? Caption, bool InReport, bool InPatientReport, int? Sort, Guid? FindingId, Guid? PolypId);
+/// <summary>Input to EndoService.AddImageAsync and EndoService.AddVideoFileAsync.</summary>
 public sealed record DicomImageInfo(string? SopInstanceUid, string? PatientId, string? PatientName, string? Accession, string? StudyInstanceUid);
+/// <summary>Request body for PUT /api/endoscopy/targets.</summary>
 public sealed record KpiTargets(decimal CaecalIntubation, decimal Adr, decimal WithdrawalMinutes, decimal Retrieval, decimal AdequatePrep, decimal ComfortPoor, decimal UpperMinutes);
+/// <summary>Returned by EndoService.KpisAsync and EndoService.Row.</summary>
 public sealed record KpiRow(string Endoscopist, int Colonoscopies, decimal? CaecalIntubation, decimal? MedianWithdrawal, decimal? WithdrawalOver6, decimal? Pdr, decimal? Adr,
     decimal? Ssldr, decimal? Retrieval, decimal? AdequatePrep, decimal? ComfortPoor, decimal? RectalRetroflexion, int LowerComplications,
     int Gastroscopies, decimal? D2, decimal? UpperRetroflexion, decimal? MedianUpperMinutes, decimal? UpperOver7, decimal? PhotoDocumentation, int UpperComplications);
@@ -656,6 +668,7 @@ public sealed class EndoService(EndoDbContext db, MediaStore store, SettingsServ
     }
 
     // ------------------------------------------------------------------ National Bowel Screening Programme extract
+    /// <summary>Returned by EndoService.NbspAsync.</summary>
     public sealed record NbspRow(Guid ProcedureId, Guid PatientId, string Accession, string? NbspNumber, DateOnly Date, string Status, string? Endoscopist, Guid? EndoscopistId,
         string Kind, string Indications, string Sedation, string? Extent, bool CaecumReached, bool? TerminalIleum, int? Bbps, bool AdequatePrep, decimal? WithdrawalMinutes, int? Comfort,
         int PolypsSeen, int PolypsRemoved, int PolypsRetrieved, int? LargestPolypMm, int Adenomas, int AdvancedAdenomas, int Serrated, bool CancerSuspected, bool CancerConfirmed,

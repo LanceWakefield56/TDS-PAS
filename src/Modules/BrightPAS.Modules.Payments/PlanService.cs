@@ -6,12 +6,16 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Payments;
 
+/// <summary>Request body for POST /api/payments/plans.</summary>
 public sealed record PlanInput(Guid PatientId, IReadOnlyList<Guid>? InvoiceIds, decimal Instalment, PlanFrequency Frequency, DateOnly FirstDue, string? Note);
+/// <summary>Returned by PlanService.Schedule.</summary>
 public sealed record PlanInstalment(int Number, DateOnly DueOn, decimal Amount, decimal CumulativeDue, bool Paid);
 /// <summary>A plan's progress today. Behind = less paid than the instalments already due.</summary>
 public sealed record PlanProgress(decimal PaidSoFar, decimal Remaining, decimal DueToDate, decimal Behind, DateOnly? NextDue, decimal NextAmount, IReadOnlyList<PlanInstalment> Schedule);
+/// <summary>Returned by PlanService.ListAsync and PlanService.RowsAsync.</summary>
 public sealed record PlanRow(Guid Id, string Number, Guid PatientId, string Patient, decimal Total, decimal Instalment, string Frequency, DateOnly FirstDue, string Status,
     decimal PaidSoFar, decimal Remaining, decimal Behind, DateOnly? NextDue, string? Note, DateTimeOffset CreatedAt, string CreatedBy, string? EndReason, IReadOnlyList<string> Invoices);
+/// <summary>Returned by PlanService.GetAsync.</summary>
 public sealed record PlanDetail(PlanRow Plan, PlanProgress Progress);
 
 /// <summary>

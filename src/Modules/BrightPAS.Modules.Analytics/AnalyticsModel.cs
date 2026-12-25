@@ -41,6 +41,7 @@ public interface IMeasureSource
 public sealed class AnalyticsSnapshot
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>Key of the measure in the measure catalogue.</summary>
     public required string MeasureKey { get; set; }
     public DateOnly Day { get; set; }
     public decimal Value { get; set; }
@@ -51,24 +52,29 @@ public sealed class AnalyticsSnapshot
 public sealed class AnalyticsTarget
 {
     public required string MeasureKey { get; set; }
+    /// <summary>The value to reach.</summary>
     public decimal Goal { get; set; }
     public decimal? Warn { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>A dashboard built by a user.</summary>
 public sealed class AnalyticsDashboard
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public required string Name { get; set; }
     /// <summary>Measure keys in display order, comma separated.</summary>
     public required string Measures { get; set; }
+    /// <summary>User who built it.</summary>
     public required string Owner { get; set; }
+    /// <summary>True when others can open it.</summary>
     public bool IsShared { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
 }
 
+/// <summary>Settings for analytics (one row).</summary>
 public sealed class AnalyticsSettings
 {
     public int Id { get; set; } = 1;
@@ -81,6 +87,7 @@ public sealed class AnalyticsSettings
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Analytics and dashboards module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class AnalyticsDbContext(DbContextOptions<AnalyticsDbContext> options) : DbContext(options)
 {
     public const string Schema = "analytics";
@@ -129,6 +136,7 @@ public sealed class AnalyticsDbContext(DbContextOptions<AnalyticsDbContext> opti
     }
 }
 
+/// <summary>Lets the dotnet ef tool create AnalyticsDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class AnalyticsDbContextFactory : IDesignTimeDbContextFactory<AnalyticsDbContext>
 {
     public AnalyticsDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<AnalyticsDbContext>()

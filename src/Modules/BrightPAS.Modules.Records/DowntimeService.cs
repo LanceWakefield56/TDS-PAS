@@ -4,10 +4,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Records;
 
+/// <summary>Request body for POST /api/records/downtime.</summary>
 public sealed record DeclareInput(DowntimeKind Kind, string Reason, bool ReadOnly);
+/// <summary>Request body for POST /api/records/downtime/{id:guid}/recovery.</summary>
 public sealed record RecoveryInput(Guid? PatientId, string What);
+/// <summary>Request body for PUT /api/records/settings.</summary>
 public sealed record PackSettingsInput(int PackMinutes, string? PackFolder, int PackKeep, string? Password, string? ScanFolder);
+/// <summary>Returned by DowntimeService.RecoveryAsync.</summary>
 public sealed record RecoveryRow(Guid Id, Guid DowntimeId, PatientBrief? Patient, string What, DateTimeOffset AddedAt, string AddedBy, DateTimeOffset? DoneAt, string? DoneBy);
+/// <summary>Returned by DowntimeService.HistoryAsync.</summary>
 public sealed record DowntimeRow(Guid Id, string Kind, string Reason, bool ReadOnly, DateTimeOffset StartedAt, string StartedBy, DateTimeOffset? EndedAt, string? EndedBy, string? Notes,
     int Minutes, int Recovery, int RecoveryOpen);
 

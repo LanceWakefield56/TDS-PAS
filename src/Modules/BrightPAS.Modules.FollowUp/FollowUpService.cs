@@ -13,17 +13,23 @@ namespace BrightPAS.Modules.FollowUp;
 /// <summary>What BrightPAS knows about the operation, supplied by the clinical record, stock (implants) and triage. Implemented in the web app.</summary>
 public sealed record OperationFacts(bool Implant, bool HighRisk, string? Surgeon, string? WoundClass, int? Asa, IReadOnlyDictionary<string, string> Risk);
 
+/// <summary>What follow-up needs to know about an operation (implants, wound class, ASA) from other modules.</summary>
 public interface IOperationFacts
 {
     Task<OperationFacts> ForBookingAsync(Guid bookingId, CancellationToken ct);
 }
 
+/// <summary>Part of PlanEdit.Steps.</summary>
 public sealed record StepEdit(ContactKind Kind, ContactMethod Method, int Days, int? DaysWithImplant, bool WorkingDays, bool OnlyIfHighRisk, string? AssignTo, string Label);
+/// <summary>Request body for POST /api/followup/plans and PUT /api/followup/plans/{id:guid}.</summary>
 public sealed record PlanEdit(string Name, string? ProcedureContains, bool IsDefault, bool IsActive, int MaxAttempts, int SortOrder, string? Notes, IReadOnlyList<StepEdit> Steps);
+/// <summary>Request body for POST /api/followup/contacts/{id:guid}/record.</summary>
 public sealed record RecordContact(ContactStatus Outcome, string? How, IReadOnlyDictionary<string, string>? Answers, Escalation Escalation, string? EscalationNote, string? Notes);
+/// <summary>Returned by FollowUpService.WorklistAsync.</summary>
 public sealed record ContactRow(Guid Id, Guid PatientId, string Patient, string? Nhi, string? Phone, Guid BookingId, string Procedure, DateOnly OperationDate, string Kind, string Method, string Label,
     DateOnly DueOn, string Status, int Attempts, int MaxAttempts, string? AssignedTo, bool Concern, string? ConcernText, bool SuspectedSsi, string Escalation, bool EscalationOpen,
     string? DoneBy, DateTimeOffset? DoneAt, DateTimeOffset? LinkSentAt, DateTimeOffset? AnsweredAt);
+/// <summary>Returned by FollowUpService.PublicInfoAsync.</summary>
 public sealed record PublicCheckIn(string Status, string? GivenName, string Clinic, IReadOnlyList<Question> Questions);
 
 /// <summary>
@@ -436,8 +442,10 @@ public sealed class FollowUpService(FollowUpDbContext db, TheatreDbContext theat
     }
 
     // ------------------------------------------------------------------ report
+    /// <summary>Returned by FollowUpService.ReportAsync.</summary>
     public sealed record FollowUpReport(int Operations, int WithFollowUp, int Contacts, int Done, int Unreachable, int Concerns, int Escalations, IReadOnlyDictionary<string, int> EscalationTypes,
         double CompletionPercent, int Ssi, int SsiConfirmed, IReadOnlyList<SsiRate> Rates, int Returns, double? MeanSatisfaction);
+    /// <summary>Part of FollowUpReport.Rates.</summary>
     public sealed record SsiRate(string Group, string Name, int Operations, int Ssi, double Percent);
 
     public async Task<FollowUpReport> ReportAsync(DateOnly @from, DateOnly to, CancellationToken ct = default)

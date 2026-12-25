@@ -26,13 +26,16 @@ public sealed class RevenueModule : IPasModule
     }
 }
 
+/// <summary>Choices for RcmPayer.Kind and PayerInput.Kind.</summary>
 public enum PayerKind { Government = 1, Insurer = 2, Accident = 3, Employer = 4, Other = 5 }
 /// <summary>File format a payer receives claims in.</summary>
 public enum ClaimFormat { Csv = 1, AuMedicare = 2, UsX12837P = 3 }
+/// <summary>Choices for RcmCharge.Status.</summary>
 public enum ChargeStatus { Open = 1, Claimed = 2, Paid = 3, Denied = 4, WrittenOff = 5, PatientPays = 6 }
 /// <summary>Draft → Submitted (in a batch file) → Paid / PartPaid / Denied; a denied claim can be Resubmitted, Appealed, WrittenOff or moved to the patient.</summary>
 public enum ClaimStatus { Draft = 1, Submitted = 2, Paid = 3, PartPaid = 4, Denied = 5, Appealed = 6, WrittenOff = 7, PatientPays = 8 }
 
+/// <summary>An organisation that pays claims, with its rules.</summary>
 public sealed class RcmPayer
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -43,12 +46,14 @@ public sealed class RcmPayer
     public ClaimFormat Format { get; set; }
     /// <summary>The payer's own identifier (e.g. X12 payer ID).</summary>
     public string? PayerNumber { get; set; }
+    /// <summary>Days after the service a claim is accepted.</summary>
     public int TimelyFilingDays { get; set; } = 90;
     /// <summary>The member number is the national health number (Medicare AU/US, NHS…) and is checked as one.</summary>
     public bool MemberIsNationalId { get; set; }
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>The price of a service for a payer.</summary>
 public sealed class RcmFee
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -62,13 +67,16 @@ public sealed class RcmFee
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>A charge captured for a patient, ready to claim.</summary>
 public sealed class RcmCharge
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
     public Guid PayerId { get; set; }
     public Guid FeeId { get; set; }
+    /// <summary>Date of the service.</summary>
     public DateOnly ServiceDate { get; set; }
+    /// <summary>How many.</summary>
     public int Units { get; set; } = 1;
     public decimal Amount { get; set; }
     /// <summary>ICD-10 codes, comma separated (up to 4).</summary>
@@ -76,13 +84,16 @@ public sealed class RcmCharge
     public string? Clinician { get; set; }
     /// <summary>Clinician's provider number (US NPI, AU provider number…).</summary>
     public string? ProviderNumber { get; set; }
+    /// <summary>Patient's member number with the payer.</summary>
     public string? MemberNumber { get; set; }
     public ChargeStatus Status { get; set; } = ChargeStatus.Open;
+    /// <summary>The claim it went on.</summary>
     public Guid? ClaimId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public required string CreatedBy { get; set; }
 }
 
+/// <summary>A claim to a payer in the revenue cycle.</summary>
 public sealed class RcmClaim
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -91,25 +102,34 @@ public sealed class RcmClaim
     public Guid PayerId { get; set; }
     public ClaimStatus Status { get; set; } = ClaimStatus.Draft;
     public decimal Total { get; set; }
+    /// <summary>Amount paid.</summary>
     public decimal Paid { get; set; }
+    /// <summary>Amount written off under the contract.</summary>
     public decimal Adjusted { get; set; }
+    /// <summary>Patient's member number with the payer.</summary>
     public string? MemberNumber { get; set; }
+    /// <summary>The file it was sent in.</summary>
     public Guid? BatchId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? SubmittedAt { get; set; }
     public DateTimeOffset? SettledAt { get; set; }
     public string? DenialCode { get; set; }
+    /// <summary>Why the payer refused it.</summary>
     public string? DenialText { get; set; }
     public string? Notes { get; set; }
+    /// <summary>How many times it was sent.</summary>
     public int Submissions { get; set; }
 }
 
+/// <summary>A file of claims sent to a payer.</summary>
 public sealed class RcmBatch
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public required string Number { get; set; }
     public Guid PayerId { get; set; }
+    /// <summary>File format.</summary>
     public ClaimFormat Format { get; set; }
+    /// <summary>Number of claims.</summary>
     public int Claims { get; set; }
     public decimal Total { get; set; }
     public required string FileName { get; set; }
@@ -118,13 +138,17 @@ public sealed class RcmBatch
     public required string CreatedBy { get; set; }
 }
 
+/// <summary>Settings and next numbers for the revenue cycle (one row).</summary>
 public sealed class RcmSettings
 {
     public int Id { get; set; } = 1;
+    /// <summary>Next claim number.</summary>
     public int NextClaim { get; set; } = 1;
+    /// <summary>Next batch number.</summary>
     public int NextBatch { get; set; } = 1;
     /// <summary>Organisation's billing identifier (US billing NPI, AU provider/location, insurer provider ID).</summary>
     public string? BillingNumber { get; set; }
+    /// <summary>Name of the hospital on claims.</summary>
     public string? BillingName { get; set; }
     /// <summary>US: the organisation's tax ID (EIN), needed in 837P files.</summary>
     public string? TaxId { get; set; }
@@ -134,6 +158,7 @@ public sealed class RcmSettings
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Revenue cycle module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class RcmDbContext(DbContextOptions<RcmDbContext> options) : DbContext(options)
 {
     public const string Schema = "rcm";
@@ -226,6 +251,7 @@ public sealed class RcmDbContext(DbContextOptions<RcmDbContext> options) : DbCon
     }
 }
 
+/// <summary>Lets the dotnet ef tool create RcmDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class RcmDbContextFactory : IDesignTimeDbContextFactory<RcmDbContext>
 {
     public RcmDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<RcmDbContext>()

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace BrightPAS.Identity;
 
+/// <summary>Registers sign-in, passwords, two-step codes and permissions.</summary>
 public static class IdentityServiceCollectionExtensions
 {
     /// <summary>Registers PAS identity: accounts, password/lockout policy, MFA, break-glass and first-admin set-up.</summary>

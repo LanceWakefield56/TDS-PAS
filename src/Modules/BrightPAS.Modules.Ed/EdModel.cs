@@ -25,11 +25,13 @@ public sealed class EdModule : IPasModule
     }
 }
 
+/// <summary>Choices for EdAttendance.ArrivalMode and ArriveInput.Mode.</summary>
 public enum ArrivalMode { WalkIn = 1, Ambulance = 2, Helicopter = 3, Police = 4, Referral = 5, Other = 6 }
 
 /// <summary>Waiting: arrived, not yet seen. InTreatment: seen by a clinician. AwaitingBed: decision to admit, waiting for a bed. Departed: left ED.</summary>
 public enum EdStatus { Waiting = 1, InTreatment = 2, AwaitingBed = 3, Departed = 4 }
 
+/// <summary>Choices for EdAttendance.Outcome and DepartInput.Outcome.</summary>
 public enum EdOutcome { Discharged = 1, Admitted = 2, Transferred = 3, LeftWithoutBeingSeen = 4, LeftAgainstAdvice = 5, Died = 6 }
 
 /// <summary>One visit to the emergency department.</summary>
@@ -41,21 +43,26 @@ public sealed class EdAttendance
     public Guid? SiteId { get; set; }
     public DateTimeOffset ArrivedAt { get; set; }
     public ArrivalMode ArrivalMode { get; set; }
+    /// <summary>Why the patient came, in their words.</summary>
     public string PresentingComplaint { get; set; } = "";
     /// <summary>1 (most urgent) to 5.</summary>
     public int? TriageCategory { get; set; }
     public DateTimeOffset? TriagedAt { get; set; }
     public string? TriagedBy { get; set; }
+    /// <summary>Note from the triage nurse.</summary>
     public string? TriageNote { get; set; }
+    /// <summary>Bay or cubicle.</summary>
     public string? Bay { get; set; }
     public string? Clinician { get; set; }
     public DateTimeOffset? SeenAt { get; set; }
     public string? SeenBy { get; set; }
     public EdStatus Status { get; set; } = EdStatus.Waiting;
+    /// <summary>When it was decided to admit, transfer or send home.</summary>
     public DateTimeOffset? DecisionAt { get; set; }
     /// <summary>Specialty or ward the patient is referred or admitted to.</summary>
     public string? ReferredTo { get; set; }
     public EdOutcome? Outcome { get; set; }
+    /// <summary>Note about how the visit ended.</summary>
     public string? OutcomeNote { get; set; }
     public DateTimeOffset? DepartedAt { get; set; }
     public string? DepartedBy { get; set; }
@@ -78,6 +85,7 @@ public sealed class EdSettings
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Emergency department module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class EdDbContext(DbContextOptions<EdDbContext> options) : DbContext(options)
 {
     public const string Schema = "ed";
@@ -127,6 +135,7 @@ public sealed class EdDbContext(DbContextOptions<EdDbContext> options) : DbConte
     }
 }
 
+/// <summary>Lets the dotnet ef tool create EdDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class EdDbContextFactory : IDesignTimeDbContextFactory<EdDbContext>
 {
     public EdDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<EdDbContext>()

@@ -5,6 +5,7 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Web.Security;
 
+/// <summary>Request body for POST /api/admin/print-locations.</summary>
 public sealed record PrintLocationEdit(Guid? Id, string? Code, string? Name, string? IpRanges, Guid? WristbandPrinterId, Guid? LabelPrinterId, string? DocumentPrinter, bool IsActive);
 
 /// <summary>

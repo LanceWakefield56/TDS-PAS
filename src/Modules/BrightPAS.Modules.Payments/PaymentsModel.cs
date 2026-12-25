@@ -33,39 +33,54 @@ public sealed class PaymentsModule : IPasModule
 /// <summary>Off: no online payments. Simulator: training and the test robot (no money moves). Windcave: Windcave hosted payment page (REST API).</summary>
 public enum GatewayProvider { Off = 1, Simulator = 2, Windcave = 3 }
 
+/// <summary>Choices for PayLink.Status.</summary>
 public enum PayLinkStatus { Open = 1, Paid = 2, Cancelled = 3 }
 
+/// <summary>Choices for OnlinePayment.Status.</summary>
 public enum OnlinePaymentStatus { Started = 1, Approved = 2, Declined = 3, Cancelled = 4, Failed = 5 }
 
+/// <summary>Choices for Statement.Delivery.</summary>
 public enum StatementDelivery { Email = 1, Sms = 2, Post = 3 }
 
+/// <summary>Choices for Statement.Status.</summary>
 public enum StatementStatus { Prepared = 1, Sent = 2, Printed = 3, NotSent = 4 }
 
+/// <summary>Choices for Refund.Status.</summary>
 public enum RefundStatus { Done = 1, Failed = 2 }
 
+/// <summary>Choices for PaymentPlan.Frequency and PlanInput.Frequency.</summary>
 public enum PlanFrequency { Weekly = 1, Fortnightly = 2, Monthly = 3 }
 
+/// <summary>Choices for PaymentPlan.Status.</summary>
 public enum PlanStatus { Active = 1, Completed = 2, Cancelled = 3 }
 
+/// <summary>Settings for online payments and statements (one row).</summary>
 public sealed class PaymentSettings
 {
     public int Id { get; set; } = 1;
     public GatewayProvider Provider { get; set; } = GatewayProvider.Off;
     /// <summary>The address patients use from the internet, e.g. https://pay.tasmandaysurgery.co.nz (links are {PublicUrl}/pay/{token}).</summary>
     public string? PublicUrl { get; set; }
+    /// <summary>Days a payment link works.</summary>
     public int LinkDays { get; set; } = 30;
     /// <summary>Smallest part-payment a patient may make online (they can always pay the whole balance).</summary>
     public decimal MinimumPayment { get; set; } = 10m;
+    /// <summary>Web address of Windcave.</summary>
     public string WindcaveUrl { get; set; } = "https://uat.windcave.com";
+    /// <summary>Windcave user name.</summary>
     public string? WindcaveUser { get; set; }
+    /// <summary>Windcave key, encrypted.</summary>
     public string? WindcaveKeyProtected { get; set; }
     /// <summary>Statements are not made for balances below this.</summary>
     public decimal StatementMinimum { get; set; } = 5m;
     /// <summary>Optional line printed on every statement (e.g. payment options or a seasonal message).</summary>
     public string? StatementMessage { get; set; }
+    /// <summary>Next statement number.</summary>
     public int NextStatementNumber { get; set; } = 1;
     // 0.32.0 (ADR 0045)
+    /// <summary>Next refund number.</summary>
     public int NextRefundNumber { get; set; } = 1;
+    /// <summary>Next payment plan number.</summary>
     public int NextPlanNumber { get; set; } = 1;
     /// <summary>Day of the month (1–28) statements are prepared automatically; 0 = only by hand.</summary>
     public int AutoStatementDay { get; set; }
@@ -79,6 +94,7 @@ public sealed class PaymentSettings
     public bool IncludeShortfalls { get; set; }
     /// <summary>Payment plan reminders go this many days before each instalment is due.</summary>
     public int PlanReminderDays { get; set; } = 2;
+    /// <summary>Date the automatic statements and notices last ran.</summary>
     public DateOnly? LastAutomationOn { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
@@ -90,6 +106,7 @@ public sealed class PayLink
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
     public Guid? InvoiceId { get; set; }
+    /// <summary>The statement being paid.</summary>
     public Guid? StatementId { get; set; }
     /// <summary>A payment plan link (0.32.0): covers the plan's invoices; the instalment amount is suggested.</summary>
     public Guid? PlanId { get; set; }
@@ -98,6 +115,7 @@ public sealed class PayLink
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
     public DateTimeOffset ExpiresAt { get; set; }
+    /// <summary>When the patient last opened it.</summary>
     public DateTimeOffset? LastOpenedAt { get; set; }
     public int FailedAttempts { get; set; }
     public DateTimeOffset? LockedUntil { get; set; }
@@ -113,6 +131,7 @@ public sealed class OnlinePayment
     public Guid PatientId { get; set; }
     public decimal Amount { get; set; }
     public OnlinePaymentStatus Status { get; set; } = OnlinePaymentStatus.Started;
+    /// <summary>Payment company.</summary>
     public GatewayProvider Provider { get; set; }
     /// <summary>The provider's session id (Windcave) or a simulator id.</summary>
     public string? SessionId { get; set; }
@@ -121,17 +140,23 @@ public sealed class OnlinePayment
     /// <summary>Total refunded to the card so far (0.32.0).</summary>
     public decimal Refunded { get; set; }
     public string MerchantReference { get; set; } = "";
+    /// <summary>Card brand.</summary>
     public string? CardType { get; set; }
+    /// <summary>Last four digits of the card; no more is ever stored.</summary>
     public string? Last4 { get; set; }
+    /// <summary>Bank authorisation code.</summary>
     public string? AuthCode { get; set; }
+    /// <summary>Answer from the payment company.</summary>
     public string? ResponseText { get; set; }
     public DateTimeOffset StartedAt { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
     /// <summary>Money was taken but could not all be applied to invoices (e.g. paid at the desk meanwhile): Finance must refund or apply it.</summary>
     public bool NeedsAttention { get; set; }
+    /// <summary>Why staff must look at it.</summary>
     public string? AttentionReason { get; set; }
     public DateTimeOffset? ResolvedAt { get; set; }
     public string? ResolvedBy { get; set; }
+    /// <summary>How it was resolved.</summary>
     public string? ResolvedNote { get; set; }
     public List<PaymentAllocation> Allocations { get; set; } = [];
 }
@@ -161,6 +186,7 @@ public sealed class Refund
     public decimal FromUnapplied { get; set; }
     public string Reason { get; set; } = "";
     public RefundStatus Status { get; set; }
+    /// <summary>Payment company's reference.</summary>
     public string? ProviderReference { get; set; }
     public string? Error { get; set; }
     /// <summary>Which invoices it was taken off, e.g. "INV-000123 $20.00".</summary>
@@ -178,8 +204,10 @@ public sealed class PaymentPlan
     public string Number { get; set; } = "";
     public Guid PatientId { get; set; }
     public decimal Total { get; set; }
+    /// <summary>Amount of each payment.</summary>
     public decimal Instalment { get; set; }
     public PlanFrequency Frequency { get; set; }
+    /// <summary>Date of the first payment.</summary>
     public DateOnly FirstDue { get; set; }
     /// <summary>What had already been paid on the plan's invoices when the plan began.</summary>
     public decimal PaidAtStart { get; set; }
@@ -195,6 +223,7 @@ public sealed class PaymentPlan
     public List<PlanInvoice> Invoices { get; set; } = [];
 }
 
+/// <summary>An invoice covered by a payment plan.</summary>
 public sealed class PlanInvoice
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -209,19 +238,24 @@ public sealed class OverdueNotice
     public Guid InvoiceId { get; set; }
     public Guid PatientId { get; set; }
     public string? InvoiceNumber { get; set; }
+    /// <summary>Which reminder in the series.</summary>
     public int Stage { get; set; }
+    /// <summary>Amount owing at the time.</summary>
     public decimal Balance { get; set; }
     public DateTimeOffset SentAt { get; set; }
     /// <summary>How many messages were queued (0 = no consent or no valid address – nothing sent).</summary>
     public int Messages { get; set; }
 }
 
+/// <summary>One run that made statements for everyone who owes money.</summary>
 public sealed class StatementRun
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>Date on the statements.</summary>
     public DateOnly StatementDate { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
+    /// <summary>Number of statements.</summary>
     public int Count { get; set; }
     public decimal Total { get; set; }
     public DateTimeOffset? SentAt { get; set; }
@@ -236,8 +270,11 @@ public sealed class Statement
     public Guid RunId { get; set; }
     public string Number { get; set; } = "";
     public Guid PatientId { get; set; }
+    /// <summary>Date on the statement.</summary>
     public DateOnly StatementDate { get; set; }
+    /// <summary>Total owing.</summary>
     public decimal TotalDue { get; set; }
+    /// <summary>Part that is overdue.</summary>
     public decimal Overdue { get; set; }
     public StatementDelivery Delivery { get; set; }
     public StatementStatus Status { get; set; } = StatementStatus.Prepared;
@@ -247,6 +284,7 @@ public sealed class Statement
     public string? Note { get; set; }
 }
 
+/// <summary>Database tables of the Online payments and statements module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> options) : DbContext(options)
 {
     public const string Schema = "payments";
@@ -383,6 +421,7 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
     }
 }
 
+/// <summary>Lets the dotnet ef tool create PaymentsDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class PaymentsDbContextFactory : IDesignTimeDbContextFactory<PaymentsDbContext>
 {
     public PaymentsDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<PaymentsDbContext>()

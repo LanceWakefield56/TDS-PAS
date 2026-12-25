@@ -19,12 +19,19 @@ public static class SmartEndpoints
     private static IResult Done(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Done(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/aiassist/ask.</summary>
     public sealed record AskBody(Guid PatientId, AssistKind Kind, string? Question);
+    /// <summary>Request body for POST /api/pumps/library/import, POST /api/pumps/events/import and others.</summary>
     public sealed record CsvBody(string? Csv);
+    /// <summary>Request body for POST /api/pumps/orders/check.</summary>
     public sealed record CheckBody(Guid DrugId, decimal Dose, decimal? WeightKg);
+    /// <summary>Request body for POST /api/pumps/orders/{id:guid}/send.</summary>
     public sealed record SendBody(string? Serial);
+    /// <summary>Request body for POST /api/pumps/orders/{id:guid}/end.</summary>
     public sealed record EndBody(PumpOrderStatus Status);
+    /// <summary>Request body for POST /api/cabinets/transactions/{id:guid}/review.</summary>
     public sealed record NoteBody(string? Note);
+    /// <summary>Request body for POST /api/cabinets/profile.</summary>
     public sealed record DownloadBody(ExportOptions? Export);
 
     private static async Task<Dictionary<Guid, (string Name, string? Nhi)>> NamesAsync(PatientsDbContext patients, IEnumerable<Guid> ids)

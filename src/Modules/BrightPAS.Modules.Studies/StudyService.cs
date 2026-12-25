@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Studies;
 
+/// <summary>Small helpers for the study register: trimmed text, patient names and the shape of trial registry numbers.</summary>
 internal static partial class St
 {
     public static string? Trim(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(s.Trim().Length, max)];
@@ -32,33 +33,50 @@ internal static partial class St
     };
 }
 
+/// <summary>Request body for POST /api/studies/.</summary>
 public sealed record StudyEdit(Guid? Id, string ShortTitle, string Title, TrialRegistry Registry, string? RegistryId, StudyKind Kind, string? Phase, string Sponsor,
     string PrincipalInvestigator, string? CoordinatorContact, StudyStatus Status, int TargetRecruits, string ConsentVersion, int? MinAge, int? MaxAge, StudySex Sex,
     string? ProcedureContains, string? Exclusions, bool MaoriData, string? CareStatement, string? DataGovernanceGroup, string? BannerNote);
+/// <summary>Request body for POST /api/studies/approvals.</summary>
 public sealed record ApprovalEdit(Guid? Id, Guid StudyId, ApprovalKind Kind, string Committee, string? Reference, string? Version, DateOnly? SubmittedOn, DateOnly? DecidedOn,
     DateOnly? ExpiresOn, ApprovalStatus Status, string? Notes);
+/// <summary>Request body for POST /api/studies/enrol.</summary>
 public sealed record EnrolSubmit(Guid StudyId, Guid PatientId, string ConsentVersion, DateOnly ConsentedOn, ConsentMethod Method, string? ConsentTakenBy, bool FutureContact,
     bool SamplesForFutureUse, string? Arm);
+/// <summary>Request body for POST /api/studies/participants/{id:guid}/reconsent.</summary>
 public sealed record ReconsentSubmit(string ConsentVersion, DateOnly ConsentedOn, ConsentMethod Method, string? ConsentTakenBy);
+/// <summary>Request body for POST /api/studies/participants/{id:guid}/end.</summary>
 public sealed record EndSubmit(ParticipantStatus Status, DateOnly On, WithdrawScope? Scope, string? Reason);
+/// <summary>Request body for POST /api/studies/contact.</summary>
 public sealed record ContactEdit(Guid PatientId, bool Happy, string? Note);
+/// <summary>Request body for POST /api/studies/publications.</summary>
 public sealed record PublicationEdit(Guid? Id, Guid StudyId, string Title, string? Journal, int Year, string? Doi, bool MaoriAcknowledged, bool SharedWithParticipants,
     bool SharedWithCommunity, string? Notes);
 
+/// <summary>Returned by StudyService.ListAsync.</summary>
 public sealed record StudyRow(Guid Id, string Number, string ShortTitle, string Title, string Status, string Registry, string? RegistryId, string? RegistryUrl, string Sponsor,
     string PrincipalInvestigator, int TargetRecruits, int Enrolled, int NeedReconsent, bool MaoriData, IReadOnlyList<string> Blockers, IReadOnlyList<string> Warnings);
+/// <summary>Returned by StudyService.Row.</summary>
 public sealed record ApprovalRow(Guid Id, string Kind, string Committee, string? Reference, string? Version, DateOnly? SubmittedOn, DateOnly? DecidedOn, DateOnly? ExpiresOn,
     string Status, bool Current, int? DaysLeft, string? Notes);
+/// <summary>Input to StudyService.StudyDetail.</summary>
 public sealed record ParticipantRow(Guid Id, Guid PatientId, string Mrn, string Name, string StudyNumber, string Status, string? Arm, string? ConsentVersion,
     DateOnly? ConsentedOn, string? Method, bool NeedsReconsent, bool FutureContact, bool SamplesForFutureUse, DateOnly? EnrolledOn, DateOnly? EndedOn, string? Scope, string? EndReason);
+/// <summary>Returned by StudyService.GetAsync.</summary>
 public sealed record StudyDetail(Study Study, string? RegistryUrl, IReadOnlyList<string> Blockers, IReadOnlyList<string> Warnings, IReadOnlyList<ApprovalRow> Approvals,
     IReadOnlyList<ParticipantRow> Participants, IReadOnlyList<Publication> Publications);
+/// <summary>Returned by StudyService.RemindersAsync.</summary>
 public sealed record Reminder(Guid StudyId, string Study, string Kind, string Committee, string? Reference, DateOnly ExpiresOn, int DaysLeft);
+/// <summary>Part of CandidateResult.Candidates.</summary>
 public sealed record Candidate(Guid PatientId, string Mrn, string Name, int Age, string Sex, string Procedure, DateOnly Date, string Contact, bool TestPatient);
+/// <summary>Returned by StudyService.CandidatesAsync.</summary>
 public sealed record CandidateResult(int Searched, int Excluded, int NoContact, IReadOnlyList<Candidate> Candidates);
+/// <summary>Input to StudyService.Banner.</summary>
 public sealed record BannerStudy(Guid StudyId, string Study, string Title, string StudyNumber, string Status, string PrincipalInvestigator, string? Contact, string? Note,
     bool NeedsReconsent, string? Arm);
+/// <summary>Returned by StudyService.BannerAsync.</summary>
 public sealed record Banner(Guid PatientId, IReadOnlyList<BannerStudy> Studies, bool? HappyToBeContacted);
+/// <summary>Returned by StudyService.SovereigntyAsync.</summary>
 public sealed record SovereigntyRow(Guid StudyId, string Number, string ShortTitle, bool MaoriConsultation, bool CareStatement, string? DataGovernanceGroup, int Participants,
     int MaoriParticipants, int Publications, int PublicationsAcknowledging, int SharedWithCommunity, IReadOnlyList<string> Gaps);
 

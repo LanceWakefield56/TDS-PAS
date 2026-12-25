@@ -3,6 +3,7 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Modules.Medicines;
 
+/// <summary>Input to MedicineSafetyService.CheckAsync.</summary>
 public sealed record SafetyRequest(Guid PatientId, Guid? EpisodeId, string Medicine, string Dose, string Route, DateTimeOffset At, string? Barcode, Guid? MedicineId,
     decimal? WeightKg, string? OverrideReason, string User, bool Record);
 
@@ -10,12 +11,15 @@ public sealed record SafetyRequest(Guid PatientId, Guid? EpisodeId, string Medic
 public sealed record PatientFacts(int? AgeYears, decimal? WeightKg, string? WeightSource, IReadOnlyList<(Guid AlertId, string Text)> Allergies,
     IReadOnlyList<(string Text, string Dose, string Route, DateTimeOffset At)> Given, string? RegularText);
 
+/// <summary>Returned by MedicineSafetyService.CheckAsync.</summary>
 public sealed record SafetyResult(bool Allowed, string? Error, Guid? CheckId, CheckMode Mode, CheckResult Result, IReadOnlyList<Finding> Findings,
     Guid? MedicineId, string? MedicineName, decimal? WeightKg, string? WeightSource, int? RuleSetVersion, IReadOnlyList<string>? Ingredients = null);
 
+/// <summary>Returned by MedicineSafetyService.ChecksAsync.</summary>
 public sealed record CheckRow(Guid Id, Guid PatientId, Guid? EpisodeId, string Medicine, string Dose, string Route, CheckResult Result, string? OverrideReason,
     int? RuleSetVersion, DateTimeOffset CheckedAt, string CheckedBy, IReadOnlyList<MedicineCheckFinding> Findings);
 
+/// <summary>Request body for PUT /api/medicines/settings.</summary>
 public sealed record MedSettingsEdit(CheckMode Mode, bool CheckRegularMedicines, int DuplicateWithinMinutes);
 
 /// <summary>

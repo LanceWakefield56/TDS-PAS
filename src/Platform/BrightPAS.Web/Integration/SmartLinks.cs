@@ -132,24 +132,28 @@ public sealed class AlarmEscalationWorker(IServiceScopeFactory scopes, LicenceCa
     }
 }
 
+/// <summary>When two patient records are merged, moves this data to the patient that is kept: AI assistant requests.</summary>
 public sealed class AiAssistMerge(AiaDbContext db) : IPatientMergeParticipant
 {
     public string Name => "AI assistant requests";
     public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await db.Requests.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
 }
 
+/// <summary>When two patient records are merged, moves this data to the patient that is kept: Pump infusion orders.</summary>
 public sealed class PumpsMerge(PumpDbContext db) : IPatientMergeParticipant
 {
     public string Name => "Pump infusion orders";
     public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await db.Orders.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
 }
 
+/// <summary>When two patient records are merged, moves this data to the patient that is kept: Alarms.</summary>
 public sealed class AlarmsMerge(AlmDbContext db) : IPatientMergeParticipant
 {
     public string Name => "Alarms";
     public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await db.Alarms.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
 }
 
+/// <summary>When two patient records are merged, moves this data to the patient that is kept: Dispensing cabinet transactions.</summary>
 public sealed class CabinetsMerge(AdcDbContext db) : IPatientMergeParticipant
 {
     public string Name => "Dispensing cabinet transactions";

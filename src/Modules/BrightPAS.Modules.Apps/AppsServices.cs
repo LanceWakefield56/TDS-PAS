@@ -6,17 +6,28 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Apps;
 
+/// <summary>Request body for POST /api/staffapp/conversations.</summary>
 public sealed record ConversationInput(string Subject, Guid? PatientId, List<string>? Members, string Text);
+/// <summary>Returned by StaffAppService.MineAsync.</summary>
 public sealed record ConversationRow(Guid Id, string Subject, Guid? PatientId, IReadOnlyList<string> Members, DateTimeOffset LastAt, int Unread);
+/// <summary>Request body for POST /api/staffapp/oncall.</summary>
 public sealed record OnCallInput(string Team, DateOnly Date, string UserName, string? Backup);
+/// <summary>Request body for POST /api/staffapp/pages.</summary>
 public sealed record PageInput(string Team, PagePriority Priority, string Message, Guid? PatientId, string? CallBack);
+/// <summary>Request body for POST /api/kiosk/places.</summary>
 public sealed record PlaceInput(Guid? Id, string Name, string Directions, string? Match, bool IsActive);
+/// <summary>Request body for POST /api/kiosk/interpreters.</summary>
 public sealed record InterpreterInput(Guid? Id, Guid PatientId, string Language, DateTimeOffset NeededAt, int Minutes, string For, bool InPerson, InterpreterStatus Status, string? Interpreter);
+/// <summary>Request body for POST /api/nursecall/calls.</summary>
 public sealed record CallInput(string Location, CallKind Kind, DateTimeOffset? At);
+/// <summary>Request body for POST /api/nursecall/tags.</summary>
 public sealed record TagInput(Guid? Id, string Code, TagKind Kind, string Label, Guid? PatientId, bool IsActive);
+/// <summary>Request body for POST /api/nursecall/readings.</summary>
 public sealed record ReadingInput(Guid PatientId, string Kind, decimal Value, DateTimeOffset? At, string? Device);
+/// <summary>Returned by NurseCallService.StatsAsync.</summary>
 public sealed record CallStats(int Calls, int Answered, int Open, double? AverageMinutes, double? LongestMinutes, IReadOnlyDictionary<string, int> ByKind);
 
+/// <summary>Small text helpers for this project: trims what users type to the length a column allows.</summary>
 internal static class Txt
 {
     public static string? Trim(string? v, int max) => string.IsNullOrWhiteSpace(v) ? null : v.Trim() is var t && t.Length > max ? t[..max] : v.Trim();

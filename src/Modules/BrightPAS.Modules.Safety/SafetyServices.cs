@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Safety;
 
+/// <summary>Small helpers for this project: trimmed text, reference numbers, patient names and CSV lines.</summary>
 internal static class Sf
 {
     public static string? Trim(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(s.Trim().Length, max)];
@@ -53,17 +54,26 @@ internal static class Sf
 }
 
 // ================================================================== medicines reconciliation
+/// <summary>Request body for POST /api/medrec/homemeds.</summary>
 public sealed record HomeMedEdit(Guid? Id, Guid PatientId, string Medicine, string? Dose, string? Route, string? Frequency, MedSource Source, DateOnly? LastTaken, string? Notes, bool IsActive = true);
+/// <summary>Part of RecSubmit.Items.</summary>
 public sealed record RecItemSubmit(Guid? HomeMedId, string Medicine, string? Dose, RecDecision Decision, string? Reason);
+/// <summary>Request body for POST /api/medrec/reconcile.</summary>
 public sealed record RecSubmit(Guid PatientId, RecStage Stage, IReadOnlyList<string> SourcesChecked, string? Notes, IReadOnlyList<RecItemSubmit> Items);
+/// <summary>Part of RecSummary.Items.</summary>
 public sealed record RecItemView(string Medicine, string? Dose, string Decision, string? Reason);
+/// <summary>Returned by MedRecService.Summary.</summary>
 public sealed record RecSummary(Guid Id, string Stage, string SourcesChecked, string? Notes, DateTimeOffset CompletedAt, string CompletedBy, IReadOnlyList<RecItemView> Items);
+/// <summary>Returned by MedRecService.ViewAsync.</summary>
 public sealed record MedRecView(Guid PatientId, IReadOnlyList<HomeMed> HomeMeds, IReadOnlyList<string> Charted, IReadOnlyList<string> Gaps, RecSummary? Admission, RecSummary? Discharge);
+/// <summary>Returned by MedRecService.ImportAsync.</summary>
 public sealed record MedRecImportResult(int Added, IReadOnlyList<string> Errors);
+/// <summary>Returned by MedRecService.ReportAsync.</summary>
 public sealed record MedRecReport(int Admissions, int Discharges, int Changed, int Stopped, int Withheld, int New, int SingleSource);
 
 /// <summary>The medicines charted for an inpatient now (the web host reads prescribing orders).</summary>
 public interface IChartedMedicines { Task<IReadOnlyList<string>> ForPatientAsync(Guid patientId, CancellationToken ct = default); }
+/// <summary>Used when no medicine chart is installed: nothing is charted.</summary>
 public sealed class NoChartedMedicines : IChartedMedicines { public Task<IReadOnlyList<string>> ForPatientAsync(Guid patientId, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<string>>([]); }
 
 /// <summary>
@@ -222,10 +232,15 @@ public sealed class MedRecService(MrecDbContext db, PatientsDbContext patients, 
 }
 
 // ================================================================== safeguarding
+/// <summary>Request body for POST /api/safeguarding/screens.</summary>
 public sealed record ScreenSubmit(Guid PatientId, ScreenKind Kind, bool Asked, NotAskedReason? NotAsked, bool Disclosed, RiskLevel Risk, IReadOnlyList<string>? Actions, string? Notes);
+/// <summary>Returned by SafeguardingService.ForPatientAsync.</summary>
 public sealed record ScreenView(Guid Id, string Kind, bool Asked, string? NotAsked, bool Disclosed, string Risk, string? Actions, string? Notes, DateTimeOffset At, string By);
+/// <summary>Returned by SafeguardingService.DueAsync.</summary>
 public sealed record ScreenDue(Guid PatientId, string Name, string Mrn, int Age, DateOnly BookedFor, DateOnly? LastScreened);
+/// <summary>Request body for PUT /api/safeguarding/settings.</summary>
 public sealed record SafeguardSettings(int MinAge, int RescreenMonths, int CheckMinutes);
+/// <summary>Returned by SafeguardingService.ReportAsync.</summary>
 public sealed record ScreenReport(int Screened, int NotAsked, int Disclosed, int HighRisk, IReadOnlyDictionary<string, int> NotAskedReasons);
 
 /// <summary>
@@ -355,12 +370,17 @@ public sealed class SafeguardingService(SgDbContext db, PatientsDbContext patien
     }
 }
 
+/// <summary>Request body for POST /api/safeguarding/restraints.</summary>
 public sealed record RestraintStart(Guid PatientId, RestraintKind Kind, string Ward, string Reason, string LessRestrictiveTried, string AuthorisedBy);
+/// <summary>Request body for POST /api/safeguarding/restraints/{id:guid}/checks.</summary>
 public sealed record RestraintCheckSubmit(bool Breathing, bool Circulation, bool Comfort, string? Note);
+/// <summary>Request body for POST /api/safeguarding/restraints/{id:guid}/end.</summary>
 public sealed record RestraintEnd(string? Note, bool Injury);
+/// <summary>Returned by RestraintService.ListAsync.</summary>
 public sealed record RestraintView(Guid Id, string Number, Guid PatientId, string Patient, string Mrn, string Kind, string Ward, string Reason, string LessRestrictiveTried,
     string AuthorisedBy, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, int Minutes, DateTimeOffset? LastCheck, bool CheckOverdue, bool Injury, bool DebriefDue,
     string? Debrief, int Checks);
+/// <summary>Returned by RestraintService.ReportAsync.</summary>
 public sealed record RestraintReport(int Events, int Patients, int TotalMinutes, int Seclusions, int Injuries, int DebriefsMissing, IReadOnlyDictionary<string, int> ByKind, IReadOnlyDictionary<string, int> ByWard);
 
 /// <summary>
@@ -477,11 +497,16 @@ public sealed class RestraintService(SgDbContext db, PatientsDbContext patients,
 }
 
 // ================================================================== clinical photos
+/// <summary>Request body for POST /api/photos/wounds.</summary>
 public sealed record WoundEdit(Guid? Id, Guid PatientId, PhotoKind Kind, string Site, string? Stage, DateOnly FoundOn, DateOnly? HealedOn);
+/// <summary>Input to ClinicalPhotoService.UploadAsync.</summary>
 public sealed record PhotoUpload(Guid PatientId, Guid? WoundId, PhotoKind Kind, string BodySite, PhotoConsent Consent, decimal? LengthMm, decimal? WidthMm, decimal? DepthMm, string? Note);
+/// <summary>Part of PatientPhotos.Photos.</summary>
 public sealed record PhotoView(Guid Id, Guid? WoundId, string Kind, string BodySite, string Consent, decimal? LengthMm, decimal? WidthMm, decimal? DepthMm, decimal? AreaMm2,
     string? Note, DateTimeOffset TakenAt, string TakenBy, int Bytes, bool Withdrawn, string? WithdrawnReason);
+/// <summary>Part of PatientPhotos.Wounds.</summary>
 public sealed record WoundView(Guid Id, string Kind, string Site, string? Stage, DateOnly FoundOn, DateOnly? HealedOn, int Photos, decimal? FirstArea, decimal? LatestArea, string Trend);
+/// <summary>Returned by ClinicalPhotoService.ForPatientAsync.</summary>
 public sealed record PatientPhotos(IReadOnlyList<WoundView> Wounds, IReadOnlyList<PhotoView> Photos);
 
 /// <summary>
@@ -636,15 +661,23 @@ public sealed class ClinicalPhotoService(CphDbContext db, PatientsDbContext pati
 }
 
 // ================================================================== theatre utilisation
+/// <summary>Request body for PUT /api/theatreutil/settings.</summary>
 public sealed record TuSettings(int TargetPercent, int TurnaroundMinutes, int LateStartGraceMinutes);
+/// <summary>Returned by TheatreUtilService.Measure, and passed to TheatreUtilService.Group.</summary>
 public sealed record SessionUse(Guid SessionId, DateOnly Date, string Theatre, string Surgeon, TimeOnly Start, TimeOnly End, int Scheduled, int Booked, int Used,
     int Percent, int LateStart, int Overrun, int Unused, int AverageTurnaround, int Cases, int CancelledOnDay, int DelayMinutes, bool TimesRecorded);
+/// <summary>Returned by TheatreUtilService.Group.</summary>
 public sealed record UseGroup(string Name, int Sessions, int Scheduled, int Used, int Percent, int LateStarts, int Overruns, int Unused, int CancelledOnDay);
+/// <summary>Returned by TheatreUtilService.SummaryAsync.</summary>
 public sealed record UseSummary(int Sessions, int Recorded, int Scheduled, int Used, int Percent, int TargetPercent, int LateStarts, int Overruns, int Unused, int CancelledOnDay,
     IReadOnlyList<UseGroup> BySurgeon, IReadOnlyList<UseGroup> ByTheatre, IReadOnlyDictionary<string, int> DelayMinutesByReason, IReadOnlyList<SessionUse> Lists);
+/// <summary>Returned by TheatreUtilService.ListsAsync.</summary>
 public sealed record ListChoice(Guid Id, string Theatre, TimeOnly Start, TimeOnly End, string Surgeon);
+/// <summary>Request body for POST /api/theatreutil/delays.</summary>
 public sealed record DelaySubmit(Guid SessionId, Guid? BookingId, int Minutes, DelayReason Reason, string? Note);
+/// <summary>Part of ListSuggestion.Cases.</summary>
 public sealed record SuggestedCase(Guid BookingId, int CurrentOrder, int SuggestedOrder, string Patient, string Procedure, string Anaesthetic, int Booked, int? Predicted, string? Reason);
+/// <summary>Returned by TheatreUtilService.SuggestAsync.</summary>
 public sealed record ListSuggestion(Guid SessionId, DateOnly Date, TimeOnly Start, TimeOnly End, IReadOnlyList<SuggestedCase> Cases, TimeOnly PredictedEnd, int PredictedOverrun, bool Changed, bool CanApply);
 
 /// <summary>

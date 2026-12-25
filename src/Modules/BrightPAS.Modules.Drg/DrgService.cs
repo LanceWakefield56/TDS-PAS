@@ -7,18 +7,25 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Drg;
 
+/// <summary>Request body for POST /api/drg/versions.</summary>
 public sealed record VersionInput(Guid? Id, string Code, string Name, string Country, string Currency, decimal BasePrice, bool IsActive, string? Notes, bool IsDemo = false);
+/// <summary>Request body for POST /api/drg/episodes.</summary>
 public sealed record EpisodeInput(Guid PatientId, string? Reference, DateOnly AdmissionDate, DateOnly DischargeDate, string Separation, string PrincipalDiagnosis, string? OtherDiagnoses, string? Procedures);
 /// <summary>An episode handed over by another module (Coding).</summary>
 public sealed record SourceEpisode(Guid SourceId, Guid PatientId, string Reference, DateOnly AdmissionDate, DateOnly DischargeDate, string Separation, string PrincipalDiagnosis,
     IReadOnlyList<string> OtherDiagnoses, IReadOnlyList<string> Procedures);
 
+/// <summary>Returned by DrgService.VersionsAsync.</summary>
 public sealed record VersionRow(Guid Id, string Code, string Name, string Country, string Currency, decimal BasePrice, bool IsDemo, bool IsActive, bool IsCurrent, int Groups, int Rules, string? Notes);
+/// <summary>Returned by DrgService.EpisodesAsync.</summary>
 public sealed record EpisodeRow(Guid Id, string Source, Guid PatientId, string Patient, string Reference, DateOnly AdmissionDate, DateOnly DischargeDate, int Los, string Sex, int AgeYears,
     string Separation, string PrincipalDiagnosis, string? OtherDiagnoses, string? Procedures, string State, string? Version, string? DrgCode, string? DrgTitle, string? Mdc, string? Band,
     decimal? Weight, decimal? Funding, string? Currency, string? Trace, string? GroupedBy, DateTimeOffset? GroupedAt);
+/// <summary>Returned by DrgService.ImportGroupsAsync, DrgService.ImportRulesAsync and others.</summary>
 public sealed record ImportResult(int Added, int Updated, IReadOnlyList<string> Problems);
+/// <summary>Part of DrgStats.TopDrgs.</summary>
 public sealed record DrgCount(string Code, string Title, int Episodes, decimal Weight, decimal Funding, decimal? AvgLos, decimal? Alos);
+/// <summary>Returned by DrgService.StatsAsync.</summary>
 public sealed record DrgStats(string? Version, string? Currency, int Episodes, int Grouped, int Ungroupable, int ToGroup, decimal TotalWeight, decimal? CasemixIndex, decimal Funding,
     int SameDay, int ShortStay, int LongStay, IReadOnlyList<DrgCount> TopDrgs, IReadOnlyList<KeyValuePair<string, decimal>> ByMdc);
 

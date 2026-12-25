@@ -25,11 +25,17 @@ public sealed class OrdersModule : IPasModule
     }
 }
 
+/// <summary>Choices for SetItemInput.Kind, OrderLine.Kind, OrdSetItem.Kind and others.</summary>
 public enum OrderKind { Lab = 1, Imaging = 2, Medicine = 3, Nursing = 4, Referral = 5, Diet = 6, Other = 7 }
+/// <summary>Choices for OrderLine.Priority and OrdOrder.Priority.</summary>
 public enum OrderPriority { Routine = 1, Urgent = 2, Stat = 3 }
+/// <summary>Choices for OrdOrder.Status.</summary>
 public enum OrderStatus { Requested = 1, Sent = 2, Done = 3, Cancelled = 4 }
+/// <summary>Choices for OrdPatientPathway.Status.</summary>
 public enum PathwayStatus { Active = 1, Completed = 2, Stopped = 3 }
+/// <summary>Choices for DecisionRules.Questions, AssessInput.Kind, OrdAssessment.Kind and others.</summary>
 public enum AssessmentKind { Vte = 1, Falls = 2, Sepsis = 3, Readmission = 4 }
+/// <summary>Choices for RuleResult.Level, OrdAssessment.Level, OrdAlert.Level.</summary>
 public enum RiskLevel { Low = 1, Medium = 2, High = 3 }
 
 /// <summary>A named group of orders chosen together, e.g. "Colonoscopy pre-assessment".</summary>
@@ -45,6 +51,7 @@ public sealed class OrdSet
     public List<OrdSetItem> Items { get; set; } = [];
 }
 
+/// <summary>One order in an order set.</summary>
 public sealed class OrdSetItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -72,13 +79,17 @@ public sealed class OrdOrder
     public string? Detail { get; set; }
     public OrderPriority Priority { get; set; } = OrderPriority.Routine;
     public OrderStatus Status { get; set; } = OrderStatus.Requested;
+    /// <summary>The order set it came from.</summary>
     public Guid? SetId { get; set; }
     public DateTimeOffset OrderedAt { get; set; }
     public string OrderedBy { get; set; } = "";
     /// <summary>Where it went (lis, radiology, pharmacy) and that module's number.</summary>
     public string? SentTo { get; set; }
+    /// <summary>Id of the record made in the receiving module.</summary>
     public Guid? SentId { get; set; }
+    /// <summary>Number of the record made in the receiving module.</summary>
     public string? SentNumber { get; set; }
+    /// <summary>Result of sending it on.</summary>
     public string? SendNote { get; set; }
     public DateTimeOffset? EndedAt { get; set; }
     public string? EndedBy { get; set; }
@@ -97,6 +108,7 @@ public sealed class OrdPathway
     public List<OrdPathwayStep> Steps { get; set; } = [];
 }
 
+/// <summary>One step of a care pathway.</summary>
 public sealed class OrdPathwayStep
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -129,6 +141,7 @@ public sealed class OrdStepRecord
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientPathwayId { get; set; }
     public Guid StepId { get; set; }
+    /// <summary>True when the step was not done as planned.</summary>
     public bool Variance { get; set; }
     public string? Note { get; set; }
     public DateTimeOffset At { get; set; }
@@ -145,8 +158,10 @@ public sealed class OrdAssessment
     public string By { get; set; } = "";
     /// <summary>The answers as JSON (question key → value).</summary>
     public string Answers { get; set; } = "{}";
+    /// <summary>The score.</summary>
     public int Score { get; set; }
     public RiskLevel Level { get; set; }
+    /// <summary>Suggested action; the clinician decides.</summary>
     public string Advice { get; set; } = "";
 }
 
@@ -156,15 +171,21 @@ public sealed class OrdAlert
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
     public AssessmentKind Kind { get; set; }
+    /// <summary>How serious; see the values.</summary>
     public RiskLevel Level { get; set; }
     public required string Message { get; set; }
+    /// <summary>The assessment that raised it.</summary>
     public Guid? AssessmentId { get; set; }
     public DateTimeOffset RaisedAt { get; set; }
+    /// <summary>When someone accepted it.</summary>
     public DateTimeOffset? AckAt { get; set; }
+    /// <summary>User who accepted it.</summary>
     public string? AckBy { get; set; }
+    /// <summary>What they did.</summary>
     public string? AckNote { get; set; }
 }
 
+/// <summary>Settings and next numbers for orders (one row).</summary>
 public sealed class OrdSettings
 {
     public int Id { get; set; } = 1;
@@ -179,6 +200,7 @@ public sealed class OrdSettings
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Orders and decision support module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class OrdDbContext(DbContextOptions<OrdDbContext> options) : DbContext(options)
 {
     public const string Schema = "ord";
@@ -258,6 +280,7 @@ public sealed class OrdDbContext(DbContextOptions<OrdDbContext> options) : DbCon
     }
 }
 
+/// <summary>Lets the dotnet ef tool create OrdDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class OrdDbContextFactory : IDesignTimeDbContextFactory<OrdDbContext>
 {
     public OrdDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<OrdDbContext>()

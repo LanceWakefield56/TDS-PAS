@@ -21,6 +21,7 @@ namespace BrightPAS.Web.Integration;
 /// </summary>
 public sealed class AnalyticsMeasures(IServiceProvider sp, LicenceCache licence, TimeProvider clock) : IMeasureSource
 {
+    /// <summary>One measure: its key, name, unit and how it is counted.</summary>
     private sealed record Def(string Module, MeasureInfo Info);
 
     private static readonly Def[] All =

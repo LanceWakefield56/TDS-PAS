@@ -11,6 +11,7 @@ namespace BrightPAS.Modules.Packs;
 // code (PackCatalogue) with its own scoring; every record is kept in one table. Packs can be turned off one by one.
 // BrightPAS suggests; clinicians decide.
 
+/// <summary>The Surgical and clinic packs module. Specialty forms and scores for gynaecology, general surgery, endoscopy, urology, orthopaedics, ENT, eye, plastics, vascular, paediatrics, dental and physiotherapy.</summary>
 public sealed class PacksModule : IPasModule
 {
     public const string Id = "packs";
@@ -29,11 +30,15 @@ public sealed class PackRecord
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
     public string Pack { get; set; } = "";
+    /// <summary>Form from the specialty pack.</summary>
     public string Form { get; set; } = "";
     /// <summary>The answers as JSON (key → value).</summary>
     public string Answers { get; set; } = "";
+    /// <summary>The score.</summary>
     public decimal? Score { get; set; }
+    /// <summary>What the score means.</summary>
     public string Result { get; set; } = "";
+    /// <summary>Findings that need attention.</summary>
     public string? Warnings { get; set; }
     public string? Note { get; set; }
     public DateTimeOffset At { get; set; }
@@ -44,11 +49,13 @@ public sealed class PackRecord
 public sealed class PackSetting
 {
     public string Pack { get; set; } = "";
+    /// <summary>True when the pack is in use.</summary>
     public bool IsOn { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public string UpdatedBy { get; set; } = "";
 }
 
+/// <summary>Database tables of the Surgical and clinic packs module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class PackDbContext(DbContextOptions<PackDbContext> options) : DbContext(options)
 {
     public const string Schema = "pack";
@@ -76,6 +83,7 @@ public sealed class PackDbContext(DbContextOptions<PackDbContext> options) : DbC
     }
 }
 
+/// <summary>Lets the dotnet ef tool create PackDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class PackDbContextFactory : IDesignTimeDbContextFactory<PackDbContext>
 {
     public PackDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<PackDbContext>()

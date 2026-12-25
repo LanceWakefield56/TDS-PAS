@@ -7,19 +7,25 @@ using BrightPAS.Web.Licensing;
 
 namespace BrightPAS.Web.Api;
 
-/// <summary>Referrals & waitlist: referral intake and triage, the waitlist, and booking theatre from it.</summary>
+/// <summary>Referrals &amp; waitlist: referral intake and triage, the waitlist, and booking theatre from it.</summary>
 public static class ReferralsEndpoints
 {
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
     private static IResult Done(string? error) => error is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { error } });
     private static IResult Errors(IReadOnlyList<string> errors) => Results.BadRequest(new { errors });
 
+    /// <summary>Request body for POST /api/referrals/{id:guid}/withdraw and POST /api/waitlist/{id:guid}/remove.</summary>
     public sealed record ReasonRequest(string Reason);
+    /// <summary>Request body for POST /api/waitlist/{id:guid}/hold.</summary>
     public sealed record HoldRequest(bool Hold, string? Reason, DateOnly? Until);
+    /// <summary>Request body for POST /api/waitlist/{id:guid}/book.</summary>
     public sealed record BookRequest(Guid SessionId, bool AcceptWarnings);
+    /// <summary>Request body for PUT /api/referrals/settings.</summary>
     public sealed record TargetsRequest(int UrgentDays, int SemiUrgentDays, int RoutineDays);
 
+    /// <summary>Request body for POST /api/waitlist/export.</summary>
     public sealed record ExportRequest(string? View, BrightPAS.Web.Security.ExportOptions? Export);
+    /// <summary>Request body for POST /api/waitlist/nbrs/check and POST /api/waitlist/nbrs/export.</summary>
     public sealed record NbrsRequest(DateOnly From, DateOnly To, BrightPAS.Web.Security.ExportOptions? Export);
 
     public static void MapReferralsEndpoints(this IEndpointRouteBuilder app)

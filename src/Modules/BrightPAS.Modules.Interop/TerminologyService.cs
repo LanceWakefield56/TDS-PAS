@@ -2,13 +2,21 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Interop;
 
+/// <summary>Request body for POST /api/terminology/systems.</summary>
 public sealed record SystemInput(Guid? Id, string Code, string Name, string? Uri, string? Version, bool IsDemo);
+/// <summary>Returned by TerminologyService.SearchAsync and TerminologyService.ExpandAsync.</summary>
 public sealed record ConceptRow(string System, string Code, string Display, string? Parent, bool Active);
+/// <summary>Returned by TerminologyService.LookupAsync.</summary>
 public sealed record LookupResult(ConceptRow Concept, IReadOnlyList<ConceptRow> Ancestors, IReadOnlyList<ConceptRow> Children, IReadOnlyList<string> ValueSets);
+/// <summary>Returned by TerminologyService.ValidateAsync.</summary>
 public sealed record ValidateResult(bool Valid, string Message, string? Display);
+/// <summary>Returned by TerminologyService.TranslateAsync.</summary>
 public sealed record Translation(string System, string Code, string? Display, MapRelationship Relationship);
+/// <summary>Returned by TerminologyService.ImportConceptsAsync.</summary>
 public sealed record ImportResult(int Added, int Updated, IReadOnlyList<string> Errors);
+/// <summary>Request body for POST /api/terminology/valuesets.</summary>
 public sealed record ValueSetInput(Guid? Id, string Name, string? Purpose, IReadOnlyList<string> Members);
+/// <summary>Request body for POST /api/terminology/maps.</summary>
 public sealed record MapInput(string FromSystem, string FromCode, string ToSystem, string ToCode, MapRelationship Relationship);
 
 /// <summary>

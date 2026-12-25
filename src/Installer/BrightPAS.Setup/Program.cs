@@ -903,6 +903,7 @@ static void LogProbe(InstallLog log, ISystemProbe p, string drive)
         log.Debug($"Probe: SCHANNEL {proto} server enabled = {p.TlsProtocolServerEnabled(proto)?.ToString() ?? "OS default"}");
 }
 
+/// <summary>Returned by CliParser.Parse and GuidedQuestions.Apply, and passed to GuidedQuestions.Ask.</summary>
 internal sealed record Cli(string? Command, InstallOptions Install, WebDeployOptions Web, bool Quiet, bool Verbose, string? SecurityUrl, bool NoRateLimitTests,
     BackupOptions Backup, string? CertificateFolder, string? RecoveryKey = null, string? KeysFolder = null)
 {
@@ -921,6 +922,7 @@ internal sealed record Cli(string? Command, InstallOptions Install, WebDeployOpt
     public IReadOnlyList<string> AdminArgs { get; init; } = [];
 }
 
+/// <summary>Reads the command line of Setup. Add every new command here.</summary>
 internal static class CliParser
 {
     public static Cli Parse(string[] args)
@@ -1009,6 +1011,7 @@ internal static class CliParser
     }
 }
 
+/// <summary>Asks questions and prints messages in the Setup window.</summary>
 internal static class Ui
 {
     public static void Title(string text) { Colour(ConsoleColor.Cyan, text); Console.WriteLine(new string('=', text.Length) + "\n"); }

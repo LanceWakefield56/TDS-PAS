@@ -30,6 +30,7 @@ public sealed record LicenceDocument
         Modules.Any(m => m == "*" || m.Equals(moduleId, StringComparison.OrdinalIgnoreCase));
 }
 
+/// <summary>The licence editions that can be sold.</summary>
 public static class LicenceEditions
 {
     public const string Production = "Production";
@@ -57,15 +58,18 @@ public sealed record ActivationToken
     public DateTimeOffset ValidUntil { get; init; }
 }
 
+/// <summary>Choices for LicenceStatus.Modules.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<ModuleAccess>))]
 public enum ModuleAccess { None, ReadOnly, Full }
 
+/// <summary>Choices for LicenceStatus.Health.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<LicenceHealth>))]
 public enum LicenceHealth { Missing, Valid, ExpiringSoon, InGrace, Expired, Invalid, WrongInstallation, ActivationOverdue, ClockProblem }
 
 /// <summary>A product module that can be licensed. Modules not yet built are listed so licences can include them in advance.</summary>
 public sealed record ProductModule(string Id, string Name, string Description, bool Available);
 
+/// <summary>Every module BrightPAS can license: its id, name and whether it is available. Add new modules here.</summary>
 public static class ProductModules
 {
     public static readonly IReadOnlyList<ProductModule> All =

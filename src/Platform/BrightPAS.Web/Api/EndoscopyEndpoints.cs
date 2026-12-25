@@ -20,16 +20,27 @@ public static class EndoscopyEndpoints
     private static IResult Errors(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
     private static bool Has(ClaimsPrincipal u, string p) => u.HasClaim(Permissions.ClaimType, p);
 
+    /// <summary>Request body for POST /api/endoscopy/procedures/{id:guid}/amend.</summary>
     public sealed record AmendRequest(string Reason);
+    /// <summary>Request body for POST /api/endoscopy/procedures/{id:guid}/videos.</summary>
     public sealed record VideoStart(string ContentType);
+    /// <summary>Request body for POST /api/endoscopy/videos/{mediaId:guid}/finish.</summary>
     public sealed record VideoFinish(decimal? DurationSeconds);
+    /// <summary>Request body for POST /api/endoscopy/media/{mediaId:guid}/assign.</summary>
     public sealed record AssignRequest(Guid ProcedureId);
+    /// <summary>Request body for PUT /api/endoscopy/advice.</summary>
     public sealed record AdviceEdit(string Key, string Title, string Body);
+    /// <summary>Request body for POST /api/endoscopy/procedures/{id:guid}/report-pdf.</summary>
     public sealed record ReportRequest(string Kind, BrightPAS.Web.Security.ExportOptions? Export);
+    /// <summary>Request body for POST /api/endoscopy/procedures/{id:guid}/save-to-record.</summary>
     public sealed record SaveRequest(string Kind);
+    /// <summary>Request body for POST /api/endoscopy/nbsp/extract.</summary>
     public sealed record NbspExtract(DateOnly From, DateOnly To, bool OnlyComplete, BrightPAS.Web.Security.ExportOptions? Export);
+    /// <summary>Request body for PUT /api/endoscopy/retention.</summary>
     public sealed record RetentionRequest(string? Days, bool ArchiveFirst, string? Folder, string? NewPassword);
+    /// <summary>Request body for POST /api/endoscopy/media/{mediaId:guid}/archive.</summary>
     public sealed record ArchiveRequest(string? Folder);
+    /// <summary>Request body for PUT /api/endoscopy/settings.</summary>
     public sealed record EndoSettings(string? MediaPath, bool DicomEnabled, int DicomPort, string DicomAeTitle, string? DicomCallingAes, bool DicomAnyTower, int? VideoRetentionDays, string? ImportFolder = null, bool DicomTls = false, string? DicomCertificate = null);
 
     public const string DicomEnabledKey = "endo.dicom.enabled", DicomPortKey = "endo.dicom.port", DicomAeKey = "endo.dicom.aeTitle",

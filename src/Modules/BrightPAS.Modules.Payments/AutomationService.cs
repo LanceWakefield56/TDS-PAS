@@ -7,7 +7,9 @@ using BrightPAS.Modules.Reminders;
 
 namespace BrightPAS.Modules.Payments;
 
+/// <summary>Returned by AutomationService.RunAsync.</summary>
 public sealed record AutomationResult(bool Ran, string? Skipped, int StatementCount, int StatementsSent, int StatementsToPost, int OverdueSent, int OverdueNotSent, int PlanReminders, int PlansCompleted);
+/// <summary>Returned by AutomationService.OverdueAsync.</summary>
 public sealed record OverdueRow(Guid Id, Guid InvoiceId, string? InvoiceNumber, Guid PatientId, string Patient, int Stage, decimal Balance, DateTimeOffset SentAt, int Messages);
 
 /// <summary>

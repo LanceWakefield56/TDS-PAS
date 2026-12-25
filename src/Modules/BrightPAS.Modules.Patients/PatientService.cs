@@ -6,6 +6,7 @@ using BrightPAS.Core.Patients;
 
 namespace BrightPAS.Modules.Patients;
 
+/// <summary>Request body for POST /api/patients/.</summary>
 public sealed record PatientRegistration(
     string FamilyName, string GivenNames, DateOnly DateOfBirth, BirthSex Sex,
     string? Nhi = null, string? PreferredName = null, string? Gender = null,
@@ -25,8 +26,10 @@ public sealed record ContactUpdate(string? PreferredName, string? MobilePhone, s
     /// <summary>0.46.0: the language the patient prefers for documents and messages (null leaves it unchanged; empty clears it).</summary>
     string? Language = null);
 
+/// <summary>Returned by PatientService.DuplicatesByNhiAsync.</summary>
 public sealed record PossibleDuplicate(Guid Id, string Mrn, string? Nhi, string FamilyName, string GivenNames, DateOnly DateOfBirth);
 
+/// <summary>Returned by PatientService.RegisterAsync.</summary>
 public sealed record RegistrationResult(Patient? Patient, IReadOnlyList<string> Errors, IReadOnlyList<PossibleDuplicate> PossibleDuplicates)
 {
     public bool Succeeded => Patient is not null;

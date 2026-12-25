@@ -12,13 +12,21 @@ public static class PaymentsEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/payments/links.</summary>
     public sealed record LinkRequest(Guid InvoiceId, bool Send);
+    /// <summary>Request body for POST /api/payments/online/{id:guid}/resolve and POST /api/payments/plans/{id:guid}/cancel.</summary>
     public sealed record NoteRequest(string? Note);
+    /// <summary>Request body for POST /api/payments/statements/runs.</summary>
     public sealed record RunRequest(DateOnly StatementDate);
+    /// <summary>Request body for POST /api/pay/{token}/open and POST /api/pay/{token}/statement.</summary>
     public sealed record DobRequest(DateOnly DateOfBirth);
+    /// <summary>Request body for POST /api/pay/{token}/start.</summary>
     public sealed record StartRequest(DateOnly DateOfBirth, decimal Amount);
+    /// <summary>Request body for POST /api/pay/{token}/simulator.</summary>
     public sealed record SimRequest(string? Reference, string? Outcome);
+    /// <summary>Request body for POST /api/pay/{token}/check.</summary>
     public sealed record CheckRequest(string? SessionId);
+    /// <summary>Request body for POST /api/payments/online/{id:guid}/refund.</summary>
     public sealed record RefundRequest(decimal Amount, string? Reason);
 
     private static object SettingsView(PaymentSettings s) => new

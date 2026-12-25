@@ -7,10 +7,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.PublicHealth;
 
+/// <summary>Request body for POST /api/publichealth/vaccines.</summary>
 public sealed record VaccineInput(Guid? Id, string Code, string Name, string Protects, int Doses, bool IsActive);
+/// <summary>Request body for POST /api/publichealth/immunisations.</summary>
 public sealed record ImmunisationInput(Guid PatientId, Guid VaccineId, int Dose, DateOnly GivenOn, string? Batch, DateOnly? Expiry, string? Site, bool GivenHere, string? GivenBy, string? Notes);
+/// <summary>Returned by ImmunisationService.RecordsAsync.</summary>
 public sealed record ImmunisationRow(Guid Id, PatientBrief? Patient, string VaccineCode, string Vaccine, string Protects, int Dose, int Doses, DateOnly GivenOn, string? Batch, DateOnly? Expiry,
     string? Site, bool GivenHere, string? GivenBy, string? Notes, string Register, string? RegisterReference, string? RegisterMessage, DateTimeOffset? SentAt);
+/// <summary>Returned by ImmunisationService.ReadResponseAsync.</summary>
 public sealed record RegisterResult(int Accepted, int Rejected, IReadOnlyList<string> Problems);
 
 /// <summary>Immunisation records and national register files (0.64.0, ADR 0081).</summary>

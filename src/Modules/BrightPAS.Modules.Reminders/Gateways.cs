@@ -8,6 +8,7 @@ using System.Text.Json.Nodes;
 
 namespace BrightPAS.Modules.Reminders;
 
+/// <summary>Returned by ISmsGateway.SendAsync, IEmailGateway.SendAsync and others.</summary>
 public sealed record SendResult(bool Ok, string? ProviderMessageId, string? Error, bool Permanent = false)
 {
     public static SendResult Success(string? id) => new(true, id, null);
@@ -24,6 +25,7 @@ public interface ISmsGateway
     Task<SendResult> SendAsync(ReminderSettings s, string toE164, string text, string reference, CancellationToken ct);
 }
 
+/// <summary>Sends one email. Implemented by SMTP and by the test outbox.</summary>
 public interface IEmailGateway
 {
     EmailProvider Provider { get; }
@@ -127,6 +129,7 @@ public sealed class TestSmsGateway : ISmsGateway
         Task.FromResult(SendResult.Success("TEST-" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()));
 }
 
+/// <summary>Sends email through the mail server in the reminder settings.</summary>
 public sealed class SmtpEmailGateway(ISecretProtector secrets) : IEmailGateway
 {
     public EmailProvider Provider => EmailProvider.Smtp;
@@ -162,6 +165,7 @@ public sealed class SmtpEmailGateway(ISecretProtector secrets) : IEmailGateway
     }
 }
 
+/// <summary>Keeps emails in the test outbox; nothing leaves BrightPAS.</summary>
 public sealed class TestEmailGateway : IEmailGateway
 {
     public EmailProvider Provider => EmailProvider.TestOutbox;

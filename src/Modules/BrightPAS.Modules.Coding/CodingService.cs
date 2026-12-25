@@ -10,22 +10,28 @@ using BrightPAS.Modules.Theatre;
 
 namespace BrightPAS.Modules.Coding;
 
+/// <summary>Request body for PUT /api/coding/settings.</summary>
 public sealed record CodingSettingsEdit(string? HealthAgencyCode, string? FacilityCode, string? FileAcronym, string? PurchaserSelfFunded, string? PurchaserInsurer,
     string? PurchaserAcc, string? PurchaserHealthNz, string? PurchaserNoCharge, bool TdsReportsContractedEvents, int ReportWithinDays, string? NbrsAgencyCode, string NbrsEnvironment,
     string CodingSystem, string EditionName);
 
+/// <summary>Part of CodingSave.Items.</summary>
 public sealed record ItemEdit(string DiagnosisType, string Code, string Description, DateOnly? Date);
 
+/// <summary>Request body for PUT /api/coding/events/{id:guid}.</summary>
 public sealed record CodingSave(int Version, string PurchaserCode, string AdmissionSource, string EventEndType, string? CoderNote, IReadOnlyList<ItemEdit> Items, bool MarkCoded);
 
+/// <summary>Request body for POST /api/coding/advice.</summary>
 public sealed record AdviceEdit(Guid? Id, string Reference, string Title, AdviceSource Source, string Edition, bool AppliesToNz, DateOnly? ReviewedOn, string CodePrefixes, string Summary, string? Link, bool IsActive);
 
+/// <summary>Request body for POST /api/coding/picklist.</summary>
 public sealed record ProcedureMapEdit(Guid? Id, string Term, string Label, string ProcedureCodes, string? DiagnosisCode);
 
 /// <summary>Everything the workbench shows for one event.</summary>
 public sealed record Workbench(CodedEpisode Episode, Patient Patient, string Procedure, string? Anaesthetic, string? Surgeon, string? DischargeDestination,
     IReadOnlyList<CodingCheck> Checks, IReadOnlyList<ProcedureMap> Suggestions, IReadOnlyDictionary<string, string> Descriptions);
 
+/// <summary>Returned by CodingService.ImportCodesAsync.</summary>
 public sealed record CodeImportResult(int Added, int Updated, IReadOnlyList<string> Problems);
 
 /// <summary>Coder workbench, code tables, advice library and the queue of events to code (spec 7.11).</summary>
@@ -212,6 +218,7 @@ public sealed class CodingService(CodingDbContext db, EmrDbContext emr, TheatreD
         return fresh.Count;
     }
 
+    /// <summary>Returned by CodingService.QueueAsync.</summary>
     public sealed record QueueRow(Guid Id, Guid PatientId, string Patient, string? Nhi, DateOnly Discharged, string Procedure, string Purchaser, string Status, int Items, bool Overdue, string? Error);
 
     public async Task<IReadOnlyList<QueueRow>> QueueAsync(string? status, CancellationToken ct = default)
@@ -236,6 +243,7 @@ public sealed class CodingService(CodingDbContext db, EmrDbContext emr, TheatreD
         }).ToList();
     }
 
+    /// <summary>Returned by CodingService.SummaryAsync.</summary>
     public sealed record Summary(int ToCode, int InProgress, int Coded, int Rejected, int Overdue, int NotReportable, int Codes, bool SettingsDone);
 
     public async Task<Summary> SummaryAsync(CancellationToken ct = default)

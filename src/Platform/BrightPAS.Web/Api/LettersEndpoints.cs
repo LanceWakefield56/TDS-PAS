@@ -6,7 +6,7 @@ using BrightPAS.Web.Licensing;
 
 namespace BrightPAS.Web.Api;
 
-/// <summary>Letters & documents: letters, templates, GP practices and HealthLink.</summary>
+/// <summary>Letters &amp; documents: letters, templates, GP practices and HealthLink.</summary>
 public static class LettersEndpoints
 {
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
@@ -14,7 +14,9 @@ public static class LettersEndpoints
     private static IResult Done(string? error) => error is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { error } });
     private static IResult Errors(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/letters/{id:guid}/void.</summary>
     public sealed record ReasonRequest(string Reason);
+    /// <summary>Request body for POST /api/letters/{id:guid}/pdf.</summary>
     public sealed record PdfRequest(BrightPAS.Web.Security.ExportOptions? Export);
 
     public static void MapLettersEndpoints(this IEndpointRouteBuilder app)

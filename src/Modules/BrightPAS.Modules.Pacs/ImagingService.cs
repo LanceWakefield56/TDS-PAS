@@ -9,14 +9,21 @@ using BrightPAS.Modules.Theatre;
 
 namespace BrightPAS.Modules.Pacs;
 
+/// <summary>Returned by ImagingService.SettingsAsync.</summary>
 public sealed record ImagingSettings(string StoragePath, string? ImportFolder, bool AutoFile);
+/// <summary>Request body for PUT /api/imaging/settings.</summary>
 public sealed record ImagingSettingsInput(string? StoragePath, string? ImportFolder, bool AutoFile);
+/// <summary>Returned by ImagingService.StoreAsync and ImagingService.StoreOnceAsync.</summary>
 public sealed record StoreResult(bool Stored, bool Duplicate, Guid? StudyId, bool Filed, string? Error, bool NotUnderstood = false);
+/// <summary>Request body for POST /api/imaging/requests.</summary>
 public sealed record RequestInput(Guid PatientId, Guid? BookingId, string? Modality, string? Examination, string? BodyPart, string? ClinicalNotes, DateOnly? WantedOn);
+/// <summary>Returned by ImagingService.StudiesAsync and ImagingService.RowsAsync.</summary>
 public sealed record StudyRow(Guid Id, string Status, Guid? PatientId, string? Patient, string? Mrn, Guid? BookingId, string? Episode, string? AccessionNumber, DateOnly? StudyDate,
     string? Description, string Modalities, string? BodyPart, int ImageCount, string? FilePatientId, string? FilePatientName, DateOnly? FileBirthDate,
     string Source, DateTimeOffset ReceivedAt, string ReceivedBy, string? MatchedBy, bool HasReport, Guid? FirstImageId);
+/// <summary>Returned by ImagingService.EpisodesAsync and ImagingService.PatientEpisodesAsync.</summary>
 public sealed record EpisodeOption(Guid BookingId, DateOnly Date, string Procedure, string Status);
+/// <summary>Returned by ImagingService.WorklistAsync.</summary>
 public sealed record WorklistItem(string AccessionNumber, string StudyInstanceUid, string Modality, string Examination, string? BodyPart, DateOnly? WantedOn,
     string PatientId, string PatientName, DateOnly BirthDate, string Sex);
 

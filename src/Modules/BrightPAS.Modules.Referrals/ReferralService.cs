@@ -7,6 +7,7 @@ using BrightPAS.Modules.Theatre;
 
 namespace BrightPAS.Modules.Referrals;
 
+/// <summary>Request body for POST /api/referrals/.</summary>
 public sealed record NewReferral(Guid PatientId, DateOnly ReceivedOn, ReferralSource Source, string ReferrerName, string? ReferrerOrganisation, string? ReferrerHpi,
     Guid SpecialistId, ServiceType Service, Funder Funder, string? FunderReference, string Reason);
 
@@ -14,20 +15,25 @@ public sealed record NewReferral(Guid PatientId, DateOnly ReceivedOn, ReferralSo
 public sealed record TriageDecision(bool Accept, string? Notes, string? DeclineReason, string? Procedure, Laterality Laterality, AnaestheticType Anaesthetic,
     int DurationMinutes, Priority Priority, DateOnly? DecisionDate);
 
+/// <summary>Request body for POST /api/waitlist/.</summary>
 public sealed record NewWaitlistEntry(Guid PatientId, string Procedure, Laterality Laterality, AnaestheticType Anaesthetic, int DurationMinutes, ServiceType Service,
     Guid SpecialistId, Funder Funder, Priority Priority, DateOnly? AddedOn, string? Notes);
 
+/// <summary>Request body for PUT /api/waitlist/{id:guid}.</summary>
 public sealed record WaitlistUpdate(string Procedure, Laterality Laterality, AnaestheticType Anaesthetic, int DurationMinutes, Guid SpecialistId, Priority Priority, string? Notes);
 
+/// <summary>Returned by ReferralService.ReferralsAsync.</summary>
 public sealed record ReferralRow(Guid Id, string Number, Guid PatientId, string PatientName, string Mrn, string? Nhi, DateOnly DateOfBirth, DateOnly ReceivedOn,
     string Source, string ReferrerName, string? ReferrerOrganisation, string? ReferrerHpi, Guid SpecialistId, string Specialist, string Service, string Funder, string? FunderReference,
     string Reason, string Status, DateTimeOffset? TriagedAt, string? TriagedBy, string? TriageNotes, string? DeclineReason, int DaysSinceReceived, Guid? WaitlistEntryId);
 
+/// <summary>Returned by ReferralService.WaitlistAsync.</summary>
 public sealed record WaitlistRow(Guid Id, Guid? ReferralId, string? ReferralNumber, Guid PatientId, string PatientName, string Mrn, string? Nhi, DateOnly DateOfBirth,
     string Procedure, string Laterality, string Anaesthetic, int DurationMinutes, string Service, Guid SpecialistId, string Specialist, string Funder, string Priority,
     DateOnly AddedOn, DateOnly TargetDate, int DaysWaiting, int DaysToTarget, bool Overdue, string Status, string? HoldReason, DateOnly? HoldUntil,
     Guid? BookingId, DateOnly? BookedFor, string? RemovedReason, string? Notes, bool PubliclyFunded);
 
+/// <summary>Referrals, their triage and the waitlist, up to the theatre booking.</summary>
 public sealed class ReferralService(ReferralsDbContext db, PatientsDbContext patients, TheatreService theatre, TheatreDbContext theatreDb, AuditWriter audit, TimeProvider clock)
 {
     private DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
@@ -395,6 +401,7 @@ public sealed class ReferralService(ReferralsDbContext db, PatientsDbContext pat
 
     // ---------------------------------------------------------------- NBRS extract (0.10.0)
 
+    /// <summary>Input to ReferralService.UpdateNbrsCodesAsync.</summary>
     public sealed record NbrsCodes(string? AgencyCode, string? FacilityCode, string? SpecialtySurgical, string? SpecialtyEndoscopy);
 
     public async Task<IReadOnlyList<string>> UpdateNbrsCodesAsync(NbrsCodes c, string user, CancellationToken ct = default)

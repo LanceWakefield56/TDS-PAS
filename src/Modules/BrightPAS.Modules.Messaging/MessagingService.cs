@@ -10,30 +10,38 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Messaging;
 
+/// <summary>Part of InterfaceEdit.AllowedClients and InterfaceRow.AllowedClients.</summary>
 public sealed record ClientEdit(string Address, string? AeTitle, string? Description);
 
+/// <summary>Request body for POST /api/messaging/interfaces.</summary>
 public sealed record InterfaceEdit(Guid? Id, string Code, string Name, InterfaceDirection Direction, Transport Transport, MessageFormat Format, InboundHandler Handler,
     string? Host, int? Port, string? FolderPath, string? Url, string? Secret, string? AeTitle, IReadOnlyList<ClientEdit>? AllowedClients, bool IsActive, int AlertAfterFailures,
     int? SilentAlertHours, string? Notes, string? SqlText = null, int? PollSeconds = null, string? WatermarkColumn = null,
     bool UseTls = false, string? CertificateThumbprint = null, string? PeerThumbprint = null);
 
+/// <summary>Returned by MessagingService.InterfacesAsync.</summary>
 public sealed record InterfaceRow(Guid Id, string Code, string Name, string Direction, string Transport, string Format, string Handler, string? Host, int? Port,
     string? FolderPath, string? Url, bool HasSecret, string? AeTitle, IReadOnlyList<ClientEdit> AllowedClients, bool IsActive, int AlertAfterFailures, int? SilentAlertHours,
     string? Notes, string? SystemKey, string? SqlText, int? PollSeconds, string? WatermarkColumn, DateTimeOffset? LastIn, DateTimeOffset? LastOut, int Queued, int Failed24h, int DeadLetters, int Total24h, int OpenAlerts,
     bool UseTls = false, string? CertificateThumbprint = null, string? PeerThumbprint = null);
 
 
+/// <summary>Input to MessagingService.SearchAsync.</summary>
 public sealed record MessageQuery(Guid? InterfaceId = null, string? Status = null, Guid? PatientId = null, string? Nhi = null, string? Text = null,
     DateOnly? From = null, DateOnly? To = null, int Take = 200);
 
+/// <summary>Returned by MessagingService.SearchAsync, MessagingService.RowsAsync and others, and passed to Explainer.Explain.</summary>
 public sealed record MessageRow(Guid Id, Guid InterfaceId, string Interface, string Direction, string Status, string? MessageType, string? ControlId, string? Reference,
     Guid? PatientId, string? Nhi, int SizeBytes, int Attempts, string? LastError, string? AckCode, string? AckText, DateTimeOffset CreatedAt, DateTimeOffset? CompletedAt,
     DateTimeOffset? NextAttemptAt, Guid? ParentId, string CreatedBy);
 
+/// <summary>Returned by MessagingService.GetAsync.</summary>
 public sealed record MessageDetail(MessageRow Message, string Content, string Format, IReadOnlyList<MessageEvent> Events, IReadOnlyList<MessageRow> Related);
 
+/// <summary>Returned by MessagingService.AlertsAsync and MessagingService.EvaluateAlertsAsync.</summary>
 public sealed record AlertRow(Guid Id, Guid InterfaceId, string Interface, string Kind, string Detail, DateTimeOffset RaisedAt, DateTimeOffset? NotifiedAt);
 
+/// <summary>Request body for PUT /api/messaging/settings.</summary>
 public sealed record SettingsEdit(int MaxAttempts, string? AlertEmail, bool RequireSecondApprover);
 
 /// <summary>Interfaces, the message store, routing, the outbound queue, replay, monitoring and alerts.</summary>

@@ -3,6 +3,7 @@ using Microsoft.Data.SqlClient;
 
 namespace BrightPAS.Setup.Install;
 
+/// <summary>Choices for BackupOptions.Kind.</summary>
 public enum BackupKind { Full, Log }
 
 /// <summary>Backup settings (spec 4.6). Folders are as SQL Server sees them; the copy folder should be on another machine or share.</summary>

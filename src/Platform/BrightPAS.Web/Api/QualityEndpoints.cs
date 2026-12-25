@@ -26,11 +26,17 @@ public static class QualityEndpoints
         catch (InvalidOperationException ex) { return Results.BadRequest(new { errors = new[] { ex.Message } }); }
     }
 
+    /// <summary>Request body for POST /api/quality/incidents/{id:guid}/triage.</summary>
     public sealed record TriageRequest(int Sac, Harm Harm, bool AlwaysReport, string? Investigator, Agency[]? Notify);
+    /// <summary>Request body for POST /api/quality/incidents/{id:guid}/notifications/{agency}.</summary>
     public sealed record NotifyRequest(string? Reference);
+    /// <summary>Request body for POST /api/quality/actions/{id:guid}/done.</summary>
     public sealed record EvidenceRequest(string Evidence);
+    /// <summary>Request body for POST /api/quality/indicators/{id:guid}/values.</summary>
     public sealed record ValueRequest(DateOnly Month, decimal Numerator, decimal? Denominator);
+    /// <summary>Request body for PUT /api/quality/settings.</summary>
     public sealed record SettingsRequest(string EscalateTo, string? ExtraNonWorkingDays);
+    /// <summary>Request body for POST /api/quality/pack.</summary>
     public sealed record PackRequest(string? Month, ExportOptions? Export);
 
     private static async Task<Dictionary<Guid, string>> NamesAsync(PatientsDbContext patients, IEnumerable<Guid?> ids)

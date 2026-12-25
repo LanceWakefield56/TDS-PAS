@@ -10,6 +10,7 @@ using BrightPAS.Web.Licensing;
 
 namespace BrightPAS.Web.Integration;
 
+/// <summary>Input to PacsDicomHost.Update.</summary>
 public sealed record PacsNodeStatus(bool Enabled, bool Listening, int Port, string AeTitle, bool Tls, string? Error, DateTimeOffset? LastActivity, int Stored, int Queries, int Retrieved);
 
 /// <summary>
@@ -117,9 +118,11 @@ public sealed class PacsDicomHost(IServiceScopeFactory scopes, ILogger<PacsDicom
     public override void Dispose() { Stop(); _reload.Dispose(); base.Dispose(); }
 }
 
+/// <summary>Returned by PacsDicomHost.ContextAsync.</summary>
 public sealed record PacsScpContext(string AeTitle, IReadOnlyList<(DcmNode Node, IPAddress[] Ips)> Nodes, IReadOnlySet<string> WorklistModalities,
     IServiceScopeFactory Scopes, PacsDicomHost? Host, ILogger Log);
 
+/// <summary>Receives images and answers worklist and query requests over DICOM.</summary>
 public sealed class PacsDicomScp(INetworkStream stream, Encoding fallbackEncoding, ILogger log, DicomServiceDependencies dependencies)
     : DicomService(stream, fallbackEncoding, log, dependencies), IDicomServiceProvider, IDicomCEchoProvider, IDicomCStoreProvider, IDicomCFindProvider,
       IDicomCMoveProvider, IDicomCGetProvider, IDicomNServiceProvider

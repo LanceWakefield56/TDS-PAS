@@ -16,14 +16,23 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace BrightPAS.Web.Security;
 
+/// <summary>Request body for PUT /api/access/settings.</summary>
 public sealed record AccessSettingsDto(bool Passkeys, bool SmartCard, bool CardRevocationCheck, bool Badge, int BadgeShiftHours, int AutoLockDays, int KeyRotationDays);
+/// <summary>Returned by AccessService.CredentialsAsync and AccessService.AddCredentialAsync.</summary>
 public sealed record CredentialRow(Guid Id, string Kind, string UserName, string DisplayName, string Hint, string? Label, bool IsActive, DateTimeOffset CreatedAt, DateTimeOffset? LastUsedAt);
+/// <summary>Request body for POST /api/access/credentials.</summary>
 public sealed record CredentialAdd(string Kind, string UserName, string Value, string? Pin, string? Label);
+/// <summary>Returned by AccessService.PrivilegedAsync.</summary>
 public sealed record PrivilegedRow(string UserName, string DisplayName, bool IsActive, bool Mfa, int Passkeys, DateTimeOffset? LastSignInAt, IReadOnlyList<string> Roles, IReadOnlyList<string> Powers);
+/// <summary>Request body for POST /api/access/reviews.</summary>
 public sealed record ReviewStart(string Name, string Scope, DateOnly DueDate);
+/// <summary>Request body for POST /api/access/reviews/{id:guid}/decide.</summary>
 public sealed record ReviewDecision(Guid ItemId, string Decision, string? RemoveRoles, string? Note);
+/// <summary>Returned by AccessService.ReviewsAsync.</summary>
 public sealed record ReviewRow(Guid Id, string Number, string Name, string Scope, DateTimeOffset StartedAt, string StartedBy, DateOnly DueDate, string Status, int Items, int Decided, DateTimeOffset? ClosedAt);
+/// <summary>Returned by AccessService.Keys and AccessService.RotateAsync.</summary>
 public sealed record KeyRow(Guid Id, DateTimeOffset Created, DateTimeOffset Activation, DateTimeOffset Expiration, bool Revoked, bool Current);
+/// <summary>Returned by AccessService.UnusedAsync.</summary>
 public sealed record UnusedRow(string UserName, string DisplayName, DateTimeOffset? LastSignInAt, int Days);
 
 /// <summary>

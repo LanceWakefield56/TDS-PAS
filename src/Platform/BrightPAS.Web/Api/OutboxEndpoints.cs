@@ -17,7 +17,9 @@ namespace BrightPAS.Web.Api;
 public static class OutboxEndpoints
 {
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
+    /// <summary>Request body for POST /api/outbox/messages/{id:guid}/recall, POST /api/outbox/messages/{id:guid}/send-now and others.</summary>
     public sealed record ReasonRequest(string? Reason);
+    /// <summary>Request body for PUT /api/outbox/settings.</summary>
     public sealed record SafetyRequest(int HoldSeconds, int BulkHoldSeconds, string? ReviewKinds);
 
     private static async Task<Guid?> PrivacyIncidentAsync(IServiceProvider sp, LicenceCache licence, Guid? patientId, Guid? bookingId, string what, string reason, string action, string user)

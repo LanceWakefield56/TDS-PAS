@@ -15,8 +15,11 @@ public static class RevenueEndpoints
     private static IResult Err(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Errs(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/revenue/remittance and POST /api/revenue/claims/{id:guid}/appeal.</summary>
     public sealed record TextBody(string? Text);
+    /// <summary>Request body for POST /api/revenue/claims/make.</summary>
     public sealed record MakeBody(Guid? PayerId);
+    /// <summary>Request body for POST /api/revenue/claims/{id:guid}/close.</summary>
     public sealed record CloseBody(bool PatientPays, string? Reason);
 
     public static void MapRevenueEndpoints(this IEndpointRouteBuilder app)

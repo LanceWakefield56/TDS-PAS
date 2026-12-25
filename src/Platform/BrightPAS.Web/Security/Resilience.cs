@@ -11,11 +11,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Web.Security;
 
+/// <summary>Request body for POST /api/resilience/systems.</summary>
 public sealed record RecoverySystemEdit(Guid? Id, string Kind, string Name, int Tier, int RtoMinutes, int RpoMinutes, string? Owner, string? Fallback, string? Routes, bool IsActive = true);
+/// <summary>Returned by ResilienceService.Measure and ResilienceService.ReportAsync.</summary>
 public sealed record RecoveryStepRow(Guid SystemId, int Step, string Name, string Kind, int Tier, int RtoMinutes, string Status, DateTimeOffset? DownAt,
     DateTimeOffset? RestoredAt, int? Minutes, bool? MetRto, bool InOrder);
+/// <summary>Request body for POST /api/resilience/drills.</summary>
 public sealed record DrillEdit(string Kind, DateTimeOffset? StartedAt, int Minutes, int DataLossMinutes, bool Passed, string? Notes);
+/// <summary>Request body for POST /api/resilience/monitoring/rules.</summary>
 public sealed record AlertRuleEdit(Guid? Id, string Name, string Metric, string Op, double Threshold, string Severity, bool IsActive = true);
+/// <summary>Returned by MetricsService.CollectAsync, and passed to MetricsService.Render.</summary>
 public sealed record MetricValue(string Name, string Help, double Value, string? Labels = null);
 
 /// <summary>
@@ -374,6 +379,7 @@ public sealed class ResilienceService(PasDbContext db, SettingsService settings,
         return (true, $"Ready: {partner.Replica} takes over automatically if {primary.Replica} stops; BrightPAS reconnects through the listener and retries work that was cut off.");
     }
 
+    /// <summary>Input to ResilienceService.FailoverReady.</summary>
     public sealed record ReplicaRow(string Group, string Replica, string Role, string Health, string Connected, string Mode = "", string Failover = "");
 }
 

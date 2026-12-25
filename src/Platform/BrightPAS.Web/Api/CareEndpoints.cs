@@ -15,8 +15,11 @@ public static class CareEndpoints
     private static IResult Done(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Done(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/community/enrolments/{id:guid}/status.</summary>
     public sealed record StatusBody(EnrolmentStatus Status);
+    /// <summary>Request body for POST /api/community/contacts/{id:guid}/done and POST /api/pastoral/requests/{id:guid}/visited.</summary>
     public sealed record NoteBody(string? Note, bool Close);
+    /// <summary>Request body for POST /api/endoflife/resus/{id:guid}/end.</summary>
     public sealed record ReasonBody(string? Reason);
 
     public static void MapCareEndpoints(this IEndpointRouteBuilder app)

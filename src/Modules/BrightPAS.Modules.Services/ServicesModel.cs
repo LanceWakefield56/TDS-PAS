@@ -27,11 +27,17 @@ public sealed class ServicesModule : IPasModule
     }
 }
 
+/// <summary>Choices for SvcRequisition.Status.</summary>
 public enum RequisitionStatus { Requested = 1, Picked = 2, Delivered = 3, Cancelled = 4 }
+/// <summary>Choices for JobInput.Kind and SvcJob.Kind.</summary>
 public enum JobKind { Porter = 1, Cleaning = 2 }
+/// <summary>Choices for JobInput.Priority and SvcJob.Priority.</summary>
 public enum JobPriority { Routine = 1, Urgent = 2, Emergency = 3 }
+/// <summary>Choices for SvcJob.Status.</summary>
 public enum JobStatus { Requested = 1, Assigned = 2, Started = 3, Done = 4, Cancelled = 5 }
+/// <summary>Choices for SvcTransport.Mode and TransportInput.Mode.</summary>
 public enum TransportMode { Ambulance = 1, PatientTransport = 2, Taxi = 3, Air = 4, Wheelchair = 5 }
+/// <summary>Choices for SvcTransport.Status.</summary>
 public enum TransportStatus { Requested = 1, Booked = 2, Collected = 3, Arrived = 4, Cancelled = 5 }
 
 /// <summary>A store: the central store or a ward's imprest cupboard.</summary>
@@ -44,6 +50,7 @@ public sealed class SvcStore
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>An item supplied to wards.</summary>
 public sealed class SvcItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -52,6 +59,7 @@ public sealed class SvcItem
     public required string Unit { get; set; }
     /// <summary>GS1 GTIN (8–14 digits) for barcode scanning.</summary>
     public string? Gtin { get; set; }
+    /// <summary>Price of one.</summary>
     public decimal UnitCost { get; set; }
     public bool IsActive { get; set; } = true;
 }
@@ -62,12 +70,15 @@ public sealed class SvcPar
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid StoreId { get; set; }
     public Guid ItemId { get; set; }
+    /// <summary>Quantity the store should hold.</summary>
     public int Par { get; set; }
+    /// <summary>Quantity at the last count.</summary>
     public int OnHand { get; set; }
     public DateTimeOffset? CountedAt { get; set; }
     public string? CountedBy { get; set; }
 }
 
+/// <summary>A ward's request for supplies.</summary>
 public sealed class SvcRequisition
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -85,12 +96,14 @@ public sealed class SvcRequisition
     public string? Note { get; set; }
 }
 
+/// <summary>One item on a supply requisition.</summary>
 public sealed class SvcRequisitionLine
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid RequisitionId { get; set; }
     public Guid ItemId { get; set; }
     public int Quantity { get; set; }
+    /// <summary>Quantity supplied.</summary>
     public int? Supplied { get; set; }
 }
 
@@ -124,11 +137,13 @@ public sealed class SvcDiet
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
+    /// <summary>Kind of diet.</summary>
     public required string Diet { get; set; }
     /// <summary>IDDSI food level 3–7 (null = regular).</summary>
     public int? FoodLevel { get; set; }
     /// <summary>IDDSI drink level 0–4 (null = thin).</summary>
     public int? DrinkLevel { get; set; }
+    /// <summary>Food allergies.</summary>
     public string? Allergies { get; set; }
     public string? Notes { get; set; }
     public required string Ward { get; set; }
@@ -139,6 +154,7 @@ public sealed class SvcDiet
     public string? EndedBy { get; set; }
 }
 
+/// <summary>A patient transport booking.</summary>
 public sealed class SvcTransport
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -146,12 +162,16 @@ public sealed class SvcTransport
     public Guid PatientId { get; set; }
     public required string From { get; set; }
     public required string To { get; set; }
+    /// <summary>Ambulance, wheelchair van and so on.</summary>
     public TransportMode Mode { get; set; }
     /// <summary>Stretcher, Oxygen, Escort, Wheelchair, Bariatric, Infection precautions (comma separated).</summary>
     public string? Needs { get; set; }
+    /// <summary>When the patient is picked up.</summary>
     public DateTimeOffset PickupAt { get; set; }
     public TransportStatus Status { get; set; } = TransportStatus.Requested;
+    /// <summary>Company that provides it.</summary>
     public string? Provider { get; set; }
+    /// <summary>The company's booking number.</summary>
     public string? ProviderReference { get; set; }
     public string? Notes { get; set; }
     public DateTimeOffset RequestedAt { get; set; }
@@ -169,28 +189,39 @@ public sealed class SvcHandover
     public Guid? PatientId { get; set; }
     /// <summary>Name as the crew gave it when the patient is not yet registered.</summary>
     public string? PatientName { get; set; }
+    /// <summary>Ambulance service.</summary>
     public required string Service { get; set; }
+    /// <summary>Ambulance job number.</summary>
     public string? Incident { get; set; }
     public DateTimeOffset ArrivedAt { get; set; }
+    /// <summary>When the hospital took over care.</summary>
     public DateTimeOffset? HandedOverAt { get; set; }
     public required string Summary { get; set; }
     public string? ReceivedBy { get; set; }
     public required string RecordedBy { get; set; }
 }
 
+/// <summary>Settings and last numbers for support services (one row).</summary>
 public sealed class SvcSettings
 {
     public int Id { get; set; } = 1;
+    /// <summary>Target minutes for a porter job.</summary>
     public int PorterTargetMinutes { get; set; } = 30;
+    /// <summary>Target minutes for a bed clean.</summary>
     public int CleaningTargetMinutes { get; set; } = 60;
+    /// <summary>Target minutes for an ambulance handover.</summary>
     public int HandoverTargetMinutes { get; set; } = 30;
+    /// <summary>Last requisition number given out.</summary>
     public int LastRequisition { get; set; }
+    /// <summary>Last job number given out.</summary>
     public int LastJob { get; set; }
+    /// <summary>Last transport number given out.</summary>
     public int LastTransport { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Supply and support services module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class SvcDbContext(DbContextOptions<SvcDbContext> options) : DbContext(options)
 {
     public const string Schema = "svc";
@@ -277,6 +308,7 @@ public sealed class SvcDbContext(DbContextOptions<SvcDbContext> options) : DbCon
     }
 }
 
+/// <summary>Lets the dotnet ef tool create SvcDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class SvcDbContextFactory : IDesignTimeDbContextFactory<SvcDbContext>
 {
     public SvcDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<SvcDbContext>()

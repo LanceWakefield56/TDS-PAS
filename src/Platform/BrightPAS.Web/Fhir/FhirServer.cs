@@ -35,6 +35,7 @@ public sealed class FhirServer(PasDbContext core, PatientsDbContext patients, IS
 
     // ---------- SMART Backend Services: token ----------
 
+    /// <summary>Returned by FhirServer.OAuthError and FhirServer.TokenAsync.</summary>
     public sealed record TokenResult(int Status, JsonObject Body);
 
     private static TokenResult OAuthError(string error, string description, int status = 400) =>
@@ -163,6 +164,7 @@ public sealed class FhirServer(PasDbContext core, PatientsDbContext patients, IS
 
     // ---------- Bearer check ----------
 
+    /// <summary>The connected system making a FHIR request and what it may do.</summary>
     public sealed record Caller(FhirClient Client, string[] Scopes)
     {
         public bool May(string resource) => Scopes.Any(s => s is "system/*.read" or "system/*.rs" or "system/*.r" or "system/*.s"
@@ -481,6 +483,7 @@ public sealed class FhirServer(PasDbContext core, PatientsDbContext patients, IS
 
     // ---------- Administration ----------
 
+    /// <summary>Input to Caller.AddClientAsync.</summary>
     public sealed record ClientEdit(string Name, string Scopes, string? PublicKeyPem, bool UseSecret);
 
     public async Task<IReadOnlyList<FhirClient>> ClientsAsync(CancellationToken ct = default) => await core.FhirClients.AsNoTracking().OrderBy(c => c.Name).ToListAsync(ct);

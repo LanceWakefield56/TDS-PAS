@@ -19,7 +19,9 @@ public static class StudiesEndpoints
     private static IResult Made(Guid? id, IReadOnlyList<string> e) => id is { } i ? Results.Ok(new { id = i }) : Results.BadRequest(new { errors = e });
     private static string Q(string? s) => "\"" + (s ?? "").Replace("\"", "'", StringComparison.Ordinal) + "\"";
 
+    /// <summary>Request body for POST /api/studies/screen.</summary>
     public sealed record ScreenBody(Guid StudyId, Guid PatientId);
+    /// <summary>Request body for POST /api/studyvisits/split/download.</summary>
     public sealed record SplitDownload(DateOnly? From, DateOnly? To, Guid? StudyId, ExportOptions? Export);
 
     static bool VisitsOn(LicenceCache licence) => licence.Status.AccessTo(StudyVisitsModule.Id) == ModuleAccess.Full;

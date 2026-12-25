@@ -4,9 +4,11 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Identity;
 
+/// <summary>Returned by UserAdminService.ListAsync, UserAdminService.CreateAsync and others.</summary>
 public sealed record UserSummary(Guid Id, string UserName, string DisplayName, bool IsActive, bool MfaEnabled, bool LockedOut,
     DateTimeOffset CreatedAt, DateTimeOffset? LastSignInAt, IReadOnlyList<string> Roles);
 
+/// <summary>Returned by RoleAdminService.SetPermissionsAsync, RoleAdminService.CreateAsync and others, and passed to AdminEndpoints.R.</summary>
 public sealed record AdminResult(bool Succeeded, IReadOnlyList<string> Errors)
 {
     public static readonly AdminResult Ok = new(true, []);

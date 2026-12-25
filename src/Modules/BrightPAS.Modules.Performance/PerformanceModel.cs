@@ -9,6 +9,7 @@ namespace BrightPAS.Modules.Performance;
 // Quality and costing (0.77.0, ADR 0094): data quality scores, benchmarking of clinical indicators against peers, patient-level costing,
 // and registry submissions. Each is its own licence and schema.
 
+/// <summary>The Data quality module. Checks every dataset for missing, invalid and inconsistent values and scores it, with the records to fix.</summary>
 public sealed class DataQualityModule : IPasModule
 {
     public const string Id = "dataquality";
@@ -21,6 +22,7 @@ public sealed class DataQualityModule : IPasModule
     }
 }
 
+/// <summary>The Benchmarking module. Compare your clinical indicators with peer and national figures loaded from files.</summary>
 public sealed class BenchmarkingModule : IPasModule
 {
     public const string Id = "benchmarking";
@@ -33,6 +35,7 @@ public sealed class BenchmarkingModule : IPasModule
     }
 }
 
+/// <summary>The Patient-level costing module. Cost each theatre case, ward stay and ED visit from your cost rates, and compare cost with what was charged.</summary>
 public sealed class CostingModule : IPasModule
 {
     public const string Id = "costing";
@@ -45,6 +48,7 @@ public sealed class CostingModule : IPasModule
     }
 }
 
+/// <summary>The Registry submissions module. Find cases for clinical registries (joint replacement, hernia, colonoscopy), complete the registry questions and send them as checked files.</summary>
 public sealed class RegistriesModule : IPasModule
 {
     public const string Id = "registries";
@@ -59,33 +63,45 @@ public sealed class RegistriesModule : IPasModule
 
 // ---------- Data quality (dq) ----------
 
+/// <summary>One run of all the data quality rules.</summary>
 public sealed class DqRun
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public DateOnly FromDay { get; set; }
     public DateOnly ToDay { get; set; }
+    /// <summary>Overall percentage that passed.</summary>
     public decimal Score { get; set; }
+    /// <summary>Rows checked.</summary>
     public int Checked { get; set; }
+    /// <summary>Rows that failed.</summary>
     public int Failed { get; set; }
     public DateTimeOffset At { get; set; }
     public string By { get; set; } = "";
 }
 
+/// <summary>The result of one data quality rule in one run.</summary>
 public sealed class DqResult
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>The run.</summary>
     public Guid RunId { get; set; }
+    /// <summary>Data checked.</summary>
     public string Dataset { get; set; } = "";
+    /// <summary>Key of the rule.</summary>
     public string Rule { get; set; } = "";
     public string Name { get; set; } = "";
     public string Kind { get; set; } = "";
+    /// <summary>Rows checked.</summary>
     public int Checked { get; set; }
+    /// <summary>Rows that failed.</summary>
     public int Failed { get; set; }
+    /// <summary>Percentage that passed.</summary>
     public decimal Score { get; set; }
     /// <summary>Up to 10 record references (admission, attendance or invoice number, or patient number) to fix.</summary>
     public string Examples { get; set; } = "";
 }
 
+/// <summary>Database tables of the Data quality module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class DqDbContext(DbContextOptions<DqDbContext> options) : DbContext(options)
 {
     public const string Schema = "dq";
@@ -106,13 +122,16 @@ public sealed class DqDbContext(DbContextOptions<DqDbContext> options) : DbConte
 
 // ---------- Benchmarking (bench) ----------
 
+/// <summary>Choices for Benchmark.Better.</summary>
 public enum Better { Lower = 1, Higher = 2 }
 
 /// <summary>A peer or national figure for one indicator over a period (loaded from a file).</summary>
 public sealed class Benchmark
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>The measure compared.</summary>
     public string Indicator { get; set; } = "";
+    /// <summary>Hospitals it is compared with.</summary>
     public string PeerGroup { get; set; } = "";
     public DateOnly FromDay { get; set; }
     public DateOnly ToDay { get; set; }
@@ -120,11 +139,13 @@ public sealed class Benchmark
     public decimal Value { get; set; }
     public Better Better { get; set; } = Better.Lower;
     public string Source { get; set; } = "";
+    /// <summary>True for example figures, not real peers.</summary>
     public bool IsDemo { get; set; }
     public DateTimeOffset ImportedAt { get; set; }
     public string ImportedBy { get; set; } = "";
 }
 
+/// <summary>Database tables of the Benchmarking module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class BenchDbContext(DbContextOptions<BenchDbContext> options) : DbContext(options)
 {
     public const string Schema = "bench";
@@ -143,15 +164,19 @@ public sealed class BenchDbContext(DbContextOptions<BenchDbContext> options) : D
 
 // ---------- Patient-level costing (cost) ----------
 
+/// <summary>Choices for CostRate.Driver, RateInput.Driver, CostEvent.Use.</summary>
 public enum CostDriver { TheatreMinute = 1, TheatreCase = 2, BedDay = 3, Admission = 4, EdAttendance = 5, EdHour = 6 }
+/// <summary>Choices for CostResult.Kind and CostEvent.Kind.</summary>
 public enum CostKind { Theatre = 1, Admission = 2, Emergency = 3 }
 
+/// <summary>The cost of one unit of an activity, for example a theatre minute.</summary>
 public sealed class CostRate
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = "";
     public string Name { get; set; } = "";
     public CostDriver Driver { get; set; }
+    /// <summary>Cost of one unit.</summary>
     public decimal Rate { get; set; }
     /// <summary>Cost pool the rate comes from (e.g. "Theatre staff", "Theatre overheads").</summary>
     public string Pool { get; set; } = "";
@@ -160,13 +185,17 @@ public sealed class CostRate
     public string UpdatedBy { get; set; } = "";
 }
 
+/// <summary>One costing calculation over a period.</summary>
 public sealed class CostRun
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public DateOnly FromDay { get; set; }
     public DateOnly ToDay { get; set; }
+    /// <summary>Number of patient events costed.</summary>
     public int Events { get; set; }
+    /// <summary>Total cost.</summary>
     public decimal Cost { get; set; }
+    /// <summary>Total income.</summary>
     public decimal Revenue { get; set; }
     public DateTimeOffset At { get; set; }
     public string By { get; set; } = "";
@@ -176,6 +205,7 @@ public sealed class CostRun
 public sealed class CostResult
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>The costing run.</summary>
     public Guid RunId { get; set; }
     public Guid PatientId { get; set; }
     public CostKind Kind { get; set; }
@@ -183,11 +213,15 @@ public sealed class CostResult
     public DateOnly Day { get; set; }
     /// <summary>Procedure, specialty or "ED triage 3".</summary>
     public string Label { get; set; } = "";
+    /// <summary>How the cost is made up (JSON).</summary>
     public string Lines { get; set; } = "";
+    /// <summary>Total cost.</summary>
     public decimal Cost { get; set; }
+    /// <summary>Total income.</summary>
     public decimal? Revenue { get; set; }
 }
 
+/// <summary>Database tables of the Patient-level costing module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class CostDbContext(DbContextOptions<CostDbContext> options) : DbContext(options)
 {
     public const string Schema = "cost";
@@ -214,8 +248,10 @@ public sealed class CostDbContext(DbContextOptions<CostDbContext> options) : DbC
 
 // ---------- Registry submissions (reg) ----------
 
+/// <summary>Choices for RegistrySubmission.Status.</summary>
 public enum SubmissionStatus { Draft = 1, Ready = 2, Sent = 3, Excluded = 4 }
 
+/// <summary>A case reported to a clinical registry.</summary>
 public sealed class RegistrySubmission
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -223,11 +259,14 @@ public sealed class RegistrySubmission
     public Guid PatientId { get; set; }
     public Guid? BookingId { get; set; }
     public string Procedure { get; set; } = "";
+    /// <summary>Date of the operation.</summary>
     public DateOnly OperationDate { get; set; }
     /// <summary>The registry questions' answers as JSON (key → value).</summary>
     public string Answers { get; set; } = "{}";
     public SubmissionStatus Status { get; set; } = SubmissionStatus.Draft;
+    /// <summary>Missing or wrong data.</summary>
     public string? Problems { get; set; }
+    /// <summary>Why the case is not reported.</summary>
     public string? ExcludedReason { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
@@ -235,9 +274,11 @@ public sealed class RegistrySubmission
     public string? UpdatedBy { get; set; }
     public DateTimeOffset? SentAt { get; set; }
     public string? SentBy { get; set; }
+    /// <summary>File it was sent in.</summary>
     public string? Batch { get; set; }
 }
 
+/// <summary>Database tables of the Registry submissions module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class RegDbContext(DbContextOptions<RegDbContext> options) : DbContext(options)
 {
     public const string Schema = "reg";
@@ -256,6 +297,7 @@ public sealed class RegDbContext(DbContextOptions<RegDbContext> options) : DbCon
     }
 }
 
+/// <summary>Storage rules shared by this project's tables, so unit tests on SQLite store dates and money like SQL Server.</summary>
 internal static class PerfDb
 {
     public static void Conventions(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade db, ModelConfigurationBuilder c)
@@ -271,7 +313,11 @@ internal static class PerfDb
         .UseSqlServer("Server=localhost;Database=BrightPAS;Integrated Security=true;TrustServerCertificate=true", s => s.MigrationsHistoryTable("__EFMigrationsHistory", schema)).Options;
 }
 
+/// <summary>Lets the dotnet ef tool create DqDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class DqDbContextFactory : IDesignTimeDbContextFactory<DqDbContext> { public DqDbContext CreateDbContext(string[] args) => new(PerfDb.Design<DqDbContext>(DqDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create BenchDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class BenchDbContextFactory : IDesignTimeDbContextFactory<BenchDbContext> { public BenchDbContext CreateDbContext(string[] args) => new(PerfDb.Design<BenchDbContext>(BenchDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create CostDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class CostDbContextFactory : IDesignTimeDbContextFactory<CostDbContext> { public CostDbContext CreateDbContext(string[] args) => new(PerfDb.Design<CostDbContext>(CostDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create RegDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class RegDbContextFactory : IDesignTimeDbContextFactory<RegDbContext> { public RegDbContext CreateDbContext(string[] args) => new(PerfDb.Design<RegDbContext>(RegDbContext.Schema)); }

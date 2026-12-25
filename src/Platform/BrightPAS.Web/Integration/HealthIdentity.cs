@@ -13,9 +13,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Web.Integration;
 
+/// <summary>Returned by IHealthIdentityClient.NhiAsync, HealthNzIdentityClient.NhiAsync and others.</summary>
 public sealed record NhiPerson(string Nhi, bool IsLive, string? LiveNhi, string FamilyName, string GivenNames, DateOnly? DateOfBirth, string? Gender, bool Deceased,
     string? AddressLine1, string? AddressLine2, string? Suburb, string? City, string? Postcode, string? Mobile, string? Email);
+/// <summary>Returned by IHealthIdentityClient.PractitionersAsync, HealthNzIdentityClient.PractitionersAsync and others.</summary>
 public sealed record HpiPractitioner(string Cpn, string Name, string? Registration, string? Scope, bool Active);
+/// <summary>Request body for POST /api/identity/hpi/facilities/add.</summary>
 public sealed record HpiFacility(string Id, string Name, string? AddressLine1, string? City, string? Postcode, string? Phone);
 
 /// <summary>NHI and HPI lookups. Live: Health NZ FHIR R4 APIs; Simulator: training data. Every lookup is audited by <see cref="HealthIdentityService"/>.</summary>
@@ -195,8 +198,11 @@ public sealed class SimulatorIdentityClient(PatientsDbContext patients) : IHealt
         Task.FromResult<IReadOnlyList<HpiFacility>>([.. Places.Where(p => p.Id.Equals(q.Trim(), StringComparison.OrdinalIgnoreCase) || p.Name.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase) || (p.City ?? "").Contains(q.Trim(), StringComparison.OrdinalIgnoreCase))]);
 }
 
+/// <summary>Request body for PUT /api/identity/settings.</summary>
 public sealed record IdentitySettingsEdit(IdentityMode Mode, string? NhiBaseUrl, string? HpiBaseUrl, string? TokenUrl, string? ClientId, string? ClientSecret);
+/// <summary>Part of NhiCompare.Fields.</summary>
 public sealed record NhiField(string Key, string Label, string? Ours, string? Theirs, bool Differs, bool Identity);
+/// <summary>Returned by HealthIdentityService.CompareAsync.</summary>
 public sealed record NhiCompare(string Nhi, bool Found, bool IsLive, string? LiveNhi, bool Deceased, IReadOnlyList<NhiField> Fields, string? Error);
 
 /// <summary>

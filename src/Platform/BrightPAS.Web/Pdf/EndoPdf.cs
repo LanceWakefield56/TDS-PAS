@@ -7,8 +7,10 @@ using static BrightPAS.Modules.Endoscopy.Terminology;
 
 namespace BrightPAS.Web.Pdf;
 
+/// <summary>Input to EndoPdf.Pictures.</summary>
 public sealed record EndoPicture(byte[] Bytes, string Caption, bool InReport, bool InPatientReport, int? PolypNumber);
 
+/// <summary>Returned by EndoRecord.ReportDataAsync, and passed to EndoPdf.Letterhead.</summary>
 public sealed record EndoReportData(Procedure P, Guid BookingId, Guid PatientId, string Accession, string KindLabel, DateOnly Date,
     string Organisation, string? Address, string? Phone, string PatientName, string FirstName, string? Nhi, string Mrn, DateOnly DateOfBirth, string Sex,
     IReadOnlyList<string> Indications, IReadOnlyList<Finding> Findings, IReadOnlyList<Polyp> Polyps, IReadOnlyList<Tattoo> Tattoos, IReadOnlyList<Intervention> Therapy,

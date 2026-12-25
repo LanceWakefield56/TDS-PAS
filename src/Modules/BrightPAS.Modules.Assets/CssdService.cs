@@ -7,26 +7,39 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Modules.Assets;
 
+/// <summary>Request body for POST /api/assets/tray-sets.</summary>
 public sealed record TraySetEdit(Guid? Id, string Code, string Name, string? Specialty, int ShelfLifeDays, bool IsActive, IReadOnlyList<TrayItemEdit> Items);
+/// <summary>Part of TraySetEdit.Items.</summary>
 public sealed record TrayItemEdit(string Description, int Quantity);
+/// <summary>Request body for POST /api/assets/cycles.</summary>
 public sealed record CycleEdit(Guid MachineId, CycleKind Kind, string? MachineCycleNumber, string? Program, DateTimeOffset StartedAt, DateTimeOffset? EndedAt,
     decimal? MaxTemperatureC, int? HoldSeconds, decimal? PressureKpa, int? A0, bool MachinePassed, IndicatorResult ChemicalIndicator, IndicatorResult BiologicalIndicator,
     bool BowieDickTest, IReadOnlyList<string>? TrayBarcodes, IReadOnlyList<CycleItemEdit>? OtherItems);
+/// <summary>Input to CssdService.AddContentsAsync.</summary>
 public sealed record CycleItemEdit(string Description, int Quantity);
+/// <summary>Returned by CssdService.ParseMachineLog.</summary>
 public sealed record ParsedLog(string? MachineCycleNumber, string? Program, DateTimeOffset? StartedAt, DateTimeOffset? EndedAt, decimal? MaxTemperatureC, int? HoldSeconds,
     decimal? PressureKpa, int? A0, bool? Passed, IReadOnlyList<string> Notes);
+/// <summary>Returned by CssdService.CyclesAsync and CssdService.ToRow.</summary>
 public sealed record CycleRow(Guid Id, string LoadNumber, Guid MachineId, string Machine, string Kind, string? Program, string? MachineCycleNumber, DateTimeOffset StartedAt,
     DateTimeOffset? EndedAt, decimal? MaxTemperatureC, int? HoldSeconds, decimal? PressureKpa, int? A0, bool MachinePassed, string ChemicalIndicator, string BiologicalIndicator,
     bool BowieDickTest, string Release, string? ReleasedBy, DateTimeOffset? ReleasedAt, string? ReleaseNote, string Operator, string Source, int Trays, int OtherItems);
+/// <summary>Returned by CssdService.TraysAsync.</summary>
 public sealed record TrayRow(Guid Id, string Barcode, Guid TraySetId, string Code, string Name, string Status, string? LastLoad, DateOnly? SterileUntil, string State, string? PackedBy,
     DateTimeOffset? PackedAt, DateTimeOffset UpdatedAt);
+/// <summary>Returned by CssdService.IssueAsync, CssdService.IssuesAsync and others, and passed to AssetsEndpoints.DescribeAsync.</summary>
 public sealed record IssueRow(Guid Id, Guid TrayInstanceId, string Barcode, string Tray, string? LoadNumber, Guid? BookingId, Guid? PatientId, DateTimeOffset IssuedAt, string IssuedBy, DateTimeOffset? ReturnedAt);
+/// <summary>Returned by CssdService.ScopesAsync.</summary>
 public sealed record ScopeRow(Guid Id, string AssetNumber, string Name, string? Model, string? SerialNumber, string Status, string State, string StateText, DateTimeOffset? LastReprocessed,
     DateTimeOffset? LastUsed, string? Equipment);
+/// <summary>Request body for POST /api/assets/scopes/events.</summary>
 public sealed record ScopeEventEdit(Guid ScopeId, ScopeEventKind Kind, bool? Passed, Guid? CycleId, Guid? BookingId, Guid? PatientId, string? Notes, DateTimeOffset? At = null);
+/// <summary>Request body for POST /api/assets/loans.</summary>
 public sealed record LoanEdit(Guid? Id, Guid? SupplierId, string Description, int ItemCount, Guid? BookingId);
+/// <summary>Request body for POST /api/assets/nonconformances.</summary>
 public sealed record NcEdit(Guid? Id, string Category, string Description, Guid? CycleId, Guid? TrayInstanceId, Guid? EquipmentId, string? ImmediateAction,
     string? RootCause, string? CorrectiveAction, string? PreventiveAction);
+/// <summary>Returned by CssdService.DashboardAsync.</summary>
 public sealed record CssdDashboard(int Dirty, int Washed, int Packed, int Sterile, int Issued, int Quarantine, int LoadsAwaitingRelease, int BiPending, int ExpiringSoon,
     int Expired, int ScopesNotReady, int OpenNonconformances, int LoansInHouse);
 

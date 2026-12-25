@@ -11,10 +11,12 @@ using BrightPAS.Modules.Theatre;
 
 namespace BrightPAS.Modules.Coding;
 
+/// <summary>Request body for POST /api/coding/nbrs/entries.</summary>
 public sealed record NbrsEntryEdit(Guid? Id, Guid PatientId, Guid? WaitlistEntryId, string LocalId, string BookingSource, DateOnly? ReferralDate, DateOnly? FirstAssessmentDate,
     DateOnly? CpacDate, string? CpacScore, string? CpacSystem, string PurchaserCode, string HealthSpecialty, string ClinicalCode, string ClinicalCodeType, string? DomicileCode,
     string? ProfessionalGroup, string? ResponsibilityCode, string? AssessorCode, string? AssessorGroup, string? StagedFlag);
 
+/// <summary>Request body for POST /api/coding/nbrs/entries/{id:guid}/events.</summary>
 public sealed record NbrsEventEdit(string Kind, DateOnly? StatusDate, DateOnly? CertaintyDate, DateOnly? BookingMadeDate, DateOnly? BookedForDate, string? DeferredBy,
     DateOnly? ExitDate, string? ExitCategory, string? ContractAgency, string? TreatmentFacility, string? ClientSystemId);
 

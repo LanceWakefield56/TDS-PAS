@@ -9,11 +9,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Claims;
 
+/// <summary>Input to XeroService.XeroInvoice.</summary>
 public sealed record XeroLineItem(string Description, decimal Quantity, decimal UnitAmount, string AccountCode, string TaxType, string? ItemCode);
+/// <summary>Returned by XeroService.CreditNotesAsCsvAsync and XeroService.ToXeroAsync, and passed to NoXeroApi.CreateInvoiceAsync.</summary>
 public sealed record XeroInvoice(string ContactName, string? Email, string InvoiceNumber, string? Reference, DateOnly Date, DateOnly DueDate, IReadOnlyList<XeroLineItem> Lines, string? ContactId = null);
 /// <summary>A Xero ACCRECCREDIT credit note allocated to an invoice already in Xero (0.34.0). Amount includes GST.</summary>
 public sealed record XeroCreditNote(string ContactName, string? ContactId, string Number, string InvoiceXeroId, DateOnly Date, decimal Amount, string AccountCode, string TaxType, string? Reference);
+/// <summary>Input to NoXeroApi.CreatePaymentAsync and IXeroApi.CreatePaymentAsync.</summary>
 public sealed record XeroPayment(string InvoiceXeroId, string AccountCode, DateOnly Date, decimal Amount, string? Reference);
+/// <summary>Returned by NoXeroApi.RefreshAsync and IXeroApi.RefreshAsync.</summary>
 public sealed record XeroTokens(string AccessToken, string RefreshToken);
 
 /// <summary>Xero Accounting API (OAuth 2.0). Implemented in the web app over HttpClient; faked in tests.</summary>
@@ -28,7 +32,9 @@ public interface IXeroApi
     Task<string> CreateCreditNoteAsync(string accessToken, string tenantId, XeroCreditNote note, CancellationToken ct);
 }
 
+/// <summary>Request body for PUT /api/claims/xero/settings.</summary>
 public sealed record XeroSettingsEdit(XeroMode Mode, string SalesAccountCode, string GstTaxType, string NoGstTaxType, string? PaymentAccountCode, string? TenantId, string? ClientId, string? ClientSecret, string? RefreshToken);
+/// <summary>Returned by XeroService.ExportAsync.</summary>
 public sealed record XeroRun(XeroExport Export, byte[]? File, IReadOnlyList<string> Errors, IReadOnlyList<string>? ByHand = null);
 
 /// <summary>

@@ -7,6 +7,7 @@ namespace BrightPAS.Web.Api;
 /// <summary>Patient API: search, register, view and update demographics, alerts and merge – every read and change is audit-logged.</summary>
 public static class PatientEndpoints
 {
+    /// <summary>Request body for POST /api/patients/{id:guid}/alerts.</summary>
     public sealed record AlertRequest(AlertType Type, AlertSeverity Severity, string Description);
 
     public static void MapPatientEndpoints(this IEndpointRouteBuilder app)

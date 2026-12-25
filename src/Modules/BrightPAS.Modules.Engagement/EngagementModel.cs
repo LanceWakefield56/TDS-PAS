@@ -10,6 +10,7 @@ namespace BrightPAS.Modules.Engagement;
 // reminder campaigns), family/carer proxy access to the portal, medical certificates, and third-party record requests.
 // Each is its own licence.
 
+/// <summary>The E-signature module. Sign any patient document on screen or from the portal: patient, staff, witness and interpreter signatures, a signed copy with a signing certificate, and a tamper check.</summary>
 public sealed class ESignModule : IPasModule
 {
     public const string Id = "esign";
@@ -22,6 +23,7 @@ public sealed class ESignModule : IPasModule
     }
 }
 
+/// <summary>The Patient contact centre module. Call-centre screens (calls in and out, call-backs, outcomes), web chat with patients from the portal, and reminder campaigns by text or email.</summary>
 public sealed class ContactCentreModule : IPasModule
 {
     public const string Id = "contact";
@@ -34,6 +36,7 @@ public sealed class ContactCentreModule : IPasModule
     }
 }
 
+/// <summary>The Family and carer portal access module. Family members, carers and attorneys get their own portal link for a patient, limited to what the patient (or the law) allows, with an expiry and a full record of use.</summary>
 public sealed class ProxyModule : IPasModule
 {
     public const string Id = "proxy";
@@ -46,6 +49,7 @@ public sealed class ProxyModule : IPasModule
     }
 }
 
+/// <summary>The Medical certificates module. Medical certificates and sick notes: unfit for work or study, light duties, fit to return, carer's leave; numbered, signed by the clinician, sent to the portal.</summary>
 public sealed class MedCertsModule : IPasModule
 {
     public const string Id = "medcerts";
@@ -58,6 +62,7 @@ public sealed class MedCertsModule : IPasModule
     }
 }
 
+/// <summary>The Third-party record requests module. Requests for patient records from lawyers, police, insurers, ACC and others: authority checked, due dates, fees, pages withheld with reasons, and a protected release pack.</summary>
 public sealed class RecordRequestsModule : IPasModule
 {
     public const string Id = "recordreq";
@@ -71,10 +76,14 @@ public sealed class RecordRequestsModule : IPasModule
 }
 
 // ------------------------------------------------------------------ e-signature
+/// <summary>Choices for Signer.Role and SignerEdit.Role.</summary>
 public enum SignerRole { Patient = 1, Staff = 2, Witness = 3, Interpreter = 4, Guardian = 5 }
+/// <summary>Choices for Signer.Via and SignerEdit.Via.</summary>
 public enum SignVia { InPerson = 1, Portal = 2 }
+/// <summary>Choices for SignRequest.Status.</summary>
 public enum SignStatus { Waiting = 1, Signed = 2, Cancelled = 3 }
 
+/// <summary>A document waiting for one or more signatures.</summary>
 public sealed class SignRequest
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -86,6 +95,7 @@ public sealed class SignRequest
     /// <summary>SHA-256 of the document when the request was made – signing is refused if the document changed.</summary>
     public string DocumentSha256 { get; set; } = "";
     public SignStatus Status { get; set; }
+    /// <summary>The signed copy in patient documents.</summary>
     public Guid? SignedDocumentId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
@@ -93,20 +103,26 @@ public sealed class SignRequest
     public string? CancelReason { get; set; }
 }
 
+/// <summary>A person asked to sign, and their signature.</summary>
 public sealed class Signer
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>The signature request.</summary>
     public Guid RequestId { get; set; }
     public int Order { get; set; }
     public string Name { get; set; } = "";
     public SignerRole Role { get; set; }
+    /// <summary>How they sign: in person or by portal.</summary>
     public SignVia Via { get; set; }
     /// <summary>For portal signing: SHA-256 of the one-off link token.</summary>
     public string? TokenHash { get; set; }
     public DateTimeOffset? TokenExpiresAt { get; set; }
     public DateTimeOffset? SignedAt { get; set; }
+    /// <summary>Name typed when signing.</summary>
     public string? TypedName { get; set; }
+    /// <summary>Picture of the signature.</summary>
     public byte[]? SignaturePng { get; set; }
+    /// <summary>SHA-256 of the signature picture.</summary>
     public string? SignatureSha256 { get; set; }
     public string? Workstation { get; set; }
     /// <summary>Staff user who witnessed in-person signing, or who signed (staff).</summary>
@@ -116,8 +132,10 @@ public sealed class Signer
     public DateTimeOffset? LockedUntil { get; set; }
 }
 
+/// <summary>The next reference number of the E-signature module (one row).</summary>
 public sealed class EsgCounter { public int Id { get; set; } = 1; public int Next { get; set; } = 1; }
 
+/// <summary>Database tables of the E-signature module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class EsgDbContext(DbContextOptions<EsgDbContext> options) : DbContext(options)
 {
     public const string Schema = "esg";
@@ -146,27 +164,38 @@ public sealed class EsgDbContext(DbContextOptions<EsgDbContext> options) : DbCon
 }
 
 // ------------------------------------------------------------------ contact centre
+/// <summary>Choices for Call.Direction and CallEdit.Direction.</summary>
 public enum CallDirection { Inbound = 1, Outbound = 2 }
+/// <summary>Choices for Call.Reason and CallEdit.Reason.</summary>
 public enum CallReason { Booking = 1, Results = 2, Billing = 3, Clinical = 4, Prescription = 5, Complaint = 6, General = 7 }
+/// <summary>Choices for Call.Status.</summary>
 public enum CallStatus { Open = 1, CallBack = 2, Done = 3 }
+/// <summary>Choices for ChatThread.Status.</summary>
 public enum ChatStatus { Waiting = 1, Open = 2, Closed = 3 }
+/// <summary>Choices for Campaign.Channel and CampaignEdit.Channel.</summary>
 public enum CampaignChannel { Sms = 1, Email = 2 }
+/// <summary>Choices for Campaign.Status.</summary>
 public enum CampaignStatus { Draft = 1, Sent = 2 }
 
+/// <summary>A phone call taken or made by the contact centre.</summary>
 public sealed class Call
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Number { get; set; } = "";
+    /// <summary>Incoming or outgoing.</summary>
     public CallDirection Direction { get; set; }
     public Guid? PatientId { get; set; }
+    /// <summary>Name of the caller.</summary>
     public string CallerName { get; set; } = "";
     public string? Phone { get; set; }
     public CallReason Reason { get; set; }
     public string Notes { get; set; } = "";
     public string? Outcome { get; set; }
     public CallStatus Status { get; set; }
+    /// <summary>Time the caller must be rung back by.</summary>
     public DateTimeOffset? CallBackBy { get; set; }
     public string? AssignedTo { get; set; }
+    /// <summary>Length of the call in seconds.</summary>
     public int? Seconds { get; set; }
     public DateTimeOffset At { get; set; }
     public string TakenBy { get; set; } = "";
@@ -174,41 +203,53 @@ public sealed class Call
     public string? ClosedBy { get; set; }
 }
 
+/// <summary>A web chat between a patient and the contact centre.</summary>
 public sealed class ChatThread
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
     /// <summary>Who wrote from the portal: the patient or a proxy (by name).</summary>
     public string StartedBy { get; set; } = "";
+    /// <summary>What the patient chose as the topic.</summary>
     public string Topic { get; set; } = "";
     public ChatStatus Status { get; set; }
     public string? AssignedTo { get; set; }
     public DateTimeOffset StartedAt { get; set; }
+    /// <summary>When the last message was sent.</summary>
     public DateTimeOffset LastAt { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
 }
 
+/// <summary>One message in a web chat with a patient.</summary>
 public sealed class ChatMessage
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>The chat.</summary>
     public Guid ThreadId { get; set; }
+    /// <summary>True when the patient wrote it, false for staff.</summary>
     public bool FromPatient { get; set; }
     public string By { get; set; } = "";
     public string Text { get; set; } = "";
     public DateTimeOffset At { get; set; }
 }
 
+/// <summary>A message sent to a group of patients.</summary>
 public sealed class Campaign
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
+    /// <summary>SMS or email.</summary>
     public CampaignChannel Channel { get; set; }
     /// <summary>Message text; {name} is replaced by the patient's preferred or first name.</summary>
     public string Message { get; set; } = "";
+    /// <summary>Which patients receive it.</summary>
     public string Audience { get; set; } = "";
     public CampaignStatus Status { get; set; }
+    /// <summary>Number of patients chosen.</summary>
     public int Targets { get; set; }
+    /// <summary>Number sent.</summary>
     public int Sent { get; set; }
+    /// <summary>Number not sent, for example because they opted out.</summary>
     public int Skipped { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
@@ -216,9 +257,11 @@ public sealed class Campaign
     public string? SentBy { get; set; }
 }
 
+/// <summary>One person in a message campaign and whether it was sent.</summary>
 public sealed class CampaignTarget
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>The campaign.</summary>
     public Guid CampaignId { get; set; }
     public Guid PatientId { get; set; }
     public string? To { get; set; }
@@ -227,8 +270,10 @@ public sealed class CampaignTarget
     public DateTimeOffset? At { get; set; }
 }
 
+/// <summary>The next reference number of the Patient contact centre module (one row).</summary>
 public sealed class CcCounter { public int Id { get; set; } = 1; public int Next { get; set; } = 1; }
 
+/// <summary>Database tables of the Patient contact centre module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class CcDbContext(DbContextOptions<CcDbContext> options) : DbContext(options)
 {
     public const string Schema = "cc";
@@ -267,7 +312,9 @@ public sealed class CcDbContext(DbContextOptions<CcDbContext> options) : DbConte
 }
 
 // ------------------------------------------------------------------ proxy access
+/// <summary>Choices for ProxyGrant.Authority and ProxyEdit.Authority.</summary>
 public enum ProxyAuthority { PatientConsent = 1, Parent = 2, EnduringPowerOfAttorney = 3, WelfareGuardian = 4, Other = 5 }
+/// <summary>Choices for ProxyGrant.Status.</summary>
 public enum ProxyStatus { Active = 1, Revoked = 2 }
 
 /// <summary>What a proxy may see. Flags, stored as a comma list: appointments, results, messages, forms, billing, documents.</summary>
@@ -277,14 +324,17 @@ public static class ProxyScopes
     public static readonly string[] All = [Appointments, Results, Messages, Forms, Billing, Documents];
 }
 
+/// <summary>Permission for another person to use a patient's portal.</summary>
 public sealed class ProxyGrant
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
     public string Name { get; set; } = "";
+    /// <summary>Relationship to the patient.</summary>
     public string Relationship { get; set; } = "";
     public string? Mobile { get; set; }
     public string? Email { get; set; }
+    /// <summary>Legal reason; see the values.</summary>
     public ProxyAuthority Authority { get; set; }
     /// <summary>What was seen: signed consent form, EPA document, court order…</summary>
     public string Evidence { get; set; } = "";
@@ -295,14 +345,17 @@ public sealed class ProxyGrant
     public int FailedAttempts { get; set; }
     public DateTimeOffset? LockedUntil { get; set; }
     public DateTimeOffset? LastUsedAt { get; set; }
+    /// <summary>How many times it was used.</summary>
     public int Uses { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
     public DateTimeOffset? RevokedAt { get; set; }
     public string? RevokedBy { get; set; }
+    /// <summary>Why it was ended.</summary>
     public string? RevokeReason { get; set; }
 }
 
+/// <summary>Database tables of the Family and carer portal access module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class PrxDbContext(DbContextOptions<PrxDbContext> options) : DbContext(options)
 {
     public const string Schema = "prx";
@@ -323,8 +376,10 @@ public sealed class PrxDbContext(DbContextOptions<PrxDbContext> options) : DbCon
 }
 
 // ------------------------------------------------------------------ medical certificates
+/// <summary>Choices for MedCertificate.Kind and CertEdit.Kind.</summary>
 public enum CertKind { UnfitForWork = 1, LightDuties = 2, FitToReturn = 3, UnfitForStudy = 4, CarersLeave = 5, FitToFly = 6 }
 
+/// <summary>A medical certificate given to a patient.</summary>
 public sealed class MedCertificate
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -335,12 +390,16 @@ public sealed class MedCertificate
     public DateOnly To { get; set; }
     /// <summary>The reason, printed only when the patient agreed (ShowReason); always kept in the record.</summary>
     public string Reason { get; set; } = "";
+    /// <summary>True when the reason is printed.</summary>
     public bool ShowReason { get; set; }
+    /// <summary>What the person must not do at work.</summary>
     public string? Restrictions { get; set; }
     /// <summary>For carer's leave: who is being cared for.</summary>
     public string? CaringFor { get; set; }
+    /// <summary>Clinician who issued it.</summary>
     public string ClinicianName { get; set; } = "";
     public string? Registration { get; set; }
+    /// <summary>True when the patient can see it on the portal.</summary>
     public bool SharedToPortal { get; set; }
     public DateTimeOffset IssuedAt { get; set; }
     public string IssuedBy { get; set; } = "";
@@ -349,8 +408,10 @@ public sealed class MedCertificate
     public string? VoidReason { get; set; }
 }
 
+/// <summary>The next reference number of the Medical certificates module (one row).</summary>
 public sealed class McCounter { public int Id { get; set; } = 1; public int Next { get; set; } = 1; }
 
+/// <summary>Database tables of the Medical certificates module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class McDbContext(DbContextOptions<McDbContext> options) : DbContext(options)
 {
     public const string Schema = "mc";
@@ -372,28 +433,41 @@ public sealed class McDbContext(DbContextOptions<McDbContext> options) : DbConte
 }
 
 // ------------------------------------------------------------------ third-party record requests
+/// <summary>Choices for RecordRequest.RequesterType and RecordRequestEdit.RequesterType.</summary>
 public enum RequesterType { Lawyer = 1, Police = 2, Insurer = 3, Acc = 4, Coroner = 5, OtherProvider = 6, Employer = 7, Other = 8 }
+/// <summary>Choices for RecordRequest.Authority and RecordRequestEdit.Authority.</summary>
 public enum RequestAuthority { PatientConsent = 1, Warrant = 2, Statutory = 3, CourtOrder = 4, Other = 5 }
+/// <summary>Choices for RecordRequest.Status and RecordDecision.Status.</summary>
 public enum RecordRequestStatus { Received = 1, Checking = 2, AwaitingFee = 3, Ready = 4, Released = 5, Refused = 6, Withdrawn = 7 }
 
+/// <summary>A request from a third party for a patient's records.</summary>
 public sealed class RecordRequest
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Number { get; set; } = "";
     public Guid PatientId { get; set; }
+    /// <summary>Lawyer, police and so on.</summary>
     public RequesterType RequesterType { get; set; }
+    /// <summary>Name of the requester.</summary>
     public string RequesterName { get; set; } = "";
     public string? Organisation { get; set; }
+    /// <summary>How to reach them.</summary>
     public string? Contact { get; set; }
+    /// <summary>Legal reason; see the values.</summary>
     public RequestAuthority Authority { get; set; }
+    /// <summary>Number of the warrant, order or consent.</summary>
     public string? AuthorityRef { get; set; }
+    /// <summary>What they asked for.</summary>
     public string Scope { get; set; } = "";
     public DateOnly ReceivedOn { get; set; }
     public DateOnly DueOn { get; set; }
     public RecordRequestStatus Status { get; set; }
+    /// <summary>Fee charged.</summary>
     public decimal Fee { get; set; }
+    /// <summary>True when the fee is paid.</summary>
     public bool FeePaid { get; set; }
     public DateOnly? PaidOn { get; set; }
+    /// <summary>Why it was refused.</summary>
     public string? RefusalReason { get; set; }
     public DateTimeOffset? ReleasedAt { get; set; }
     public string? ReleasedBy { get; set; }
@@ -406,17 +480,23 @@ public sealed class RecordRequest
 public sealed class RecordItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>The record request.</summary>
     public Guid RequestId { get; set; }
+    /// <summary>The document.</summary>
     public Guid DocumentId { get; set; }
     public string Title { get; set; } = "";
+    /// <summary>True when it will be released.</summary>
     public bool Include { get; set; } = true;
     /// <summary>Pages withheld, e.g. "2, 5-6" (blank = none).</summary>
     public string? WithholdPages { get; set; }
+    /// <summary>Why it is held back.</summary>
     public string? WithholdReason { get; set; }
 }
 
+/// <summary>The next reference number of the Third-party record requests module (one row).</summary>
 public sealed class RrCounter { public int Id { get; set; } = 1; public int Next { get; set; } = 1; }
 
+/// <summary>Database tables of the Third-party record requests module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class RrDbContext(DbContextOptions<RrDbContext> options) : DbContext(options)
 {
     public const string Schema = "rr";
@@ -441,6 +521,7 @@ public sealed class RrDbContext(DbContextOptions<RrDbContext> options) : DbConte
     }
 }
 
+/// <summary>Storage rules shared by this project's tables, so unit tests on SQLite store dates and money like SQL Server.</summary>
 internal static class EngDb
 {
     public static void Conventions(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade db, ModelConfigurationBuilder c)
@@ -456,8 +537,13 @@ internal static class EngDb
         .UseSqlServer("Server=localhost;Database=BrightPAS;Integrated Security=true;TrustServerCertificate=true", s => s.MigrationsHistoryTable("__EFMigrationsHistory", schema)).Options;
 }
 
+/// <summary>Lets the dotnet ef tool create EsgDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class EsgDbContextFactory : IDesignTimeDbContextFactory<EsgDbContext> { public EsgDbContext CreateDbContext(string[] args) => new(EngDb.Design<EsgDbContext>(EsgDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create CcDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class CcDbContextFactory : IDesignTimeDbContextFactory<CcDbContext> { public CcDbContext CreateDbContext(string[] args) => new(EngDb.Design<CcDbContext>(CcDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create PrxDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class PrxDbContextFactory : IDesignTimeDbContextFactory<PrxDbContext> { public PrxDbContext CreateDbContext(string[] args) => new(EngDb.Design<PrxDbContext>(PrxDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create McDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class McDbContextFactory : IDesignTimeDbContextFactory<McDbContext> { public McDbContext CreateDbContext(string[] args) => new(EngDb.Design<McDbContext>(McDbContext.Schema)); }
+/// <summary>Lets the dotnet ef tool create RrDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class RrDbContextFactory : IDesignTimeDbContextFactory<RrDbContext> { public RrDbContext CreateDbContext(string[] args) => new(EngDb.Design<RrDbContext>(RrDbContext.Schema)); }

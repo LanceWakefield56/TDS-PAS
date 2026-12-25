@@ -6,24 +6,38 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.AgedCare;
 
+/// <summary>Request body for POST /api/rehab/.</summary>
 public sealed record EpisodeEdit(Guid? Id, Guid PatientId, RehabSetting Setting, RehabCondition Condition, string? Diagnosis, DateOnly? OnsetOn, DateOnly? ReferredOn, DateOnly StartedOn,
     DateOnly? PlannedEnd, string LeadClinician, RehabFunder Funder, string? FunderReference, LivingPlace LivedBefore, int WeeklyMinutes);
+/// <summary>Request body for POST /api/rehab/goals.</summary>
 public sealed record GoalEdit(Guid? Id, Guid EpisodeId, GoalArea Area, string OwnWords, string Goal, DateOnly TargetOn, Discipline Lead, int Importance, int Difficulty, int Baseline);
+/// <summary>Request body for POST /api/rehab/goals/{id:guid}/score.</summary>
 public sealed record ScoreEdit(DateOnly On, int Score, string? Note);
+/// <summary>Request body for POST /api/rehab/goals/{id:guid}/stop.</summary>
 public sealed record StopEdit(string Reason);
+/// <summary>Request body for POST /api/rehab/sessions.</summary>
 public sealed record SessionEdit(Guid EpisodeId, DateOnly On, Discipline Discipline, int Minutes, SessionOutcome Outcome, string? Note);
+/// <summary>Request body for POST /api/rehab/measures.</summary>
 public sealed record MeasureEdit(Guid EpisodeId, MeasureKind Kind, MeasurePoint Point, DateOnly On, decimal Value, string Assessor);
+/// <summary>Request body for POST /api/rehab/meetings.</summary>
 public sealed record MeetingEdit(Guid EpisodeId, DateOnly On, bool WithFamily, string Present, string Notes, DateOnly? NextOn);
+/// <summary>Request body for POST /api/rehab/{id:guid}/end.</summary>
 public sealed record EndEdit(DateOnly On, LivingPlace WentTo, string Summary);
 
+/// <summary>Returned by RehabService.RowsAsync, RehabService.ListAsync and others.</summary>
 public sealed record EpisodeRow(Guid Id, Guid PatientId, string Number, string Mrn, string Name, int Age, string Setting, string Condition, string LeadClinician, string Funder, DateOnly StartedOn,
     DateOnly? PlannedEnd, string Status, DateOnly? EndedOn, int Days, int Goals, int GoalsMet, int WeekMinutes, int WeeklyMinutes, DateOnly? NextMeeting, IReadOnlyList<string> Attention);
+/// <summary>Returned by RehabService.Summary.</summary>
 public sealed record MeasureRow(string Kind, string Unit, decimal? Start, decimal? Latest, decimal? Change, bool? Better);
+/// <summary>Returned by RehabService.GetAsync.</summary>
 public sealed record EpisodeDetail(EpisodeRow Row, RehabEpisode Episode, IReadOnlyList<RehabGoal> Goals, IReadOnlyList<GoalScore> Scores, double? GasStart, double? GasNow,
     IReadOnlyList<MeasureRow> MeasureSummary, IReadOnlyList<RehabMeasure> Measures, IReadOnlyList<TherapySession> Sessions, IReadOnlyList<TeamMeeting> Meetings);
+/// <summary>Part of OutcomeReport.Episodes.</summary>
 public sealed record OutcomeEpisode(string Number, string Condition, string Setting, string Funder, int Age, DateOnly StartedOn, DateOnly EndedOn, int Days, int Goals, int GoalsMet, double? GasStart,
     double? GasEnd, decimal? FimMotorStart, decimal? FimMotorEnd, decimal? FimCognitiveStart, decimal? FimCognitiveEnd, int TherapyMinutes, string LivedBefore, string WentTo);
+/// <summary>Part of OutcomeReport.Groups.</summary>
 public sealed record OutcomeGroup(string Condition, int Episodes, double AverageDays, double? AverageGasChange, decimal? AverageFimMotorChange, int WentHome, int GoalsMet, int Goals);
+/// <summary>Returned by RehabService.OutcomesAsync.</summary>
 public sealed record OutcomeReport(DateOnly From, DateOnly To, IReadOnlyList<OutcomeGroup> Groups, IReadOnlyList<OutcomeEpisode> Episodes);
 
 /// <summary>

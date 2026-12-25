@@ -130,6 +130,7 @@ public sealed class DowntimePack(IServiceProvider sp, LicenceCache licence, Time
         return files;
     }
 
+    /// <summary>Returned by DowntimePack.PatientsAsync.</summary>
     private sealed record Brief(string Mrn, string Name, string? Nhi, string Dob);
 
     private static async Task<Dictionary<Guid, Brief>> PatientsAsync(PatientsDbContext db, IEnumerable<Guid> ids, CancellationToken ct)

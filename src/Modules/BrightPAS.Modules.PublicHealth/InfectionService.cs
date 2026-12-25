@@ -4,14 +4,22 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.PublicHealth;
 
+/// <summary>Request body for POST /api/publichealth/infections.</summary>
 public sealed record InfectionInput(Guid PatientId, string Organism, InfectionKind Kind, bool HospitalAcquired, string? Site, string? Ward, Precaution Precaution, bool Isolate);
+/// <summary>Request body for POST /api/publichealth/outbreaks.</summary>
 public sealed record OutbreakInput(Guid? Id, string Name, string Organism, string? Wards, string? Actions);
+/// <summary>Input to InfectionService.AddContactsAsync.</summary>
 public sealed record ContactFound(Guid PatientId, string Where, DateTimeOffset From, DateTimeOffset To);
+/// <summary>Returned by InfectionService.InfectionsAsync.</summary>
 public sealed record InfectionRow(Guid Id, PatientBrief? Patient, string Organism, string Kind, bool HospitalAcquired, string? Site, string? Ward, DateTimeOffset DetectedAt,
     string Precaution, bool Isolated, DateTimeOffset? IsolationFrom, DateTimeOffset? IsolationTo, DateTimeOffset? ClearedAt, string? ClearedReason, Guid? OutbreakId, string? Outbreak, int Contacts);
+/// <summary>Returned by InfectionService.OutbreaksAsync.</summary>
 public sealed record OutbreakRow(Guid Id, string Name, string Organism, string? Wards, string? Actions, DateTimeOffset DeclaredAt, string DeclaredBy, DateTimeOffset? ClosedAt, int Cases, int Isolated);
+/// <summary>Returned by InfectionService.ContactsAsync.</summary>
 public sealed record ContactRow(Guid Id, Guid InfectionId, PatientBrief? Patient, string Where, DateTimeOffset From, DateTimeOffset To, string Status);
+/// <summary>Input to InfectionService.InfectionStats.</summary>
 public sealed record OrganismCount(string Organism, int Cases, int HospitalAcquired);
+/// <summary>Returned by InfectionService.StatsAsync.</summary>
 public sealed record InfectionStats(int Isolated, int ActiveCases, int HospitalAcquired30Days, int OpenOutbreaks, int ContactsToScreen, IReadOnlyList<OrganismCount> ByOrganism);
 
 /// <summary>Infection prevention and control (0.64.0, ADR 0081): organisms, isolation with a patient alert, outbreaks and contact tracing.</summary>

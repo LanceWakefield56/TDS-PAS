@@ -10,6 +10,7 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Payments;
 
+/// <summary>Returned by RefundService.ListAsync.</summary>
 public sealed record RefundRow(Guid Id, string Number, Guid OnlinePaymentId, string PaymentReference, Guid PatientId, string Patient, decimal Amount, string Status, string Reason,
     string? ProviderReference, string? Error, string? AppliedTo, DateTimeOffset CreatedAt, string CreatedBy);
 

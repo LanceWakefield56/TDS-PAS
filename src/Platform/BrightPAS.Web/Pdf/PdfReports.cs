@@ -31,7 +31,9 @@ public sealed class EmbeddedFontResolver : IFontResolver
     }
 }
 
+/// <summary>Input to PdfReports.Letter.</summary>
 public sealed record LetterheadData(string Organisation, string? Address, string? Phone, string? Email);
+/// <summary>Input to PdfReports.Letter.</summary>
 public sealed record LetterData(string Number, string RecipientName, string? RecipientAddress, string Subject, string Body, DateTimeOffset? Date, bool IsDraft, string? Author);
 
 /// <summary>

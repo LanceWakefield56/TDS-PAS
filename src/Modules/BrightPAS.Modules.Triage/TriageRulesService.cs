@@ -3,9 +3,12 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Modules.Triage;
 
+/// <summary>Part of RuleSetEdit.Rules.</summary>
 public sealed record RuleEdit(string Code, string Name, string Fact, RuleOperator Operator, decimal? Threshold, string? TextValue, string? ProcedureContains, string? Anaesthetic,
     TriageOutcome Outcome, string? Precaution, string? Explanation, int SortOrder, bool IsActive);
+/// <summary>Part of RuleSetEdit.Medicines.</summary>
 public sealed record MedicineEdit(string Name, string Keywords, string Instruction, TriageOutcome Outcome, bool IsActive);
+/// <summary>Request body for PUT /api/triage/rulesets/{id:guid}.</summary>
 public sealed record RuleSetEdit(string Name, string? Notes, IReadOnlyList<RuleEdit> Rules, IReadOnlyList<MedicineEdit> Medicines);
 
 /// <summary>

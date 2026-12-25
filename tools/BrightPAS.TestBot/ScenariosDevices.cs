@@ -15,6 +15,7 @@ public sealed partial class Scenarios
 {
     private const int MonitorPort = 12580, SaferSleepRecordPort = 12581;
     private const string RecoveryBed = "PACU/BAY1", TheatreBed = "THEATRE1/OR1";
+    /// <summary>One device scenario of the robot: its name and the steps to run.</summary>
     private sealed record DeviceCase(string BookingId, string EpisodeId, string Nhi, string Family, string Given);
     private DeviceCase? _case;
     private Session? _deviceNurse;

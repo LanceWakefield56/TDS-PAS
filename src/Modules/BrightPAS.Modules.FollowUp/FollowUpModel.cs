@@ -6,6 +6,7 @@ using BrightPAS.Core.Modules;
 
 namespace BrightPAS.Modules.FollowUp;
 
+/// <summary>The Post-operative follow-up and SSI surveillance module. Follow-up plans and calendar, call scripts, patient check-ins with alerts, escalations, SSI surveillance (CDC/HQSC), GP letters, rates and export.</summary>
 public sealed class FollowUpModule : IPasModule
 {
     public const string Id = "followup";
@@ -26,11 +27,13 @@ public enum ContactKind { Call = 1, WoundCheck = 2, Review = 3, SsiCheck = 4 }
 /// <summary>How the contact is made. PatientForm sends the check-in link (SMS/email); the answers come back on their own.</summary>
 public enum ContactMethod { Phone = 1, Clinic = 2, Surgeon = 3, PatientForm = 4 }
 
+/// <summary>Choices for Contact.Status and RecordContact.Outcome.</summary>
 public enum ContactStatus { Due = 1, Done = 2, NoAnswer = 3, Unreachable = 4, Cancelled = 5 }
 
 /// <summary>Escalation after a contact – tracked until closed.</summary>
 public enum Escalation { None = 0, Advice = 1, GpReview = 2, ReturnToTds = 3, SurgeonContacted = 4, EmergencyDepartment = 5 }
 
+/// <summary>Choices for SsiCase.Source and SsiOpen.Source.</summary>
 public enum SsiSource { Patient = 1, Gp = 2, Surgeon = 3, Readmission = 4, Microbiology = 5, Staff = 6 }
 
 /// <summary>CDC/HQSC classification. Suspected until the infection prevention lead confirms it.</summary>
@@ -44,6 +47,7 @@ public sealed class Plan
     public string? ProcedureContains { get; set; }
     public bool IsDefault { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>Tries before a contact is closed as not reached.</summary>
     public int MaxAttempts { get; set; } = 3;
     public int SortOrder { get; set; }
     public string? Notes { get; set; }
@@ -52,6 +56,7 @@ public sealed class Plan
     public List<PlanStep> Steps { get; set; } = [];
 }
 
+/// <summary>One contact in a follow-up plan: how many days after surgery, and how.</summary>
 public sealed class PlanStep
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -66,6 +71,7 @@ public sealed class PlanStep
     public bool WorkingDays { get; set; }
     /// <summary>Added only when triage flagged a precaution or the patient is high risk.</summary>
     public bool OnlyIfHighRisk { get; set; }
+    /// <summary>Role or user it is given to.</summary>
     public string? AssignTo { get; set; }
     public string Label { get; set; } = "";
 }
@@ -78,33 +84,46 @@ public sealed class Contact
     public Guid BookingId { get; set; }
     public Guid? PlanId { get; set; }
     public string Procedure { get; set; } = "";
+    /// <summary>Date of the operation.</summary>
     public DateOnly OperationDate { get; set; }
     public ContactKind Kind { get; set; }
+    /// <summary>Call, link or other; see the values.</summary>
     public ContactMethod Method { get; set; }
     public string Label { get; set; } = "";
     public DateOnly DueOn { get; set; }
     public ContactStatus Status { get; set; } = ContactStatus.Due;
     public int Attempts { get; set; }
+    /// <summary>Tries before it is closed as not reached.</summary>
     public int MaxAttempts { get; set; } = 3;
     public string? AssignedTo { get; set; }
     public List<ContactAnswer> Answers { get; set; } = [];
     /// <summary>An answer met a warning rule – the duty nurse must call.</summary>
     public bool Concern { get; set; }
+    /// <summary>Which answers raised the concern.</summary>
     public string? ConcernText { get; set; }
+    /// <summary>True when the answers suggest a wound infection.</summary>
     public bool SuspectedSsi { get; set; }
     public Escalation Escalation { get; set; }
+    /// <summary>Note about the escalation.</summary>
     public string? EscalationNote { get; set; }
+    /// <summary>When the escalation was closed.</summary>
     public DateTimeOffset? EscalationClosedAt { get; set; }
+    /// <summary>User who closed the escalation.</summary>
     public string? EscalationClosedBy { get; set; }
+    /// <summary>How the escalation ended.</summary>
     public string? EscalationOutcome { get; set; }
+    /// <summary>The incident opened from it.</summary>
     public Guid? IncidentId { get; set; }
     public string? DoneBy { get; set; }
     public DateTimeOffset? DoneAt { get; set; }
+    /// <summary>How the patient was reached.</summary>
     public string? DoneHow { get; set; }
     public string? Notes { get; set; }
     // Patient check-in link (only the hash is stored).
     public string? TokenHash { get; set; }
+    /// <summary>When the check-in link was sent.</summary>
     public DateTimeOffset? LinkSentAt { get; set; }
+    /// <summary>When the check-in link stops working.</summary>
     public DateTimeOffset? LinkExpiresAt { get; set; }
     public int FailedAttempts { get; set; }
     public DateTimeOffset? LockedUntil { get; set; }
@@ -123,23 +142,35 @@ public sealed class SsiCase
     public Guid? ContactId { get; set; }
     public string Procedure { get; set; } = "";
     public string? Surgeon { get; set; }
+    /// <summary>Date of the operation.</summary>
     public DateOnly OperationDate { get; set; }
+    /// <summary>Date the signs began.</summary>
     public DateOnly OnsetOn { get; set; }
+    /// <summary>Signs and symptoms.</summary>
     public string Signs { get; set; } = "";
     public SsiSource Source { get; set; }
+    /// <summary>True when antibiotics were given.</summary>
     public bool Antibiotics { get; set; }
+    /// <summary>True when the patient went back to theatre.</summary>
     public bool ReturnToTheatre { get; set; }
+    /// <summary>True when the patient was admitted again.</summary>
     public bool Readmitted { get; set; }
+    /// <summary>Culture result.</summary>
     public string? Microbiology { get; set; }
     public SsiClass Class { get; set; } = SsiClass.Suspected;
     public string? ConfirmedBy { get; set; }
     public DateTimeOffset? ConfirmedAt { get; set; }
+    /// <summary>Note when the case was confirmed or ruled out.</summary>
     public string? ConfirmNote { get; set; }
     public int SurveillanceDays { get; set; } = 30;
+    /// <summary>True when an implant was placed.</summary>
     public bool Implant { get; set; }
+    /// <summary>Wound class at surgery.</summary>
     public string? WoundClass { get; set; }
+    /// <summary>ASA physical status class.</summary>
     public int? Asa { get; set; }
     public List<SsiRiskFactor> Risk { get; set; } = [];
+    /// <summary>The incident opened from it.</summary>
     public Guid? IncidentId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
@@ -161,6 +192,7 @@ public sealed class SsiRiskFactor
     public string Value { get; set; } = "";
 }
 
+/// <summary>Settings for post-op follow-up (one row).</summary>
 public sealed class FollowUpSettings
 {
     public int Id { get; set; } = 1;
@@ -168,15 +200,21 @@ public sealed class FollowUpSettings
     public string? DutyMobile { get; set; }
     /// <summary>The web address patients open (https://…). Check-in links are sent automatically only when this is set – never taken from a request.</summary>
     public string? PublicUrl { get; set; }
+    /// <summary>True when patients are sent check-in links.</summary>
     public bool SendCheckInLinks { get; set; } = true;
+    /// <summary>Days a check-in link works.</summary>
     public int LinkDays { get; set; } = 5;
     /// <summary>Create a GP letter asking for wound infections to be reported within 30/90 days.</summary>
     public bool GpLetter { get; set; } = true;
+    /// <summary>Discharges before this date are left out.</summary>
     public DateOnly? StartFrom { get; set; }
+    /// <summary>When discharges were last checked.</summary>
     public DateTimeOffset? LastScanAt { get; set; }
+    /// <summary>Next infection case number.</summary>
     public int NextSsiNumber { get; set; } = 1;
 }
 
+/// <summary>Database tables of the Post-operative follow-up and SSI surveillance module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class FollowUpDbContext(DbContextOptions<FollowUpDbContext> options) : DbContext(options)
 {
     public const string Schema = "followup";
@@ -266,6 +304,7 @@ public sealed class FollowUpDbContext(DbContextOptions<FollowUpDbContext> option
     }
 }
 
+/// <summary>Lets the dotnet ef tool create FollowUpDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class FollowUpDbContextFactory : IDesignTimeDbContextFactory<FollowUpDbContext>
 {
     public FollowUpDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<FollowUpDbContext>()

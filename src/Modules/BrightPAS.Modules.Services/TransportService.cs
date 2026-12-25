@@ -4,12 +4,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Services;
 
+/// <summary>Request body for POST /api/services/transport.</summary>
 public sealed record TransportInput(Guid PatientId, string From, string To, TransportMode Mode, string? Needs, DateTimeOffset PickupAt, string? Notes);
+/// <summary>Request body for POST /api/services/transport/{id:guid}/book.</summary>
 public sealed record BookInput(string? Provider, string? Reference);
+/// <summary>Returned by TransportService.ListAsync.</summary>
 public sealed record TransportRow(Guid Id, string Number, PatientBrief? Patient, string From, string To, string Mode, string? Needs, DateTimeOffset PickupAt, string Status,
     string? Provider, string? ProviderReference, string? Notes, DateTimeOffset RequestedAt, string RequestedBy, DateTimeOffset? BookedAt, DateTimeOffset? CollectedAt,
     DateTimeOffset? ArrivedAt, string? CancelReason);
+/// <summary>Request body for POST /api/services/handovers.</summary>
 public sealed record HandoverInput(Guid? PatientId, string? PatientName, string Service, string? Incident, DateTimeOffset ArrivedAt, string Summary);
+/// <summary>Returned by TransportService.HandoversAsync.</summary>
 public sealed record HandoverRow(Guid Id, PatientBrief? Patient, string? PatientName, string Service, string? Incident, DateTimeOffset ArrivedAt, DateTimeOffset? HandedOverAt,
     int? Minutes, bool OverTarget, string Summary, string? ReceivedBy, string RecordedBy);
 

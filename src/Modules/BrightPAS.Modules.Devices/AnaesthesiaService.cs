@@ -8,6 +8,7 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Devices;
 
+/// <summary>Returned by AnaesthesiaService.IngestAsync.</summary>
 public sealed record RecordResult(bool Accepted, bool Duplicate, string? Error, Guid? RecordId, Guid? PatientId, bool Filed);
 
 /// <summary>

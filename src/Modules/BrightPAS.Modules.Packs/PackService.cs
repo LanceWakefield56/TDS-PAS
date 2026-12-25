@@ -6,7 +6,9 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Packs;
 
+/// <summary>Request body for POST /api/packs/records.</summary>
 public sealed record PackInput(Guid PatientId, string Pack, string Form, Dictionary<string, string>? Answers, string? Note);
+/// <summary>Returned by PackService.CatalogueAsync.</summary>
 public sealed record PackView(string Code, string Name, string Specialty, bool IsOn, IReadOnlyList<PackForm> Forms);
 
 /// <summary>Surgical and clinic packs (0.72.0): fill in a pack form for a patient, work out its score and warnings, keep it in the record.</summary>

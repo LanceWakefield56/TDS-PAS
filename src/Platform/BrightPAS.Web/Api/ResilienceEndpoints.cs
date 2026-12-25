@@ -19,13 +19,21 @@ public static class ResilienceEndpoints
     private static IResult Done(string? e) => e is null ? Results.Ok() : Results.BadRequest(new { errors = new[] { e } });
     private static IResult Made(Guid? id, IReadOnlyList<string> e) => id is { } i ? Results.Ok(new { id = i }) : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/resilience/recoveries.</summary>
     public sealed record StartBody(string? Title, string? Kind, bool HoldAreas = true);
+    /// <summary>Request body for PUT /api/resilience/systems/{id:guid}/status.</summary>
     public sealed record StatusBody(string? Status, string? Note);
+    /// <summary>Request body for POST /api/resilience/recoveries/note and POST /api/resilience/recoveries/end.</summary>
     public sealed record TextBody(string? Text);
+    /// <summary>Request body for PUT /api/resilience/recoveries/mode.</summary>
     public sealed record ModeBody(bool On);
+    /// <summary>Request body for PUT /api/resilience/systems/order.</summary>
     public sealed record OrderBody(IReadOnlyList<Guid>? Order);
+    /// <summary>Request body for PUT /api/resilience/servers/{name}/drain.</summary>
     public sealed record DrainBody(bool Draining);
+    /// <summary>Request body for PUT /api/resilience/drills/every.</summary>
     public sealed record EveryBody(int Days);
+    /// <summary>Request body for POST /api/resilience/runbook and POST /api/resilience/monitoring/rules-file.</summary>
     public sealed record DownloadBody(ExportOptions? Export);
 
     public static void MapResilienceEndpoints(this IEndpointRouteBuilder app)

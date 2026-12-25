@@ -10,6 +10,7 @@ namespace BrightPAS.Web.Api;
 /// <summary>Surgical and clinic packs (0.72.0, ADR 0089): /api/packs. One licence; each pack can be turned off.</summary>
 public static class PackEndpoints
 {
+    /// <summary>Request body for POST /api/packs/settings/{pack}.</summary>
     public sealed record SettingBody(bool IsOn);
 
     public static void MapPackEndpoints(this IEndpointRouteBuilder app)

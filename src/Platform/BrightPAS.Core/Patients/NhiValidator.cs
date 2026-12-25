@@ -1,7 +1,9 @@
 namespace BrightPAS.Core.Patients;
 
+/// <summary>Choices for NhiValidationResult.Format.</summary>
 public enum NhiFormat { Unknown = 0, Old = 1, New = 2 }
 
+/// <summary>Returned by NhiValidator.Validate.</summary>
 public sealed record NhiValidationResult(bool IsValid, NhiFormat Format, bool IsTestNumber, string? Error)
 {
     public static NhiValidationResult Fail(string error, NhiFormat format = NhiFormat.Unknown) => new(false, format, false, error);

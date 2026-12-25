@@ -6,25 +6,39 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Lis;
 
+/// <summary>Request body for POST /api/lis/tests.</summary>
 public sealed record TestInput(Guid? Id, string Code, string Name, string Department, string Specimen, string? Container, bool IsText, string? Unit, int Decimals,
     decimal? RefLow, decimal? RefHigh, decimal? CriticalLow, decimal? CriticalHigh, int TurnaroundHours, bool IsActive);
+/// <summary>Request body for POST /api/lis/orders.</summary>
 public sealed record LisOrderInput(Guid PatientId, IReadOnlyList<Guid> TestIds, LisPriority Priority, LisSource Source, string? ClinicalNotes, string? Requester, IReadOnlyList<Guid>? PanelIds = null);
+/// <summary>Input to LisService.SaveRangesAsync.</summary>
 public sealed record RangeInput(string? Sex, int AgeFromYears, int AgeToYears, decimal? Low, decimal? High, decimal? CriticalLow, decimal? CriticalHigh);
+/// <summary>Request body for POST /api/lis/panels.</summary>
 public sealed record PanelInput(Guid? Id, string Code, string Name, string TestCodes, bool IsActive);
+/// <summary>Input to LisService.EnterAsync.</summary>
 public sealed record ResultEntry(Guid TestId, decimal? Value, string? Text);
+/// <summary>Request body for POST /api/lis/orders/{id:guid}/authorise.</summary>
 public sealed record AuthoriseInput(string? Comment, string? CriticalToldTo);
+/// <summary>Request body for POST /api/lis/orders/{id:guid}/amend.</summary>
 public sealed record AmendInput(Guid TestId, decimal? Value, string? Text, string? Reason, string? CriticalToldTo = null);
+/// <summary>Request body for POST /api/lis/qc.</summary>
 public sealed record QcInput(Guid TestId, string Level, decimal Target, decimal Sd, decimal Value, string? Note);
+/// <summary>Request body for PUT /api/lis/settings.</summary>
 public sealed record LisSettingsInput(bool RequireQc, int UrgentHours, int StatHours);
 
+/// <summary>Input to LisService.LisOrderRow.</summary>
 public sealed record ResultRow(Guid TestId, string Code, string Name, string Department, bool IsText, string? Unit, string? Range, decimal? Value, string? Display, string? Flag,
     DateTimeOffset? EnteredAt, string? EnteredBy, string? Source, string? Delta = null);
+/// <summary>Returned by LisService.ListAsync, LisService.ForPatientAsync and others.</summary>
 public sealed record LisOrderRow(Guid Id, string Number, Guid PatientId, string Patient, string? Nhi, int? Age, string Sex, string Priority, string Source, string? ClinicalNotes,
     string? Requester, string Status, DateTimeOffset RequestedAt, string RequestedBy, DateTimeOffset? CollectedAt, string? CollectedBy, DateTimeOffset? ReceivedAt, string? RejectReason,
     DateTimeOffset? AuthorisedAt, string? AuthorisedBy, string? Comment, bool Critical, string? CriticalToldTo, DateTimeOffset? CriticalToldAt, string? Amendments, string Specimens,
     string Tests, int ResultsIn, int ResultsTotal, bool HasCritical, bool HasAbnormal, int? DueInMinutes, bool Overdue, bool Filed, IReadOnlyList<ResultRow> Results);
+/// <summary>Returned by LisService.RecordQcAsync, LisService.QcAsync and others.</summary>
 public sealed record QcRow(Guid Id, Guid TestId, string Test, string Level, decimal Target, decimal Sd, decimal Value, decimal Z, string Outcome, string? Note, DateTimeOffset At, string By);
+/// <summary>Returned by LisService.ImportAsync.</summary>
 public sealed record ImportResult(int Filed, IReadOnlyList<string> Problems);
+/// <summary>Returned by LisService.StatsAsync.</summary>
 public sealed record LisStats(DateOnly From, DateOnly To, int Ordered, int Received, int Authorised, int Rejected, int Cancelled, int Critical, int? MedianTurnaroundMinutes,
     int Late, int QcRuns, int QcFails, IReadOnlyList<KeyValuePair<string, int>> ByDepartment, IReadOnlyList<KeyValuePair<string, int>> RejectReasons);
 

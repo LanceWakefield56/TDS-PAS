@@ -3,11 +3,16 @@ using BrightPAS.Core.Audit;
 
 namespace BrightPAS.Modules.Medicines;
 
+/// <summary>Part of MedRuleSetEdit.DoseRules and NzfSuggestion.Rule.</summary>
 public sealed record DoseRuleEdit(string Code, string Ingredient, string? Route, int? MinAgeYears, int? MaxAgeYears, string Unit, decimal? MaxSingle, decimal? MaxDaily,
     decimal? MaxSinglePerKg, decimal? MaxDailyPerKg, decimal? MinIntervalHours, CheckSeverity Severity, string? Reference, string? Note, decimal? MinWeightKg = null, decimal? MaxWeightKg = null);
+/// <summary>Part of MedRuleSetEdit.Groups.</summary>
 public sealed record GroupEdit(string Code, string Name, bool AllergyClass, CheckSeverity SameGroupSeverity, IReadOnlyList<string> Members, IReadOnlyList<string> Keywords);
+/// <summary>Part of MedRuleSetEdit.CrossReactions.</summary>
 public sealed record CrossReactionEdit(string FromGroup, string ToGroup, CheckSeverity Severity, string? Message);
+/// <summary>Part of MedRuleSetEdit.Interactions.</summary>
 public sealed record InteractionEdit(string Code, string TermA, string TermB, CheckSeverity Severity, string Effect, string? Advice, string? Reference);
+/// <summary>Request body for PUT /api/medicines/rules/{id:guid}.</summary>
 public sealed record MedRuleSetEdit(string Name, string? Notes, IReadOnlyList<DoseRuleEdit> DoseRules, IReadOnlyList<GroupEdit> Groups, IReadOnlyList<CrossReactionEdit> CrossReactions, IReadOnlyList<InteractionEdit> Interactions);
 
 /// <summary>

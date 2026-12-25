@@ -9,6 +9,7 @@ namespace BrightPAS.Modules.Performance;
 // Population health (0.77.0, ADR 0094): screening and follow-up programmes with overdue lists, a simple risk score, social needs and
 // outreach lists. Own licence "pophealth", schema "pop".
 
+/// <summary>The Population health module. Who is overdue for screening or follow-up, who is at highest risk, social needs, and outreach lists to contact them.</summary>
 public sealed class PopulationHealthModule : IPasModule
 {
     public const string Id = "pophealth";
@@ -21,8 +22,11 @@ public sealed class PopulationHealthModule : IPasModule
     }
 }
 
+/// <summary>Choices for PopProgramme.Kind and ProgrammeInput.Kind.</summary>
 public enum ProgrammeKind { Screening = 1, FollowUp = 2, Vaccine = 3 }
+/// <summary>Choices for PopNeed.Status.</summary>
 public enum NeedStatus { Open = 1, Referred = 2, Resolved = 3 }
+/// <summary>Choices for PopOutreachItem.Status.</summary>
 public enum OutreachStatus { ToContact = 1, Contacted = 2, Booked = 3, Declined = 4, Unreachable = 5 }
 
 /// <summary>A screening, follow-up or vaccine programme: who it is for and how often.</summary>
@@ -34,8 +38,11 @@ public sealed class PopProgramme
     public ProgrammeKind Kind { get; set; } = ProgrammeKind.Screening;
     /// <summary>Female, Male or null for everyone.</summary>
     public string? Sex { get; set; }
+    /// <summary>Youngest age.</summary>
     public int MinAge { get; set; }
+    /// <summary>Oldest age.</summary>
     public int MaxAge { get; set; } = 120;
+    /// <summary>Months between checks.</summary>
     public int IntervalMonths { get; set; } = 24;
     /// <summary>Words in a procedure, test or vaccine name that count as "done" (comma separated).</summary>
     public string DoneWords { get; set; } = "";
@@ -51,8 +58,10 @@ public sealed class PopDone
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PatientId { get; set; }
+    /// <summary>Screening or recall programme.</summary>
     public string Programme { get; set; } = "";
     public DateOnly Day { get; set; }
+    /// <summary>Where it was done.</summary>
     public string? Where { get; set; }
     public DateTimeOffset At { get; set; }
     public string By { get; set; } = "";
@@ -65,6 +74,7 @@ public sealed class PopNeed
     public Guid PatientId { get; set; }
     public string Need { get; set; } = "";
     public NeedStatus Status { get; set; } = NeedStatus.Open;
+    /// <summary>Service the patient was referred to.</summary>
     public string? ReferredTo { get; set; }
     public string? Notes { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
@@ -73,16 +83,19 @@ public sealed class PopNeed
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>A list of patients to contact for a programme.</summary>
 public sealed class PopOutreachList
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
+    /// <summary>Screening or recall programme.</summary>
     public string? Programme { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "";
     public List<PopOutreachItem> Items { get; set; } = [];
 }
 
+/// <summary>One patient on an outreach list and what happened.</summary>
 public sealed class PopOutreachItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -96,6 +109,7 @@ public sealed class PopOutreachItem
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Population health module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class PopDbContext(DbContextOptions<PopDbContext> options) : DbContext(options)
 {
     public const string Schema = "pop";
@@ -136,4 +150,5 @@ public sealed class PopDbContext(DbContextOptions<PopDbContext> options) : DbCon
     }
 }
 
+/// <summary>Lets the dotnet ef tool create PopDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class PopDbContextFactory : IDesignTimeDbContextFactory<PopDbContext> { public PopDbContext CreateDbContext(string[] args) => new(PerfDb.Design<PopDbContext>(PopDbContext.Schema)); }

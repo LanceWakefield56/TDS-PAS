@@ -2,11 +2,14 @@ using System.Globalization;
 
 namespace BrightPAS.Modules.Insight;
 
+/// <summary>Choices for ReportColumn.Type.</summary>
 public enum ColType { Text = 1, Number = 2, Date = 3, Money = 4 }
 
+/// <summary>One column that a report can show.</summary>
 /// <param name="Identifiable">Names, numbers and dates of birth: shown only to people allowed to see patient details in reports.</param>
 public sealed record ReportColumn(string Key, string Label, ColType Type, bool Identifiable = false);
 
+/// <summary>One data set that reports can read, with its columns.</summary>
 /// <param name="DateColumn">The column a date range applies to (and the warehouse day).</param>
 /// <param name="Dimensions">Columns the warehouse counts by each day.</param>
 /// <param name="AmountColumn">Money column the warehouse adds up, if any.</param>
@@ -23,14 +26,17 @@ public interface IReportData
     Task<List<object?[]>> LoadAsync(string dataset, DateOnly fromDay, DateOnly toDay, CancellationToken ct);
 }
 
+/// <summary>One filter of a report: column, comparison and value.</summary>
 /// <param name="Op">eq, ne, contains, gt, lt, empty, notempty.</param>
 public sealed record ReportFilter(string Column, string Op, string? Value);
 
+/// <summary>A report as the user built it: data set, columns, filters, grouping and order.</summary>
 /// <param name="GroupBy">A column key; a date column may end ":month" or ":year".</param>
 /// <param name="Measure">count (default), sum or avg – of MeasureColumn.</param>
 public sealed record ReportDefinition(string Dataset, IReadOnlyList<string>? Columns = null, IReadOnlyList<ReportFilter>? Filters = null, string? GroupBy = null,
     string? Measure = null, string? MeasureColumn = null, string? SortBy = null, bool Descending = false, int? Limit = null, int? Days = null);
 
+/// <summary>Returned by ReportEngine.Run, and passed to ReportEngine.Csv.</summary>
 public sealed record ReportResult(IReadOnlyList<ReportColumn> Columns, List<object?[]> Rows, int MatchedRows, bool Cut, IReadOnlyList<string> Errors)
 {
     public static ReportResult Fail(params string[] errors) => new([], [], 0, false, errors);

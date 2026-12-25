@@ -18,11 +18,14 @@ public sealed record PatientPlan(Guid BookingId, Guid PatientId, string Patient,
 public sealed record StaffingSlot(TimeOnly Start, decimal TheatreNurses, decimal RecoveryNurses, decimal WardNurses, int NursesNeeded, int NursesRostered,
     int TechniciansNeeded, int TechniciansRostered, int AssistantsRostered, int WardPatients, bool Short, bool OverPlaces);
 
+/// <summary>Part of StaffingDay.Staff.</summary>
 public sealed record RosteredPerson(Guid StaffId, string Name, string Role, string Hours, IReadOnlyList<string> Skills, IReadOnlyList<string> OutOfDate);
 
+/// <summary>Returned by StaffingService.DayAsync.</summary>
 public sealed record StaffingDay(DateOnly Date, IReadOnlyList<StaffingSlot> Slots, IReadOnlyList<PatientPlan> Patients, IReadOnlyList<RosteredPerson> Staff,
     IReadOnlyList<string> Warnings, int PeakNeeded, int PeakWardPatients, int WardPlaces);
 
+/// <summary>Request body for PUT /api/nursing/settings.</summary>
 public sealed record SettingsInput(int TheatreNurses, int AnaestheticTechnicians, decimal Stage1PatientsPerNurse, decimal SedationPatientsPerNurse, decimal WardPatientsPerNurse,
     int AdmitMinutesBefore, int Stage1MinutesGeneral, int Stage1MinutesRegional, int Stage1MinutesSedation, int Stage1MinutesLocal, int Stage2MinutesGeneral,
     int Stage2MinutesRegional, int Stage2MinutesSedation, int Stage2MinutesLocal, int ExtraCareAge, decimal ExtraCareFactor, int MinimumNurses, int WardPlaces,

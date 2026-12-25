@@ -48,6 +48,7 @@ public static class Dependencies
     /// <summary>Microsoft's permanent link to the latest Visual C++ Redistributable (x64).</summary>
     public const string VcRedistUrl = "https://aka.ms/vs/17/release/vc_redist.x64.exe";
 
+    /// <summary>Returned by Dependencies.ParseHostingBundle.</summary>
     public sealed record HostingBundleInfo(string Version, string Url, string Sha512);
 
     /// <summary>Reads the newest Hosting Bundle from releases.json (newest release is listed first).</summary>

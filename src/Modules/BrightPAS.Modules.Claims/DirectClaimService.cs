@@ -6,15 +6,21 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.Claims;
 
+/// <summary>Part of FunderClaim.Lines.</summary>
 public sealed record FunderLine(string Code, string Description, decimal Amount);
+/// <summary>Input to IFunderApi.SubmitClaimAsync and NoFunderApi.SubmitClaimAsync.</summary>
 public sealed record FunderClaim(string? ProviderNumber, string ClaimNumber, string InvoiceNumber, DateOnly ServiceDate, string? Nhi, string FamilyName, string GivenNames, DateOnly? DateOfBirth,
     string? MemberNumber, string? AccClaimNumber, string? ApprovalReference, decimal Amount, IReadOnlyList<FunderLine> Lines);
+/// <summary>Input to IFunderApi.RequestApprovalAsync and NoFunderApi.RequestApprovalAsync.</summary>
 public sealed record FunderApproval(string? ProviderNumber, string Number, string? Nhi, string FamilyName, string GivenNames, DateOnly? DateOfBirth, string? MemberNumber, string? AccClaimNumber,
     string Procedure, decimal Amount);
+/// <summary>Returned by IFunderApi.SubmitClaimAsync, IFunderApi.RequestApprovalAsync and others.</summary>
 public sealed record FunderSent(bool Ok, string? Reference, string? Error);
 /// <summary>What the funder says now. Status: Pending, Accepted, Rejected, Paid, PartPaid (claims); Pending, Approved, PartApproved, Declined (approvals).</summary>
 public sealed record FunderReply(bool Ok, string Status, decimal? Amount, string? Reference, DateOnly? ValidUntil, string? Text, string? Error);
+/// <summary>Request body for PUT /api/claims/funders/{id:guid}/api.</summary>
 public sealed record FunderApiEdit(FunderApi Api, string? ApiUrl, string? ApiKey);
+/// <summary>Returned by DirectClaimService.CheckAsync.</summary>
 public sealed record DirectRun(int Checked, int Changed, int Paid, IReadOnlyList<string> Errors);
 
 /// <summary>A funder's claiming API (0.34.0). The web project has a FHIR R4 Claim/ClaimResponse client; tests fake it.</summary>

@@ -6,12 +6,15 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Labs;
 
+/// <summary>Returned by LabService.IngestAsync and LabService.Reject.</summary>
 public sealed record IngestResult(LabMessageOutcome Outcome, IReadOnlyList<Guid> ReportIds, string Ack, string? Error);
 
+/// <summary>Returned by LabService.InboxAsync, LabService.Rows and others.</summary>
 public sealed record LabReportRow(Guid Id, Guid? PatientId, string PatientName, string? Nhi, string? Mrn, string Laboratory, string TestName,
     string? RequestedBy, DateTimeOffset? CollectedAt, DateTimeOffset? ReportedAt, DateTimeOffset ReceivedAt, string ResultStatus,
     bool IsAbnormal, string MatchStatus, string? MatchNote, DateTimeOffset? AcknowledgedAt, string? AcknowledgedBy);
 
+/// <summary>Receives HL7 laboratory results, matches them to patients, files them and tracks who has read them. The message is kept exactly as received.</summary>
 public sealed class LabService(LabsDbContext db, PatientsDbContext patients, AuditWriter audit, TimeProvider clock)
 {
     public const int MaxMessageLength = 1_000_000;
@@ -348,6 +351,8 @@ public sealed class LabService(LabsDbContext db, PatientsDbContext patients, Aud
     }
 }
 
+/// <summary>Part of LocalLabReport.Observations.</summary>
 public sealed record LocalObservation(string Code, string Name, bool Numeric, string Value, string? Units, string? Range, string? Flag);
+/// <summary>Input to LabService.FileLocalAsync.</summary>
 public sealed record LocalLabReport(Guid PatientId, string Laboratory, string Accession, string TestCode, string TestName, string? RequestedBy, DateTimeOffset? CollectedAt,
     DateTimeOffset? ReportedAt, bool Corrected, string? Comment, IReadOnlyList<LocalObservation> Observations);

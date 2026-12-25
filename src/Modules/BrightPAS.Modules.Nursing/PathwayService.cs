@@ -5,19 +5,31 @@ using BrightPAS.Modules.Theatre;
 
 namespace BrightPAS.Modules.Nursing;
 
+/// <summary>Part of TemplateInput.Steps.</summary>
 public sealed record StepInput(PathwayPhase Phase, string? Text, bool Required, string? PatientText, string? PolicyLink);
+/// <summary>Request body for POST /api/nursing/pathway-templates and PUT /api/nursing/pathway-templates/{id:guid}.</summary>
 public sealed record TemplateInput(string? Name, string? Match, string? Notes, IReadOnlyList<StepInput>? Steps);
+/// <summary>Returned by PathwayService.TemplatesAsync and PathwayService.SuggestAsync, and passed to PathwayService.Score.</summary>
 public sealed record TemplateRow(Guid Id, string Name, string? Match, int Version, string Status, int Steps, DateTimeOffset? ApprovedAt, string? ApprovedBy, int InUse);
+/// <summary>Request body for POST /api/nursing/pathways.</summary>
 public sealed record StartInput(Guid BookingId, Guid TemplateId);
+/// <summary>Request body for POST /api/nursing/pathways/{id:guid}/mark.</summary>
 public sealed record MarkInput(Guid? StepId, string? AddedText, StepOutcome Outcome, string? VarianceCause, string? Note);
+/// <summary>Part of PathwayView.Steps.</summary>
 public sealed record StepState(Guid? StepId, string Phase, int Order, string Text, bool Required, string? PolicyLink, string? Outcome, string? VarianceCause, string? Note,
     DateTimeOffset? At, string? By, int Marks);
+/// <summary>Returned by PathwayService.ForBookingAsync, PathwayService.PathwayAsync and others.</summary>
 public sealed record PathwayView(Guid Id, Guid BookingId, Guid PatientId, string Name, int Version, string Status, string? StopReason, DateTimeOffset StartedAt, string StartedBy,
     IReadOnlyList<StepState> Steps, int Outstanding);
+/// <summary>Returned by PathwayService.PatientCopyAsync.</summary>
 public sealed record PatientCopy(string Name, IReadOnlyList<(string Phase, string Text)> Steps);
+/// <summary>Part of VarianceReport.ByCause.</summary>
 public sealed record VarianceRow(string Cause, int Count);
+/// <summary>Part of VarianceReport.BySteps.</summary>
 public sealed record StepVariance(string Pathway, string Step, int NotDone, int Done);
+/// <summary>Part of VarianceReport.Unmarked.</summary>
 public sealed record UnmarkedRow(Guid PathwayId, Guid BookingId, Guid PatientId, string Pathway, DateOnly Date, int Outstanding);
+/// <summary>Returned by PathwayService.VarianceAsync.</summary>
 public sealed record VarianceReport(DateOnly From, DateOnly To, int Pathways, int Marks, int NotDone, IReadOnlyList<VarianceRow> ByCause, IReadOnlyList<StepVariance> BySteps,
     IReadOnlyList<UnmarkedRow> Unmarked);
 

@@ -8,7 +8,9 @@ using BrightPAS.Modules.Patients;
 
 namespace BrightPAS.Modules.Prescribing;
 
+/// <summary>Request body for POST /api/prescribing/episodes/{id:guid}/orders.</summary>
 public sealed record OrderInput(Guid? MedicineId, string? Medicine, string? Dose, string? Route, OrderKind Kind, string? Frequency, string? Indication, string? Notes);
+/// <summary>Returned by OrderService.Row and OrderService.ForEpisodeAsync.</summary>
 public sealed record OrderRow(Guid Id, Guid? MedicineId, string Medicine, string Dose, string Route, string Kind, string? Frequency, string? Indication, string? Notes, string Status,
     DateTimeOffset PrescribedAt, string PrescribedBy, DateTimeOffset? StoppedAt, string? StoppedBy, string? StopReason, int TimesGiven, DateTimeOffset? LastGivenAt);
 
@@ -86,12 +88,18 @@ public sealed class OrderService(RxDbContext db, EmrDbContext emr, MedicinesDbCo
     }
 }
 
+/// <summary>Part of BcmaOutcome.Findings.</summary>
 public sealed record BcmaNote(string Severity, string Text);
+/// <summary>Returned by BcmaService.CheckAsync.</summary>
 public sealed record BcmaOutcome(bool Allowed, string? Error, Guid? ScanId, IReadOnlyList<BcmaNote> Findings);
+/// <summary>Returned by BcmaService.LookupAsync.</summary>
 public sealed record ScanLookup(bool PatientMatched, string? PatientText, Gs1Pack? Pack, string? Medicine, Guid? MedicineId, bool Expired, string? Message);
+/// <summary>Returned by BcmaService.ReportAsync.</summary>
 public sealed record BcmaReport(DateOnly From, DateOnly To, int Given, int Checked, int PatientScanned, int PackScanned, int Stopped, int Overridden, int Warnings,
     IReadOnlyList<BcmaReportRow> Exceptions);
+/// <summary>Part of BcmaReport.Exceptions.</summary>
 public sealed record BcmaReportRow(Guid Id, DateTimeOffset At, string User, string Medicine, string Result, string? OverrideReason, string Findings);
+/// <summary>Request body for PUT /api/prescribing/settings.</summary>
 public sealed record RxSettingsInput(BcmaMode BcmaMode, bool WarnWithoutOrder, NzepsProvider Provider, string? NzepsUrl, string? NzepsClientId, string? NzepsKey, string? FacilityHpi, string? ExportFolder);
 
 /// <summary>

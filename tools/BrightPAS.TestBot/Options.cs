@@ -86,4 +86,5 @@ public sealed class Options
     }
 }
 
+/// <summary>Raised when the user asks for help, to print the options and stop.</summary>
 public sealed class HelpRequested : Exception;

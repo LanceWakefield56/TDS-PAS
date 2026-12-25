@@ -19,6 +19,7 @@ public static class Usability
         return r.ReadToEnd();
     });
 
+    /// <summary>Returned by Usability.LeaksAsync and Usability.CheckAsync.</summary>
     public sealed record Note(string Check, Outcome Outcome, string Detail);
 
     /// <summary>Text that must never reach a staff screen (Fail) or should not (Warn).</summary>

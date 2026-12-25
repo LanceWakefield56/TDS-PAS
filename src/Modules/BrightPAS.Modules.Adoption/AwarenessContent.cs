@@ -1,5 +1,6 @@
 namespace BrightPAS.Modules.Adoption;
 
+/// <summary>Returned by AwarenessContent.Find, and passed to AdoptionEndpoints.LessonView.</summary>
 public sealed record Lesson(string Key, string Title, int Minutes, string Summary, IReadOnlyList<string> Points, IReadOnlyList<Question> Questions);
 
 /// <summary>A practice phishing message: what staff receive, and what it should have taught them when they open it.</summary>

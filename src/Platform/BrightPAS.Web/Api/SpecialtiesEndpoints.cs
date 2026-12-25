@@ -14,7 +14,9 @@ public static class SpecialtiesEndpoints
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
     private static IResult Done(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
 
+    /// <summary>Request body for POST /api/maternity/pregnancies/{id:guid}/end, POST /api/oncology/plans/{id:guid}/stop and others.</summary>
     public sealed record ReasonBody(string? Reason);
+    /// <summary>Request body for POST /api/icu/stays/{id:guid}/discharge.</summary>
     public sealed record DischargeBody(bool Died, string? Destination);
 
     public static void MapSpecialtiesEndpoints(this IEndpointRouteBuilder app)

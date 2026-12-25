@@ -127,6 +127,7 @@ public static class EngagementPdf
     }
 
     // ------------------------------------------------------------------ record requests
+    /// <summary>Input to EngagementPdf.ReleasePack.</summary>
     public sealed record PackItem(string Title, byte[]? Pdf, ISet<int>? Withhold, string? WithholdReason);
 
     /// <summary>Cover letter, then each included PDF with the withheld pages removed. Files that are not PDFs (or can't be read) are listed for sending separately.</summary>

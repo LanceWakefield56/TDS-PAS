@@ -1,8 +1,11 @@
 namespace BrightPAS.Modules.Nursing;
 
 // ------------------------------------------------------------------ allied health and specialist nurse registers (0.39.0)
+/// <summary>Choices for CareService.Discipline and CareServiceInput.Discipline.</summary>
 public enum CareDiscipline { AlliedHealth = 1, SpecialistNurse = 2 }
+/// <summary>Choices for CareReferral.Priority and ReferralInput.Priority.</summary>
 public enum CarePriority { Routine = 1, Soon = 2, Urgent = 3 }
+/// <summary>Choices for CareReferral.Status.</summary>
 public enum CareReferralStatus { Waiting = 1, Seeing = 2, Closed = 3, Declined = 4 }
 
 /// <summary>A service patients are referred to: physiotherapy, occupational therapy, dietitian, social work (allied health); stoma, wound care,
@@ -46,12 +49,18 @@ public sealed class CareIntervention
     public Guid? BookingId { get; set; }
     public Guid? SiteId { get; set; }
     public DateOnly Date { get; set; }
+    /// <summary>What was done.</summary>
     public string Activity { get; set; } = "";
     public int Minutes { get; set; }
+    /// <summary>Patients seen together.</summary>
     public int GroupSize { get; set; } = 1;
+    /// <summary>True when it was done.</summary>
     public bool Completed { get; set; } = true;
+    /// <summary>Why it was not done.</summary>
     public string? NotDoneReason { get; set; }
+    /// <summary>Items used.</summary>
     public string? Consumables { get; set; }
+    /// <summary>Cost of the items used.</summary>
     public decimal? ConsumablesCost { get; set; }
     public string? Notes { get; set; }
     public string Clinician { get; set; } = "";

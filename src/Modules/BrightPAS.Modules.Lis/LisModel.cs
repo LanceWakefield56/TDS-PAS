@@ -26,30 +26,43 @@ public sealed class LisModule : IPasModule
     }
 }
 
+/// <summary>Choices for LisOrder.Priority and LisOrderInput.Priority.</summary>
 public enum LisPriority { Routine = 1, Urgent = 2, Stat = 3 }
+/// <summary>Choices for LisOrder.Source and LisOrderInput.Source.</summary>
 public enum LisSource { Inpatient = 1, Outpatient = 2, Emergency = 3, Theatre = 4, External = 5 }
 
 /// <summary>Requested → Collected → Received (in the lab) → Resulted (all results in) → Authorised; or Rejected (specimen not usable) / Cancelled.</summary>
 public enum LisStatus { Requested = 1, Collected = 2, Received = 3, Resulted = 4, Authorised = 5, Rejected = 6, Cancelled = 7 }
 
+/// <summary>Choices for LisQc.Outcome.</summary>
 public enum QcOutcome { Pass = 1, Warn = 2, Fail = 3 }
 
+/// <summary>A test the laboratory does.</summary>
 public sealed class LisTest
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public required string Code { get; set; }
     public required string Name { get; set; }
+    /// <summary>Laboratory department.</summary>
     public required string Department { get; set; }
+    /// <summary>Specimen needed.</summary>
     public required string Specimen { get; set; }
+    /// <summary>Tube or container.</summary>
     public string? Container { get; set; }
     /// <summary>A text result (e.g. a culture) instead of a number.</summary>
     public bool IsText { get; set; }
     public string? Unit { get; set; }
+    /// <summary>Decimal places shown.</summary>
     public int Decimals { get; set; } = 1;
+    /// <summary>Lower limit of normal.</summary>
     public decimal? RefLow { get; set; }
+    /// <summary>Upper limit of normal.</summary>
     public decimal? RefHigh { get; set; }
+    /// <summary>Phone at or below this value.</summary>
     public decimal? CriticalLow { get; set; }
+    /// <summary>Phone at or above this value.</summary>
     public decimal? CriticalHigh { get; set; }
+    /// <summary>Usual hours to a result.</summary>
     public int TurnaroundHours { get; set; } = 24;
     public bool IsActive { get; set; } = true;
     /// <summary>0.80: flag a result that changed by more than this percentage since the patient's last authorised result (delta check); null = no check.</summary>
@@ -63,12 +76,17 @@ public sealed class LisRange
     public Guid TestId { get; set; }
     /// <summary>"F", "M" or null for both.</summary>
     public string? Sex { get; set; }
+    /// <summary>Youngest age.</summary>
     public int AgeFromYears { get; set; }
     /// <summary>Up to but not including this age; 0 = no upper age.</summary>
     public int AgeToYears { get; set; }
+    /// <summary>Lower limit of normal.</summary>
     public decimal? Low { get; set; }
+    /// <summary>Upper limit of normal.</summary>
     public decimal? High { get; set; }
+    /// <summary>Phone at or below this value.</summary>
     public decimal? CriticalLow { get; set; }
+    /// <summary>Phone at or above this value.</summary>
     public decimal? CriticalHigh { get; set; }
 }
 
@@ -83,6 +101,7 @@ public sealed class LisPanel
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>A laboratory order from request to result.</summary>
 public sealed class LisOrder
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -92,6 +111,7 @@ public sealed class LisOrder
     public LisPriority Priority { get; set; } = LisPriority.Routine;
     public LisSource Source { get; set; }
     public string? ClinicalNotes { get; set; }
+    /// <summary>Clinician who asked.</summary>
     public string? Requester { get; set; }
     public LisStatus Status { get; set; } = LisStatus.Requested;
     public DateTimeOffset RequestedAt { get; set; }
@@ -100,12 +120,16 @@ public sealed class LisOrder
     public string? CollectedBy { get; set; }
     public DateTimeOffset? ReceivedAt { get; set; }
     public string? ReceivedBy { get; set; }
+    /// <summary>Why the specimen was rejected.</summary>
     public string? RejectReason { get; set; }
     public DateTimeOffset? AuthorisedAt { get; set; }
     public string? AuthorisedBy { get; set; }
     public string? Comment { get; set; }
+    /// <summary>True when a result is dangerous and must be phoned.</summary>
     public bool Critical { get; set; }
+    /// <summary>Who was told about the critical result.</summary>
     public string? CriticalToldTo { get; set; }
+    /// <summary>When they were told.</summary>
     public DateTimeOffset? CriticalToldAt { get; set; }
     public string? Amendments { get; set; }
     public string? CancelReason { get; set; }
@@ -114,6 +138,7 @@ public sealed class LisOrder
     public List<LisResult> Results { get; set; } = [];
 }
 
+/// <summary>One result of a laboratory order.</summary>
 public sealed class LisResult
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -131,12 +156,16 @@ public sealed class LisResult
     public string? Delta { get; set; }
 }
 
+/// <summary>A quality control measurement on a laboratory test.</summary>
 public sealed class LisQc
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid TestId { get; set; }
+    /// <summary>Control level.</summary>
     public required string Level { get; set; }
+    /// <summary>Expected value.</summary>
     public decimal Target { get; set; }
+    /// <summary>Standard deviation.</summary>
     public decimal Sd { get; set; }
     public decimal Value { get; set; }
     public QcOutcome Outcome { get; set; }
@@ -145,18 +174,22 @@ public sealed class LisQc
     public required string By { get; set; }
 }
 
+/// <summary>Settings and next numbers for the laboratory (one row).</summary>
 public sealed class LisSettings
 {
     public int Id { get; set; } = 1;
     public int NextNumber { get; set; } = 1;
     /// <summary>Results for a test can only be authorised after a passing QC run for that test today (off by default).</summary>
     public bool RequireQc { get; set; }
+    /// <summary>Target hours for urgent orders.</summary>
     public int UrgentHours { get; set; } = 2;
+    /// <summary>Target hours for stat orders.</summary>
     public int StatHours { get; set; } = 1;
     public DateTimeOffset? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Database tables of the Laboratory (LIS) module and how they are stored (keys, lengths, indexes).</summary>
 public sealed class LisDbContext(DbContextOptions<LisDbContext> options) : DbContext(options)
 {
     public const string Schema = "lis";
@@ -263,6 +296,7 @@ public sealed class LisDbContext(DbContextOptions<LisDbContext> options) : DbCon
     }
 }
 
+/// <summary>Lets the dotnet ef tool create LisDbContext when a migration is made. Not used when BrightPAS runs.</summary>
 public sealed class LisDbContextFactory : IDesignTimeDbContextFactory<LisDbContext>
 {
     public LisDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<LisDbContext>()
