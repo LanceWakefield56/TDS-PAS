@@ -245,9 +245,11 @@ function Drills({ recover, manage }: { recover: boolean; manage: boolean }) {
       <section className="card stack">
         <h2>{tx('Standby database (SQL Server Always On)')}</h2>
         {v.replicas.note && <p className="muted">{v.replicas.note}</p>}
+        {v.replicas.automaticFailover === true && <p className="ok-text">{tx('Automatic failover is ready.')} {v.replicas.failoverNote}</p>}
+        {v.replicas.automaticFailover === false && <p className="warn-box">{tx('Automatic failover is not ready.')} {v.replicas.failoverNote}</p>}
         {v.replicas.replicas.length > 0 && (
-          <Table label="Database copies" heads={['Group', 'Server', 'Role', 'Health', 'Connected']} empty={false}>
-            {v.replicas.replicas.map((r: any) => <tr key={r.group + r.replica}><td>{r.group}</td><td>{r.replica}</td><td>{r.role}</td><td>{r.health}</td><td>{r.connected}</td></tr>)}
+          <Table label="Database copies" heads={['Group', 'Server', 'Role', 'Health', 'Connected', 'Commit', 'Failover']} empty={false}>
+            {v.replicas.replicas.map((r: any) => <tr key={r.group + r.replica}><td>{r.group}</td><td>{r.replica}</td><td>{r.role}</td><td>{r.health}</td><td>{r.connected}</td><td>{r.mode}</td><td>{r.failover}</td></tr>)}
           </Table>
         )}
       </section>

@@ -325,27 +325,50 @@ public sealed class ResilienceService(PasDbContext db, SettingsService settings,
         return null;
     }
 
-    /// <summary>SQL Server Always On availability group state, if the database is in one (needs VIEW SERVER STATE; otherwise "not visible").</summary>
+    /// <summary>
+    /// SQL Server Always On availability group state, if the database is in one (needs VIEW SERVER STATE; otherwise "not visible"), and
+    /// whether automatic failover is ready (0.90): a healthy synchronous secondary set to automatic failover, and BrightPAS connecting
+    /// through the listener with MultiSubnetFailover=True.
+    /// </summary>
     public async Task<object> ReplicasAsync(CancellationToken ct = default)
     {
         try
         {
             var rows = await db.Database.SqlQueryRaw<ReplicaRow>("""
                 SELECT ag.name AS [Group], ar.replica_server_name AS Replica, ISNULL(rs.role_desc, '') AS Role,
-                       ISNULL(rs.synchronization_health_desc, '') AS Health, ISNULL(rs.connected_state_desc, '') AS Connected
+                       ISNULL(rs.synchronization_health_desc, '') AS Health, ISNULL(rs.connected_state_desc, '') AS Connected,
+                       ISNULL(ar.availability_mode_desc, '') AS Mode, ISNULL(ar.failover_mode_desc, '') AS Failover
                 FROM sys.availability_groups ag
                 JOIN sys.availability_replicas ar ON ar.group_id = ag.group_id
                 LEFT JOIN sys.dm_hadr_availability_replica_states rs ON rs.replica_id = ar.replica_id
                 """).ToListAsync(ct);
-            return new { visible = true, replicas = rows, note = rows.Count == 0 ? "This database is not in an Always On availability group: a standby server depends on backups (and log shipping, if set up)." : null };
+            var (ready, why) = FailoverReady(rows, db.Database.GetConnectionString());
+            return new { visible = true, replicas = rows, automaticFailover = rows.Count == 0 ? null : (bool?)ready, failoverNote = rows.Count == 0 ? null : why,
+                note = rows.Count == 0 ? "This database is not in an Always On availability group: a standby server depends on backups (and log shipping, if set up)." : null };
         }
         catch (Microsoft.Data.SqlClient.SqlException ex)
         {
-            return new { visible = false, replicas = Array.Empty<ReplicaRow>(), note = "Not visible to BrightPAS (" + ex.Message.Split('.')[0] + "). Check on the SQL Server." };
+            return new { visible = false, replicas = Array.Empty<ReplicaRow>(), automaticFailover = (bool?)null, failoverNote = (string?)null, note = "Not visible to BrightPAS (" + ex.Message.Split('.')[0] + "). Check on the SQL Server." };
         }
     }
 
-    public sealed record ReplicaRow(string Group, string Replica, string Role, string Health, string Connected);
+    /// <summary>Is automatic database failover ready? Needs a healthy synchronous secondary with automatic failover, and the listener connection.</summary>
+    public static (bool Ready, string Why) FailoverReady(IReadOnlyList<ReplicaRow> rows, string? connectionString)
+    {
+        static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        var primary = rows.FirstOrDefault(r => Is(r.Role, "PRIMARY"));
+        if (primary is null) return (false, "No primary replica is visible.");
+        if (!Is(primary.Failover, "AUTOMATIC") || !Is(primary.Mode, "SYNCHRONOUS_COMMIT")) return (false, $"The primary {primary.Replica} is not set to synchronous commit with automatic failover.");
+        var partner = rows.FirstOrDefault(r => !Is(r.Role, "PRIMARY") && Is(r.Failover, "AUTOMATIC") && Is(r.Mode, "SYNCHRONOUS_COMMIT"));
+        if (partner is null) return (false, "No secondary replica is set to synchronous commit with automatic failover – a failover would have to be done by hand.");
+        if (!Is(partner.Health, "HEALTHY") || !Is(partner.Connected, "CONNECTED")) return (false, $"The failover partner {partner.Replica} is {partner.Health.ToLowerInvariant()} and {partner.Connected.ToLowerInvariant()} – it can't take over until it is healthy.");
+        var multi = false;
+        try { multi = connectionString is not null && new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connectionString).MultiSubnetFailover; } catch (ArgumentException) { }
+        if (!multi) return (false, "The connection string does not say MultiSubnetFailover=True: after a failover BrightPAS may take up to a minute to reconnect. Connect through the listener (Setup --sql-listener).");
+        return (true, $"Ready: {partner.Replica} takes over automatically if {primary.Replica} stops; BrightPAS reconnects through the listener and retries work that was cut off.");
+    }
+
+    public sealed record ReplicaRow(string Group, string Replica, string Role, string Health, string Connected, string Mode = "", string Failover = "");
 }
 
 /// <summary>

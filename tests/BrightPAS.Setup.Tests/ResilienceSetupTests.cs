@@ -6,6 +6,16 @@ namespace BrightPAS.Setup.Tests;
 /// <summary>0.85.0 (ADR 0102): the training copy scramble and the upgrade roll-back.</summary>
 public class ResilienceSetupTests
 {
+    [Fact]
+    public void A_listener_connection_string_reconnects_to_the_new_primary_after_failover()
+    {
+        var plain = new SqlConnectionStringBuilder(new InstallOptions { SqlServer = "sql1" }.ConnectionString());
+        Assert.False(plain.MultiSubnetFailover);
+        var ag = new SqlConnectionStringBuilder(new InstallOptions { SqlServer = "tds-ag:51433", SqlListener = true }.ConnectionString());
+        Assert.True(ag.MultiSubnetFailover);
+        Assert.Equal(("tds-ag,51433", 3, 30), (ag.DataSource, ag.ConnectRetryCount, ag.ConnectTimeout));
+    }
+
     private sealed class NullLog : IInstallLog
     {
         public void Info(string message) { }

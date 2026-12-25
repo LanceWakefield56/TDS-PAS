@@ -11,6 +11,23 @@ namespace BrightPAS.Web.Tests;
 /// <summary>0.85.0: recovery order and recovery mode, drills, server drain, /health/ready and /metrics, alert rules – with who may do what.</summary>
 public class ResilienceWebTests(PasWebFactory factory) : IClassFixture<PasWebFactory>
 {
+    [Fact]
+    public void Automatic_database_failover_is_ready_only_with_a_healthy_synchronous_partner_and_the_listener()
+    {
+        static BrightPAS.Web.Security.ResilienceService.ReplicaRow R(string name, string role, string mode = "SYNCHRONOUS_COMMIT", string failover = "AUTOMATIC", string health = "HEALTHY") =>
+            new("AG1", name, role, health, "CONNECTED", mode, failover);
+        const string Listener = "Server=tds-ag;Database=BrightPAS;MultiSubnetFailover=True;Integrated Security=True";
+        const string Plain = "Server=sql1;Database=BrightPAS;Integrated Security=True";
+        var ok = BrightPAS.Web.Security.ResilienceService.FailoverReady([R("SQL1", "PRIMARY"), R("SQL2", "SECONDARY")], Listener);
+        Assert.True(ok.Ready);
+        Assert.Contains("SQL2 takes over automatically", ok.Why);
+        Assert.False(BrightPAS.Web.Security.ResilienceService.FailoverReady([R("SQL1", "PRIMARY"), R("SQL2", "SECONDARY")], Plain).Ready);
+        Assert.Contains("done by hand", BrightPAS.Web.Security.ResilienceService.FailoverReady([R("SQL1", "PRIMARY"), R("SQL2", "SECONDARY", "ASYNCHRONOUS_COMMIT", "MANUAL")], Listener).Why);
+        Assert.Contains("not_healthy", BrightPAS.Web.Security.ResilienceService.FailoverReady([R("SQL1", "PRIMARY"), R("SQL2", "SECONDARY", health: "NOT_HEALTHY")], Listener).Why);
+        Assert.False(BrightPAS.Web.Security.ResilienceService.FailoverReady([], Listener).Ready);
+        Assert.Contains(976, BrightPAS.Core.Data.PasDatabase.AvailabilityGroupErrors);
+    }
+
     private const string Pw = "correct horse battery staple";
 
     private async Task<HttpClient> SignInAsync(string userName, string role)

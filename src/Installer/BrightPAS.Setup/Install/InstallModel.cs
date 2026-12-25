@@ -12,6 +12,11 @@ public sealed record InstallOptions
     public string? SqlPassword { get; init; }
     /// <summary>Only for the sandbox when SQL Server uses a self-signed certificate.</summary>
     public bool TrustServerCertificate { get; init; }
+    /// <summary>
+    /// 0.90: SqlServer is an Always On availability group listener (or a failover cluster name on several subnets). The connection string then
+    /// says MultiSubnetFailover=True, so after an automatic failover BrightPAS reaches the new primary within seconds instead of timing out.
+    /// </summary>
+    public bool SqlListener { get; init; }
     public bool SkipIis { get; init; }
     /// <summary>Install only the platform and database (no web application).</summary>
     public bool SkipWeb { get; init; }
@@ -43,8 +48,9 @@ public sealed record InstallOptions
             Encrypt = SqlConnectionEncryptOption.Mandatory,
             TrustServerCertificate = TrustServerCertificate,
             ApplicationName = "BrightPAS Setup",
-            ConnectTimeout = 15
+            ConnectTimeout = SqlListener ? 30 : 15
         };
+        if (SqlListener) { b.MultiSubnetFailover = true; b.ConnectRetryCount = 3; b.ConnectRetryInterval = 5; }
         if (IntegratedSecurity) b.IntegratedSecurity = true;
         else { b.UserID = SqlUser; b.Password = SqlPassword; }
         return b.ConnectionString;

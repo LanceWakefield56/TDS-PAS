@@ -18,6 +18,32 @@ public class GatewaySetupTests
     private static GatewayOptions Options() => new() { GatewayAddress = "10.0.50.10", MainAddress = "10.0.10.5" };
 
     [Fact]
+    public async Task Standby_main_servers_go_in_the_package_and_get_the_same_link_certificate()
+    {
+        Assert.Throws<ArgumentException>(() => GatewayCertificates.MakePackage(Options() with { StandbyAddresses = ["bad address!"] }, Pw, Now, "0.90.0"));
+        var (server, p) = GatewayCertificates.MakePackage(Options() with { StandbyAddresses = ["10.0.10.6", "dr.tds.local"] }, Pw, Now, "0.90.0");
+        using (server)
+        {
+            Assert.Equal(["https://10.0.10.6:8443/", "https://dr.tds.local:8443/"], p.StandbyServers);
+            using var json = JsonDocument.Parse(GatewayCertificates.GatewayJson(p, Options()));
+            Assert.Equal(["https://10.0.10.6:8443/", "https://dr.tds.local:8443/"], json.RootElement.GetProperty("standbyServers").EnumerateArray().Select(x => x.GetProperty("address").GetString()));
+
+            var file = Path.Combine(Path.GetTempPath(), $"bp-standby-{Guid.NewGuid():N}.bhsb");
+            try
+            {
+                StandbyFile.Write(file, new StandbyFile { ServerPfx = Convert.ToBase64String(server.Export(X509ContentType.Pfx, Pw)), GatewayAddress = "10.0.50.10", Port = 8443, CreatedAt = Now });
+                var log = new InstallLog(null, false, console: false);
+                var g = Options() with { PackageFile = file };
+                var wrong = await GatewayMainServer.StandbyAsync(new InstallOptions { WhatIf = true }, new WebDeployOptions(), g, "not the password at all", log, new ProcessRunner(), new NonWindowsSystemProbe());
+                Assert.Equal(StepOutcome.Failed, wrong.Outcome);
+                var ok = await GatewayMainServer.StandbyAsync(new InstallOptions { WhatIf = true }, new WebDeployOptions(), g, Pw, log, new ProcessRunner(), new NonWindowsSystemProbe());
+                Assert.Contains("open port 8443 for 10.0.50.10 only", ok.Message);
+            }
+            finally { File.Delete(file); }
+        }
+    }
+
+    [Fact]
     public void Package_carries_a_password_protected_client_certificate_and_pins_the_main_server()
     {
         var (server, p) = GatewayCertificates.MakePackage(Options(), Pw, Now, "0.42.0");

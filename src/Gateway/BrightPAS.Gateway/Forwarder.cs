@@ -12,8 +12,31 @@ namespace BrightPAS.Gateway;
 /// Forwards one patient request to the main server's gateway port and copies the answer back. Anything that is not a patient address
 /// (<see cref="PatientRoutes"/>) is answered 404 here and never reaches the main server.
 /// </summary>
-public sealed class Forwarder(HttpMessageInvoker http, GatewayConfig config, ILogger<Forwarder> log)
+public sealed class Forwarder(HttpMessageInvoker http, GatewayConfig config, ILogger<Forwarder> log, TimeProvider? clock = null)
 {
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+    /// <summary>0.90 automatic failover: a server that could not be reached is skipped for this long, then tried first again.</summary>
+    public static readonly TimeSpan DownFor = TimeSpan.FromSeconds(30);
+    private readonly DateTimeOffset[] _downUntil = new DateTimeOffset[config.Servers().Count];
+
+    /// <summary>The servers to try, in order: those not marked down (main first), then the ones marked down (in case all are).</summary>
+    public IReadOnlyList<int> Order()
+    {
+        var now = _clock.GetUtcNow();
+        var all = Enumerable.Range(0, _downUntil.Length).ToList();
+        return [.. all.Where(i => _downUntil[i] <= now), .. all.Where(i => _downUntil[i] > now)];
+    }
+
+    /// <summary>Which server answers now (for the log and tests).</summary>
+    public Uri Current => config.Servers()[Order()[0]].Address;
+
+    public void MarkDown(int i) => _downUntil[i] = _clock.GetUtcNow() + DownFor;
+
+    /// <summary>A failure where the request never reached the server, so another server can safely be tried.</summary>
+    public static bool NotDelivered(Exception ex) =>
+        ex is HttpRequestException { HttpRequestError: HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError or HttpRequestError.SecureConnectionError } ||
+        ex.GetBaseException() is System.Net.Sockets.SocketException;
+
     // Connection-level headers never travel across a proxy (RFC 9110 §7.6.1), plus headers the gateway sets itself.
     private static readonly HashSet<string> DropRequest = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -41,7 +64,8 @@ public sealed class Forwarder(HttpMessageInvoker http, GatewayConfig config, ILo
             ClientCertificates = [clientCertificate],
             LocalCertificateSelectionCallback = (_, _, _, _, _) => clientCertificate,
             // The link certificate is made by Setup (not by a public authority), so trust is by exact thumbprint – nothing else is accepted.
-            RemoteCertificateValidationCallback = (_, cert, _, _) => cert is not null && PinMatches(cert, config.MainServerSha256),
+            // With standby servers (0.90) any of their pinned certificates is accepted; each is a BrightPAS gateway-link certificate.
+            RemoteCertificateValidationCallback = (_, cert, _, _) => cert is not null && config.Servers().Any(s => PinMatches(cert, s.Sha256)),
         },
     };
 
@@ -73,29 +97,50 @@ public sealed class Forwarder(HttpMessageInvoker http, GatewayConfig config, ILo
             return;
         }
 
-        var target = new Uri(config.MainServer, path + ctx.Request.QueryString.Value);
-        using var request = new HttpRequestMessage(new HttpMethod(ctx.Request.Method), target) { Version = HttpVersion.Version11, VersionPolicy = HttpVersionPolicy.RequestVersionOrLower };
         var hasBody = HttpMethods.IsPost(ctx.Request.Method);
-        if (hasBody) request.Content = new StreamContent(ctx.Request.Body);
-        foreach (var (name, values) in ctx.Request.Headers)
+        HttpRequestMessage Build(Uri server)
         {
-            if (DropRequest.Contains(name) || name.StartsWith("CF-", StringComparison.OrdinalIgnoreCase)) continue;
-            if (!request.Headers.TryAddWithoutValidation(name, values.ToArray()) && hasBody)
-                request.Content!.Headers.TryAddWithoutValidation(name, values.ToArray());
+            var request = new HttpRequestMessage(new HttpMethod(ctx.Request.Method), new Uri(server, path + ctx.Request.QueryString.Value)) { Version = HttpVersion.Version11, VersionPolicy = HttpVersionPolicy.RequestVersionOrLower };
+            if (hasBody) request.Content = new StreamContent(ctx.Request.Body);
+            foreach (var (name, values) in ctx.Request.Headers)
+            {
+                if (DropRequest.Contains(name) || name.StartsWith("CF-", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!request.Headers.TryAddWithoutValidation(name, values.ToArray()) && hasBody)
+                    request.Content!.Headers.TryAddWithoutValidation(name, values.ToArray());
+            }
+            if (client is not null) request.Headers.TryAddWithoutValidation(PatientGateway.ClientIpHeader, client.ToString());
+            return request;
         }
-        if (client is not null) request.Headers.TryAddWithoutValidation(PatientGateway.ClientIpHeader, client.ToString());
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted);
         timeout.CancelAfter(TimeSpan.FromSeconds(config.TimeoutSeconds));
-        HttpResponseMessage response;
-        try
+        HttpResponseMessage? response = null;
+        var servers = config.Servers();
+        // A request with a body is sent once (its body can't be read twice); if its server can't be reached the next request goes to a standby.
+        var tries = hasBody ? 1 : servers.Count;
+        foreach (var i in Order().Take(tries))
         {
-            response = await http.SendAsync(request, timeout.Token);
+            using var request = Build(servers[i].Address);
+            try
+            {
+                response = await http.SendAsync(request, timeout.Token);
+                break;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or AuthenticationException)
+            {
+                if (ctx.RequestAborted.IsCancellationRequested) return;
+                if (NotDelivered(ex) && servers.Count > 1)
+                {
+                    MarkDown(i);
+                    log.LogWarning("Server {Server} not reachable ({Error}) – switching to {Next} for {DownFor} s", servers[i].Address.Authority, ex.GetBaseException().Message, Current.Authority, DownFor.TotalSeconds);
+                    continue;
+                }
+                log.LogWarning("{Client} {Method} {Path} -> 502: main server not reachable ({Error})", client, ctx.Request.Method, PatientRoutes.LogLabel(path), ex.GetBaseException().Message);
+                break;
+            }
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or AuthenticationException)
+        if (response is null)
         {
-            if (ctx.RequestAborted.IsCancellationRequested) return;
-            log.LogWarning("{Client} {Method} {Path} -> 502: main server not reachable ({Error})", client, ctx.Request.Method, PatientRoutes.LogLabel(path), ex.GetBaseException().Message);
             ctx.Response.StatusCode = StatusCodes.Status502BadGateway;
             ctx.Response.ContentType = "text/plain; charset=utf-8";
             await ctx.Response.WriteAsync("BrightPAS is not available right now. Please try again in a few minutes.", ctx.RequestAborted);

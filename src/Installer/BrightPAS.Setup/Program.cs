@@ -7,7 +7,7 @@ using BrightPAS.Setup.Support;
 // BrightPAS – guided installer and security self-test.
 //   Setup.exe                         interactive menu
 //   Setup.exe check          [--sql-server NAME[:PORT]] [--drive C:\]
-//   Setup.exe install        --sql-server NAME [--database BrightPAS] [--sql-user USER] [--trust-server-certificate]
+//   Setup.exe install        --sql-server NAME [--database BrightPAS] [--sql-user USER] [--trust-server-certificate] [--sql-listener]
 //                            [--skip-iis] [--skip-web] [--what-if] [--ignore-prerequisites] [--web-package PATH]
 //                            [--install-dir PATH] [--host-name NAME] [--https-port 443] [--no-http-redirect] [--certificate-thumbprint THUMB]
 //                            [--app-windows-login DOMAIN\ACCOUNT$] [--sms-provider Modica|GenericHttp|TestOutbox|Off]
@@ -29,7 +29,8 @@ using BrightPAS.Setup.Support;
 //                            (guided: a few questions about the site first – size, this server's role, Active Directory, SQL Server, patient
 //                             gateway, off-site access, backups, sites, certificate – then only the matching steps run; answers can be saved
 //                             and reused for repeat, silent and multi-server installs. Tables are created only for licensed modules.)
-//   Setup.exe gateway-package --gateway-address 10.0.50.10 --main-address 10.0.10.5 [--patients-url https://patients.example.co.nz] [--gateway-port 8443] [--package-file F:\gw.bhgw]
+//   Setup.exe gateway-package --gateway-address 10.0.50.10 --main-address 10.0.10.5 [--patients-url https://patients.example.co.nz] [--gateway-port 8443] [--package-file F:\gw.bhgw] [--standby-address 10.0.10.6]
+//   Setup.exe gateway-standby --package-file F:\gw.bhsb   (0.90: on a standby main server, so the gateway can switch to it)
 //                            (main server: opens the gateway port to the gateway only, mutual TLS; password from the prompt or BRIGHTPAS_GATEWAY_PASSWORD)
 //   Setup.exe gateway-install --package-file F:\gw.bhgw --origin-cert origin.pem --origin-key origin-key.pem [--gateway-zip BrightPAS-Gateway-x.zip]
 //                            (DMZ server: installs the patient gateway behind Cloudflare Tunnel and tests the link)
@@ -119,7 +120,7 @@ using var log = new InstallLog(InstallLog.DefaultPath(command switch
     "silent-package" => "SilentPackage",
     "vault-setup" or "vault" or "vault-verify" or "vault-restore" => "Vault",
     "restore-keys" => "KeyRecovery",
-    "gateway-package" or "gateway-install" or "gateway-off" => "Gateway",
+    "gateway-package" or "gateway-install" or "gateway-off" or "gateway-standby" => "Gateway",
     _ => "Check"
 }), cli.Verbose);
 
@@ -156,6 +157,7 @@ try
         "gateway-package" => await RunGatewayPackageAsync(),
         "gateway-install" => await RunGatewayInstallAsync(),
         "gateway-off" => await RunGatewayOffAsync(),
+        "gateway-standby" => await RunGatewayStandbyAsync(),
         _ => RunCheck()
     };
 }
@@ -401,7 +403,7 @@ async Task<int> RunVaultSetupAsync()
                 IF DATABASE_PRINCIPAL_ID(N'NT AUTHORITY\SYSTEM') IS NOT NULL ALTER ROLE [db_datareader] ADD MEMBER [NT AUTHORITY\SYSTEM];
                 """, c).ExecuteNonQueryAsync();
         }
-        var args = $"/Create /F /RU SYSTEM /RL HIGHEST /SC DAILY /ST 02:40 /TN \"BrightPAS\\Nightly archive\" /TR \"\\\"{exe}\\\" vault --sql-server \\\"{o.SqlServer}\\\" --database \\\"{o.Database}\\\"{(o.TrustServerCertificate ? " --trust-server-certificate" : "")} --vault-folder \\\"{folder}\\\" --quiet\"";
+        var args = $"/Create /F /RU SYSTEM /RL HIGHEST /SC DAILY /ST 02:40 /TN \"BrightPAS\\Nightly archive\" /TR \"\\\"{exe}\\\" vault --sql-server \\\"{o.SqlServer}\\\" --database \\\"{o.Database}\\\"{(o.TrustServerCertificate ? " --trust-server-certificate" : "")}{(o.SqlListener ? " --sql-listener" : "")} --vault-folder \\\"{folder}\\\" --quiet\"";
         var t = await new ProcessRunner().RunAsync("schtasks.exe", args, CancellationToken.None);
         if (t.ExitCode == 0) log.Info("Scheduled: a new vault capsule every night at 02:40 (task 'BrightPAS\\Nightly archive').");
         else log.Error($"Could not schedule the vault: {t.Output}");
@@ -837,6 +839,15 @@ async Task<int> RunGatewayPackageAsync()
     return Report(await GatewayMainServer.MakePackageAsync(o, cli.Web, g, pw, log, new ProcessRunner(), SystemProbeBase.Create(), TimeProvider.System));
 }
 
+async Task<int> RunGatewayStandbyAsync()
+{
+    var g = cli.Gateway;
+    if (interactive) g = g with { PackageFile = g.PackageFile ?? Ui.Ask("Standby file (.bhsb) from the main server", Directory.GetFiles(AppContext.BaseDirectory, "*.bhsb").FirstOrDefault()) };
+    var pw = GatewayPassword(confirm: false);
+    if (string.IsNullOrEmpty(pw)) { Ui.Colour(ConsoleColor.Red, "Give the gateway package password (prompt or BRIGHTPAS_GATEWAY_PASSWORD)."); return 2; }
+    return Report(await GatewayMainServer.StandbyAsync(cli.Install, cli.Web, g, pw, log, new ProcessRunner(), SystemProbeBase.Create()));
+}
+
 async Task<int> RunGatewayOffAsync()
 {
     var o = AskDatabase(cli.Install);
@@ -932,7 +943,7 @@ internal static class CliParser
             switch (a)
             {
                 case "check" or "install" or "security-test" or "diagnostics" or "backup" or "backup-setup" or "restore-test" or "encrypt-database" or "lockdown-database" or "restore-keys" or "vault-setup" or "vault" or "vault-verify" or "vault-restore"
-                    or "gateway-package" or "gateway-install" or "gateway-off" or "sql-port" or "training-copy" or "rollback"
+                    or "gateway-package" or "gateway-install" or "gateway-off" or "gateway-standby" or "sql-port" or "training-copy" or "rollback"
                     or "database" or "admin" or "silent-package":
                     command = a; break;
                 case "--answers": answers = Next(); break;
@@ -948,6 +959,7 @@ internal static class CliParser
                 case "--origin-key": gw = gw with { OriginKey = Next() }; break;
                 case "--gateway-zip": gw = gw with { GatewayZip = Next() }; break;
                 case "--patients-url": gw = gw with { PatientsUrl = Next() }; break;
+                case "--standby-address": gw = gw with { StandbyAddresses = [.. gw.StandbyAddresses, .. Next().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)] }; break;
                 case "--copy-user": copyUser = Next(); break;
                 case "--vault-folder": vaultFolder = Next(); break;
                 case "--vault-key": vaultKey = Next(); break;
@@ -965,6 +977,7 @@ internal static class CliParser
                 case "--database": o = o with { Database = Next() }; break;
                 case "--sql-user": o = o with { SqlUser = Next(), IntegratedSecurity = false }; break;
                 case "--trust-server-certificate": o = o with { TrustServerCertificate = true }; break;
+                case "--sql-listener": o = o with { SqlListener = true }; break;
                 case "--skip-iis": o = o with { SkipIis = true }; break;
                 case "--skip-web": o = o with { SkipWeb = true }; break;
                 case "--what-if": o = o with { WhatIf = true }; break;
