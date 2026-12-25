@@ -133,7 +133,7 @@ public sealed class EstimateInvoicer(BrightPAS.Modules.Estimates.EstDbContext es
         if (lines.Count == 0) return (null, null, ["The estimate has no priced lines to invoice."]);
         var payer = e.Funding == Funding.Insurance ? BrightPAS.Modules.Billing.Payer.Insurer : BrightPAS.Modules.Billing.Payer.SelfFunded;
         var reference = string.Join(" ", new[] { e.PolicyNumber, string.IsNullOrWhiteSpace(e.PriorApproval) ? null : "approval " + e.PriorApproval }.Where(x => !string.IsNullOrWhiteSpace(x)));
-        var note = $"From estimate {e.Ref} ({e.Subtotal:0.00} incl. GST).{(e.DepositPaid is { } dep ? $" Deposit {dep:0.00} paid {e.DepositPaidOn:d MMM yyyy} – record it as a payment once issued." : "")}";
+        var note = $"From estimate {e.Ref} ({e.Subtotal:0.00} incl. {BrightPAS.Core.Regional.TaxName}).{(e.DepositPaid is { } dep ? $" Deposit {dep:0.00} paid {e.DepositPaidOn:d MMM yyyy} – record it as a payment once issued." : "")}";
         var (doc, errors) = await billing.CreateAsync(BrightPAS.Modules.Billing.DocumentKind.Invoice,
             new(patientId, payer, payer == BrightPAS.Modules.Billing.Payer.Insurer ? e.Insurer : null, reference.Length == 0 ? null : reference, e.SurgeonName, null, note, lines, e.BookingId), user, ct);
         if (doc is null) return (null, null, errors);

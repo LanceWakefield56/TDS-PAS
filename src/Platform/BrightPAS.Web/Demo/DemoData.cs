@@ -22,6 +22,16 @@ using Qm = BrightPAS.Modules.Quality;
 using Cod = BrightPAS.Modules.Coding;
 using Est = BrightPAS.Modules.Estimates;
 using Let = BrightPAS.Modules.Letters;
+using EdM = BrightPAS.Modules.Ed;
+using BedM = BrightPAS.Modules.Beds;
+using Opd = BrightPAS.Modules.Outpatients;
+using Ph = BrightPAS.Modules.Pharmacy;
+using Ris = BrightPAS.Modules.Radiology;
+using Lis = BrightPAS.Modules.Lis;
+using Rcm = BrightPAS.Modules.Revenue;
+using DrgM = BrightPAS.Modules.Drg;
+using EmpiM = BrightPAS.Modules.Empi;
+using PhM = BrightPAS.Modules.PublicHealth;
 using Msg = BrightPAS.Modules.Messaging;
 using Por = BrightPAS.Modules.Portal;
 using Rem = BrightPAS.Modules.Reminders;
@@ -30,6 +40,9 @@ using Meds = BrightPAS.Modules.Medicines;
 using EB = BrightPAS.Modules.EBookings;
 using Nur = BrightPAS.Modules.Nursing;
 
+using Ord = BrightPAS.Modules.Orders;
+using Spec = BrightPAS.Modules.Specialties;
+using Medi = BrightPAS.Modules.Medicine;
 namespace BrightPAS.Web.Demo;
 
 /// <summary>Sign-in details for the demonstration accounts (shown by Setup and on the sign-in page of a demo system).</summary>
@@ -70,7 +83,16 @@ public static class DemoAccounts
         new("quality", "Morgan Hayes (Quality Manager)", [DefaultRoles.QualityManager], "Incidents, complaints, risks, actions, policies, indicators"),
         new("coder", "Ana Fale (Clinical Coder)", [DefaultRoles.ClinicalCoder], "Clinical coding, NMDS and NBRS files"),
         new("physio", "Sam Tane (Physiotherapist)", [DefaultRoles.AlliedHealth], "Allied health: referrals and contacts"),
+        new("pharmacist", "Priya Shah (Pharmacist)", [DefaultRoles.Pharmacist], "Pharmacy: checks, dispensing, stock and controlled drugs"),
+        new("radiographer", "Kim Lee (Radiographer)", [DefaultRoles.Radiographer], "Radiology: day list, arrivals, examinations"),
+        new("radiologist", "Dr Maya Singh (Radiologist)", [DefaultRoles.Radiologist], "Radiology: vetting and reports"),
+        new("scientist", "Alex Morgan (Laboratory scientist)", [DefaultRoles.Scientist], "Laboratory: specimens, results, quality control, authorisation"),
+        new("support", "Sione Taufa (Support services)", [DefaultRoles.SupportServices], "Porter, cleaning, store and kitchen jobs"),
+        new("occhealth", "Mere Tipene (Occupational health)", [DefaultRoles.OccupationalHealth], "Staff health: vaccinations, exposures, mask fit tests"),
+        new("research", "Aroha Ngata (Research coordinator)", [DefaultRoles.ResearchCoordinator], "Research: studies, approvals, consent, study visits"),
+        new("monitor", "Sam Patel (Research monitor, sponsor CRO)", [DefaultRoles.ResearchMonitor], "Outside study monitor: one study, initials and year of birth only"),
         new("contractor", "Pat Rivers (contract scrub nurse)", [DefaultRoles.TheatreStaff], "Contractor: My day, lists with initials only, own shifts"),
+        new("kiosk", "Front entrance kiosk", [DefaultRoles.KioskDevice], "Patient self check-in kiosk (opens /kiosk/screen)"),
     ];
 }
 
@@ -142,10 +164,44 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await PaymentsAsync(ct);
         await ImagingAsync(ct);
         await NursingAsync(ct);
+        await EdAsync(ct);
+        await BedsAsync(ct);
+        await OutpatientsAsync(ct);
+        await PharmacyAsync(ct);
+        await RadiologyAsync(ct);
+        await LaboratoryAsync(ct);
+        await RevenueAsync(ct);
+        await DrgAsync(ct);
+        await EmpiAsync(ct);
         await PrescribingAsync(ct);
         await SafetyFormsResearchAsync(ct);
         await ClaimsAsync(ct);
         await RemindersAsync(ct);
+        await PublicHealthAsync(ct);
+        await ServicesAsync(ct);
+        await RecordsAsync(ct);
+        await DicomAsync(ct);
+        await HospitalsAsync(ct);
+        await OrdersAsync(ct);
+        await SpecialtiesAsync(ct);
+        await MedicineAsync(ct);
+        await PacksAsync(ct);
+        await AppsAsync(ct);
+        await CareAsync(ct);
+        await InteropAsync(ct);
+        await InsightAsync(ct);
+        await PerformanceAsync(ct);
+        await AdoptionAsync(ct);
+        await BloodTestsAndBookingAsync(ct);
+        await EngagementAsync(ct);
+        await EquityAsync(ct);
+        await SmartAsync(ct);
+        await SafetyAsync(ct);
+        await StudiesAsync(ct);
+        await ResilienceAsync(ct);
+        await AccessAsync(ct);
+        await DeploymentAsync(ct);
+        await AnalyticsAsync(ct);
         await CompleteModuleSetupAsync(ct);
 
         var core = S<PasDbContext>();
@@ -169,6 +225,10 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     {
         if (errors.Count > 0) throw new InvalidOperationException($"Demo data – {what}: {string.Join(" ", errors)}");
     }
+    private static T Got<T>((T? Value, IReadOnlyList<string> Errors) r, string what) where T : class =>
+        r.Value ?? throw new InvalidOperationException($"Demo data – {what}: {string.Join(" ", r.Errors)}");
+    private static int Got((int? Value, IReadOnlyList<string> Errors) r, string what) =>
+        r.Value ?? throw new InvalidOperationException($"Demo data – {what}: {string.Join(" ", r.Errors)}");
     private static void Ok(string? error, string what) { if (error is not null) throw new InvalidOperationException($"Demo data – {what}: {error}"); }
     private static T Must<T>(T? value, IReadOnlyList<string> errors, string what) where T : class
     {
@@ -1542,7 +1602,8 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
             if (k == 6) { Ok(await svc.PatientWithdrawAsync(token, dob, "I would like to talk it over with my family first.", ct), "consent withdrawn"); continue; }
             var name = $"{patient!.GivenNames} {patient.FamilyName}";
             Ok(await svc.SignAsync(token, dob, new(BrightPAS.Modules.Consent.SignerKind.Patient, name, null, null, null, true, true, true), ct), "sign consent");
-            if (k == 4 && r.SurgeryDate == _today) Ok(await svc.ConfirmAsync(c.Id, "Gone through with the patient on admission.", "nurse", ct), "confirm consent");
+            if (k == 4 && r.SurgeryDate == _today) Ok(await svc.ConfirmAsync(c.Id, new BrightPAS.Modules.Consent.ConfirmInput("Gone through with the patient on admission: procedure, options, risks, recovery and costs; questions answered.", c.SignerName, null, true,
+                c.ClinicianName ?? "Surgeon", [.. BrightPAS.Modules.Consent.AdmissionItems.All.Select(a => a.Key)], true), "nurse", ct), "confirm consent");
         }
     }
 
@@ -1643,6 +1704,1741 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     /// handover, food orders and pathways for the next list day, discharge delay reasons and finished pathways on recent past lists, and loan equipment.
     /// Dates come from the lists found, so nothing depends on the weekday.
     /// </summary>
+    /// <summary>Outpatients (0.56.0): two clinics; today's session (arrived, with the clinician, done, did not attend – written directly so it works at any time of day);
+    /// tomorrow's session booked in person, by video and by phone; earlier visits whose follow-ups are now due (one overdue).</summary>
+    /// <summary>0.58.0: X-ray, CT and ultrasound rooms, an examination list and orders in every state (one critical result, one report overdue).
+    /// Past steps use fixed offsets from today; bookings ahead are for tomorrow so they never fall in the past.</summary>
+    private async Task RadiologyAsync(CancellationToken ct)
+    {
+        var ris = S<Ris.RadiologyService>();
+        Ris.RisRoom Room(string code, string name, string mod) { var (r, e) = ris.SaveRoomAsync(new(null, code, name, mod, null, true), "admin", ct).GetAwaiter().GetResult(); return Must(r, e, "imaging room"); }
+        var xr = Room("XR1", "X-ray room 1", "DX");
+        var ctRoom = Room("CT1", "CT scanner", "CT");
+        var us = Room("US1", "Ultrasound room", "US");
+        Ris.RisExam Exam(string code, string name, string mod, string part, int min, bool contrast) { var (x, e) = ris.SaveExamAsync(new(null, code, name, mod, part, min, contrast, true), "admin", ct).GetAwaiter().GetResult(); return Must(x, e, "examination"); }
+        var cxr = Exam("CXR", "Chest X-ray PA", "DX", "CHEST", 10, false);
+        var knee = Exam("KNEEXR", "Knee X-ray AP and lateral", "DX", "KNEE", 10, false);
+        var ctAbd = Exam("CTAP", "CT abdomen and pelvis with contrast", "CT", "ABDOMEN", 20, true);
+        var ctHead = Exam("CTHEAD", "CT head", "CT", "HEAD", 15, false);
+        var usAbd = Exam("USABD", "Ultrasound abdomen", "US", "ABDOMEN", 30, false);
+        var usDvt = Exam("USDVT", "Ultrasound leg veins (DVT)", "US", "LEG", 30, false);
+        Guid Order(int p, Ris.RisExam x, Ris.Priority pr, Ris.OrderSource src, string q, string by)
+        {
+            var (o, e) = ris.OrderAsync(new(_patients[p].Id, x.Id, pr, src, q, "Dr Hamish Reid"), by, ct).GetAwaiter().GetResult();
+            return Must(o, e, "radiology order").Id;
+        }
+        Ris.PregnancyCheck Preg(Ris.RisExam x) => x.Modality == "US" ? Ris.PregnancyCheck.NotNeeded : Ris.PregnancyCheck.NotPregnant;
+        async Task DoneAsync(Guid id, Ris.RisExam x, Ris.RisRoom room, DateOnly day, int hour, decimal? dose, string? unit)
+        {
+            using (At(day, hour))
+            {
+                Ok(await ris.VetAsync(id, true, null, "radiologist", ct), "vet");
+                Ok(await ris.BookAsync(id, new(room.Id, day, new(hour, 30)), "radiographer", ct), "book");
+            }
+            using (At(day, hour, 35))
+            {
+                Ok(await ris.ArriveAsync(id, "radiographer", ct), "arrive");
+                Ok(await ris.PerformAsync(id, new(dose, unit, x.UsesContrast, Preg(x), null), "radiographer", ct), "perform");
+            }
+        }
+        using (At(_today.AddDays(-2), 8)) { var a = Order(70, cxr, Ris.Priority.Routine, Ris.OrderSource.Outpatient, "Pre-operative chest X-ray – smoker, 40 pack-years", "hreid"); _risA = a; }
+        await DoneAsync(_risA, cxr, xr, _today.AddDays(-2), 9, 0.12m, "Gy·cm²");
+        using (At(_today.AddDays(-2), 13)) Ok(await ris.ReportAsync(_risA, new("Heart size normal. Lungs clear. No pleural effusion. No focal bony lesion.", "Normal chest X-ray.", false, null), "radiologist", ct), "report");
+        using (At(_today.AddDays(-1), 7)) { _risA = Order(71, ctHead, Ris.Priority.Stat, Ris.OrderSource.Emergency, "Fall on warfarin, GCS 14 – bleed?", "hreid"); }
+        await DoneAsync(_risA, ctHead, ctRoom, _today.AddDays(-1), 8, 950m, "mGy·cm");
+        using (At(_today.AddDays(-1), 8, 50)) Ok(await ris.ReportAsync(_risA, new("Small acute right subdural haematoma, 6 mm, no midline shift.", "Acute right subdural haematoma.", true, "Dr Hamish Reid (on-call surgeon), by phone"), "radiologist", ct), "critical report");
+        using (At(_today.AddDays(-1), 11)) { _risA = Order(72, ctAbd, Ris.Priority.Urgent, Ris.OrderSource.Inpatient, "Day 3 after bowel resection, fever and pain – collection or leak?", "hreid"); }
+        await DoneAsync(_risA, ctAbd, ctRoom, _today.AddDays(-1), 14, 620m, "mGy·cm");
+        using (At(_today.AddDays(-1), 16)) { _risA = Order(73, usAbd, Ris.Priority.Routine, Ris.OrderSource.Outpatient, "Right upper quadrant pain after meals – gallstones?", "hreid"); }
+        await DoneAsync(_risA, usAbd, us, _today.AddDays(-1), 17, null, null);
+        using (At(_today.AddDays(-1), 9))
+        {
+            var k = Order(74, knee, Ris.Priority.Routine, Ris.OrderSource.Outpatient, "Knee pain and locking after a twisting injury", "hreid");
+            Ok(await ris.VetAsync(k, true, null, "radiologist", ct), "vet");
+            var d = Order(75, usDvt, Ris.Priority.Urgent, Ris.OrderSource.Inpatient, "Swollen left calf after hip replacement – DVT?", "hreid");
+            Ok(await ris.VetAsync(d, true, "Left leg, full length", "radiologist", ct), "vet");
+            var c = Order(76, ctAbd, Ris.Priority.Routine, Ris.OrderSource.Outpatient, "Staging of colon cancer", "hreid");
+            Ok(await ris.VetAsync(c, true, "Portal venous phase, oral contrast", "radiologist", ct), "vet");
+            var r = Order(79, ctHead, Ris.Priority.Routine, Ris.OrderSource.Outpatient, "Headaches for 2 weeks", "hreid");
+            Ok(await ris.VetAsync(r, false, "Not indicated without red flags – clinical review first", "radiologist", ct), "reject");
+            _risB = (k, d);
+        }
+        Ok(await ris.BookAsync(_risB.Knee, new(xr.Id, _today.AddDays(1), new(10, 0)), "radiographer", ct), "book");
+        Ok(await ris.BookAsync(_risB.Dvt, new(us.Id, _today.AddDays(1), new(11, 0)), "radiographer", ct), "book");
+        Order(77, cxr, Ris.Priority.Urgent, Ris.OrderSource.Emergency, "Fever and cough – pneumonia?", "hreid");
+        Order(78, usDvt, Ris.Priority.Routine, Ris.OrderSource.Outpatient, "Varicose veins – reflux study", "hreid");
+    }
+
+    private Guid _risA;
+
+    /// <summary>0.59.0: a test list (biochemistry, haematology, coagulation, urine culture), yesterday's quality control (one failed run fixed and
+    /// passed), and orders in every state: authorised (one critical potassium, one culture), an urgent blood count overdue on the bench, one waiting to
+    /// authorise, one collected, one rejected, one cancelled, and two to collect. All steps use fixed offsets from today.</summary>
+    private async Task LaboratoryAsync(CancellationToken ct)
+    {
+        var lab = S<Lis.LisService>();
+        Lis.LisTest T(string code, string name, string dept, string spec, string? cont, string? unit, int dp, decimal? lo, decimal? hi, decimal? cl, decimal? ch, int tat, bool text = false)
+        {
+            var (t, e) = lab.SaveTestAsync(new(null, code, name, dept, spec, cont, text, unit, dp, lo, hi, cl, ch, tat, true), "admin", ct).GetAwaiter().GetResult();
+            return Must(t, e, "laboratory test");
+        }
+        var na = T("NA", "Sodium", "Biochemistry", "Blood", "SST (gold)", "mmol/L", 0, 135, 145, 120, 160, 4);
+        var k = T("K", "Potassium", "Biochemistry", "Blood", "SST (gold)", "mmol/L", 1, 3.5m, 5.2m, 2.5m, 6.5m, 4);
+        var cr = T("CREAT", "Creatinine", "Biochemistry", "Blood", "SST (gold)", "umol/L", 0, 45, 90, null, null, 4);
+        var crp = T("CRP", "C-reactive protein", "Biochemistry", "Blood", "SST (gold)", "mg/L", 0, null, 5, null, null, 4);
+        var glu = T("GLU", "Glucose", "Biochemistry", "Blood", "Fluoride (grey)", "mmol/L", 1, 3.5m, 7.8m, 2.5m, 25, 4);
+        var hb = T("HB", "Haemoglobin", "Haematology", "Blood", "EDTA (purple)", "g/L", 0, 115, 165, 70, 200, 2);
+        var wcc = T("WCC", "White cell count", "Haematology", "Blood", "EDTA (purple)", "x10^9/L", 1, 4.0m, 11.0m, 1.0m, 30, 2);
+        var plt = T("PLT", "Platelets", "Haematology", "Blood", "EDTA (purple)", "x10^9/L", 0, 150, 400, 50, 1000, 2);
+        var inr = T("INR", "INR", "Coagulation", "Blood", "Citrate (blue)", null, 1, 0.8m, 1.2m, null, 5.0m, 2);
+        var ucul = T("UCUL", "Urine culture", "Microbiology", "Urine", "Sterile container", null, 0, null, null, null, null, 72, text: true);
+        Guid Order(int p, Lis.LisPriority pr, Lis.LisSource src, string? notes, params Lis.LisTest[] tests)
+        {
+            var (o, e) = lab.OrderAsync(new(P(p).Id, [.. tests.Select(t => t.Id)], pr, src, notes, "Dr Hamish Reid"), "hreid", ct).GetAwaiter().GetResult();
+            return Must(o, e, "laboratory order").Id;
+        }
+        async Task InLabAsync(Guid id, DateOnly day, int hour)
+        {
+            using (At(day, hour)) Ok(await lab.CollectAsync(id, "nurse", ct), "collect");
+            using (At(day, hour, 30)) Ok(await lab.ReceiveAsync(id, "scientist", ct), "receive");
+        }
+        async Task QcAsync(Lis.QcInput q)
+        {
+            var (row, e) = await lab.RecordQcAsync(q, "scientist", ct);
+            Must(row, e is null ? [] : [e], "quality control run");
+        }
+        var d2 = _today.AddDays(-2);
+        var d1 = _today.AddDays(-1);
+        using (At(d1, 7, 30))
+        {
+            foreach (var (t, target, sd, v) in new[] { (na, 140m, 2m, 141m), (k, 4.5m, 0.15m, 4.55m), (hb, 130m, 3m, 128m), (wcc, 7.0m, 0.4m, 7.1m) })
+                await QcAsync(new(t.Id, "Normal", target, sd, v, null));
+            await QcAsync(new(cr.Id, "Normal", 80m, 3m, 91m, "Recalibrated after a reagent lot change"));
+        }
+        using (At(d1, 8)) await QcAsync(new(cr.Id, "Normal", 80m, 3m, 81m, null));
+
+        using (At(d2, 8)) _lisA = Order(80, Lis.LisPriority.Routine, Lis.LisSource.Outpatient, "Pre-operative bloods", na, k, cr);
+        await InLabAsync(_lisA, d2, 9);
+        using (At(d2, 10))
+        {
+            Ok(await lab.EnterAsync(_lisA, [new(na.Id, 139, null), new(k.Id, 4.2m, null), new(cr.Id, 76, null)], "scientist", ct: ct), "results");
+            Ok(await lab.AuthoriseAsync(_lisA, new(null, null), "scientist", ct), "authorise");
+        }
+        using (At(d1, 6)) _lisA = Order(81, Lis.LisPriority.Urgent, Lis.LisSource.Inpatient, "On ACE inhibitor and spironolactone – potassium?", na, k, cr);
+        await InLabAsync(_lisA, d1, 6);
+        using (At(d1, 7, 15))
+        {
+            Ok(await lab.EnterAsync(_lisA, [new(na.Id, 136, null), new(k.Id, 6.8m, null), new(cr.Id, 142, null)], "scientist", "analyser", ct), "results");
+            Ok(await lab.AuthoriseAsync(_lisA, new("Not haemolysed. Repeat suggested.", "Dr Hamish Reid (on-call surgeon), by phone"), "scientist", ct), "authorise critical");
+        }
+        using (At(d2, 11)) _lisA = Order(88, Lis.LisPriority.Routine, Lis.LisSource.Outpatient, "Dysuria and frequency", ucul);
+        await InLabAsync(_lisA, d2, 11);
+        using (At(d1, 12))
+        {
+            Ok(await lab.EnterAsync(_lisA, [new(ucul.Id, null, "No significant growth.")], "scientist", ct: ct), "culture");
+            Ok(await lab.AuthoriseAsync(_lisA, new(null, null), "scientist", ct), "authorise culture");
+        }
+        using (At(d1, 14)) _lisA = Order(82, Lis.LisPriority.Urgent, Lis.LisSource.Emergency, "Rectal bleeding – haemoglobin?", hb, wcc, plt);
+        await InLabAsync(_lisA, d1, 14);
+        using (At(d1, 15)) Ok(await lab.EnterAsync(_lisA, [new(hb.Id, 92, null)], "scientist", ct: ct), "partial");
+        using (At(d1, 16)) _lisA = Order(83, Lis.LisPriority.Routine, Lis.LisSource.Inpatient, "Day 2 after laparotomy, fever", crp, wcc, hb);
+        await InLabAsync(_lisA, d1, 16);
+        using (At(d1, 17)) Ok(await lab.EnterAsync(_lisA, [new(crp.Id, 85, null), new(wcc.Id, 14.2m, null), new(hb.Id, 118, null)], "scientist", "analyser", ct), "results");
+        using (At(d1, 18)) { var c = Order(84, Lis.LisPriority.Routine, Lis.LisSource.Outpatient, "Warfarin monitoring", inr); Ok(await lab.CollectAsync(c, "nurse", ct), "collect"); }
+        Guid rej;
+        using (At(d1, 9)) rej = Order(85, Lis.LisPriority.Routine, Lis.LisSource.Outpatient, "Annual diabetes review", glu, k);
+        await InLabAsync(rej, d1, 9);
+        using (At(d1, 9, 40)) Ok(await lab.RejectAsync(rej, "Haemolysed – recollect", "scientist", ct), "reject");
+        using (At(d1, 10)) { var x = Order(89, Lis.LisPriority.Routine, Lis.LisSource.Outpatient, null, glu); Ok(await lab.CancelAsync(x, "Duplicate request", "hreid", ct), "cancel"); }
+        using (At(d1, 19))
+        {
+            Order(86, Lis.LisPriority.Routine, Lis.LisSource.Inpatient, "Pre-op bloods – check before theatre", hb, k);
+            Order(87, Lis.LisPriority.Urgent, Lis.LisSource.Inpatient, "Weak and dizzy, on diuretics – electrolytes?", na, k, cr);
+        }
+    }
+
+    private Guid _lisA;
+
+    /// <summary>0.60.0: example payers and fee schedules for the United States, Australia, the United Kingdom and New Zealand, billing identifiers,
+    /// and claims in every state: a US claim paid from an 835-style remittance, one denied (not medically necessary), a US draft missing its
+    /// diagnosis, an Australian Medicare claim waiting for payment, and an open US charge ready to claim. All dates are fixed offsets from today.</summary>
+    private async Task RevenueAsync(CancellationToken ct)
+    {
+        var rc = S<Rcm.RevenueService>();
+        Ok(await rc.SaveSettingsAsync(new("Tasman Day Surgery (demo)", "1234567893", "12-3456789", 14), "admin", ct), "revenue settings");
+        Rcm.RcmPayer Payer(string code, string name, string country, Rcm.PayerKind kind, Rcm.ClaimFormat f, string? number, int days, bool national)
+        {
+            var (p, e) = rc.SavePayerAsync(new(null, code, name, country, kind, f, number, days, national, true), "admin", ct).GetAwaiter().GetResult();
+            return Must(p, e, "payer");
+        }
+        Rcm.RcmFee Fee(string country, string sys, string code, string desc, decimal amount, string cur)
+        {
+            var (f, e) = rc.SaveFeeAsync(new(null, country, sys, code, desc, amount, cur, true), "admin", ct).GetAwaiter().GetResult();
+            return Must(f, e, "fee");
+        }
+        var usGov = Payer("USMCR", "Medicare Part B – demo contractor (US)", "US", Rcm.PayerKind.Government, Rcm.ClaimFormat.UsX12837P, "DEMO01", 365, true);
+        Payer("USPLAN", "Demo Health Plan (US)", "US", Rcm.PayerKind.Insurer, Rcm.ClaimFormat.UsX12837P, "DEMO02", 90, false);
+        var auMcr = Payer("AUMCR", "Medicare – demo (Australia)", "AU", Rcm.PayerKind.Government, Rcm.ClaimFormat.AuMedicare, null, 730, true);
+        Payer("AUFUND", "Demo Health Fund (Australia)", "AU", Rcm.PayerKind.Insurer, Rcm.ClaimFormat.Csv, null, 180, false);
+        Payer("GBINS", "Demo Insurer (United Kingdom)", "GB", Rcm.PayerKind.Insurer, Rcm.ClaimFormat.Csv, null, 180, false);
+        var visit = Fee("US", "CPT", "99213", "Office visit, established patient", 120m, "USD");
+        var colon = Fee("US", "CPT", "45378", "Colonoscopy, diagnostic", 850m, "USD");
+        var egd = Fee("US", "CPT", "43239", "Upper GI endoscopy with biopsy", 700m, "USD");
+        var auColon = Fee("AU", "MBS", "32222", "Colonoscopy (item example)", 371.55m, "AUD");
+        Fee("AU", "MBS", "23", "Consultation level B (item example)", 41.40m, "AUD");
+        Fee("GB", "GB", "COLON01", "Colonoscopy package", 1450m, "GBP");
+        Guid Charge(int p, Rcm.RcmPayer payer, Rcm.RcmFee fee, int daysAgo, string? dx, string prov, string member)
+        {
+            var (c, e) = rc.AddChargeAsync(new(P(p).Id, payer.Id, fee.Id, _today.AddDays(-daysAgo), 1, dx, "Dr Priya Natarajan", prov, member), "finance", ct).GetAwaiter().GetResult();
+            return Must(c, e, "charge").Id;
+        }
+        var d30 = _today.AddDays(-30);
+        using (At(d30, 9))
+        {
+            Charge(90, usGov, visit, 31, "K63.5", "1234567893", "1EG4-TE5-MK73");
+            Charge(90, usGov, colon, 31, "K63.5", "1234567893", "1EG4-TE5-MK73");
+            Charge(91, usGov, egd, 31, "R10.13", "1234567893", "1EG4-TE5-MK73");
+            Charge(93, auMcr, auColon, 30, null, "2426741A", "2123 45670 1");
+            await rc.MakeClaimsAsync(null, "finance", ct);
+        }
+        using (At(d30, 10))
+        {
+            var r1 = await rc.SubmitAsync(usGov.Id, "finance", ct);
+            if (r1.Batch is null) throw new InvalidOperationException("Demo US claim file failed: " + string.Join("; ", r1.Problems));
+            var r2 = await rc.SubmitAsync(auMcr.Id, "finance", ct);
+            if (r2.Batch is null) throw new InvalidOperationException("Demo AU claim file failed: " + string.Join("; ", r2.Problems));
+        }
+        var claims = await rc.ClaimsAsync("submitted", null, ct);
+        var paid = claims.Single(c => c.Country == "US" && c.Total == 970m).Number;
+        var denied = claims.Single(c => c.Country == "US" && c.Total == 700m).Number;
+        using (At(_today.AddDays(-12), 11)) await rc.RemittanceAsync($"claim,paid,code\n{paid},970.00,\n{denied},0,CO-50", "finance", ct);
+        using (At(_today.AddDays(-5), 9))
+        {
+            Charge(92, usGov, visit, 6, null, "1234567893", "1EG4-TE5-MK73");
+            await rc.MakeClaimsAsync(usGov.Id, "finance", ct);
+        }
+        using (At(_today.AddDays(-2), 9)) Charge(94, usGov, colon, 3, "Z12.11", "1234567893", "1EG4-TE5-MK73");
+    }
+    /// <summary>0.61.0: an illustrative AR-DRG-style demo table (not official), grouping rules, the version in use and grouped episodes: same day, inlier,
+    /// complications, long stay, short stay, one that cannot be grouped and one waiting to be grouped (added before the version was chosen).</summary>
+    private async Task DrgAsync(CancellationToken ct)
+    {
+        var dg = S<DrgM.DrgService>();
+        var (v, ve) = await dg.SaveVersionAsync(new(null, "DEMO-AR", "Demo AR-DRG style table (illustrative only)", "AU", "AUD", 7000m, true,
+            "Demo weights for practice. Load the official licensed AR-DRG tables (IHACPA) before real funding figures.", IsDemo: true), "admin", ct);
+        var ver = Must(v, ve, "DRG version");
+        var g = await dg.ImportGroupsAsync(ver.Id, """
+            code,title,mdc,weight,sameday,alos,lowtrim,hightrim,perdiem
+            G46B,Gastroscopy (demo),06,0.45,0.33,1.1,1,4,0.1
+            G48A,Colonoscopy with complications (demo),06,1.2,0.62,3.5,1,10,0.15
+            G48B,Colonoscopy (demo),06,0.55,0.38,1.2,1,5,0.12
+            H08A,Laparoscopic cholecystectomy with complications (demo),07,2.6,,4.2,2,14,0.25
+            H08B,Laparoscopic cholecystectomy (demo),07,1.45,0.95,1.8,1,6,0.2
+            I04B,Knee replacement (demo),08,3.4,,4.0,2,12,0.3
+            F62B,Heart failure (demo),05,1.05,0.2,4.0,2,13,0.18
+            """, "admin", ct);
+        if (g.Problems.Count > 0) throw new InvalidOperationException("Demo DRG table: " + string.Join("; ", g.Problems));
+        var r = await dg.ImportRulesAsync(ver.Id, """
+            sequence,drg,diagnoses,procedures,complications,min,agefrom,ageto
+            10,I04B,M17,49518,,0,,
+            20,H08A,K80;K81,30445,E11;I50;N18;J44,1,,
+            30,H08B,K80;K81,30445,,0,,
+            40,G48A,,32090;32093,E11;I50;N18;J44,1,,
+            50,G48B,,32090;32093,,0,,
+            60,G46B,,30473,,0,,
+            70,F62B,I50,,,0,,
+            """, "admin", ct);
+        if (r.Problems.Count > 0) throw new InvalidOperationException("Demo DRG rules: " + string.Join("; ", r.Problems));
+        void Ep(int p, int daysAgo, int los, string pdx, string? other, string? procs)
+        {
+            var (e, errs) = dg.AddEpisodeAsync(new(P(p).Id, null, _today.AddDays(-daysAgo - los), _today.AddDays(-daysAgo), "Home", pdx, other, procs), "coder", ct).GetAwaiter().GetResult();
+            Must(e, errs, "DRG episode");
+        }
+        Ep(101, 4, 0, "K29.7", null, "30473-01");
+        Ok(await dg.UseVersionAsync(ver.Id, "admin", ct), "DRG version in use");
+        Ep(95, 20, 0, "K63.5", null, "32090-00");
+        Ep(96, 15, 1, "K80.20", null, "30445-00");
+        Ep(97, 12, 3, "K80.20", "E11.9", "30445-00");
+        Ep(98, 9, 16, "M17.1", "I10", "49518-00");
+        Ep(99, 6, 1, "I50.0", null, null);
+        Ep(100, 3, 2, "R69", null, null);
+    }
+    /// <summary>0.62.0: two other systems (a community lab and another campus), automatic linking on for the demo, identities that link
+    /// automatically (same NHI), two that need review (no NHI; one first name misspelt), one with no match, and a second registration of a
+    /// patient without an NHI (first name spelt differently) for the duplicate scan to find. Test-NHI patients are never paired with real ones.</summary>
+    /// <summary>0.64.0: NZ notifiable conditions and common vaccines; a whooping cough notification waiting to be phoned through (Barbara Clarke,
+    /// the one demo patient without a test NHI, so she would appear in authority and register files); a campylobacter notification already sent;
+    /// influenza in the medical ward patient in M2 (isolated – contacts can be traced from the bed history); a norovirus outbreak on the surgical
+    /// ward with two hospital-acquired cases; MRSA colonisation cleared; flu and Tdap doses.</summary>
+    private async Task PublicHealthAsync(CancellationToken ct)
+    {
+        var ph = S<BrightPAS.Modules.PublicHealth.PublicHealthService>();
+        var ic = S<BrightPAS.Modules.PublicHealth.InfectionService>();
+        var imm = S<BrightPAS.Modules.PublicHealth.ImmunisationService>();
+        Ok(await ph.SaveSettingsAsync(new("Medical Officer of Health, Nelson Marlborough (demo)", "03 000 0000", "moh.demo@example.org", "NIR", true), "admin", ct), "public health settings");
+        await ph.LoadStarterAsync("NZ", "admin", ct);
+        await imm.LoadStarterAsync("admin", ct);
+        var cond = (await ph.ConditionsAsync(ct)).ToDictionary(c => c.Code, c => c.Id);
+        Must((await ph.NotifyAsync(new(_patients[22].Id, cond["PERT"], "Probable", _today.AddDays(-5), "Paroxysmal cough two weeks; PCR sent."), "nurse", ct)).Notification, [], "notification");
+        var (sent, e1) = await ph.NotifyAsync(new(P(26).Id, cond["CAMPY"], "Confirmed", _today.AddDays(-4), "Lab confirmed."), "nurse", ct);
+        Ok(await ph.MarkSentAsync(Must(sent, e1, "notification").Id, new("Phone", "Public health nurse (demo)"), "nurse", ct), "notification sent");
+
+        Must((await ic.RecordAsync(new(P(44).Id, "Influenza", PhM.InfectionKind.Infection, false, "Respiratory", "Medical ward", PhM.Precaution.Droplet, true), "quality", ct)).Infection, [], "influenza");
+        var (ob, eo) = await ic.SaveOutbreakAsync(new(null, "Surgical ward norovirus (demo)", "Norovirus", "Surgical ward", "Ward closed to admissions; enhanced cleaning; staff exclusion 48 h after symptoms."), "quality", ct);
+        var outbreak = Must(ob, eo, "outbreak");
+        foreach (var p in new[] { 41, 42 })
+        {
+            var (i, ei) = await ic.RecordAsync(new(P(p).Id, "Norovirus", PhM.InfectionKind.Infection, true, "Gastrointestinal", "Surgical ward", PhM.Precaution.Contact, true), "quality", ct);
+            Ok(await ic.LinkToOutbreakAsync(Must(i, ei, "norovirus").Id, outbreak.Id, "quality", ct), "outbreak link");
+        }
+        var (mrsa, em) = await ic.RecordAsync(new(P(50).Id, "MRSA", PhM.InfectionKind.Colonised, false, "Nose swab", null, PhM.Precaution.Contact, true), "quality", ct);
+        Ok(await ic.ClearAsync(Must(mrsa, em, "MRSA").Id, "Three negative screens a week apart.", "quality", ct), "MRSA cleared");
+
+        var vac = (await imm.VaccinesAsync(ct)).ToDictionary(v => v.Code, v => v.Id);
+        Must((await imm.RecordAsync(new(_patients[22].Id, vac["FLU"], 1, _today.AddDays(-2), "FLU-DEMO-01", _today.AddMonths(6), "Left arm", true, "Hana Ruawai RN", null), "nurse", ct)).Record, [], "flu");
+        Must((await imm.RecordAsync(new(P(44).Id, vac["FLU"], 1, _today.AddDays(-1), "FLU-DEMO-01", _today.AddMonths(6), "Right arm", true, "Hana Ruawai RN", null), "nurse", ct)).Record, [], "flu");
+        Must((await imm.RecordAsync(new(P(41).Id, vac["TDAP"], 1, _today.AddYears(-3), null, null, null, false, null, "From GP record"), "nurse", ct)).Record, [], "tdap history");
+    }
+
+    /// <summary>0.67.0: BrightPAS's DICOM node switched on (port 11113, DICOMweb on), an X-ray room and a viewing workstation registered, and two performed steps.</summary>
+    /// <summary>0.69.0: order sets, a pathway with a patient on it, orders (one sent to the lab), and assessments that raised alerts.</summary>
+    private async Task OrdersAsync(CancellationToken ct)
+    {
+        var svc = S<BrightPAS.Modules.Orders.OrderService>();
+        var ds = S<BrightPAS.Modules.Orders.DecisionService>();
+        var link = S<BrightPAS.Web.Integration.OrdersLink>();
+        Ord.OrderKind Lab = Ord.OrderKind.Lab, Img = Ord.OrderKind.Imaging, Med = Ord.OrderKind.Medicine, Nurse = Ord.OrderKind.Nursing;
+        var pre = Must((await svc.SaveSetAsync(new(null, "Pre-assessment bloods (over 60 or on medicines)", "Usual bloods before a general anaesthetic.", "Anaesthesia", true,
+            [new(Lab, "NA", "Sodium", null, true), new(Lab, "K", "Potassium", null, true), new(Lab, "CREAT", "Creatinine", null, true), new(Lab, "GLU", "Glucose", "Fasting if diabetic", false)]), "admin", ct)).Set, [], "order set pre-assessment");
+        Must((await svc.SaveSetAsync(new(null, "Knee arthroscopy – day of surgery", "Standard orders for a day-case knee arthroscopy.", "Orthopaedics", true,
+            [new(Img, "KNEEXR", "Knee X-ray AP and lateral", "If not done in the last 3 months", false), new(Med, "CEFAZ1G", "Cefazolin 2 g IV at induction", "Prophylaxis", true),
+             new(Med, "ENOX40", "Enoxaparin 40 mg subcut", "Only if the VTE assessment advises it", false), new(Nurse, null, "Mobilise with physio before discharge", null, true),
+             new(Nurse, null, "Ice and elevate", "20 minutes every 2 hours", true)]), "admin", ct)).Set, [], "order set knee");
+        var path = Must((await svc.SavePathwayAsync(new(null, "Day-case knee arthroscopy", "From the day of surgery to the wound check.", true,
+            [new(0, "Walking with crutches before going home"), new(0, "Pain under control on oral medicines"), new(1, "Phone call: pain, wound, mobility"), new(14, "Wound check and suture removal")]), "admin", ct)).Pathway, [], "pathway");
+        var pt = P(4);
+        using (At(_today.AddDays(-1), 9))
+        {
+            var (pp, e1) = await svc.StartPathwayAsync(new(pt.Id, path.Id, _today.AddDays(-1)), "nurse", ct);
+            Ok(e1, "start pathway");
+            var steps = path.Steps.OrderBy(x => x.Day).ThenBy(x => x.Sort).ToList();
+            Ok(await svc.RecordStepAsync(pp!.Id, new(steps[0].Id, false, null), "nurse", ct), "pathway step");
+            Ok(await svc.RecordStepAsync(pp.Id, new(steps[1].Id, true, "Needed IV paracetamol; went home 2 hours later than planned."), "nurse", ct), "pathway variance");
+            var (placed, e2) = await svc.PlaceAsync(new(pt.Id, pre.Id, [new(Lab, "NA", "Sodium", null, Ord.OrderPriority.Routine), new(Lab, "K", "Potassium", null, Ord.OrderPriority.Routine)]), "nurse", ct);
+            Ok(e2, "place set orders");
+            await link.SendAsync(placed, "nurse", ct);
+            var (_, e3) = await svc.PlaceAsync(new(P(6).Id, null, [new(Nurse, null, "Check blood glucose before and after the procedure", "Type 2 diabetes on metformin", Ord.OrderPriority.Urgent)]), "nurse", ct);
+            Ok(e3, "place care order");
+        }
+        using (At(_today, 7, 30))
+        {
+            Ok((await ds.AssessAsync(new(P(4).Id, Ord.AssessmentKind.Vte, new() { ["age60"] = "true", ["obese"] = "true", ["longSurgery"] = "true", ["immobile"] = "true" }), "nurse", ct)).Errors, "VTE assessment");
+            Ok((await ds.AssessAsync(new(P(8).Id, Ord.AssessmentKind.Falls, new() { ["age65"] = "true", ["unsteady"] = "true" }), "nurse", ct)).Errors, "falls assessment");
+            Ok((await ds.AssessAsync(new(P(9).Id, Ord.AssessmentKind.Sepsis, new() { ["infection"] = "true", ["respRate"] = "24", ["systolic"] = "98", ["heartRate"] = "112", ["temperature"] = "38.6", ["spo2"] = "95" }), "nurse", ct)).Errors, "sepsis screen");
+        }
+    }
+
+    /// <summary>0.70.0: maternity, ICU, oncology and mental health examples, all dated from today so any weekday works.</summary>
+    private async Task SpecialtiesAsync(CancellationToken ct)
+    {
+        var women = _patients.Where(p => p.Sex == BirthSex.Female).OrderByDescending(p => p.DateOfBirth).Take(3).ToList();
+        var mat = S<Spec.MaternityService>();
+        using (At(_today.AddDays(-90), 10))
+        {
+            var preg = Got(await mat.StartAsync(new(women[0].Id, _today.AddDays(-200), null, 2, 1, "Hana Ruawai RN (midwife)", "Previous caesarean section"), "nurse", ct), "pregnancy");
+            Got(await mat.VisitAsync(preg.Id, new(_today.AddDays(-90), 118, 72, null, 150, 0, false, "Booking visit, all well."), "nurse", ct), "booking visit");
+            using (At(_today.AddDays(-1), 11))
+                Got(await mat.VisitAsync(preg.Id, new(_today.AddDays(-1), 146, 94, 30, 142, 2, false, "Headache for two days."), "nurse", ct), "visit with raised BP");
+            var term = Got(await mat.StartAsync(new(women[1].Id, _today.AddDays(-275), null, 1, 0, "Dr Priya Natarajan", null), "nurse", ct), "pregnancy 2");
+            using (At(_today.AddDays(-1), 4, 20))
+                Got(await mat.BirthAsync(term.Id, new(_clock.GetUtcNow(), Spec.BirthMode.Vaginal, "Female", 3420, 8, 9, 650, "Third stage managed actively."), "nurse", ct), "birth");
+        }
+
+        var icu = S<Spec.IcuService>();
+        using (At(_today.AddDays(-2), 22))
+        {
+            var stay = Got(await icu.AdmitAsync(new(P(30).Id, "ICU 1", "Sepsis from a perforated bowel after surgery"), "bkowalski", ct), "ICU stay");
+            Got(await icu.ScoreAsync(stay.Id, new(_today.AddDays(-2), 220, true, 140, 22, 65, 2, 13, 150, 900), "bkowalski", ct), "SOFA 1");
+            Ok(await icu.FluidAsync(stay.Id, new(1500, "IV Plasma-Lyte"), "nurse", ct), "fluid in");
+            using (At(_today, 8))
+            {
+                Got(await icu.ScoreAsync(stay.Id, new(_today, 180, true, 95, 35, 62, 3, 11, 210, 450), "bkowalski", ct), "SOFA 2");
+                Ok(await icu.FluidAsync(stay.Id, new(1000, "IV Plasma-Lyte"), "nurse", ct), "fluid in today");
+                Ok(await icu.FluidAsync(stay.Id, new(-350, "Urine"), "nurse", ct), "fluid out today");
+            }
+        }
+
+        var onc = S<Spec.OncologyService>();
+        using (At(_today.AddDays(-7), 9))
+        {
+            var dose = (string drug, decimal mg, bool perM2, string route, string days) => new Spec.RegimenDrugInput(drug, mg, perM2, route, days);
+            var folfox = Got(await onc.SaveRegimenAsync(new(null, "FOLFOX (modified 6)", "Colorectal", 12, 14, true,
+                [dose("Oxaliplatin", 85, true, "IV", "1"), dose("Folinic acid", 350, false, "IV", "1"), dose("Fluorouracil bolus", 400, true, "IV", "1"), dose("Fluorouracil infusion", 2400, true, "IV over 46 h", "1")]), "admin", ct), "regimen FOLFOX");
+            Got(await onc.SaveRegimenAsync(new(null, "AC (breast)", "Breast", 4, 21, true, [dose("Doxorubicin", 60, true, "IV", "1"), dose("Cyclophosphamide", 600, true, "IV", "1")]), "admin", ct), "regimen AC");
+            var pt = P(12);
+            var plan = Got(await onc.PlanAsync(new(pt.Id, folfox.Id, "Adjuvant", 172, 81.5m, _today.AddDays(-7)), "pnatarajan", ct), "chemo plan");
+            Ok(await onc.ApproveAsync(plan.Id, "hreid", ct), "plan second check");
+            Ok(await onc.CycleAsync(plan.Id, new(1, _today.AddDays(-7), Spec.CycleStatus.Given, 100, 1, "Cold-induced tingling in fingers", null), "nurse", ct), "cycle 1");
+            Got(await onc.MdtAsync(new(pt.Id, _today.AddDays(-14), "Colorectal", "Adjuvant chemotherapy after right hemicolectomy (pT3 N1)?", "Recommend 6 months adjuvant FOLFOX.", "Surgeon, oncologist, radiologist, pathologist, nurse specialist"), "pnatarajan", ct), "MDT");
+        }
+
+        var mh = S<Spec.MentalHealthService>();
+        using (At(_today.AddDays(-10), 14))
+        {
+            var ep = Got(await mh.OpenAsync(new(P(18).Id, _today.AddDays(-10), "Acute inpatient", "Compulsory treatment order – inpatient", _today.AddDays(4), Spec.ObservationLevel.Intermittent, "Ana Faleolo RN"), "nurse", ct), "MH episode");
+            Ok(await mh.RiskAsync(ep.Id, new("High", "Low", "Medium", "Intermittent observations; remove ligature risks; daily review with the team.", _today.AddDays(-3)), "nurse", ct), "MH risk");
+            Got(await mh.HonosAsync(ep.Id, new([2, 3, 1, 0, 1, 2, 3, 2, 2, 1, 1, 2], "Admission"), "nurse", ct), "HoNOS");
+            var ep2 = Got(await mh.OpenAsync(new(P(19).Id, _today.AddDays(-10), "Community mental health", "Voluntary", null, Spec.ObservationLevel.General, "Claire Bishop RN"), "nurse", ct), "MH episode 2");
+            using (At(_today.AddDays(-1), 10))
+                Ok(await mh.LeaveAsync(ep2.Id, new(_clock.GetUtcNow(), _clock.GetUtcNow().AddHours(6), "Day leave with family; back by 4 pm."), "nurse", ct), "MH leave");
+        }
+    }
+
+    /// <summary>0.71.0: dialysis (every weekday has someone due), blood stock with one transfusion running, cardiology and medicine scores.</summary>
+    private async Task MedicineAsync(CancellationToken ct)
+    {
+        var ren = S<Medi.RenalService>();
+        Medi.RenPatient a, b;
+        using (At(_today.AddDays(-30), 9))
+        {
+            a = Got(await ren.SaveAsync(new(P(40).Id, Medi.DialysisModality.Haemodialysis, "Left arm fistula", 72.5m, "Mon,Wed,Fri", "Morning", "Chair 1", null, Medi.RenalStatus.Active), "nurse", ct), "renal A");
+            b = Got(await ren.SaveAsync(new(P(41).Id, Medi.DialysisModality.Haemodiafiltration, "Right tunnelled line", 64m, "Tue,Thu,Sat", "Afternoon", "Chair 2", "Line care per protocol.", Medi.RenalStatus.Active), "nurse", ct), "renal B");
+            Got(await ren.SaveAsync(new(P(42).Id, Medi.DialysisModality.Haemodialysis, "Left arm graft", 88m, "Sun,Wed", "Evening", "Chair 3", null, Medi.RenalStatus.Active), "nurse", ct), "renal C");
+        }
+        using (At(_today.AddDays(-4), 12))
+            Got(await ren.SessionAsync(a.Id, new(_today.AddDays(-4), null, 74.6m, 72.6m, 240, 152, 128, 24.5m, 7.8m, null), "nurse", ct), "dialysis session 1");
+        using (At(_today.AddDays(-2), 12))
+            Got(await ren.SessionAsync(a.Id, new(_today.AddDays(-2), null, 76.1m, 73.9m, 225, 184, 86, 26m, 10.9m, "Cramp in the last hour; saline given."), "nurse", ct), "dialysis session 2");
+        using (At(_today.AddDays(-1), 15))
+            Got(await ren.SessionAsync(b.Id, new(_today.AddDays(-1), null, 66.2m, 64.1m, 240, 138, 120, 21m, 6.1m, null), "nurse", ct), "dialysis session 3");
+
+        var bb = S<Medi.BloodBankService>();
+        var pt = P(43);
+        Medi.BbUnit issueMe;
+        var bbNow = _clock.GetUtcNow();
+        using (DemoClock.At(bbNow.AddMinutes(-90)))
+        {
+            var exp = _today.AddDays(20);
+            issueMe = Got(await bb.ReceiveAsync(new("G0601 26 100001", Medi.BloodProduct.RedCells, "A Pos", exp), "scientist", ct), "unit 1");
+            Got(await bb.ReceiveAsync(new("G0601 26 100002", Medi.BloodProduct.RedCells, "O Neg", exp), "scientist", ct), "unit 2");
+            Got(await bb.ReceiveAsync(new("G0601 26 100003", Medi.BloodProduct.RedCells, "O Pos", _today.AddDays(2)), "scientist", ct), "unit 3");
+            Got(await bb.ReceiveAsync(new("G0601 26 100004", Medi.BloodProduct.RedCells, "B Neg", exp), "scientist", ct), "unit 4");
+            Got(await bb.ReceiveAsync(new("G0601 26 200001", Medi.BloodProduct.Plasma, "AB Pos", _today.AddDays(300)), "scientist", ct), "plasma");
+            Got(await bb.ReceiveAsync(new("G0601 26 300001", Medi.BloodProduct.Platelets, "A Pos", _today.AddDays(4)), "scientist", ct), "platelets");
+            Got(await bb.GroupAsync(new(pt.Id, "A Pos", false, null, bbNow.AddHours(-2), null), "scientist", ct), "group and screen");
+            var t = Got(await bb.IssueAsync(new(pt.Id, issueMe.Id, "Symptomatic anaemia, Hb 68 g/L"), "scientist", ct), "issue");
+            using (DemoClock.At(bbNow.AddMinutes(-60)))
+            {
+                Ok(await bb.StartAsync(t.Id, new("nurse2", pt.Nhi ?? pt.Mrn, issueMe.UnitNumber), "nurse", ct), "bedside check");
+                Got(await bb.ObserveAsync(t.Id, new("Before", 36.8m, 82, 124, 16), "nurse", ct), "obs before");
+            }
+            using (DemoClock.At(bbNow.AddMinutes(-45)))
+                Got(await bb.ObserveAsync(t.Id, new("15 minutes", 37.0m, 86, 122, 16), "nurse", ct), "obs 15 min");
+        }
+
+        var card = S<Medi.CardiologyService>();
+        var cp = P(44);
+        using (At(_today.AddDays(-3), 10))
+        {
+            Got(await card.ProcedureAsync(new(cp.Id, Medi.CardTestKind.Ecg, _today.AddDays(-3), "Atrial fibrillation, rate 96", null, "AF with controlled ventricular rate; no acute ST changes.", "Cardiac physiologist"), "slindqvist", ct), "ECG");
+            Got(await card.ProcedureAsync(new(cp.Id, Medi.CardTestKind.Echo, _today.AddDays(-3), null, 32, "Dilated left ventricle with global hypokinesis; moderate mitral regurgitation.", "Echo sonographer"), "slindqvist", ct), "echo");
+            Got(await card.DeviceAsync(new(null, P(45).Id, "Pacemaker", "Medtronic", "Azure XT DR", "PZX604512S", _today.AddMonths(-12).AddDays(10), true, 12, null, true, "Dual chamber for complete heart block."), "slindqvist", ct), "pacemaker");
+            Got(await card.ScoreAsync(new(cp.Id, "Cha2ds2Vasc", new() { ["chf"] = "true", ["hypertension"] = "true" }), "slindqvist", ct), "CHA2DS2-VASc");
+        }
+
+        var med = S<Medi.MedicineScoreService>();
+        using (At(_today.AddDays(-1), 16))
+        {
+            Got(await med.ScoreAsync(new(P(46).Id, "Curb65", new() { ["confusion"] = "false", ["urea"] = "8.4", ["resp"] = "28", ["systolic"] = "102", ["diastolic"] = "58" }), "hreid", ct), "CURB-65");
+            Got(await med.ScoreAsync(new(P(40).Id, "Egfr", new() { ["creatinine"] = "612" }), "nurse", ct), "eGFR");
+        }
+    }
+
+    /// <summary>0.73.0: an on-call rota for the coming week, a staff conversation and pages, kiosk places, a check-in and an interpreter booking,
+    /// nurse calls, location tags and wearable readings.</summary>
+    private async Task AppsAsync(CancellationToken ct)
+    {
+        var sa = S<BrightPAS.Modules.Apps.StaffAppService>();
+        using (At(_today, 7))
+            for (var d = -1; d < 7; d++)
+            {
+                Got(await sa.SetOnCallAsync(new("General surgery registrar", _today.AddDays(d), "hreid", "twhitaker"), "roster", ct), "on call surgery");
+                Got(await sa.SetOnCallAsync(new("Anaesthetist on call", _today.AddDays(d), "bkowalski", "fgrant"), "roster", ct), "on call anaesthesia");
+                Got(await sa.SetOnCallAsync(new("Duty nurse manager", _today.AddDays(d), "roster", "nurse"), "roster", ct), "on call nursing");
+            }
+        var t0 = _clock.GetUtcNow().AddMinutes(-90);
+        using (DemoClock.At(t0))
+        {
+            var c = Got(await sa.StartAsync(new("Bed 4 drain output", P(53).Id, ["hreid"], "Drain has 250 ml fresh blood since 6am. BP stable. Can you review this morning?"), "nurse", ct), "conversation");
+            using (DemoClock.At(t0.AddMinutes(10)))
+                Ok(await sa.PostAsync(c.Id, "Thanks – I'll see them after the ward round, about 9:30.", "hreid", ct), "reply");
+            var pg = Got(await sa.PageAsync(new("Anaesthetist on call", BrightPAS.Modules.Apps.PagePriority.Urgent, "Pre-op patient with new chest pain in admissions, please review.", P(54).Id, "ext 4410"), "nurse", ct), "page 1");
+            using (DemoClock.At(t0.AddMinutes(3)))
+                Ok(await sa.AckAsync(pg.Id, "bkowalski", ct), "page ack");
+        }
+        using (DemoClock.At(t0.AddMinutes(60)))
+            Got(await sa.PageAsync(new("General surgery registrar", BrightPAS.Modules.Apps.PagePriority.Routine, "Discharge letter needs signing for room 6.", null, "ext 4402"), "nurse", ct), "page 2");
+
+        var k = S<BrightPAS.Modules.Apps.KioskService>();
+        using (At(_today, 7))
+        {
+            Got(await k.SavePlaceAsync(new(null, "Reception", "The main desk, straight ahead from the front doors.", null, true), "admin", ct), "place reception");
+            Got(await k.SavePlaceAsync(new(null, "Outpatient waiting room", "Turn left past reception; the waiting room is the second door on the right. Take a seat – we'll call your name.", "clinic", true), "admin", ct), "place clinic");
+            Got(await k.SavePlaceAsync(new(null, "Day surgery admissions", "Take the lift to level 1 and follow the green signs.", "surgery admission", true), "admin", ct), "place admissions");
+        }
+        using (DemoClock.At(_clock.GetUtcNow().AddMinutes(-10)))
+            await k.RecordAsync(P(50).Id, "kiosk", "General surgery clinic 08:30", true, "General surgery clinic", ct);
+        using (At(_today, 7, 30))
+            Got(await k.InterpreterAsync(new(null, P(54).Id, "Samoan", NzTime.FromLocal(_today.AddDays(1), new TimeOnly(10, 0)), 60, "Pre-anaesthetic clinic", true, BrightPAS.Modules.Apps.InterpreterStatus.Requested, null), "reception", ct), "interpreter");
+
+        var nc = S<BrightPAS.Modules.Apps.NurseCallService>();
+        var today = _clock.GetUtcNow().AddMinutes(-150);
+        string[] lines =
+        [
+            $"call,Room 3 Bed 1,Call,{today.AddMinutes(10):O}", $"answer,Room 3 Bed 1,{today.AddMinutes(13):O}",
+            $"call,Room 5,Bathroom,{today.AddMinutes(40):O}", $"answer,Room 5,{today.AddMinutes(46):O}",
+            $"call,Room 2 Bed 2,Emergency,{today.AddMinutes(75):O}", $"answer,Room 2 Bed 2,{today.AddMinutes(76):O}",
+            $"call,Room 6,Call,{today.AddMinutes(120):O}",
+        ];
+        using (DemoClock.At(_clock.GetUtcNow().AddMinutes(-5)))
+        {
+            Got(await nc.SaveTagAsync(new(null, "ST-0101", BrightPAS.Modules.Apps.TagKind.Staff, "Julie Martin (nurse manager)", null, true), "integration", ct), "tag staff");
+            Got(await nc.SaveTagAsync(new(null, "EQ-2001", BrightPAS.Modules.Apps.TagKind.Equipment, "Bladder scanner 1", null, true), "integration", ct), "tag scanner");
+            Got(await nc.SaveTagAsync(new(null, "EQ-2002", BrightPAS.Modules.Apps.TagKind.Equipment, "Infusion pump 7", null, true), "integration", ct), "tag pump");
+            Got(await nc.SaveTagAsync(new(null, "PT-3001", BrightPAS.Modules.Apps.TagKind.Patient, "Patient wristband", P(55).Id, true), "integration", ct), "tag patient");
+            var seen = new[] { $"seen,ST-0101,Ward 2 office,{today.AddMinutes(90):O}", $"seen,EQ-2001,Recovery bay 3,{today.AddMinutes(95):O}", $"seen,EQ-2002,Ward 2 store,{today.AddMinutes(60):O}", $"seen,PT-3001,Room 4,{today.AddMinutes(100):O}" };
+            var readings = new[] { $"reading,{P(55).Mrn},HeartRate,134,{today.AddMinutes(100):O},Wristband W-14", $"reading,{P(55).Mrn},SpO2,95,{today.AddMinutes(100):O},Wristband W-14", $"reading,{P(55).Mrn},Temperature,37.2,{today.AddMinutes(100):O},Wristband W-14" };
+            Ok((await nc.ImportAsync(string.Join("\n", lines.Concat(seen).Concat(readings)), "integration", ct)).Errors, "nurse call import");
+        }
+    }
+
+    /// <summary>0.77.0: a data quality run, demo peer figures (marked demo), cost rates and a costing run for the last 30 days, and registry cases
+    /// found for the last 60 days with one hernia case answered (sending stays with the quality manager).</summary>
+    /// <summary>0.80.0: LIS ranges by sex, a delta check and panels; laboratories, an imported request sheet, lab requests in each state, a result that came
+    /// back for one of our requests (with a GP copy to print, released to the patient's portal), a standing INR order due soon; online booking switched on
+    /// for one clinic, a short-notice list and a cancelled clinic time tomorrow. Times are offsets from now, so it works on any day.</summary>
+    private async Task BloodTestsAndBookingAsync(CancellationToken ct)
+    {
+        var lis = S<Lis.LisService>();
+        var tests = await lis.TestsAsync(ct);
+        Lis.LisTest Test(string code) => tests.Single(t => t.Code == code);
+        Ok(await lis.SaveRangesAsync(Test("HB").Id, [new("F", 16, 0, 115, 155, 70, 200), new("M", 16, 0, 130, 175, 70, 200), new(null, 0, 16, 105, 140, 70, 200)], "admin", ct), "LIS ranges");
+        Ok(await lis.SetDeltaAsync(Test("K").Id, 25, "admin", ct), "delta check");
+        Ok(await lis.SetDeltaAsync(Test("CREAT").Id, 30, "admin", ct), "delta check");
+        Ok(await lis.SavePanelAsync(new(null, "UE", "Electrolytes and renal", "NA,K,CREAT", true), "admin", ct), "LIS panel");
+        Ok(await lis.SavePanelAsync(new(null, "FBC", "Full blood count", "HB,WCC,PLT", true), "admin", ct), "LIS panel");
+
+        var lr = S<BrightPAS.Modules.LabRequests.LabRequestService>();
+        var awanui = Got(await lr.SaveDestinationAsync(new(null, "AWANUI", "Awanui Labs Nelson", BrightPAS.Modules.LabRequests.DestinationKind.Print, null, "DELTA", "AWANUI-NELSON", true), "admin", ct), "laboratory");
+        var medlab = Got(await lr.SaveDestinationAsync(new(null, "MEDLAB", "Medlab Central", BrightPAS.Modules.LabRequests.DestinationKind.Print, null, null, null, true), "admin", ct), "laboratory");
+        Got(await lr.SaveDestinationAsync(new(null, "OWNLAB", "TDS laboratory", BrightPAS.Modules.LabRequests.DestinationKind.OwnLab, null, null, null, true), "admin", ct), "laboratory");
+        Ok(await lr.SaveSettingsAsync(new("TDS", awanui.Id, 3, null), "admin", ct), "lab request settings");
+        var (items, sheetErrors) = BrightPAS.Modules.LabRequests.LabRequestService.ParseSheet(
+            "Section,Code,Name,Tube\nHaematology,FBC,Full blood count,EDTA (lavender)\nHaematology,INR,INR,Citrate (blue)\nChemistry,RENAL,Renal function,SST (gold)\nChemistry,LFT,Liver function,SST (gold)\nChemistry,HBA1C,HbA1c,EDTA (lavender)\nChemistry,LIPIDS,Lipids,SST (gold)\nMicrobiology,MSU,Urine culture,Urine (yellow)\n");
+        Ok(sheetErrors, "request sheet");
+        Got(await lr.SaveSheetAsync(new(null, "Medlab community request form", medlab.Id, items, true, "medlab-request-form.csv"), "admin", ct), "request sheet");
+
+        BrightPAS.Modules.LabRequests.LabRequest Req(int p, string[] codes, BrightPAS.Modules.LabRequests.RequestPriority pr, BrightPAS.Modules.LabRequests.RequestFunding f, string? acc, string notes,
+            BrightPAS.Modules.LabRequests.CopyTo[]? copies = null) =>
+            Got(lr.CreateAsync(new(P(p).Id, awanui.Id, null, codes, pr, f == BrightPAS.Modules.LabRequests.RequestFunding.Public && codes.Contains("GLUF"), f, acc, null, notes, "Dr Hamish Reid", "11DEM", copies), "hreid", ct).GetAwaiter().GetResult(), "lab request");
+        var now = _clock.GetUtcNow();
+        using (DemoClock.At(now.AddMinutes(-40))) Req(30, ["CBC", "CRP"], BrightPAS.Modules.LabRequests.RequestPriority.Urgent, BrightPAS.Modules.LabRequests.RequestFunding.Public, null, "Fever after surgery – ?wound infection");
+        using (DemoClock.At(now.AddHours(-3))) Req(31, ["GLUF", "LIPID", "HBA1C"], BrightPAS.Modules.LabRequests.RequestPriority.Routine, BrightPAS.Modules.LabRequests.RequestFunding.Public, null, "Annual diabetes review");
+        using (DemoClock.At(now.AddDays(-1)))
+        {
+            var acc = Req(32, ["CBC", "ELEC"], BrightPAS.Modules.LabRequests.RequestPriority.Routine, BrightPAS.Modules.LabRequests.RequestFunding.Acc, "AB12345", "Pre-op bloods – ACC knee arthroscopy");
+            Ok(await lr.SendAsync(acc.Id, "reception", null, ct), "send lab request");
+        }
+        // A result that came back for one of our requests: copy to the GP (to print) and released to the patient.
+        var pr = Enumerable.Range(33, 20).Select(P).First(x => x.Nhi is not null && x.DateOfBirth.Year > 1950);
+        var prIndex = _patients.IndexOf(pr);
+        BrightPAS.Modules.LabRequests.LabRequest back;
+        using (DemoClock.At(now.AddDays(-2)))
+        {
+            back = Req(prIndex, ["CBC", "FERR"], BrightPAS.Modules.LabRequests.RequestPriority.Routine, BrightPAS.Modules.LabRequests.RequestFunding.Private, null, "Tired – ?iron deficiency",
+                [new("Dr Mere Tipene (GP)", "22DEM", "Nelson Family Health", null)]);
+            Ok(await lr.SendAsync(back.Id, "reception", null, ct), "send lab request");
+        }
+        var at = now.AddHours(-6);
+        var raw = Oru("DL27001", pr.Nhi!, pr.FamilyName, pr.GivenNames, pr.DateOfBirth, pr.Sex == BirthSex.Female ? 'F' : 'M', at, "Full blood count", "CBC",
+            [("718-7", "Haemoglobin", "132", "g/L", "115-155", "N"), ("6690-2", "White cells", "6.1", "x10*9/L", "4.0-11.0", "N"), ("777-3", "Platelets", "241", "x10*9/L", "150-400", "N"), ("2276-4", "Ferritin", "64", "ug/L", "20-300", "N")])
+            .Replace("OBR|1|TDSDL27001|", $"OBR|1|{back.Number}|", StringComparison.Ordinal);
+        var ingest = await S<LabService>().IngestAsync(raw, "Delta lab (demo)", "lab-interface", ct);
+        if (ingest.Outcome != LabMessageOutcome.Accepted) throw new InvalidOperationException("Demo data – lab request result: " + ingest.Error);
+        await S<BrightPAS.Web.Integration.LabRequestLinks>().ScanResultsAsync(now.AddDays(-1), ct);
+        await lr.SendCopiesAsync((_, _) => Task.FromResult<string?>(null), ct);
+        Ok(await lr.ReleaseAsync(ingest.ReportIds[0], pr.Id, "Your blood count and iron levels are normal – no action needed.", "hreid", ct), "release result");
+        Got(await lr.CreateStandingAsync(new(P(34).Id, "Monthly INR (warfarin)", ["INR"], awanui.Id, 28, 6, _today.AddDays(2), null, "Warfarin for atrial fibrillation – target INR 2–3", "Dr Hamish Reid", "11DEM"), "hreid", ct), "standing order");
+        Got(await lr.CreateStandingAsync(new(P(35).Id, "3-monthly HbA1c", ["HBA1C"], awanui.Id, 91, 4, _today.AddDays(40), null, "Type 2 diabetes", "Dr Hamish Reid", null), "hreid", ct), "standing order");
+
+        // Booking: the general surgery clinic open online (patients and rooms, follow-ups only), a session next week, a short-notice list, a freed time tomorrow.
+        var opd = S<Opd.OutpatientService>();
+        var clinics = await opd.ClinicsAsync(ct);
+        var gsurg = clinics.Single(c => c.Code == "GSURG");
+        var preop = clinics.Single(c => c.Code == "PREOP");
+        Got(await opd.AddSessionAsync(new(gsurg.Id, _today.AddDays(7), new(9, 0), new(12, 0), null), "admin", ct), "clinic session");
+        var sb = S<BrightPAS.Modules.LabRequests.SelfBookService>();
+        await sb.SaveSettingsAsync(new(true, true), "admin", ct);
+        Ok(await sb.SaveOnlineClinicAsync(new(gsurg.Id, true, true, false, 28, 24, "Follow-up visits only. For a first visit your GP sends a referral."), "admin", ct), "online clinic");
+        var tomorrow = (await opd.DayAsync(_today.AddDays(1), preop.Id, null, ct)).Single();
+        var gone = Got(await opd.BookAsync(new(tomorrow.Id, P(36).Id, new(11, 0), Opd.VisitKind.New, Opd.VisitMode.InPerson, "Pre-anaesthetic assessment – hernia"), "reception", ct), "appointment");
+        Ok(await opd.CancelAsync(gone.Id, "Patient unwell – will rebook", "reception", ct), "cancel appointment");
+        Got(await sb.AddShortNoticeAsync(new(P(37).Id, BrightPAS.Modules.LabRequests.ShortNoticeKind.Clinic, preop.Id, null, null, 30, 2, "1234567", "Lives 5 minutes away – happy to come any time"), "reception", ct), "short-notice entry");
+        Got(await sb.AddShortNoticeAsync(new(P(38).Id, BrightPAS.Modules.LabRequests.ShortNoticeKind.Theatre, null, "Mr Tom Whitaker", "Laparoscopic cholecystectomy", 90, 48, "12345", "Pre-assessed and ready"), "reception", ct), "short-notice entry");
+    }
+
+    /// <summary>0.81.0: a signed and a waiting e-signature request, calls, chats and a draft campaign, a carer's portal link, medical certificates and a record request waiting for its check.</summary>
+    // 0.82.0 equity, funding and workplace. Times are relative to now (never a weekday or a date).
+    /// <summary>0.83.0 AI and devices: an accepted AI summary, a demo pump drug library with a running infusion, alarm rules and alarms, and two cabinets with an override and a count to review.</summary>
+    /// <summary>A small demo photo (a pink-to-red gradient PNG) – real photos come from a phone camera.</summary>
+    private static byte[] DemoPng(int w, int h)
+    {
+        static void Chunk(Stream o, string type, byte[] data)
+        {
+            var len = new[] { (byte)(data.Length >> 24), (byte)(data.Length >> 16), (byte)(data.Length >> 8), (byte)data.Length };
+            o.Write(len);
+            var td = System.Text.Encoding.ASCII.GetBytes(type).Concat(data).ToArray();
+            o.Write(td);
+            var crc = 0xFFFFFFFFu;
+            foreach (var bt in td)
+            {
+                crc ^= bt;
+                for (var k = 0; k < 8; k++) crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
+            }
+            crc ^= 0xFFFFFFFFu;
+            o.Write([(byte)(crc >> 24), (byte)(crc >> 16), (byte)(crc >> 8), (byte)crc]);
+        }
+        using var raw = new MemoryStream();
+        for (var y = 0; y < h; y++)
+        {
+            raw.WriteByte(0);
+            for (var x = 0; x < w; x++)
+            {
+                var d = Math.Sqrt(Math.Pow(x - w / 2.0, 2) + Math.Pow(y - h / 2.0, 2)) / (w / 2.0);
+                raw.Write([(byte)Math.Clamp(250 - 40 * d, 0, 255), (byte)Math.Clamp(120 + 90 * d, 0, 255), (byte)Math.Clamp(130 + 80 * d, 0, 255)]);
+            }
+        }
+        using var z = new MemoryStream();
+        using (var zs = new System.IO.Compression.ZLibStream(z, System.IO.Compression.CompressionLevel.Optimal, true)) raw.WriteTo(zs);
+        using var o = new MemoryStream();
+        o.Write([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+        Chunk(o, "IHDR", [(byte)(w >> 24), (byte)(w >> 16), (byte)(w >> 8), (byte)w, (byte)(h >> 24), (byte)(h >> 16), (byte)(h >> 8), (byte)h, 8, 2, 0, 0, 0]);
+        Chunk(o, "IDAT", z.ToArray());
+        Chunk(o, "IEND", []);
+        return o.ToArray();
+    }
+
+    /// <summary>0.85.0: the suggested recovery order, a past rehearsal measured against the targets, two drills and the suggested alert rules.</summary>
+    /// <summary>0.86.0: passkeys and badge tap on, a badge for the nurse (PIN 2468), user sync ready but off, and an access review under way.</summary>
+    /// <summary>0.87.0 (ADR 0104): two print locations – the admissions desk (found by address) and the nurses' station (picked by hand, e.g. on Citrix).</summary>
+    private async Task DeploymentAsync(CancellationToken ct)
+    {
+        var printers = await S<LabelService>().PrintersAsync(true, ct);
+        Guid? P(string name) => printers.FirstOrDefault(p => p.Name == name)?.Id;
+        var locations = S<BrightPAS.Web.Security.PrintLocationService>();
+        Ok(await locations.SaveAsync(new(null, "ADM-DESK", "Admissions desk", "192.168.1.0/25", P("Admissions wristbands (Zebra)"), P("Reception labels (Zebra)"), "ADM-LASER01", true), "admin", ct), "print location");
+        Ok(await locations.SaveAsync(new(null, "NURSES", "Nurses' station", "", P("Admissions wristbands (Zebra)"), P("Nurses' station labels (DYMO)"), "NURSES-LASER", true), "admin", ct), "print location");
+    }
+
+    private async Task AccessAsync(CancellationToken ct)
+    {
+        var access = S<BrightPAS.Web.Security.AccessService>();
+        await access.SaveSettingsAsync(new(Passkeys: true, SmartCard: false, CardRevocationCheck: true, Badge: true, BadgeShiftHours: 12, AutoLockDays: 0, KeyRotationDays: 90), "admin");
+        await access.AddCredentialAsync(new("badge", "nurse", "DEMO-BADGE-0001", "2468", "Demo ward badge"), "admin");
+        await access.AddCredentialAsync(new("badge", "nurse2", "DEMO-BADGE-0002", "1357", "Demo theatre badge"), "admin");
+        await S<BrightPAS.Web.Security.ScimService>().SaveAsync(false, DefaultRoles.Nurse, "admin");
+        var (_, review) = await access.StartReviewAsync(new("Quarterly access check", "all", NzTime.NzDate(_clock.GetUtcNow()).AddDays(14)), "admin");
+        if (review is null) return;
+        foreach (var i in await access.ItemsAsync(review.Id))
+        {
+            if (i.UserName is "nurse" or "reception" or "finance" or "admin")
+                await access.DecideAsync(review.Id, new(i.Id, "Keep", null, null), "quality");
+            else if (i.UserName == "reception2")
+                await access.DecideAsync(review.Id, new(i.Id, "Deactivate", null, "Demo: left in November – decision applies when the review is closed."), "quality");
+        }
+    }
+
+    private async Task ResilienceAsync(CancellationToken ct)
+    {
+        var res = S<BrightPAS.Web.Security.ResilienceService>();
+        await res.LoadSuggestedAsync("admin", ct);
+        var db = S<PasDbContext>();
+        var systems = await db.RecoverySystems.OrderBy(x => x.Order).ToListAsync(ct);
+        var start = _clock.GetUtcNow().AddDays(-30).AddHours(-3);
+        var inc = new BrightPAS.Core.Resilience.RecoveryIncident
+        {
+            Id = Guid.NewGuid(),
+            Number = "RC000001",
+            Title = "Rehearsal: server room power failure",
+            Kind = "Rehearsal",
+            IsRehearsal = true,
+            StartedAt = start,
+            StartedBy = "admin",
+            EndedAt = start.AddHours(5),
+            EndedBy = "admin",
+            Summary = "All tier 1 areas back within target except laboratory (supplier slow to restart the results feed)."
+        };
+        db.RecoveryIncidents.Add(inc);
+        db.RecoveryEvents.Add(new() { IncidentId = inc.Id, At = start, Kind = "Started", By = "admin", Note = "Rehearsal: server room power failure" });
+        var at = start.AddMinutes(10);
+        foreach (var x in systems.Where(x => x.Kind == "area"))
+        {
+            db.RecoveryEvents.Add(new() { IncidentId = inc.Id, SystemId = x.Id, At = start, Kind = "Down", By = "admin" });
+            at = at.AddMinutes(x.Name.StartsWith("Laboratory", StringComparison.Ordinal) ? 95 : 12);
+            db.RecoveryEvents.Add(new() { IncidentId = inc.Id, SystemId = x.Id, At = at, Kind = "Restored", By = "admin" });
+        }
+        db.RecoveryEvents.Add(new() { IncidentId = inc.Id, At = inc.EndedAt.Value, Kind = "Ended", By = "admin", Note = inc.Summary });
+        db.RestoreDrills.Add(new() { Id = Guid.NewGuid(), Kind = "Backup restore", StartedAt = _clock.GetUtcNow().AddDays(-25), Minutes = 48, DataLossMinutes = 15, Passed = true, By = "admin", Notes = "Restored last night's backup and the logs onto the standby server; integrity check passed." });
+        db.RestoreDrills.Add(new() { Id = Guid.NewGuid(), Kind = "Recovery order rehearsal", StartedAt = start, Minutes = 300, DataLossMinutes = 0, Passed = true, By = "admin", Notes = "RC000001." });
+        await db.SaveChangesAsync(ct);
+        var metrics = S<BrightPAS.Web.Security.MetricsService>();
+        await metrics.LoadSuggestedRulesAsync(ct);
+        await metrics.EvaluateAsync(ct);
+    }
+
+    private async Task StudiesAsync(CancellationToken ct)
+    {
+        // Research (0.88.0): a recruiting colonoscopy study that uses Māori data (ethics ends in 40 days, so a reminder shows), two participants
+        // (one on an old consent version, so re-consent is flagged), one withdrawn, a "no research contact" patient, a visit schedule with
+        // a sponsor/hospital split and a baseline visit done; and a registry study still setting up (no locality approval yet).
+        var st = S<BrightPAS.Modules.Studies.StudyService>();
+        BrightPAS.Modules.Studies.StudyEdit Bowel(Guid? id, BrightPAS.Modules.Studies.StudyStatus status, string consent) => new(id, "BOWEL-PREP (DEMO)",
+            "Low-volume versus standard bowel preparation before day-case colonoscopy: a randomised trial (DEMO)", BrightPAS.Modules.Studies.TrialRegistry.Anzctr, "ACTRN12626000123456",
+            BrightPAS.Modules.Studies.StudyKind.Interventional, "Phase 4", "Te Tauihu Gut Health Trust (DEMO)", "Dr Anika Lindqvist", "Research office, ext 4410", status, 120, consent, 40, 80,
+            BrightPAS.Modules.Studies.StudySex.Any, "colonoscopy", "Previous bowel resection; pregnancy; kidney disease stage 4 or 5", true,
+            "Collective benefit: results shared with Te Tauihu iwi health board. Authority to control: Māori data governed by the Kaitiaki group. Responsibility: annual hui. Ethics: no secondary use without approval.",
+            "Kaitiaki Rangahau group (DEMO)", "Randomised bowel prep – check the arm before giving prep instructions.");
+        var (bowel, be) = await st.SaveAsync(Bowel(null, BrightPAS.Modules.Studies.StudyStatus.SettingUp, "v2.0"), "research", ct);
+        Ok(be, "study");
+        Ok(await st.SaveApprovalAsync(new(null, bowel!.Value, BrightPAS.Modules.Studies.ApprovalKind.Ethics, "HDEC Northern B (DEMO)", "2025 FULL 12345", "v1", _today.AddDays(-400), _today.AddDays(-325), _today.AddDays(40), BrightPAS.Modules.Studies.ApprovalStatus.Approved, null), "research", ct), "approval");
+        Ok(await st.SaveApprovalAsync(new(null, bowel.Value, BrightPAS.Modules.Studies.ApprovalKind.Locality, "Research office (DEMO)", "LA-2025-031", null, _today.AddDays(-320), _today.AddDays(-300), _today.AddDays(400), BrightPAS.Modules.Studies.ApprovalStatus.Approved, null), "research", ct), "approval");
+        Ok(await st.SaveApprovalAsync(new(null, bowel.Value, BrightPAS.Modules.Studies.ApprovalKind.MaoriConsultation, "Māori health advisor (DEMO)", "MC-2025-07", null, _today.AddDays(-340), _today.AddDays(-330), null, BrightPAS.Modules.Studies.ApprovalStatus.Approved, "Supported with conditions: results back to the iwi health board."), "research", ct), "approval");
+        Ok((await st.SaveAsync(Bowel(bowel, BrightPAS.Modules.Studies.StudyStatus.Recruiting, "v2.0"), "research", ct)).Errors, "study recruiting");
+
+        // The visit schedule before anyone is enrolled, so enrolment makes the visits.
+        var sv = S<BrightPAS.Modules.Studies.StudyVisitService>();
+        Ok(await sv.SaveScheduleAsync(new(null, bowel.Value, "Baseline (procedure day)", 0, 0, 0,
+            [new("Research questionnaire", BrightPAS.Modules.Studies.PaidBy.Sponsor, 80m), new("Study bowel preparation kit", BrightPAS.Modules.Studies.PaidBy.Sponsor, 45m),
+             new("Colonoscopy", BrightPAS.Modules.Studies.PaidBy.Hospital, 1450m)]), "research", ct), "schedule");
+        Ok(await sv.SaveScheduleAsync(new(null, bowel.Value, "Day 7 phone call", 7, 1, 3, [new("Research phone follow-up", BrightPAS.Modules.Studies.PaidBy.Sponsor, 60m)]), "research", ct), "schedule");
+        Ok(await sv.SaveScheduleAsync(new(null, bowel.Value, "Day 30 review", 30, 3, 7,
+            [new("Full blood count and electrolytes", BrightPAS.Modules.Studies.PaidBy.Sponsor, 35m), new("Clinic review", BrightPAS.Modules.Studies.PaidBy.Hospital, 180m)]), "research", ct), "schedule");
+
+        async Task<Guid> Enrol(int pi, string version, string? arm)
+        {
+            var (id, errors) = await st.EnrolAsync(new(bowel.Value, P(pi).Id, version, _today, BrightPAS.Modules.Studies.ConsentMethod.Written, "Aroha Ngata", true, pi == 81, arm), "research", ct);
+            Ok(errors, "enrol");
+            await sv.MakeVisitsAsync(id!.Value, "research", ct);
+            return id.Value;
+        }
+        var first = await Enrol(80, "v2.0", "Low volume");
+        await Enrol(81, "v2.0", "Standard");
+        var third = await Enrol(82, "v2.0", "Low volume");
+        Ok((await st.EndAsync(third, new(BrightPAS.Modules.Studies.ParticipantStatus.Withdrawn, _today, BrightPAS.Modules.Studies.WithdrawScope.NoMoreVisits, "Moving away – happy for data so far to be used"), "research", ct)).Errors, "withdraw");
+        await sv.CancelDueAsync(third, "research", ct);
+        // A new consent form: everyone still enrolled must re-consent; the second participant already has.
+        Ok((await st.SaveAsync(Bowel(bowel, BrightPAS.Modules.Studies.StudyStatus.Recruiting, "v3.0"), "research", ct)).Errors, "consent version");
+        var second = (await st.GetAsync(bowel.Value, ct))!.Participants.First(p => p.PatientId == P(81).Id).Id;
+        Ok(await st.ReconsentAsync(second, new("v3.0", _today, BrightPAS.Modules.Studies.ConsentMethod.Written, "Aroha Ngata"), "research", ct), "reconsent");
+        Ok(await st.SetContactAsync(new(P(83).Id, false, "Does not want to be approached about research"), "reception", ct), "contact preference");
+        Ok(await st.SetContactAsync(new(P(84).Id, true, null), "reception", ct), "contact preference");
+        var baseline = (await sv.VisitsAsync(null, P(80).Id, null, null, ct)).First(v => v.Name.StartsWith("Baseline", StringComparison.Ordinal));
+        Ok(await sv.RecordAsync(baseline.Id, new(BrightPAS.Modules.Studies.VisitStatus.Done, _today, baseline.Items.Select(i => i.Id).ToList(), null), "nurse", ct), "study visit");
+
+        Ok(await st.SavePublicationAsync(new(null, bowel.Value, "Feasibility of low-volume bowel preparation in a regional day-surgery unit: a pilot (DEMO)", "NZ Medical Journal (DEMO)",
+            _today.Year - 1, "10.5555/demo.2025.001", true, true, false, null), "research", ct), "publication");
+
+        var (hernia, he) = await st.SaveAsync(new(null, "HERNIA-MESH (DEMO)", "Long-term outcomes of mesh hernia repair: a multi-centre registry study (DEMO)",
+            BrightPAS.Modules.Studies.TrialRegistry.ClinicalTrialsGov, "NCT06123456", BrightPAS.Modules.Studies.StudyKind.Registry, null, "Australasian Hernia Registry (DEMO)", "Dr James Reid",
+            null, BrightPAS.Modules.Studies.StudyStatus.SettingUp, 300, "v1.0", 18, null, BrightPAS.Modules.Studies.StudySex.Any, "hernia", null, false, null, null, null), "research", ct);
+        Ok(he, "study");
+        Ok(await st.SaveApprovalAsync(new(null, hernia!.Value, BrightPAS.Modules.Studies.ApprovalKind.Ethics, "HDEC Central (DEMO)", "2026 EXP 22001", "v1", _today.AddDays(-60), _today.AddDays(-20), _today.AddYears(3), BrightPAS.Modules.Studies.ApprovalStatus.Approved, null), "research", ct), "approval");
+        Ok(await st.SaveApprovalAsync(new(null, hernia.Value, BrightPAS.Modules.Studies.ApprovalKind.Locality, "Research office (DEMO)", null, null, _today.AddDays(-10), null, null, BrightPAS.Modules.Studies.ApprovalStatus.Pending, "Waiting for the contract"), "research", ct), "approval");
+
+        await Research2Async(bowel.Value, first, second, ct);
+    }
+
+    private async Task Research2Async(Guid bowel, Guid first, Guid second, CancellationToken ct)
+    {
+        // Research 2 (0.89.0): a mild expected event, a SUSAR sent to the sponsor (regulator clock running), trial kits with two dispensed,
+        // two stored samples (one kept for future use), a budget with a grant line, a sponsor invoice, a monitor grant and an approved TRE project.
+        var now = _clock.GetUtcNow();
+        var ae = S<BrightPAS.Modules.Studies.AdverseEventService>();
+        var (a1, ae1) = await ae.RecordAsync(new(first, "Nausea after bowel preparation (DEMO)", "Settled with anti-nausea medicine", _today, now.AddHours(-3), BrightPAS.Modules.Studies.AeSeverity.Mild, false, null,
+            BrightPAS.Modules.Studies.Causality.Probable, true, "None", null), "nurse", ct);
+        Ok(ae1, "adverse event");
+        Ok(await ae.OutcomeAsync(a1!.Value, new(BrightPAS.Modules.Studies.AeOutcome.Recovered, _today, "None"), "nurse", ct), "adverse event outcome");
+        var (a2, ae2) = await ae.RecordAsync(new(second, "Low blood pressure needing overnight stay (DEMO)", "Dizzy and BP 82/50 in recovery; IV fluids, kept overnight", _today, now.AddHours(-20),
+            BrightPAS.Modules.Studies.AeSeverity.Severe, true, "Hospital stay", BrightPAS.Modules.Studies.Causality.Possible, false, "Study prep stopped", BrightPAS.Modules.Studies.Regulator.Medsafe), "bkowalski", ct);
+        Ok(ae2, "SUSAR");
+        Ok(await ae.ReportAsync(a2!.Value, new(BrightPAS.Modules.Studies.ReportTo.Sponsor, false, now.AddHours(-18), "SPONSOR-SAE-0007 (DEMO)"), "research", ct), "sponsor report");
+
+        var tm = S<BrightPAS.Modules.Studies.TrialMedService>();
+        Ok((await tm.ReceiveAsync(new(bowel, ["BP-1001", "BP-1002", "BP-1003"], "Low-volume preparation (DEMO)", "LOT-A12", _today.AddDays(180), 1, "Pharmacy trial cupboard"), "pharmacist", ct)).Errors, "kits");
+        Ok((await tm.ReceiveAsync(new(bowel, ["BP-1004", "BP-1005", "BP-1006"], "Standard preparation (DEMO)", "LOT-B07", _today.AddDays(180), 1, "Pharmacy trial cupboard"), "pharmacist", ct)).Errors, "kits");
+        var kits = await tm.KitsAsync(bowel, ct);
+        Ok(await tm.DispenseAsync(kits.First(k => k.KitNumber == "BP-1001").Id, first, "pharmacist", ct), "dispense");
+        Ok(await tm.DispenseAsync(kits.First(k => k.KitNumber == "BP-1004").Id, second, "pharmacist", ct), "dispense");
+
+        var bio = S<BrightPAS.Modules.Studies.BiobankService>();
+        Ok((await bio.CollectAsync(new(second, BrightPAS.Modules.Studies.SampleKind.Serum, 2m, "mL", now.AddHours(-26), true, "Freezer A (-80)", "R1", "B1", "A1", null), "research", ct)).Errors, "sample");
+        Ok((await bio.CollectAsync(new(second, BrightPAS.Modules.Studies.SampleKind.Plasma, 2m, "mL", now.AddHours(-26), false, "Freezer A (-80)", "R1", "B1", "A2", null), "research", ct)).Errors, "sample");
+        Ok((await bio.CollectAsync(new(first, BrightPAS.Modules.Studies.SampleKind.Stool, 5m, "g", now.AddHours(-30), false, "Freezer A (-80)", "R1", "B1", "A3", null), "research", ct)).Errors, "sample");
+
+        var fin = S<BrightPAS.Modules.Studies.ResearchFinanceService>();
+        Ok(await fin.SaveLineAsync(new(null, bowel, "Per participant fee", BrightPAS.Modules.Studies.BudgetKind.PerParticipant, 900m, 120, null), "research", ct), "budget");
+        Ok(await fin.SaveLineAsync(new(null, bowel, "Study start-up (ethics, pharmacy set-up)", BrightPAS.Modules.Studies.BudgetKind.Fixed, 6500m, 1, null), "research", ct), "budget");
+        Ok(await fin.SaveLineAsync(new(null, bowel, "Research nurse time", BrightPAS.Modules.Studies.BudgetKind.Fixed, 38000m, 1, "HRC project grant (DEMO)"), "research", ct), "budget");
+        Ok(await fin.SaveLineAsync(new(null, bowel, "Hospital overhead", BrightPAS.Modules.Studies.BudgetKind.Overhead, 16000m, 1, null), "research", ct), "budget");
+        Ok((await fin.InvoiceAsync(bowel, _today.AddDays(-30), _today, "research", ct)).Errors, "sponsor invoice");
+
+        var rd = S<BrightPAS.Modules.Studies.ResearchDataService>();
+        Ok(await rd.GrantAsync(new(bowel, "monitor", "Te Tauihu Gut Health Trust CRO (DEMO)", _today.AddDays(90)), "privacy", ct), "monitor grant");
+        var (proj, pe) = await rd.RequestAsync(new("Colonoscopy numbers by age and region (DEMO)", "Plan recruitment for the next bowel study", "2026 EXP 30001", null), "research", ct);
+        Ok(pe, "research project");
+        Ok(await rd.DecideAsync(proj!.Value, true, _today.AddDays(180), "privacy", ct), "research project approval");
+    }
+
+    private async Task SafetyAsync(CancellationToken ct)
+    {
+        // Medicines reconciliation: one patient reconciled on admission (metformin held for fasting), one waiting.
+        var mr = S<BrightPAS.Modules.Safety.MedRecService>();
+        foreach (var (pi, med, dose, freq, src) in new[]
+        {
+            (70, "Metformin", "500 mg", "twice daily", BrightPAS.Modules.Safety.MedSource.Patient), (70, "Cilazapril", "2.5 mg", "daily", BrightPAS.Modules.Safety.MedSource.GeneralPractice),
+            (70, "Atorvastatin", "40 mg", "at night", BrightPAS.Modules.Safety.MedSource.Pharmacy), (71, "Levothyroxine", "100 mcg", "daily", BrightPAS.Modules.Safety.MedSource.Patient),
+            (71, "Omeprazole", "20 mg", "daily", BrightPAS.Modules.Safety.MedSource.Pharmacy),
+        })
+            Ok(await mr.SaveHomeMedAsync(new(null, P(pi).Id, med, dose, "oral", freq, src, _today.AddDays(-1), null), "nurse", ct), "home medicine");
+        var home = await mr.HomeMedsAsync(P(70).Id, ct);
+        Ok((await mr.CompleteAsync(new(P(70).Id, BrightPAS.Modules.Safety.RecStage.Admission, ["Patient", "GP practice"], null,
+            home.Select(h => new BrightPAS.Modules.Safety.RecItemSubmit(h.Id, h.Medicine, null, h.Medicine == "Metformin" ? BrightPAS.Modules.Safety.RecDecision.Withhold : BrightPAS.Modules.Safety.RecDecision.Continue,
+                h.Medicine == "Metformin" ? "Fasting for surgery – restart when eating" : null)).ToList()), "bkowalski", ct)).Errors, "reconciliation");
+
+        // Safeguarding: two screens (one asked, one not – not alone), an open restraint event with a check, and one ended and debriefed.
+        var sg = S<BrightPAS.Modules.Safety.SafeguardingService>();
+        Ok((await sg.RecordAsync(new(P(72).Id, BrightPAS.Modules.Safety.ScreenKind.FamilyViolence, true, null, false, BrightPAS.Modules.Safety.RiskLevel.None, null, null), "nurse", ct)).Errors, "screen");
+        Ok((await sg.RecordAsync(new(P(73).Id, BrightPAS.Modules.Safety.ScreenKind.FamilyViolence, false, BrightPAS.Modules.Safety.NotAskedReason.NotAlone, false, BrightPAS.Modules.Safety.RiskLevel.None, null, "Partner stayed – ask at the next visit."), "nurse", ct)).Errors, "screen");
+        var rs = S<BrightPAS.Modules.Safety.RestraintService>();
+        var (r1, re1) = await rs.StartAsync(new(P(74).Id, BrightPAS.Modules.Safety.RestraintKind.Physical, "Surgical ward", "Delirium after anaesthetic – pulling at the IV line", "Reassurance, low lighting, whānau at the bedside, line covered", "Dr Ben Hall"), "nurse", ct);
+        Ok(re1, "restraint");
+        Ok(await rs.CheckAsync(r1!.Value, new(true, true, true, "Settling"), "nurse", ct), "restraint check");
+        var (r2, re2) = await rs.StartAsync(new(P(75).Id, BrightPAS.Modules.Safety.RestraintKind.Environmental, "Recovery", "Climbing out of bed after sedation", "One-to-one nursing, bed lowered", "Charge nurse"), "nurse2", ct);
+        Ok(re2, "restraint");
+        Ok(await rs.EndAsync(r2!.Value, new("Settled after 10 minutes", false), "nurse2", ct), "restraint end");
+        Ok(await rs.DebriefAsync(r2.Value, "Patient did not remember; family told. Lower the bed earlier next time.", "nurse2", ct), "restraint debrief");
+
+        // Clinical photos: a pressure injury photographed twice, getting smaller.
+        var ph = S<BrightPAS.Modules.Safety.ClinicalPhotoService>();
+        var (w, we) = await ph.SaveWoundAsync(new(null, P(76).Id, BrightPAS.Modules.Safety.PhotoKind.PressureInjury, "Sacrum", "Stage 2", _today.AddDays(-7), null), "nurse", ct);
+        Ok(we, "wound");
+        Ok((await ph.UploadAsync(new(P(76).Id, w, BrightPAS.Modules.Safety.PhotoKind.PressureInjury, "Sacrum", BrightPAS.Modules.Safety.PhotoConsent.Verbal, 32, 24, 3, "First photo"), DemoPng(96, 72), "nurse", ct)).Errors, "photo");
+        Ok((await ph.UploadAsync(new(P(76).Id, w, BrightPAS.Modules.Safety.PhotoKind.PressureInjury, "Sacrum", BrightPAS.Modules.Safety.PhotoConsent.Verbal, 22, 16, 2, "Healing well"), DemoPng(72, 56), "nurse", ct)).Errors, "photo");
+
+        // Theatre utilisation: two delay reasons on the most recent past list (times come from the theatre list itself).
+        var th = S<BrightPAS.Modules.Theatre.TheatreDbContext>();
+        var last = await th.Sessions.AsNoTracking().Where(x => x.Date < _today && !x.IsCancelled && x.Bookings.Any(b => b.TheatreIn != null)).OrderByDescending(x => x.Date).FirstOrDefaultAsync(ct);
+        if (last is not null)
+        {
+            var tu = S<BrightPAS.Modules.Safety.TheatreUtilService>();
+            Ok(await tu.RecordDelayAsync(new(last.Id, null, 12, BrightPAS.Modules.Safety.DelayReason.PatientNotReady, "Consent form not signed"), "nurse2", ct), "delay");
+            Ok(await tu.RecordDelayAsync(new(last.Id, null, 8, BrightPAS.Modules.Safety.DelayReason.EquipmentOrTrays, "Tray from CSSD late"), "nurse2", ct), "delay");
+        }
+    }
+
+    private async Task SmartAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        // AI assistant (built-in engine – no AI): a summary an anaesthetist accepted.
+        var ai = S<BrightPAS.Modules.Smart.AiAssistantService>();
+        var facts = await S<BrightPAS.Web.Integration.RecordDigest>().FactsAsync(P(66).Id, ct);
+        var (ar, ae) = await ai.AskAsync(new(P(66).Id, BrightPAS.Modules.Smart.AssistKind.Summary, null), facts, [], "bkowalski", ct);
+        Ok(ae, "AI summary");
+        Ok(await ai.DecideAsync(ar!.Id, new(true, null, null), "bkowalski", ct), "AI decision");
+
+        // Smart pumps: a demo drug library (illustrative limits – load your own), four pumps and two infusions.
+        var pu = S<BrightPAS.Modules.Smart.PumpService>();
+        foreach (var d in new BrightPAS.Modules.Smart.DrugEdit[]
+        {
+            new(null, "Noradrenaline (DEMO)", "ICU", 80m, "4 mg in 50 mL", BrightPAS.Modules.Smart.DoseUnit.McgPerKgPerMin, 0.02m, 0.5m, 0.01m, 1m, true),
+            new(null, "Insulin (DEMO)", "ICU", 1m, "50 units in 50 mL", BrightPAS.Modules.Smart.DoseUnit.UnitsPerHour, 0.5m, 10m, 0.1m, 20m, true),
+            new(null, "Heparin (DEMO)", "Surgical ward", 500m, "25,000 units in 50 mL", BrightPAS.Modules.Smart.DoseUnit.UnitsPerHour, 500m, 2000m, 100m, 2500m, true),
+            new(null, "Propofol 1% (DEMO)", "Theatre", 10m, "10 mg/mL", BrightPAS.Modules.Smart.DoseUnit.MgPerKgPerHour, 1m, 6m, 0.5m, 12m, true),
+            new(null, "Sodium chloride 0.9% (DEMO)", "Surgical ward", 1m, "1000 mL bag", BrightPAS.Modules.Smart.DoseUnit.MlPerHour, 10m, 250m, 1m, 999m, true),
+        })
+            Ok(await pu.SaveDrugAsync(d, "pharmacist", ct), "pump drug");
+        foreach (var (serial, ward, bed) in new[] { ("PUMP-001", "ICU", "Bed 1"), ("PUMP-002", "ICU", "Bed 2"), ("PUMP-003", "Surgical ward", "Bed 4"), ("PUMP-004", "Recovery", "Bay 2") })
+            Ok(await pu.SavePumpAsync(new(null, serial, "Demo smart pump", ward, bed, true), "pharmacist", ct), "pump");
+
+        // Alarm routing rules (set up before the pump events so a rate difference raises an alarm).
+        var al = S<BrightPAS.Modules.Smart.AlarmService>();
+        foreach (var r in new BrightPAS.Modules.Smart.AlarmRuleEdit[]
+        {
+            new(null, "Emergency calls", BrightPAS.Modules.Smart.AlarmSource.NurseCall, "Emergency", null, BrightPAS.Modules.Smart.AlarmPriority.High, "Nurse", "Anaesthetist", "user:roster", 30, true),
+            new(null, "All nurse calls", BrightPAS.Modules.Smart.AlarmSource.NurseCall, null, null, BrightPAS.Modules.Smart.AlarmPriority.Medium, "Nurse", "user:roster", null, 120, true),
+            new(null, "Pump alarms", BrightPAS.Modules.Smart.AlarmSource.Pump, null, null, BrightPAS.Modules.Smart.AlarmPriority.High, "Nurse", "Anaesthetist", null, 60, true),
+            new(null, "ICU monitors", BrightPAS.Modules.Smart.AlarmSource.Monitor, null, "ICU", BrightPAS.Modules.Smart.AlarmPriority.High, "Nurse", "Anaesthetist", null, 45, true),
+        })
+            Ok(await al.SaveRuleAsync(r, "admin", ct), "alarm rule");
+
+        var lib = await pu.LibraryAsync(false, ct);
+        var nor = lib.Single(d => d.Drug.StartsWith("Noradrenaline", StringComparison.Ordinal));
+        var ins = lib.Single(d => d.Drug.StartsWith("Insulin", StringComparison.Ordinal));
+        var (o1, oe1) = await pu.OrderAsync(new(P(66).Id, nor.Id, 0.1m, 70m, 50m, "ICU", null, null), "bkowalski", ct);
+        Ok(oe1, "pump order");
+        Ok((await pu.SendAsync(o1!.Id, "PUMP-001", "nurse", ct)).Errors, "pump send");
+        var t0 = now.AddMinutes(-50).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
+        var t1 = now.AddMinutes(-20).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
+        Ok((await pu.ImportEventsAsync($"serial,time,event,rate,volume,message\nPUMP-001,{t0},start,5.25,0,\nPUMP-001,{t1},rate,6.5,3.1,Rate changed at the pump", "integration", ct)).Errors, "pump events");
+        Ok((await pu.OrderAsync(new(P(67).Id, ins.Id, 2m, null, 50m, "ICU", null, null), "fgrant", ct)).Errors, "pump order");
+
+        // Alarms: an ICU monitor alarm that was answered and an open nurse call.
+        var (m1, me1) = await al.RaiseAsync(new(BrightPAS.Modules.Smart.AlarmSource.Monitor, "SpO2 low", "ICU", "Bed 2", P(67).Id, "MON-ICU-2", "SpO2 88%", null), "integration", ct);
+        Ok(me1, "alarm");
+        Ok(await al.AckAsync(m1!.Id, "nurse", ct), "alarm ack");
+        Ok((await al.RaiseAsync(new(BrightPAS.Modules.Smart.AlarmSource.NurseCall, "Call", "Surgical ward", "Bed 6", P(68).Id, null, "Patient call bell", null), "integration", ct)).Errors, "alarm");
+
+        // Dispensing cabinets: a ward cabinet, a recovery cabinet and the pharmacy robot.
+        var cb = S<BrightPAS.Modules.Smart.CabinetService>();
+        Ok(await cb.SaveCabinetAsync(new(null, "SURG-1", "Surgical ward", BrightPAS.Modules.Smart.CabinetVendor.Omnicell, false, true), "pharmacist", ct), "cabinet");
+        Ok(await cb.SaveCabinetAsync(new(null, "REC-1", "Recovery", BrightPAS.Modules.Smart.CabinetVendor.Pyxis, false, true), "pharmacist", ct), "cabinet");
+        Ok(await cb.SaveCabinetAsync(new(null, "PHARM-ROBOT", "Pharmacy", BrightPAS.Modules.Smart.CabinetVendor.Swisslog, true, true), "pharmacist", ct), "cabinet");
+        var cabs = await cb.CabinetsAsync(ct);
+        var surg = cabs.Single(c => c.Name == "SURG-1"); var rec = cabs.Single(c => c.Name == "REC-1");
+        foreach (var (cab, pocket, med, controlled, par, stock) in new[]
+        {
+            (surg.Id, "A1", "Morphine 10 mg/mL injection", true, 10, 10), (surg.Id, "A2", "Oxycodone 5 mg capsule", true, 20, 20), (surg.Id, "B1", "Paracetamol 500 mg tablet", false, 50, 30),
+            (surg.Id, "B2", "Ondansetron 4 mg tablet", false, 20, 8), (surg.Id, "C1", "Cefazolin 1 g injection", false, 10, 10), (rec.Id, "A1", "Fentanyl 100 mcg/2 mL injection", true, 10, 10),
+        })
+            Ok(await cb.SavePocketAsync(new(null, cab, pocket, med, controlled, par, stock), "pharmacist", ct), "cabinet pocket");
+        var sp = await cb.PocketsAsync(surg.Id, ct);
+        var morphine = sp.Single(p => p.Pocket == "A1"); var oxy = sp.Single(p => p.Pocket == "A2");
+        using (DemoClock.At(now.AddHours(-3)))
+        {
+            Ok((await cb.RecordAsync(new(morphine.Id, BrightPAS.Modules.Smart.CabinetAction.Remove, 1, P(68).Id, true, "Severe pain after surgery; order not yet checked by pharmacy", null, null), "nurse", null, null, ct)).Errors, "cabinet override");
+            Ok((await cb.RecordAsync(new(morphine.Id, BrightPAS.Modules.Smart.CabinetAction.Waste, 1, P(68).Id, false, null, "nurse2", null), "nurse", null, null, ct)).Errors, "cabinet waste");
+            Ok((await cb.RecordAsync(new(oxy.Id, BrightPAS.Modules.Smart.CabinetAction.Count, 0, null, false, null, null, 19), "nurse2", null, null, ct)).Errors, "cabinet count");
+        }
+    }
+
+    private async Task EquityAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var today = NzTime.Today(_clock);
+
+        // Eligibility: a citizen, a work visa running out soon, and two non-resident accounts.
+        var el = S<BrightPAS.Modules.Equity.EligibilityService>();
+        Ok((await el.CheckAsync(new(P(54).Id, BrightPAS.Modules.Equity.EligibilityBasis.Citizen, "NZ passport", "LA123456", null, false, false, null), "reception", ct)).Errors, "eligibility");
+        Ok((await el.CheckAsync(new(P(55).Id, BrightPAS.Modules.Equity.EligibilityBasis.WorkVisaTwoYears, "Work visa label in passport", "WV998877", today.AddDays(20), true, false, null), "reception", ct)).Errors, "eligibility");
+        var (a1, ea1) = await el.OpenAccountAsync(new(P(56).Id, "Knee arthroscopy", "Germany", "Allianz Travel (DEMO)", "AZ-55102", "claims@example.invalid", 6800, 3400, false, "Tourist, injured skiing – not an ACC-covered treatment plan."), "finance", ct);
+        Ok(ea1, "non-resident account");
+        var (a2, ea2) = await el.OpenAccountAsync(new(P(57).Id, "Colonoscopy", "United States", "Travel Guard (DEMO)", "TG-7781", null, 2900, 0, false, null), "finance", ct);
+        Ok(ea2, "non-resident account");
+        Ok(await el.StepAsync(a2!.Id, new("guarantee", null, "GOP-2026-114"), "finance", ct), "guarantee");
+
+        // Equity: whānau, iwi and ethnicity confirmed.
+        var eq = S<BrightPAS.Modules.Equity.EquityService>();
+        var w = P(58);
+        Ok((await eq.AddWhanauAsync(new(w.Id, "Moana Te Rangi", "Aunty", BrightPAS.Modules.Equity.WhanauRole.SupportPerson, "021 555 0181", null, "Ngāti Kahungunu", true, "Comes to all appointments."), "reception", ct)).Errors, "whānau");
+        Ok((await eq.AddWhanauAsync(new(w.Id, "Matiu Te Rangi", "Koro", BrightPAS.Modules.Equity.WhanauRole.Kaumatua, "06 555 0182", null, "Ngāti Kahungunu", false, "Please include in big decisions."), "reception", ct)).Errors, "whānau");
+        Ok(await eq.SetIwiAsync(w.Id, [new("Ngāti Kahungunu", null, null)], "reception", ct), "iwi");
+        Ok(await eq.ReviewEthnicityAsync(w.Id, true, "In person", "reception", ct), "ethnicity review");
+        Ok((await eq.AddWhanauAsync(new(P(59).Id, "Sina Faleolo", "Daughter", BrightPAS.Modules.Equity.WhanauRole.Interpreter, "022 555 0190", null, null, true, "Interprets Samoan."), "reception", ct)).Errors, "whānau");
+
+        // Australian billing: demo Prescribed List items (not official), a use in theatre, fund claims and a PBS dispense.
+        var au = S<BrightPAS.Modules.Equity.AuBillingService>();
+        foreach (var (code, name, sponsor, grp, benefit) in new[] { ("DEMO001", "Knee prosthesis – total, cemented (DEMO)", "Demo Ortho Pty Ltd", "Hip and knee", 4250.00m), ("DEMO002", "Hernia mesh – lightweight (DEMO)", "Demo Surgical", "General", 210.00m),
+            ("DEMO003", "Suture anchor (DEMO)", "Demo Ortho Pty Ltd", "Arthroscopy", 395.00m), ("DEMO004", "Intraocular lens – monofocal (DEMO)", "Demo Vision", "Ophthalmic", 300.00m) })
+            Ok(await au.AddItemAsync(new(code, name, sponsor, grp, benefit), true, ct), "prescribed list item");
+        var lens = (await au.ItemsAsync("DEMO004", ct)).Single();
+        Ok((await au.RecordUseAsync(new(P(60).Id, lens.Id, 1, "IOL-55821", "Dr Sarah Chen", today), "nurse2", ct)).Errors, "prescribed list use");
+        var (c1, ec1) = await au.NewClaimAsync(new(P(61).Id, BrightPAS.Modules.Equity.FundTerminal.Hicaps, "HCF (DEMO)", "40512345", "01", "104", 180m), "reception", ct);
+        Ok(ec1, "fund claim");
+        Ok(await au.AnswerAsync(c1!.Id, new(true, 132.50m, "00", "Approved", "HC-7781"), "reception", ct), "fund answer");
+        Ok((await au.NewClaimAsync(new(P(62).Id, BrightPAS.Modules.Equity.FundTerminal.Tyro, "Bupa (DEMO)", "99012345", "02", "105", 95m), "reception", ct)).Errors, "fund claim");
+        Ok((await au.DispenseAsync(new(P(63).Id, "1234X", "Paracetamol 500 mg tablets (DEMO item)", 100, 0, false, false, 14.20m), "pharmacist", ct)).Errors, "PBS");
+
+        // Ward audits: a hand hygiene audit and an environment audit with a follow-up action, done this morning (or yesterday).
+        var wa = S<BrightPAS.Modules.Equity.WardAuditService>();
+        using (DemoClock.At(now.AddHours(-20)))
+        {
+            var (hh, eh) = await wa.StartAsync("handhygiene", "Surgical ward", "nurse", ct);
+            Ok(eh, "audit");
+            Ok(await wa.FinishAsync(hh!.Id, null, [new(1, BrightPAS.Modules.Equity.HhRole.Nurse, BrightPAS.Modules.Equity.HhAction.Rub, false), new(2, BrightPAS.Modules.Equity.HhRole.Nurse, BrightPAS.Modules.Equity.HhAction.Rub, true),
+                new(4, BrightPAS.Modules.Equity.HhRole.Doctor, BrightPAS.Modules.Equity.HhAction.Missed, false), new(5, BrightPAS.Modules.Equity.HhRole.HealthcareAssistant, BrightPAS.Modules.Equity.HhAction.Wash, false),
+                new(1, BrightPAS.Modules.Equity.HhRole.Doctor, BrightPAS.Modules.Equity.HhAction.Rub, false)], null, "Good overall; one missed moment 4.", "nurse", ct), "audit");
+            var (env, ee) = await wa.StartAsync("environment", "Medical ward", "quality", ct);
+            Ok(ee, "audit");
+            var keys = BrightPAS.Modules.Equity.AuditCatalogue.Find("environment")!.Questions.Select(q => q.Key).ToList();
+            Ok(await wa.FinishAsync(env!.Id, keys.Select(k => new BrightPAS.Modules.Equity.ResponseEdit(k, k == "sharps" ? BrightPAS.Modules.Equity.AuditAnswer.No : BrightPAS.Modules.Equity.AuditAnswer.Yes, k == "sharps" ? "Bin in bay 2 over the line" : null)).ToList(),
+                null, [new("Replace the sharps bin in bay 2 and remind staff of the fill line", "Charge nurse, Medical ward", today.AddDays(7))], null, "quality", ct), "audit");
+        }
+
+        // Visitors: rules for both wards (the surgical ward has the demo norovirus outbreak open), two visitors in now.
+        var vis = S<BrightPAS.Modules.Equity.VisitorService>();
+        Ok(await vis.SaveRuleAsync(new("Surgical ward", new TimeOnly(10, 0), new TimeOnly(20, 0), 2, 20, 1, false, true, "Norovirus outbreak: one visitor per patient."), "quality", ct), "visit rule");
+        Ok(await vis.SaveRuleAsync(new("Medical ward", new TimeOnly(8, 0), new TimeOnly(20, 0), 2, 30, 1, false, true, null), "quality", ct), "visit rule");
+        var visitAt = NzTime.FromLocal(today, new TimeOnly(11, 0));
+        if (visitAt > now) visitAt = visitAt.AddDays(-1);
+        using (DemoClock.At(visitAt))
+        {
+            var v = P(64);
+            Ok((await vis.SignInAsync(new("Medical ward", v.Id, "Wiremu Parata", "021 555 0164", "Son", false, false, null), "reception", ct)).Errors, "visitor");
+            Ok((await vis.SignInAsync(new("Medical ward", v.Id, "Rangi Parata", "021 555 0165", "Wife", false, false, null), "reception", ct)).Errors, "visitor");
+            Ok((await vis.SignInAsync(new("Medical ward", v.Id, "Jack Smith", "021 555 0166", "Friend", true, false, null), "reception", ct)).Errors, "visitor (refused, unwell)");
+        }
+
+        // Staff health: flu vaccinations (one due soon), fit tests (one failed) and a needlestick with its first follow-up done.
+        var sh = S<BrightPAS.Modules.Equity.StaffHealthService>();
+        Ok((await sh.AddVaccinationAsync(new("nurse", "Hana Ruawai RN", BrightPAS.Modules.Equity.Vaccine.Influenza, null, today.AddMonths(-11).AddDays(-20), false, false, null, "Given on site", null), "occhealth", ct)).Errors, "vaccination");
+        Ok((await sh.AddVaccinationAsync(new("nurse", "Hana Ruawai RN", BrightPAS.Modules.Equity.Vaccine.HepatitisB, "Course complete", null, true, false, null, "Anti-HBs above 10", null), "occhealth", ct)).Errors, "vaccination");
+        Ok((await sh.AddVaccinationAsync(new("nurse2", "Claire Bishop RN", BrightPAS.Modules.Equity.Vaccine.Influenza, null, today.AddMonths(-2), false, false, null, "Given on site", null), "occhealth", ct)).Errors, "vaccination");
+        Ok((await sh.AddFitTestAsync(new("nurse", "Hana Ruawai RN", "3M 1870+ (DEMO)", "Regular", "Qualitative", BrightPAS.Modules.Equity.FitResult.Pass, null, today.AddMonths(-6)), "occhealth", ct)).Errors, "fit test");
+        Ok((await sh.AddFitTestAsync(new("nurse2", "Claire Bishop RN", "3M 1870+ (DEMO)", "Regular", "Qualitative", BrightPAS.Modules.Equity.FitResult.Fail, null, today.AddDays(-3)), "occhealth", ct)).Errors, "fit test");
+        var (x, ex) = await sh.ReportExposureAsync(new("nurse2", "Claire Bishop RN", now.AddDays(-10), BrightPAS.Modules.Equity.ExposureKind.Needlestick, "Theatre 2", "Hollow-bore needle after local anaesthetic, through glove.", P(65).Id, true, true, "DEMO-ACC-1"), "nurse2", ct);
+        Ok(ex, "exposure");
+        var first = (await sh.RecordAsync("nurse2", ct)).FollowUps.OrderBy(f => f.DueOn).First();
+        Ok(await sh.FollowUpDoneAsync(first.Id, "Baseline bloods taken (staff and source, with consent)", "occhealth", ct), "follow-up");
+    }
+
+    private async Task EngagementAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var docs = S<DocumentService>();
+        var lh = new Pdf.LetterheadData("Tasman Day Surgery (DEMO)", "1 Demonstration Way, Richmond", "03 555 0100", null);
+        async Task<PatientDocument> Doc(Patient p, string title, string body, DocumentCategory cat)
+        {
+            var pdf = Pdf.PdfReports.Letter(lh, new Pdf.LetterData($"DEMO-{title.Length}{p.Mrn}", $"{p.GivenNames} {p.FamilyName}", null, title, body, now, false, "Tasman Day Surgery"), null);
+            return Must((await docs.AddAsync(new NewPatientDocument(p.Id, null, cat, title, "document.pdf", Convert.ToBase64String(pdf), DocumentSource.Upload), "reception", ct: ct)).Document,
+                [], "engagement document");
+        }
+        var sig = Convert.ToBase64String(Pdf.BarcodePng.Code128("SIGNATURE"));
+
+        // E-signature: an agreement signed in person (patient + witness) with its signed copy, and one waiting for the patient's link.
+        var es = S<BrightPAS.Modules.Engagement.ESignService>();
+        var p1 = P(40);
+        var d1 = await Doc(p1, "Agreement to treatment and fees", "I agree to the planned procedure and understand the estimate of fees given to me.\n\nI understand I can ask questions at any time.", DocumentCategory.Consent);
+        var (r1, _, e1) = await es.CreateAsync(new(p1.Id, d1.Id, null, [new($"{p1.GivenNames} {p1.FamilyName}", BrightPAS.Modules.Engagement.SignerRole.Patient, BrightPAS.Modules.Engagement.SignVia.InPerson),
+            new("Rachel Moana (nurse)", BrightPAS.Modules.Engagement.SignerRole.Witness, BrightPAS.Modules.Engagement.SignVia.InPerson)]), "reception", ct);
+        Ok(e1, "signing request");
+        foreach (var signer in await es.SignersAsync(r1!.Id, ct))
+            Ok((await es.SignAsync(signer.Id, new(signer.Name, sig, true), "reception", "DEMO-PC", ct)).Error, "signature");
+        Ok(await BrightPAS.Web.Api.EngagementEndpoints.FinishSigningAsync(sp, r1.Id, "reception"), "signed copy");
+        var p2 = P(41);
+        var d2 = await Doc(p2, "Photography consent", "I agree to clinical photographs being taken for my record.", DocumentCategory.Consent);
+        Ok((await es.CreateAsync(new(p2.Id, d2.Id, null, [new($"{p2.GivenNames} {p2.FamilyName}", BrightPAS.Modules.Engagement.SignerRole.Patient, BrightPAS.Modules.Engagement.SignVia.Portal)]), "reception", ct)).Errors, "signing request");
+
+        // Contact centre: calls today (one call-back overdue), a chat answered and one waiting, a draft campaign.
+        var cc = S<BrightPAS.Modules.Engagement.ContactCentreService>();
+        using (DemoClock.At(now.AddHours(-3)))
+            Ok((await cc.LogCallAsync(new(BrightPAS.Modules.Engagement.CallDirection.Inbound, P(42).Id, $"{P(42).GivenNames} {P(42).FamilyName}", P(42).MobilePhone, BrightPAS.Modules.Engagement.CallReason.Booking, "Asked about parking and arrival time.", false, null, null, 180), "reception", ct)).Errors, "call");
+        using (DemoClock.At(now.AddHours(-2)))
+            Ok((await cc.LogCallAsync(new(BrightPAS.Modules.Engagement.CallDirection.Inbound, P(43).Id, "Daughter of the patient", "021 555 0199", BrightPAS.Modules.Engagement.CallReason.Results, "Wants to know if the biopsy result is back. Nurse to call back.", true, now.AddHours(-1), "nurse", 240), "reception", ct)).Errors, "call");
+        using (DemoClock.At(now.AddHours(-1)))
+            Ok((await cc.LogCallAsync(new(BrightPAS.Modules.Engagement.CallDirection.Outbound, P(44).Id, $"{P(44).GivenNames} {P(44).FamilyName}", P(44).MobilePhone, BrightPAS.Modules.Engagement.CallReason.Billing, "Explained the insurer's part of the estimate.", false, null, null, 300), "finance", ct)).Errors, "call");
+        BrightPAS.Modules.Engagement.ChatThread? chat;
+        using (DemoClock.At(now.AddMinutes(-50)))
+        {
+            var (t, e) = await cc.PatientWriteAsync(P(45).Id, "Patient", null, "Fasting", "Can I have a cup of tea before my colonoscopy tomorrow morning?", ct);
+            Ok(e, "chat"); chat = t!;
+        }
+        using (DemoClock.At(now.AddMinutes(-45)))
+            Ok(await cc.StaffWriteAsync(chat.Id, "Clear fluids are fine until 2 hours before your arrival time – black tea with no milk is OK.", "nurse", "Rachel Moana (nurse)", ct), "chat reply");
+        using (DemoClock.At(now.AddMinutes(-10)))
+            Ok((await cc.PatientWriteAsync(P(46).Id, "Patient", null, "Invoice", "I think I was charged twice for my appointment – can someone check?", ct)).Error, "chat");
+        var targets = new[] { P(47), P(48), P(49) }.Select(p => new BrightPAS.Modules.Engagement.CampaignTargetRow(p.Id, $"{p.GivenNames} {p.FamilyName}", p.MobilePhone, p.Email, false)).ToList();
+        Ok((await cc.CreateCampaignAsync(new("Flu vaccination clinic", BrightPAS.Modules.Engagement.CampaignChannel.Sms, "Kia ora {name}, flu vaccinations are available at Tasman Day Surgery this month. Phone 03 555 0100 to book. Reply STOP to opt out.", "3 chosen patients", null, [.. targets.Select(t => t.PatientId)]), targets, "admin", ct)).Errors, "campaign");
+
+        // Family and carer access: a daughter with appointments, results and messages for her father.
+        Ok((await S<BrightPAS.Modules.Engagement.ProxyService>().GrantAsync(new(P(50).Id, "Mere Ngata", "Daughter", "021 555 0123", null, BrightPAS.Modules.Engagement.ProxyAuthority.PatientConsent,
+            "Patient signed the family access form at reception", [BrightPAS.Modules.Engagement.ProxyScopes.Appointments, BrightPAS.Modules.Engagement.ProxyScopes.Results, BrightPAS.Modules.Engagement.ProxyScopes.Messages], _today.AddMonths(6)), "reception", ct)).Errors, "proxy access");
+
+        // Medical certificates: off work after surgery (shared to the portal) and fit to return.
+        var mc = S<BrightPAS.Modules.Engagement.MedCertService>();
+        Ok((await mc.IssueAsync(new(P(51).Id, BrightPAS.Modules.Engagement.CertKind.UnfitForWork, _today, _today.AddDays(6), "Recovery after day surgery", false, null, null, "Dr Hamish Reid", "11DEM", true), "hreid", ct)).Errors, "medical certificate");
+        Ok((await mc.IssueAsync(new(P(52).Id, BrightPAS.Modules.Engagement.CertKind.FitToReturn, _today.AddDays(1), _today.AddDays(1), "Recovered after hernia repair", false, null, null, "Dr Hamish Reid", "11DEM", false), "hreid", ct)).Errors, "medical certificate");
+
+        // Record requests: an ACC request with the patient's consent, documents chosen, waiting for the privacy officer's check.
+        var rr = S<BrightPAS.Modules.Engagement.RecordRequestService>();
+        var p3 = P(53);
+        var d3 = await Doc(p3, "Operation note", "Arthroscopy of the right knee. Findings: medial meniscal tear. Procedure: partial meniscectomy.", DocumentCategory.Clinical);
+        var req = Got(await rr.CreateAsync(new(p3.Id, BrightPAS.Modules.Engagement.RequesterType.Acc, "ACC claims team", "ACC", "claims@demo.acc.example", BrightPAS.Modules.Engagement.RequestAuthority.PatientConsent, "ACC45 signed", "Operation note and discharge summary for the knee injury claim.", _today.AddDays(-3), 0m), "reception", ct), "record request");
+        Ok(await rr.SetItemsAsync(req.Id, [new(d3.Id, true, null, null)], "reception", ct), "record request documents");
+    }
+
+    /// <summary>0.79.0: security lessons done by some staff, a practice phishing run, a report, an alert, starter courses, helpdesk tickets, a checked migration file and finance codes.</summary>
+    private async Task AdoptionAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var aw = S<BrightPAS.Modules.Adoption.AwarenessService>();
+        int[] Right(BrightPAS.Modules.Adoption.Lesson l) => [.. l.Questions.Select(q => q.Answer)];
+        foreach (var (user, done, daysAgo) in new[] { ("admin", 7, 20), ("privacy", 7, 40), ("reception", 3, 10), ("nurse", 5, 400), ("finance", 7, 5) })
+            foreach (var l in BrightPAS.Modules.Adoption.AwarenessContent.Lessons.Take(done))
+                using (DemoClock.At(now.AddDays(-daysAgo)))
+                    Ok((await aw.SubmitAsync(user, l.Key, Right(l), ct)).Error, "security lesson");
+        var links = S<BrightPAS.Web.Integration.AdoptionLinks>();
+        var staff = (await links.StaffAsync(null, ct)).Where(s => s.UserName is "reception" or "nurse" or "finance" or "scientist" or "pharmacist").ToList();
+        BrightPAS.Modules.Adoption.AwCampaign? run;
+        using (DemoClock.At(now.AddDays(-6)))
+        {
+            var (c, e) = await aw.CreateCampaignAsync("November practice – parcel delivery", "parcel", "Demo staff", staff, "privacy", ct);
+            Ok(e, "practice phishing");
+            run = c!;
+            await aw.MarkSentAsync(run.Id, [.. run.Targets.Select(t => t.Id)], "privacy", ct);
+        }
+        var nurseT = run.Targets.Single(t => t.UserName == "nurse");
+        using (DemoClock.At(now.AddDays(-6).AddHours(2))) await aw.OpenedAsync(nurseT.Token, "nurse", ct);
+        var finT = run.Targets.Single(t => t.UserName == "finance");
+        using (DemoClock.At(now.AddDays(-6).AddHours(1)))
+            Ok((await aw.ReportAsync(new(BrightPAS.Modules.Adoption.ReportKind.Email, "Parcel email asking for a delivery fee.", finT.Code), "finance", ct)).Error, "practice report");
+        using (DemoClock.At(now.AddDays(-2)))
+            Ok((await aw.ReportAsync(new(BrightPAS.Modules.Adoption.ReportKind.Phone, "Caller said they were from IT and asked for my sign-in code. I hung up.", null), "reception", ct)).Error, "suspicious call");
+        using (DemoClock.At(now.AddHours(-5)))
+            await aw.AddAlertsAsync([new("scientist", "Many records opened", "212 patient records opened in an hour (alert level 150). Demo alert.", 212)], ct);
+
+        var lms = S<BrightPAS.Modules.Adoption.TrainingService>();
+        using (DemoClock.At(now.AddDays(-30))) await lms.StarterAsync("quality", ct);
+        var courses = await lms.CoursesAsync(true, ct);
+        foreach (var (user, n) in new[] { ("admin", 3), ("reception", 2), ("nurse", 1) })
+            foreach (var c in courses.Take(n))
+                using (DemoClock.At(now.AddDays(-12)))
+                    Ok((await lms.SubmitAsync(c.Id, user, [.. BrightPAS.Modules.Adoption.Quiz.Parse(c.QuestionsJson).Select(q => q.Answer)], ct)).Error, "course");
+
+        // 0.80.0 training suite: tutorials done, a passed ability test with a certificate (reception) and one not yet passed (nurse).
+        var suite = S<BrightPAS.Modules.Adoption.TrainingSuiteService>();
+        var adoptLinks = S<BrightPAS.Web.Integration.AdoptionLinks>();
+        foreach (var (user, key, mode) in new[] { ("reception", "getting-around", BrightPAS.Modules.Adoption.TutorialMode.Watch), ("reception", "getting-around", BrightPAS.Modules.Adoption.TutorialMode.Guided), ("reception", "find-patient", BrightPAS.Modules.Adoption.TutorialMode.Practice), ("nurse", "getting-around", BrightPAS.Modules.Adoption.TutorialMode.Watch), ("nurse", "find-patient", BrightPAS.Modules.Adoption.TutorialMode.Guided) })
+            using (DemoClock.At(now.AddDays(-9)))
+                Ok(await suite.RecordRunAsync(user, key, new(mode, BrightPAS.Modules.Adoption.TrainingCatalogue.Tutorial(key)!.Steps.Count, null), ct), "tutorial run");
+        foreach (var (user, test, pass) in new[] { ("reception", "FRONT-DESK", true), ("nurse", "BASICS", false) })
+        {
+            var def = BrightPAS.Modules.Adoption.TrainingCatalogue.Test(test)!;
+            using (DemoClock.At(now.AddDays(-8)))
+            {
+                var (att, tasks, err) = await suite.StartTestAsync(user, user == "reception" ? "Kiri Walker" : "Hana Ruawai RN", test, await adoptLinks.RolesOfAsync(user, ct), adoptLinks.Licensed, ct);
+                Ok(err, "ability test start");
+                foreach (var k in tasks.Take(pass ? tasks.Count : 1))
+                    Ok(await suite.RecordRunAsync(user, k, new(BrightPAS.Modules.Adoption.TutorialMode.Test, BrightPAS.Modules.Adoption.TrainingCatalogue.Tutorial(k)!.Steps.Count, att!.Id), ct), "test task");
+                Ok((await suite.FinishTestAsync(att!.Id, user, [.. def.Questions.Select(q => pass ? q.Answer : 0)], adoptLinks.Licensed, ct)).Error, "ability test finish");
+            }
+        }
+
+        var hd = S<BrightPAS.Modules.Adoption.HelpdeskService>();
+        using (DemoClock.At(now.AddDays(-3)))
+        {
+            var (t1, e1) = await hd.RaiseAsync(new("Label printer in pre-op prints blank labels", "Started this morning; other printers fine.", BrightPAS.Modules.Adoption.TicketCategory.Fault, BrightPAS.Modules.Adoption.TicketPriority.High, "BrightPAS demo, /patients"), "nurse", ct);
+            Ok(e1, "ticket");
+            Ok(await hd.NoteAsync(t1!.Id, "New ribbon fitted – please try again.", false, "admin", ct), "ticket note");
+            Ok(await hd.UpdateAsync(t1.Id, new(BrightPAS.Modules.Adoption.TicketStatus.Resolved, BrightPAS.Modules.Adoption.TicketPriority.High, "admin", "Ribbon replaced."), "admin", ct), "ticket resolved");
+        }
+        using (DemoClock.At(now.AddHours(-20)))
+            Ok((await hd.RaiseAsync(new("How do I add a second insurer to an invoice?", null, BrightPAS.Modules.Adoption.TicketCategory.Question, BrightPAS.Modules.Adoption.TicketPriority.Normal, null), "finance", ct)).Error, "ticket");
+        using (DemoClock.At(now.AddHours(-1)))
+            Ok((await hd.RaiseAsync(new("New starter needs a sign-in", "Sam Brown starts Monday in reception.", BrightPAS.Modules.Adoption.TicketCategory.Access, BrightPAS.Modules.Adoption.TicketPriority.Normal, null), "reception", ct)).Error, "ticket");
+
+        var csv = BrightPAS.Modules.Adoption.MigrationService.Template
+            + $"Demo-Migrate,Alice,1975-03-14,F,,021 555 0101,,,,,,Nelson,7010,OLD-001\r\nDemo-Migrate,Bruno,1982-11-02,M,,,,,,,,Richmond,7020,OLD-002\r\nDemo-Migrate,Carla,not a date,F,,,,,,,,,,OLD-003\r\n";
+        using (DemoClock.At(now.AddDays(-1)))
+            Ok((await S<BrightPAS.Modules.Adoption.MigrationService>().CheckAsync("old-system-patients.csv", csv, "admin", ct)).Error, "migration check");
+
+        Ok(await S<BrightPAS.Modules.Adoption.ErpService>().SaveSettingsAsync(new(BrightPAS.Modules.Adoption.ErpSystem.Generic, "TDS", "NZD", "1200", "4000", "2200", "1000", "THEATRE", "BrightPAS", "Regular"), "finance", ct), "finance codes");
+    }
+
+    private async Task PerformanceAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var today = NzTime.Today(_clock);
+        using (DemoClock.At(now.AddHours(-3)))
+            await S<BrightPAS.Modules.Performance.DataQualityService>().RunAsync(S<BrightPAS.Modules.Insight.IReportData>(), today.AddDays(-30), today, "quality", ct);
+        var links = S<BrightPAS.Web.Integration.PerformanceLinks>();
+        var keys = links.Indicators.Select(i => i.Key).ToList();
+        var from = today.AddDays(-90).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var to = today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        using (DemoClock.At(now.AddDays(-1)))
+        {
+            var r = await S<BrightPAS.Modules.Performance.BenchmarkService>().ImportAsync(
+                $"dosc,Demo peer day-surgery units,{from},{to},2.5,lower,Demo figures – not real\nssc,Demo peer day-surgery units,{from},{to},98,higher,Demo figures – not real\n"
+                + $"transfer,Demo peer day-surgery units,{from},{to},0.8,lower,Demo figures – not real\ncir,Demo national endoscopy,{from},{to},95,higher,Demo figures – not real", keys, "quality", true, ct);
+            Ok(r.Errors, "benchmarks");
+        }
+        var cost = S<BrightPAS.Modules.Performance.CostingService>();
+        using (DemoClock.At(now.AddDays(-2)))
+        {
+            foreach (var (code, name, driver, rate, pool) in new[]
+            {
+                ("THMIN", "Theatre minute (staff and room)", BrightPAS.Modules.Performance.CostDriver.TheatreMinute, 28m, "Theatre"),
+                ("THCASE", "Theatre case (consumables, sterile services)", BrightPAS.Modules.Performance.CostDriver.TheatreCase, 420m, "Theatre"),
+                ("BEDDAY", "Ward bed-day", BrightPAS.Modules.Performance.CostDriver.BedDay, 1150m, "Wards"),
+                ("ADMIT", "Admission (admin, pharmacy, cleaning)", BrightPAS.Modules.Performance.CostDriver.Admission, 260m, "Wards"),
+                ("EDVISIT", "ED attendance", BrightPAS.Modules.Performance.CostDriver.EdAttendance, 380m, "Emergency"),
+                ("EDHOUR", "ED hour", BrightPAS.Modules.Performance.CostDriver.EdHour, 95m, "Emergency"),
+            })
+                Ok(await cost.SaveRateAsync(new(null, code, name, driver, rate, pool, true), "finance", ct), "cost rate");
+        }
+        using (DemoClock.At(now.AddHours(-2)))
+            await cost.RunAsync(today.AddDays(-30), today, await links.CostEventsAsync(today.AddDays(-30), today, ct), "finance", ct);
+        var reg = S<BrightPAS.Modules.Performance.RegistryService>();
+        using (DemoClock.At(now.AddHours(-1)))
+        {
+            await reg.FindAsync(await links.RegistryCasesAsync(today.AddDays(-60), today, ct), "nurse", ct);
+            var hl = await reg.ListAsync("HERNIA", ct);
+            if (hl.Count > 0)
+                Got(await reg.SaveAsync(hl[0].Id, new() { ["type"] = "Inguinal", ["approach"] = "Laparoscopic", ["mesh"] = "Yes", ["recurrent"] = "No" }, "nurse", ct), "registry answers");
+        }
+        // Population health: starter programmes, two social needs and an outreach list for bowel screening.
+        var pop = S<BrightPAS.Modules.Performance.PopulationHealthService>();
+        var popLinks = S<BrightPAS.Web.Integration.PopulationLinks>();
+        using (DemoClock.At(now.AddMinutes(-50)))
+        {
+            await pop.LoadStarterAsync("quality", ct);
+            Ok((await pop.AddNeedAsync(P(3).Id, "Transport", "No car; lives 40 km away – needs help getting to appointments.", "nurse", ct)).Error, "social need");
+            var (housing, e) = await pop.AddNeedAsync(P(8).Id, "Housing", "Cold, damp rental.", "nurse", ct);
+            Ok(e, "social need");
+            Ok(await pop.UpdateNeedAsync(housing!.Id, BrightPAS.Modules.Performance.NeedStatus.Referred, "Healthy Homes programme", null, "nurse", ct), "social need referral");
+            var due = await pop.OverdueAsync("BOWEL", await popLinks.PeopleAsync(ct), await popLinks.EventsAsync(ct), 0, ct);
+            if (due.Count > 0)
+            {
+                var (list, le) = await pop.CreateListAsync("Bowel screening – overdue", "BOWEL", due.Take(15).Select(r => (r.PatientId, $"BOWEL due {r.Due:dd/MM/yyyy}")).ToList(), "nurse", ct);
+                Ok(le, "outreach list");
+                Ok(await pop.UpdateItemAsync(list!.Items[0].Id, BrightPAS.Modules.Performance.OutreachStatus.Booked, "Booked for screening kit.", "nurse", ct), "outreach contact");
+            }
+        }
+    }
+
+    /// <summary>0.76.0: shared saved reports, a data catalogue with one restricted dataset (finance approved, quality waiting), the last 30 days
+    /// loaded into the warehouse (nightly load stays off) and an Australian return built for the last 30 days (test patients are left out).</summary>
+    private async Task InsightAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var today = NzTime.Today(_clock);
+        var data = S<BrightPAS.Modules.Insight.IReportData>();
+        var known = BrightPAS.Web.Integration.ReportDatasets.All;
+        var rpt = S<BrightPAS.Modules.Insight.ReportService>();
+        BrightPAS.Modules.Insight.DatasetInfo Ds(string id) => known.Single(d => d.Id == id);
+        using (DemoClock.At(now.AddDays(-3)))
+        {
+            Got(await rpt.SaveAsync(new(null, "Theatre cases by surgeon", true, new("theatre", GroupBy: "surgeon", SortBy: "count", Descending: true, Days: 90)), Ds("theatre"), "quality", false, ct), "report 1");
+            Got(await rpt.SaveAsync(new(null, "ED attendances by triage category", true, new("ed", GroupBy: "triage", Days: 30)), Ds("ed"), "quality", false, ct), "report 2");
+            Got(await rpt.SaveAsync(new(null, "Invoices by payer", false, new("invoices", GroupBy: "payer", Measure: "sum", MeasureColumn: "total", Days: 365)), Ds("invoices"), "finance", false, ct), "report 3");
+        }
+        var gov = S<BrightPAS.Modules.Insight.GovernanceService>();
+        using (DemoClock.At(now.AddDays(-2)))
+        {
+            Ok(await gov.SaveAsync(new("patients", BrightPAS.Modules.Insight.Classification.Confidential, "Privacy officer", "Health records manager", 10, "Health Information Privacy Code 2020, rule 11 (care of the patient)", "Names and NHIs only for staff caring for the patient."), known, "privacy", ct), "catalogue patients");
+            Ok(await gov.SaveAsync(new("admissions", BrightPAS.Modules.Insight.Classification.Confidential, "Director of nursing", null, 10, "Health care and statutory reporting", null), known, "privacy", ct), "catalogue admissions");
+            Ok(await gov.SaveAsync(new("invoices", BrightPAS.Modules.Insight.Classification.Restricted, "Finance manager", null, 7, "Tax Administration Act 1994 (7 years)", "Patient money matters: access by request."), known, "privacy", ct), "catalogue invoices");
+            var fin = Got(await gov.RequestAsync(new("invoices", "Month-end debtor and payer reports for the board."), known, "finance", ct), "request finance");
+            Ok(await gov.DecideAsync(fin.Id, new(true, today.AddYears(1), "Approved for month-end reporting."), "privacy", ct), "approve finance");
+            Got(await gov.RequestAsync(new("invoices", "Cost of complications for the quality committee."), known, "quality", ct), "request quality");
+        }
+        using (DemoClock.At(now.AddHours(-2)))
+        {
+            var r = await S<BrightPAS.Modules.Insight.WarehouseService>().LoadAsync(data, today.AddDays(-30), today, "integration", ct);
+            if (r.Problems.Count > 0) throw new InvalidOperationException("Demo data – warehouse: " + string.Join("; ", r.Problems));
+        }
+        if (data.Datasets.Any(d => d.Id == "admissions"))
+        {
+            var adm = Ds("admissions");
+            var di = adm.IndexOf("discharged");
+            var ti = adm.IndexOf("test");
+            var rows = (await data.LoadAsync("admissions", today.AddDays(-30), today, ct)).Where(r => r[di] is DateOnly d && d >= today.AddDays(-30) && r[ti] as string != "Yes").ToList();
+            using (DemoClock.At(now.AddHours(-1)))
+                Got(await S<BrightPAS.Modules.Insight.ReturnsService>().CreateAsync("AU-APC", today.AddDays(-30), today, adm, rows, "coder", ct), "return");
+        }
+    }
+
+    /// <summary>0.75.0: a small demonstration code set (marked as demo, not official) with maps and a value set; a shared summary,
+    /// received summaries (one matched by NHI, one not), an opt-out; openEHR compositions (sending stays off).</summary>
+    private async Task InteropAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var term = S<BrightPAS.Modules.Interop.TerminologyService>();
+        using (DemoClock.At(now.AddDays(-10)))
+        {
+            Got(await term.SaveSystemAsync(new(null, "LOCAL", "BrightPAS demo problem list", "urn:brightpas:demo:problems", "2026-12", true), "admin", ct), "local codes");
+            Got(await term.SaveSystemAsync(new(null, "ICD10", "ICD-10 (demo extract)", "http://hl7.org/fhir/sid/icd-10", "demo", true), "admin", ct), "icd codes");
+            Ok((await term.ImportConceptsAsync("LOCAL", "code,display,parent,active\nPROB,Problem,,1\nPROB-RESP,Respiratory problem,PROB,1\nPROB-ASTH,Asthma,PROB-RESP,1\nPROB-COPD,Chronic obstructive pulmonary disease,PROB-RESP,1\nPROB-DM2,Type 2 diabetes,PROB,1\nPROB-HTN,High blood pressure,PROB,1\nPROB-PEN,Penicillin allergy,PROB,1\nPROB-OLD,Chest trouble (old code),PROB-RESP,0", "admin", ct)).Errors, "local import");
+            Ok((await term.ImportConceptsAsync("ICD10", "J45,Asthma\nJ44,Other chronic obstructive pulmonary disease\nE11,Type 2 diabetes mellitus\nI10,Essential (primary) hypertension\nZ88.0,\"Personal history of allergy to penicillin\"", "admin", ct)).Errors, "icd import");
+            foreach (var (a, b) in new[] { ("PROB-ASTH", "J45"), ("PROB-COPD", "J44"), ("PROB-DM2", "E11"), ("PROB-HTN", "I10"), ("PROB-PEN", "Z88.0") })
+                Ok(await term.AddMapAsync(new("LOCAL", a, "ICD10", b, BrightPAS.Modules.Interop.MapRelationship.Equivalent), ct), "map");
+            Got(await term.SaveValueSetAsync(new(null, "Respiratory problems", "Problems that qualify for the respiratory virtual ward.", ["LOCAL|PROB-RESP"]), "admin", ct), "value set");
+        }
+
+        var x = S<BrightPAS.Modules.Interop.ExchangeService>();
+        using (DemoClock.At(now.AddHours(-6)))
+        {
+            Got(await S<BrightPAS.Web.Integration.InteropLinks>().CreateShareAsync(P(56).Id, BrightPAS.Modules.Interop.ShareKind.Summary, "nurse", ct), "share");
+            Ok(await x.SetOptOutAsync(P(60).Id, true, "Asked not to share their record with other providers.", "reception", ct), "opt out");
+            var nhi = P(57).Nhi is { } n ? $",\"identifier\":[{{\"system\":\"{BrightPAS.Modules.Interop.ExchangeService.NhiSystem}\",\"value\":\"{n}\"}}]" : "";
+            Got(await x.ReceiveAsync("{\"resourceType\":\"Bundle\",\"type\":\"document\",\"entry\":[{\"resource\":{\"resourceType\":\"Patient\"" + nhi + "}},"
+                + "{\"resource\":{\"resourceType\":\"AllergyIntolerance\",\"code\":{\"text\":\"Codeine\"},\"criticality\":\"low\"}},"
+                + "{\"resource\":{\"resourceType\":\"MedicationStatement\",\"medicationCodeableConcept\":{\"text\":\"Metformin 500 mg twice daily\"}}},"
+                + "{\"resource\":{\"resourceType\":\"Condition\",\"code\":{\"text\":\"Type 2 diabetes\"}}}]}", "Nelson Bays general practice", null, "reception", ct), "received 1");
+            Got(await x.ReceiveAsync("{\"resourceType\":\"Bundle\",\"type\":\"collection\",\"entry\":[{\"resource\":{\"resourceType\":\"Patient\",\"identifier\":[{\"system\":\"urn:other\",\"value\":\"UNKNOWN-1\"}]}},"
+                + "{\"resource\":{\"resourceType\":\"Condition\",\"code\":{\"coding\":[{\"display\":\"Hypertension\"}]}}}]}", "Christchurch Hospital discharge", null, "reception", ct), "received 2");
+        }
+
+        var ehr = S<BrightPAS.Modules.Interop.OpenEhrService>();
+        using (DemoClock.At(now.AddHours(-1)))
+        {
+            Got(await ehr.AllergyListAsync(P(58).Id, "hreid", ct), "openehr allergies");
+            Got(await S<BrightPAS.Web.Integration.InteropLinks>().VitalsAsync(P(56).Id, "nurse", ct), "openehr vitals");
+        }
+    }
+
+    /// <summary>0.74.0: escalation level, home care and virtual ward patients with readings, an advance care plan and resuscitation decision,
+    /// a recent death in the mortuary register, a donation referral, chaplaincy requests, volunteers and feedback. Times are relative to now.</summary>
+    private async Task CareAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var flow = S<BrightPAS.Modules.Care.FlowService>();
+        using (DemoClock.At(now.AddHours(-26)))
+            Got(await flow.SetAsync(new(BrightPAS.Modules.Care.FlowLevel.Busy, "Wards over 90% with three patients waiting in ED.", "Extra discharge round at 11:00; transit lounge open."), "nurse", ct), "escalation busy");
+        using (DemoClock.At(now.AddHours(-3)))
+            Got(await flow.SetAsync(new(BrightPAS.Modules.Care.FlowLevel.Normal, "Discharges done; beds available.", null), "nurse", ct), "escalation normal");
+
+        var comm = S<BrightPAS.Modules.Care.CommunityService>();
+        using (DemoClock.At(now.AddDays(-3)))
+        {
+            var e1 = Got(await comm.EnrolAsync(new(P(56).Id, BrightPAS.Modules.Care.CareKind.VirtualWard, "Respiratory virtual ward", NzTime.Today(_clock).AddDays(-3), "Home oxygen saturation and heart rate twice a day; daily video call with the respiratory nurse.", "Oxygen under 92% twice in a row, or more breathless.", "Dr H Reid"), "nurse", ct), "virtual ward 1");
+            var e2 = Got(await comm.EnrolAsync(new(P(57).Id, BrightPAS.Modules.Care.CareKind.HomeCare, "Post-operative home care", NzTime.Today(_clock).AddDays(-3), "Wound check and dressing every second day; pain and temperature by phone daily.", "Temperature 38 °C or more, or wound redness.", null), "nurse", ct), "home care 1");
+            using (DemoClock.At(now.AddHours(-30)))
+            {
+                Got(await comm.ReadingAsync(e1.Id, new("SpO2", 94, null), "nurse", ct), "reading 1");
+                Got(await comm.ReadingAsync(e1.Id, new("HeartRate", 88, null), "nurse", ct), "reading 2");
+            }
+            using (DemoClock.At(now.AddHours(-2)))
+            {
+                Got(await comm.ReadingAsync(e1.Id, new("SpO2", 90, null), "nurse", ct), "reading 3");
+                Got(await comm.ReadingAsync(e1.Id, new("HeartRate", 104, null), "nurse", ct), "reading 4");
+                Got(await comm.ReadingAsync(e2.Id, new("Temperature", 37.1m, null), "nurse", ct), "reading 5");
+            }
+            using (DemoClock.At(now.AddHours(-1)))
+            {
+                Got(await comm.PlanContactAsync(e1.Id, new(BrightPAS.Modules.Care.ContactKind.Video, now.AddMinutes(-30)), ct), "contact 1");
+                Got(await comm.PlanContactAsync(e2.Id, new(BrightPAS.Modules.Care.ContactKind.HomeVisit, now.AddHours(3)), ct), "contact 2");
+            }
+        }
+
+        var eol = S<BrightPAS.Modules.Care.EndOfLifeService>();
+        using (DemoClock.At(now.AddDays(-5)))
+        {
+            Got(await eol.PlanAsync(new(P(58).Id, "I want to be kept comfortable and to go home if I can. No more operations.", "Home", "Daughter, Mere (enduring power of attorney)", "Scanned to records, 2026", NzTime.Today(_clock).AddDays(-5)), "hreid", ct), "care plan");
+            Got(await eol.ResusAsync(new(P(58).Id, BrightPAS.Modules.Care.ResusDecision.NotForCpr, "Ward-based care; no ICU admission.", "Advanced heart failure; CPR would not work and would cause harm.", "Patient and daughter", NzTime.Today(_clock).AddDays(3)), "hreid", ct), "resus decision");
+        }
+        var died = now.AddHours(-20);
+        using (DemoClock.At(died.AddMinutes(40)))
+        {
+            var d = Got(await eol.DeathAsync(new(P(59).Id, died, "Ward 2, room 7", true, died.AddMinutes(25), false, "Peaceful; family present."), "nurse", ct), "death");
+            using (DemoClock.At(died.AddHours(2)))
+                Ok(await eol.MortuaryAsync(d.Id, new(died.AddHours(2), "Bay 2", null, null, null), "support", ct), "mortuary in");
+            Got(await eol.DonationAsync(new(null, P(59).Id, BrightPAS.Modules.Care.DonationKind.Eye, "Organ Donation NZ coordinator", BrightPAS.Modules.Care.DonationOutcome.Pending, "Family agreed to be contacted."), "nurse", ct), "donation");
+        }
+
+        var past = S<BrightPAS.Modules.Care.PastoralService>();
+        using (DemoClock.At(now.AddHours(-4)))
+        {
+            Got(await past.RequestAsync(new(P(58).Id, "Anglican", "Would like a visit and prayer with his daughter this afternoon.", false), "nurse", ct), "chaplain request");
+            Got(await past.RequestAsync(new(P(56).Id, null, "Wants someone to talk to about her worries before going home.", false), "physio", ct), "chaplain request 2");
+            var v1 = Got(await past.VolunteerAsync(new(null, "Margaret Hill", "021 555 0101", "Ward visitor, guide", NzTime.Today(_clock).AddYears(-1), NzTime.Today(_clock).AddYears(2), true), "quality", ct), "volunteer 1");
+            Got(await past.VolunteerAsync(new(null, "Tama Ruawai", null, "Hospital guide", NzTime.Today(_clock).AddYears(-3), NzTime.Today(_clock).AddDays(20), true), "quality", ct), "volunteer 2");
+            Ok(await past.ShiftAsync(v1.Id, new(NzTime.Today(_clock).AddDays(-7), 3, "Main entrance"), "quality", ct), "shift");
+            Got(await past.FeedbackAsync(new(BrightPAS.Modules.Care.FeedbackKind.Compliment, "Day surgery", 5, true, "Every nurse explained what was happening. Thank you!", "Julie", null), "reception", ct), "feedback 1");
+            Got(await past.FeedbackAsync(new(BrightPAS.Modules.Care.FeedbackKind.Survey, "Outpatients", 4, true, "Waited 20 minutes past my time, but the doctor was great.", null, null), "reception", ct), "feedback 2");
+            Got(await past.FeedbackAsync(new(BrightPAS.Modules.Care.FeedbackKind.Survey, "Ward 2", 3, false, "Noisy at night.", null, null), "reception", ct), "feedback 3");
+        }
+    }
+
+    /// <summary>0.72.0: a few specialty pack records (gynae, endoscopy, orthopaedics, physio, vascular, eye, dental) so each pack has something to show.</summary>
+    private async Task PacksAsync(CancellationToken ct)
+    {
+        var svc = S<BrightPAS.Modules.Packs.PackService>();
+        Dictionary<string, string> A(params (string K, string V)[] kv) => kv.ToDictionary(x => x.K, x => x.V, StringComparer.Ordinal);
+        Dictionary<string, string> Same(string prefix, int n, string v) => Enumerable.Range(1, n).ToDictionary(i => $"{prefix}{i}", _ => v, StringComparer.Ordinal);
+        using (At(_today.AddDays(-2), 9))
+        {
+            Got(await svc.SaveAsync(new(P(47).Id, "gynae", "PregnancyCheck", A(("test", "Negative")), null), "nurse", ct), "pregnancy check");
+            Got(await svc.SaveAsync(new(P(48).Id, "endoscopy", "Bbps", A(("right", "1"), ("transverse", "2"), ("left", "2"), ("caecum", "true"), ("withdrawal", "8")), "Solid stool in the caecum."), "hreid", ct), "bowel prep");
+        }
+        using (At(_today.AddDays(-1), 11))
+        {
+            var knee = Same("q", 12, "2");
+            knee["q1"] = "1"; knee["q8"] = "1";
+            Got(await svc.SaveAsync(new(P(49).Id, "ortho", "OxfordKnee", knee, "Pre-op baseline."), "hreid", ct), "Oxford knee");
+            Got(await svc.SaveAsync(new(P(49).Id, "physio", "PhysioReview", A(("pain", "5"), ("tug", "15.2"), ("kneeFlexion", "85")), null), "nurse", ct), "physio review");
+            Got(await svc.SaveAsync(new(P(50).Id, "vascular", "Abpi", A(("brachialRight", "142"), ("brachialLeft", "136"), ("rightDp", "128"), ("rightPt", "134"), ("leftDp", "84"), ("leftPt", "90")), "Leg ulcer clinic."), "nurse", ct), "ABPI");
+        }
+        using (At(_today, 9))
+        {
+            Got(await svc.SaveAsync(new(P(51).Id, "eye", "EyeCheck", A(("vaRight", "6/9"), ("vaLeft", "6/12"), ("iopRight", "18"), ("iopLeft", "24")), null), "nurse", ct), "eye check");
+            Got(await svc.SaveAsync(new(P(52).Id, "dental", "ToothChart", A(("decayed", "16, 26"), ("missing", "36"), ("filled", "46, 47")), null), "hreid", ct), "tooth chart");
+        }
+    }
+
+    /// <summary>0.68.0: a second hospital (Richmond clinic), a closed example hospital in Sydney with its own time zone and currency, and
+    /// one staff member who works at Richmond only. Lists stay together (separation off) so every other demo works as before.</summary>
+    private async Task HospitalsAsync(CancellationToken ct)
+    {
+        var svc = S<BrightPAS.Web.Api.HospitalService>();
+        var core = S<PasDbContext>();
+        var main = await core.Sites.AsNoTracking().OrderBy(s => s.Name).FirstAsync(ct);
+        Ok((await svc.SaveAsync(new(main.Id, main.Name, "NSN", null, null, main.HpiFacilityId, main.AddressLine1, main.City, main.Postcode, main.Phone), "admin", ct)).Errors, "main hospital code");
+        var (rch, e1) = await svc.SaveAsync(new(null, "Tasman Day Surgery – Richmond clinic", "RCH", null, null, null, "12 Queen Street", "Richmond", "7020", "03 555 0200"), "admin", ct);
+        Ok(e1, "Richmond hospital");
+        var (_, e2) = await svc.SaveAsync(new(null, "Harbour Day Hospital, Sydney (example)", "SYD", "Australia/Sydney", "AUD", null, "1 Example Street", "Sydney", "2000", null, IsActive: false), "admin", ct);
+        Ok(e2, "Sydney example hospital");
+        Ok(await svc.SetStaffAsync(new("physio", [rch!.Value], rch), "admin", ct), "physio at Richmond");
+        Ok(await svc.SetStaffAsync(new("nurse", [main.Id, rch.Value], main.Id), "admin", ct), "nurse at both");
+    }
+
+    private async Task DicomAsync(CancellationToken ct)
+    {
+        var svc = S<BrightPAS.Modules.Dicom.DicomNodeService>();
+        Ok(await svc.SaveSettingsAsync(new(true, "BRIGHTPAS", 11113, false, null, true, null), "admin", ct), "dicom settings");
+        Must((await svc.SaveNodeAsync(new(null, "X-ray room 1", "XRAY1", "127.0.0.1", 11114, false, true, true, false, true), "admin", ct)).Node, [], "x-ray node");
+        Must((await svc.SaveNodeAsync(new(null, "Reporting workstation", "VIEWER1", "127.0.0.1", 11115, false, false, true, true, true), "admin", ct)).Node, [], "viewer node");
+        using (At(_today.AddDays(-1), 9))
+        {
+            Ok((await svc.MppsCreateAsync(new("2.25.6701", "XRAY1", "DEMO-MPPS-1", null, "DX", P(12).Nhi ?? P(12).Mrn, "Chest X-ray PA"), null, ct)).Error, "mpps");
+            Ok((await svc.MppsSetAsync("2.25.6701", "COMPLETED", 2, null, ct)).Error, "mpps done");
+            Ok((await svc.MppsCreateAsync(new("2.25.6702", "XRAY1", "DEMO-MPPS-2", null, "DX", P(13).Nhi ?? P(13).Mrn, "Left wrist X-ray"), null, ct)).Error, "mpps");
+            Ok((await svc.MppsSetAsync("2.25.6702", "DISCONTINUED", 0, "Patient unable to continue", ct)).Error, "mpps stopped");
+            await svc.LogAsync(BrightPAS.Modules.Dicom.DcmDirection.In, "C-ECHO", "XRAY1 127.0.0.1", true, 0, null, ct);
+        }
+    }
+
+    /// <summary>0.66.0: NZ retention rule, a patient last seen 12 years ago (due for review), and last night's downtime with paper records to enter.</summary>
+    private async Task RecordsAsync(CancellationToken ct)
+    {
+        var ret = S<BrightPAS.Modules.Records.RetentionService>();
+        var dt = S<BrightPAS.Modules.Records.DowntimeService>();
+        await ret.LoadStarterAsync("NZ", "admin", ct);
+        using (At(_today.AddYears(-12), 10))
+        {
+            var r = await S<PatientService>().RegisterAsync(new PatientRegistration("Historic", "Rowena", new DateOnly(1948, 6, 14), BirthSex.Female, City: "Nelson", ConfirmedNotDuplicate: true), "reception", ct);
+            Must(r.Patient, r.Errors, "historic patient");
+        }
+        await ret.ReviewAsync(await S<BrightPAS.Web.Integration.RecordsData>().LastContactAsync(ct), "NZ", "admin", ct);
+        BrightPAS.Modules.Records.RecDowntime down;
+        using (At(_today.AddDays(-1), 2))
+            down = Must((await dt.DeclareAsync(new(BrightPAS.Modules.Records.DowntimeKind.Unplanned, "Network outage to the server room (demo)", false), "admin", ct)).Downtime, [], "downtime");
+        using (At(_today.AddDays(-1), 3))
+        {
+            var (i1, e1) = await dt.AddRecoveryAsync(down.Id, new(P(43).Id, "Paper medicine chart 02:00–03:30"), "nurse", ct);
+            Must(i1, e1, "recovery item");
+            Must((await dt.AddRecoveryAsync(down.Id, new(P(44).Id, "Paper observations chart"), "nurse", ct)).Item, [], "recovery item");
+            Ok(await dt.RecoveryDoneAsync(i1!.Id, "nurse", ct), "recovery done");
+        }
+        using (At(_today.AddDays(-1), 4))
+            Ok(await dt.EndAsync(down.Id, "Switch replaced; two paper charts to enter.", "admin", ct), "downtime end");
+    }
+
+    /// <summary>0.65.0: stores and par levels with a top-up requisition, porter and cleaning jobs, diet orders, transport and an ambulance arrival.</summary>
+    private async Task ServicesAsync(CancellationToken ct)
+    {
+        var supply = S<BrightPAS.Modules.Services.SupplyService>();
+        var jobs = S<BrightPAS.Modules.Services.JobService>();
+        var diets = S<BrightPAS.Modules.Services.DietService>();
+        var transport = S<BrightPAS.Modules.Services.TransportService>();
+        Must((await supply.SaveStoreAsync(new(null, "CENTRAL", "Central store", true, true), "admin", ct)).Store, [], "central store");
+        var surg = Must((await supply.SaveStoreAsync(new(null, "SURG", "Surgical ward cupboard", false, true), "admin", ct)).Store, [], "store");
+        var med = Must((await supply.SaveStoreAsync(new(null, "MED", "Medical ward cupboard", false, true), "admin", ct)).Store, [], "store");
+        var (added, _, ie) = await supply.ImportItemsAsync(string.Join('\n', BrightPAS.Modules.Services.SupplyService.ItemsHeader,
+            "GLV-M,Nitrile gloves medium,box of 100,9400000000016,9.50", "GLV-L,Nitrile gloves large,box of 100,9400000000023,9.50", "SYR-10,Syringe 10 mL,each,9400000000030,0.18",
+            "IVC-20,IV cannula 20G,each,9400000000047,2.40", "DRS-10,Adhesive dressing 10 x 10 cm,each,9400000000054,0.65", "SAL-10,Sodium chloride 0.9% 10 mL flush,each,,0.35",
+            "WIP-AL,Alcohol wipes,box of 200,,4.20", "PAD-IN,Incontinence pads,pack of 20,,12.80"), "admin", ct);
+        Ok(ie, "items");
+        if (added == 0) return;
+        var items = await supply.ItemsAsync(ct);
+        foreach (var (store, mult) in new[] { (surg, 1), (med, 2) })
+            foreach (var i in items) Ok(await supply.SetParAsync(new(store.Id, i.Id, i.Unit.StartsWith("each", StringComparison.Ordinal) ? 50 * mult : 4 * mult), "admin", ct), "par");
+        // Surgical ward counted and topped up; the central store has picked it. Medical ward counted with no top-up yet.
+        var (surgReq, se) = await supply.CountAsync(surg.Id, items.Select((i, n) => new BrightPAS.Modules.Services.CountLine(i.Id, n % 2 == 0 ? 10 : 2)).ToList(), true, "nurse", ct);
+        Ok(await supply.PickAsync(Must(surgReq, se, "top-up").Id, [], "support", ct), "pick");
+        Ok((await supply.CountAsync(med.Id, items.Select(i => new BrightPAS.Modules.Services.CountLine(i.Id, i.Unit.StartsWith("each", StringComparison.Ordinal) ? 40 : 3)).ToList(), false, "nurse", ct)).Errors, "count");
+        Must((await supply.RequestAsync(new(med.Id, [new(items.First(i => i.Code == "PAD-IN").Id, 6)], "Extra pads for bay 2"), "nurse", ct: ct)).Requisition, [], "requisition");
+
+        Ok(await jobs.SaveSettingsAsync(new(30, 60, 30), "admin", ct), "service targets");
+        var (j1, je1) = await jobs.RequestAsync(new(BrightPAS.Modules.Services.JobKind.Porter, P(43).Id, "Medical ward M1", "Radiology", "Wheelchair", "Chest X-ray", BrightPAS.Modules.Services.JobPriority.Routine), "nurse", ct: ct);
+        Must(j1, je1, "porter job");
+        var (j2, je2) = await jobs.RequestAsync(new(BrightPAS.Modules.Services.JobKind.Porter, null, "Surgical ward", "Laboratory", "Specimen", "Blood cultures x2", BrightPAS.Modules.Services.JobPriority.Urgent), "nurse", ct: ct);
+        Ok(await jobs.AssignAsync(Must(j2, je2, "porter job").Id, "Sione Taufa", "support", ct), "assign");
+        Ok(await jobs.StartAsync(j2!.Id, "support", ct), "start");
+        Ok((await jobs.DoneAsync(j2.Id, "support", ct)).Error, "done");
+        var (j3, je3) = await jobs.RequestAsync(new(BrightPAS.Modules.Services.JobKind.Cleaning, null, "Day surgery unit corridor", null, "Spill", "Water by the lift", BrightPAS.Modules.Services.JobPriority.Urgent), "nurse", ct: ct);
+        Ok(await jobs.StartAsync(Must(j3, je3, "cleaning job").Id, "support", ct), "start");
+        await S<BrightPAS.Web.Integration.BedCleaningLink>().SyncAsync("admin", ct);
+
+        Must((await diets.OrderAsync(new(P(43).Id, "Diabetic", null, null, null, "Snack at 21:00", "Medical ward", "M1"), "nurse", ct)).Diet, [], "diet");
+        Must((await diets.OrderAsync(new(P(44).Id, "Soft", 6, 2, null, "Speech-language therapist review pending", "Medical ward", "M2"), "nurse", ct)).Diet, [], "diet");
+        Must((await diets.OrderAsync(new(P(40).Id, "Vegetarian", null, null, "Peanuts", null, "Surgical ward", "S1"), "nurse", ct)).Diet, [], "diet");
+        Must((await diets.OrderAsync(new(P(41).Id, "Clear fluids", null, null, null, "Day 1 after surgery", "Surgical ward", "S2"), "nurse", ct)).Diet, [], "diet");
+
+        var tomorrow = NzTime.FromLocal(_today.AddDays(1), new TimeOnly(10, 0));
+        var (t1, te1) = await transport.RequestAsync(new(P(42).Id, "Surgical ward S3", "Home, Richmond", BrightPAS.Modules.Services.TransportMode.PatientTransport, "Wheelchair, Escort", tomorrow, "Lives alone; key safe."), "nurse", ct);
+        Ok(await transport.BookAsync(Must(t1, te1, "transport").Id, new("St John patient transport (demo)", "PT-DEMO-1"), "nurse", ct), "book");
+        Must((await transport.RequestAsync(new(P(44).Id, "Medical ward M2", "Regional hospital – CT", BrightPAS.Modules.Services.TransportMode.Ambulance, "Stretcher, Oxygen, Infection precautions", tomorrow.AddHours(3), null), "nurse", ct)).Transport, [], "transport");
+        var now = S<TimeProvider>().GetUtcNow();
+        Must((await transport.ArriveAsync(new(null, "Unknown man, about 60 (demo)", "St John (demo)", "INC-DEMO-2", now.AddMinutes(-20), "I: chest pain 1 h. S: STEMI ruled out on scene ECG. B: hypertension. A: obs stable, aspirin given. R: ED review."), "nurse", ct)).Handover, [], "handover");
+    }
+
+    /// <summary>0.63.0: a shared "Hospital overview" dashboard, a few targets and the last two weeks of figures worked out from the demo data.</summary>
+    private async Task AnalyticsAsync(CancellationToken ct)
+    {
+        var an = S<BrightPAS.Modules.Analytics.AnalyticsService>();
+        if (an.Measures.Count == 0) return;
+        Ok(await an.SaveTargetAsync(new("ed.within6h", 95, 90), "admin", ct), "analytics target");
+        Ok(await an.SaveTargetAsync(new("theatre.utilisation", 85, 75), "admin", ct), "analytics target");
+        Ok(await an.SaveTargetAsync(new("opd.dna", 5, 8), "admin", ct), "analytics target");
+        Ok(await an.SaveTargetAsync(new("beds.occupancy", 85, 92), "admin", ct), "analytics target");
+        var keys = new[] { "patients.new", "theatre.cases", "theatre.utilisation", "theatre.dosc", "ed.arrivals", "ed.within6h", "beds.occupancy", "opd.attended", "opd.dna", "lis.tat", "rcm.charges" }
+            .Where(k => an.Measures.Any(m => m.Key == k)).ToList();
+        Ok((await an.SaveDashboardAsync(new(null, "Hospital overview", keys, true), "admin", true, ct)).Errors, "analytics dashboard");
+        var r = await an.TakeAsync(_today.AddDays(-14), _today.AddDays(-1), "system", ct);
+        Ok(r.Problems, "analytics figures");
+    }
+
+    private async Task EmpiAsync(CancellationToken ct)
+    {
+        var em = S<EmpiM.EmpiService>();
+        Must((await em.SaveSourceAsync(new(null, "LAB", "Nelson community laboratory (demo)", "urn:demo:lab", true), "admin", ct)).Source, [], "EMPI source");
+        Must((await em.SaveSourceAsync(new(null, "NORTH", "North campus PAS (demo)", "urn:demo:north-pas", true), "admin", ct)).Source, [], "EMPI source");
+        Ok(await em.SaveSettingsAsync(new(true, 18, 8), "admin", ct), "EMPI settings");
+        string Sx(Patient p) => p.Sex == BirthSex.Female ? "F" : "M";
+        async Task Id(string src, string local, Patient p, string? given = null, bool withNhi = true) =>
+            Ok((await em.ReceiveAsync(new(src, local, p.FamilyName, given ?? p.GivenNames, p.DateOfBirth, Sx(p), withNhi ? p.Nhi : null, p.Postcode, null), "integration", ct)).Errors, "EMPI identity");
+        using (At(_today.AddDays(-3), 10))
+        {
+            await Id("LAB", "L-1001", P(15));
+            await Id("LAB", "L-1002", P(16));
+            await Id("NORTH", "N-5501", P(17));
+            await Id("LAB", "L-1003", P(18), given: "Harpret", withNhi: false);
+            await Id("LAB", "L-1004", P(19), withNhi: false);
+            Ok((await em.ReceiveAsync(new("NORTH", "N-5502", "Unmatched", "Demo Person", new DateOnly(1951, 2, 3), "M", null, null, null), "integration", ct)).Errors, "EMPI identity");
+        }
+        using (At(_today.AddDays(-2), 14))
+        {
+            var original = P(22); // registered without an NHI (not a test-NHI patient), like the second registration
+            var r = await S<PatientService>().RegisterAsync(new PatientRegistration(original.FamilyName, "Barbra", original.DateOfBirth, original.Sex, MobilePhone: original.MobilePhone,
+                City: original.City, ConfirmedNotDuplicate: true), "reception2", ct);
+            Must(r.Patient, r.Errors, "second registration for the EMPI scan");
+        }
+    }
+
+    private (Guid Knee, Guid Dvt) _risB;
+
+    /// <summary>0.57.0: pharmacy store, ward and theatre cupboards, stock with batches (one low, one expiring, one expired), controlled drugs with a
+    /// register, and requests in every state. Past events use fixed offsets from today; today's requests are made at the real time.</summary>
+    private async Task PharmacyAsync(CancellationToken ct)
+    {
+        var ph = S<Ph.PharmacyService>();
+        const string Witness = "Demo Witness RN";
+        Ph.PharmLocation Loc(string code, string name, Ph.LocationKind kind) { var (l, e) = ph.SaveLocationAsync(new(null, code, name, kind, null, true), "admin", ct).GetAwaiter().GetResult(); return Must(l, e, "pharmacy location"); }
+        var store = Loc("PHARM", "Pharmacy store", Ph.LocationKind.Pharmacy);
+        var ward = Loc("WARD1", "Surgical ward cupboard", Ph.LocationKind.Ward);
+        var theatre = Loc("THTR", "Theatre drug cupboard", Ph.LocationKind.Theatre);
+        Ph.PharmItem Item(string code, string name, string form, string strength, string unit, int pack, bool cd, int reorder) { var (i, e) = ph.SaveItemAsync(new(null, code, name, form, strength, unit, pack, cd, reorder, null, true), "admin", ct).GetAwaiter().GetResult(); return Must(i, e, "pharmacy item"); }
+        var para = Item("PARA500", "Paracetamol", "tablet", "500 mg", "tablet", 100, false, 200);
+        var ibu = Item("IBU400", "Ibuprofen", "tablet", "400 mg", "tablet", 30, false, 100);
+        var amox = Item("AMOX500", "Amoxicillin", "capsule", "500 mg", "capsule", 20, false, 50);
+        var cefaz = Item("CEFAZ1G", "Cefazolin", "injection", "1 g", "vial", 10, false, 20);
+        var ondan = Item("ONDAN4", "Ondansetron", "tablet", "4 mg", "tablet", 10, false, 30);
+        var enox = Item("ENOX40", "Enoxaparin", "injection", "40 mg", "syringe", 10, false, 20);
+        var oxy = Item("OXY5", "Oxycodone", "capsule", "5 mg", "capsule", 20, true, 20);
+        var fent = Item("FENT100", "Fentanyl", "injection", "100 microgram/2 mL", "ampoule", 10, true, 10);
+
+        using (At(_today.AddDays(-60), 10)) Ok(await ph.ReceiveAsync(new(ondan.Id, store.Id, "ON09", _today.AddDays(-3), 12, "Demo wholesaler PO-1001", null), "pharmacist", ct), "receive");
+        using (At(_today.AddDays(-10), 10))
+        {
+            Ok(await ph.ReceiveAsync(new(para.Id, store.Id, "PA2311", _today.AddDays(400), 1000, "Demo wholesaler PO-1042", null), "pharmacist", ct), "receive");
+            Ok(await ph.ReceiveAsync(new(ibu.Id, store.Id, "IB118", _today.AddDays(300), 60, "Demo wholesaler PO-1042", null), "pharmacist", ct), "receive");
+            Ok(await ph.ReceiveAsync(new(amox.Id, store.Id, "AM551", _today.AddDays(20), 40, "Demo wholesaler PO-1042", null), "pharmacist", ct), "receive");
+            Ok(await ph.ReceiveAsync(new(amox.Id, store.Id, "AM602", _today.AddDays(500), 100, "Demo wholesaler PO-1042", null), "pharmacist", ct), "receive");
+            Ok(await ph.ReceiveAsync(new(cefaz.Id, store.Id, "CZ77", _today.AddDays(200), 50, "Demo wholesaler PO-1042", null), "pharmacist", ct), "receive");
+            Ok(await ph.ReceiveAsync(new(ondan.Id, store.Id, "ON15", _today.AddDays(365), 100, "Demo wholesaler PO-1042", null), "pharmacist", ct), "receive");
+            Ok(await ph.ReceiveAsync(new(enox.Id, store.Id, "EN3", _today.AddDays(250), 30, "Demo wholesaler PO-1042", null), "pharmacist", ct), "receive");
+            Ok(await ph.ReceiveAsync(new(oxy.Id, store.Id, "OX451", _today.AddDays(600), 100, "Demo wholesaler PO-1043 (CD)", Witness), "pharmacist", ct), "receive CD");
+            Ok(await ph.ReceiveAsync(new(fent.Id, store.Id, "FE20", _today.AddDays(400), 20, "Demo wholesaler PO-1043 (CD)", Witness), "pharmacist", ct), "receive CD");
+        }
+        using (At(_today.AddDays(-7), 11))
+        {
+            Ok(await ph.TransferAsync(new(para.Id, store.Id, ward.Id, 200, null, null, "Ward top-up"), "pharmacist", ct), "transfer");
+            Ok(await ph.TransferAsync(new(oxy.Id, store.Id, ward.Id, 20, null, Witness, "Ward CD top-up"), "pharmacist", ct), "transfer CD");
+            Ok(await ph.TransferAsync(new(fent.Id, store.Id, theatre.Id, 10, null, Witness, "Theatre CD top-up"), "pharmacist", ct), "transfer CD");
+        }
+        var fentBatch = (await ph.StockAsync(theatre.Id, ct)).Single(r => r.ItemId == fent.Id).Batches[0].BatchId;
+        using (At(_today.AddDays(-2), 15)) Ok(await ph.WasteAsync(new(theatre.Id, fentBatch, 1, "Part ampoule not used (50 microgram discarded)", Witness), "pharmacist", ct), "waste CD");
+        var paraWard = (await ph.StockAsync(ward.Id, ct)).Single(r => r.ItemId == para.Id).Batches[0].BatchId;
+        using (At(_today.AddDays(-1), 16)) Ok((await ph.CountAsync(new(ward.Id, paraWard, 195, "Weekly count – 5 used from ward stock", null), "pharmacist", ct)).Errors, "count");
+
+        Guid Req(int p, Ph.PharmItem item, int qty, string directions, Ph.RequestSource source, bool urgent, string by)
+        {
+            var (q, e) = ph.RequestAsync(new(_patients[p].Id, item.Id, qty, directions, source, urgent, null), by, ct).GetAwaiter().GetResult();
+            return Must(q, e, "pharmacy request").Id;
+        }
+        using (At(_today.AddDays(-3), 9))
+        {
+            var a = Req(60, amox, 20, "1 capsule three times a day for 7 days", Ph.RequestSource.Discharge, false, "hreid");
+            Ok(await ph.CheckAsync(a, true, null, "pharmacist", ct), "check");
+            Ok(await ph.DispenseAsync(a, null, "pharmacist", ct), "dispense");
+            Ok(await ph.CollectAsync(a, "nurse", ct), "collect");
+            var b = Req(61, oxy, 10, "1 capsule every 4–6 hours if needed for pain, max 4 a day", Ph.RequestSource.Discharge, false, "hreid");
+            Ok(await ph.CheckAsync(b, true, "Short supply only – GP to review", "pharmacist", ct), "check");
+            Ok(await ph.DispenseAsync(b, Witness, "pharmacist", ct), "dispense CD");
+            Ok(await ph.CollectAsync(b, "nurse", ct), "collect");
+        }
+        using (At(_today.AddDays(-1), 10))
+        {
+            var r = Req(66, ibu, 20, "1 tablet three times a day with food", Ph.RequestSource.Discharge, false, "hreid");
+            Ok(await ph.CheckAsync(r, false, "Patient reports NSAID allergy – ask the prescriber for an alternative", "pharmacist", ct), "reject");
+        }
+        var c = Req(62, para, 16, "2 tablets four times a day if needed, max 8 a day", Ph.RequestSource.Discharge, false, "hreid");
+        Ok(await ph.CheckAsync(c, true, null, "pharmacist", ct), "check");
+        Ok(await ph.DispenseAsync(c, null, "pharmacist", ct), "dispense");
+        var d = Req(63, ondan, 4, "1 tablet every 8 hours if needed for nausea", Ph.RequestSource.Ward, false, "nurse");
+        Ok(await ph.CheckAsync(d, true, null, "pharmacist", ct), "check");
+        Req(64, cefaz, 2, "2 g IV at induction", Ph.RequestSource.Theatre, true, "nurse");
+        Req(65, ibu, 20, "1 tablet three times a day with food for 5 days", Ph.RequestSource.Outpatient, false, "hreid");
+    }
+
+    private async Task OutpatientsAsync(CancellationToken ct)
+    {
+        var opd = S<Opd.OutpatientService>();
+        Ok(await opd.SaveSettingsAsync(new("https://video.example.org/{room}", 28), "admin", ct), "outpatient settings");
+        var (surg, e1) = await opd.SaveClinicAsync(new(null, "GSURG", "General surgery clinic", "General surgery", "Dr Ben Hall", "Consulting room 1", null, Opd.VisitMode.InPerson, 30, 15, true), "admin", ct);
+        var surgery = Must(surg, e1, "clinic");
+        var (pre, e2) = await opd.SaveClinicAsync(new(null, "PREOP", "Pre-anaesthetic clinic", "Anaesthesia", "Dr Fiona Grant", "Consulting room 2", null, Opd.VisitMode.Video, 30, 15, true), "admin", ct);
+        var preop = Must(pre, e2, "clinic");
+        var (today, e3) = await opd.AddSessionAsync(new(surgery.Id, _today, new(8, 0), new(17, 0), null), "admin", ct);
+        var todaySession = Must(today, e3, "clinic session");
+        var (tomorrow, e4) = await opd.AddSessionAsync(new(preop.Id, _today.AddDays(1), new(9, 0), new(12, 0), null), "admin", ct);
+        var tomorrowSession = Must(tomorrow, e4, "clinic session");
+
+        var db = S<Opd.OpdDbContext>();
+        var set = await opd.SettingsAsync(ct);
+        var now = _clock.GetUtcNow();
+        Opd.Appointment Appt(Guid session, Guid clinic, int p, DateTimeOffset at, Opd.VisitKind kind, Opd.AppointmentStatus status, string reason)
+        {
+            var a = new Opd.Appointment
+            {
+                Number = $"OP{set.NextNumber++:D6}",
+                SessionId = session,
+                ClinicId = clinic,
+                PatientId = _patients[p].Id,
+                StartsAt = at,
+                Minutes = kind == Opd.VisitKind.New ? 30 : 15,
+                Kind = kind,
+                Mode = Opd.VisitMode.InPerson,
+                Reason = reason,
+                Status = status,
+                CreatedAt = at.AddDays(-14),
+                CreatedBy = "reception",
+            };
+            db.Appointments.Add(a);
+            return a;
+        }
+        var day = NzTime.FromLocal(_today, new TimeOnly(8, 0));
+        var arrived = Appt(todaySession.Id, surgery.Id, 50, day.AddMinutes(30), Opd.VisitKind.New, Opd.AppointmentStatus.Arrived, "Gallstones – referral from GP");
+        arrived.ArrivedAt = now.AddMinutes(-10);
+        var withDoc = Appt(todaySession.Id, surgery.Id, 51, day.AddMinutes(60), Opd.VisitKind.FollowUp, Opd.AppointmentStatus.InConsult, "Wound check after hernia repair");
+        (withDoc.ArrivedAt, withDoc.SeenAt, withDoc.SeenBy) = (now.AddMinutes(-25), now.AddMinutes(-5), "bhall");
+        var done = Appt(todaySession.Id, surgery.Id, 52, day, Opd.VisitKind.FollowUp, Opd.AppointmentStatus.Completed, "Review after colonoscopy");
+        (done.ArrivedAt, done.SeenAt, done.CompletedAt, done.CompletedBy, done.Outcome, done.OutcomeNote) = (now.AddMinutes(-60), now.AddMinutes(-50), now.AddMinutes(-40), "bhall", Opd.VisitOutcome.Discharged, "Back to GP.");
+        Appt(todaySession.Id, surgery.Id, 53, day.AddMinutes(90), Opd.VisitKind.New, Opd.AppointmentStatus.DidNotAttend, "Lump on back");
+        Appt(todaySession.Id, surgery.Id, 54, day.AddMinutes(120), Opd.VisitKind.New, Opd.AppointmentStatus.Booked, "Varicose veins");
+        // Earlier visits (sessions in the past are written directly): follow-ups now due.
+        foreach (var (p, weeksAgo, weeks) in new[] { (55, 5, 6), (56, 10, 4) })
+        {
+            var date = _today.AddDays(-7 * weeksAgo);
+            var past = new Opd.ClinicSession { ClinicId = surgery.Id, Date = date, Start = new(9, 0), End = new(12, 0), Clinician = "Dr Ben Hall", CreatedAt = now.AddDays(-7 * weeksAgo - 14), CreatedBy = "admin" };
+            db.Sessions.Add(past);
+            var at = NzTime.FromLocal(date, new TimeOnly(9, 0));
+            var a = Appt(past.Id, surgery.Id, p, at, Opd.VisitKind.New, Opd.AppointmentStatus.Completed, "Hernia");
+            (a.ArrivedAt, a.SeenAt, a.CompletedAt, a.CompletedBy, a.Outcome, a.FollowUpWeeks) = (at, at.AddMinutes(5), at.AddMinutes(30), "bhall", Opd.VisitOutcome.FollowUp, weeks);
+        }
+        await db.SaveChangesAsync(ct);
+
+        async Task Book(int p, TimeOnly t, Opd.VisitKind kind, Opd.VisitMode mode, string reason)
+        {
+            var (a, errors) = await opd.BookAsync(new(tomorrowSession.Id, _patients[p].Id, t, kind, mode, reason), "reception", ct);
+            Must(a, errors, "appointment");
+        }
+        await Book(57, new(9, 0), Opd.VisitKind.New, Opd.VisitMode.Video, "Pre-anaesthetic assessment – knee replacement");
+        await Book(58, new(9, 30), Opd.VisitKind.New, Opd.VisitMode.Phone, "Pre-anaesthetic assessment – cataract");
+        await Book(59, new(10, 0), Opd.VisitKind.New, Opd.VisitMode.InPerson, "Pre-anaesthetic assessment – sleep apnoea");
+    }
+
+    /// <summary>Bed management (0.55.0): two wards, patients in beds (one due home today), a bed being cleaned, a closed bed, and two waiting for a bed (one from ED).</summary>
+    private async Task BedsAsync(CancellationToken ct)
+    {
+        var beds = S<BedM.BedService>();
+        Ok(await beds.SaveSettingsAsync(new(4, 85), "admin", ct), "bed settings");
+        async Task<List<Guid>> Ward(string code, string name, string specialty, int sort, params string[] bedCodes)
+        {
+            var (w, errors) = await beds.SaveWardAsync(new(null, code, name, specialty, null, true, sort), "admin", ct);
+            var ward = Must(w, errors, "ward " + code);
+            var ids = new List<Guid>();
+            for (var i = 0; i < bedCodes.Length; i++)
+            {
+                var (b, e) = await beds.SaveBedAsync(new(null, ward.Id, bedCodes[i], i == 0 ? "Single room, Isolation" : null, true, i), "admin", ct);
+                ids.Add(Must(b, e, "bed " + bedCodes[i]).Id);
+            }
+            return ids;
+        }
+        var surg = await Ward("SURG", "Surgical ward", "General surgery", 10, "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8");
+        var med = await Ward("MED", "Medical ward", "General medicine", 20, "M1", "M2", "M3", "M4", "M5", "M6");
+        async Task<Guid> In(int p, string specialty, string consultant, Guid bed, string reason)
+        {
+            var (a, errors) = await beds.RequestAsync(new(_patients[p].Id, BedM.AdmissionSource.Elective, specialty, consultant, reason, null), "reception", bed, ct);
+            return Must(a, errors, "admission").Id;
+        }
+        var a1 = await In(40, "General surgery", "Dr Ben Hall", surg[1], "Laparoscopic cholecystectomy");
+        await In(41, "General surgery", "Dr Ben Hall", surg[2], "Hernia repair, overnight stay");
+        await In(42, "Orthopaedics", "Dr Ben Hall", surg[3], "Knee replacement");
+        await In(43, "General medicine", "Dr L. Ngata", med[0], "Cellulitis, IV antibiotics");
+        await In(44, "General medicine", "Dr L. Ngata", med[1], "Pneumonia");
+        Ok(await beds.ExpectedDischargeAsync(a1, _today, "nurse", ct), "expected discharge");
+        var gone = await In(45, "General medicine", "Dr L. Ngata", med[2], "Chest infection");
+        Ok(await beds.DischargeAsync(gone, new(BedM.DischargeDestination.Home, "Oral antibiotics, GP review in a week."), "nurse", ct), "discharge"); // M3 now being cleaned
+        Ok(await beds.SetBedStateAsync(surg[7], BedM.BedState.Closed, "Bed frame repair", "nurse", ct), "close bed");
+        var (w1, e1) = await beds.RequestAsync(new(_patients[46].Id, BedM.AdmissionSource.Direct, "General medicine", "Dr L. Ngata", "Falls at home, needs assessment", "Low bed"), "nurse", ct: ct);
+        Must(w1, e1, "bed request");
+        // The ED chest-pain patient (decision to admit to Cardiology) waits for a bed, linked to the ED visit.
+        var ed = S<EdM.EdService>();
+        var chest = (await ed.BoardAsync(ct: ct)).Single(r => r.PatientId == _patients[30].Id);
+        var (w2, e2) = await beds.RequestAsync(new(_patients[30].Id, BedM.AdmissionSource.Emergency, "Cardiology", "Dr A. Patel", chest.Complaint, "Cardiac monitoring", chest.Id), "nurse", ct: ct);
+        Must(w2, e2, "ED bed request");
+    }
+
+    /// <summary>Emergency department (0.54.0): bays and five patients in the department at different stages; one has already gone home.</summary>
+    private async Task EdAsync(CancellationToken ct)
+    {
+        var ed = S<EdM.EdService>();
+        Ok(await ed.SaveSettingsAsync(new("Australasian Triage Scale", [0, 10, 30, 60, 120], 6, "Resus 1, Resus 2, Bed 1, Bed 2, Bed 3, Bed 4, Chair 1, Chair 2, Waiting room"), "admin", ct), "ED settings");
+        async Task<Guid> Arrive(int p, EdM.ArrivalMode mode, string complaint)
+        {
+            var (a, errors) = await ed.ArriveAsync(new(_patients[p].Id, mode, complaint), "reception", ct);
+            return Must(a, errors, "ED arrival").Id;
+        }
+        var chest = await Arrive(30, EdM.ArrivalMode.Ambulance, "Central chest pain, 1 hour");
+        Ok(await ed.TriageAsync(chest, 2, "Pale, sweaty. ECG done at triage.", "nurse", ct), "ED triage");
+        Ok(await ed.AssignAsync(chest, "Resus 1", "Dr A. Patel", "nurse", ct), "ED bay");
+        Ok(await ed.SeenAsync(chest, "Dr A. Patel", "nurse", ct), "ED seen");
+        Ok(await ed.DecideAdmitAsync(chest, "Cardiology", "nurse", ct), "ED admit");
+        var wrist = await Arrive(31, EdM.ArrivalMode.WalkIn, "Fall on outstretched hand, sore wrist");
+        Ok(await ed.TriageAsync(wrist, 4, "Swelling, no deformity. Analgesia given.", "nurse", ct), "ED triage");
+        Ok(await ed.AssignAsync(wrist, "Chair 1", null, "nurse", ct), "ED bay");
+        var fever = await Arrive(32, EdM.ArrivalMode.Referral, "Fever and cough, sent by GP");
+        Ok(await ed.TriageAsync(fever, 3, null, "nurse", ct), "ED triage");
+        Ok(await ed.AssignAsync(fever, "Bed 2", "Dr L. Ngata", "nurse", ct), "ED bay");
+        Ok(await ed.SeenAsync(fever, "Dr L. Ngata", "nurse", ct), "ED seen");
+        await Arrive(33, EdM.ArrivalMode.WalkIn, "Cut finger, kitchen knife");
+        var home = await Arrive(34, EdM.ArrivalMode.WalkIn, "Insect bite, swelling");
+        Ok(await ed.TriageAsync(home, 5, null, "nurse", ct), "ED triage");
+        Ok(await ed.SeenAsync(home, "Dr L. Ngata", "nurse", ct), "ED seen");
+        Ok(await ed.DepartAsync(home, new(EdM.EdOutcome.Discharged, "Antihistamine, advice given.", null), "nurse", ct), "ED depart");
+    }
+
     private async Task NursingAsync(CancellationToken ct)
     {
         var staffing = S<Nur.StaffingService>();

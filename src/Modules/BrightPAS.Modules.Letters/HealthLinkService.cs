@@ -157,7 +157,7 @@ public sealed class HealthLinkService(LettersDbContext db, PatientsDbContext pat
             $"RF1|A^Accepted^HL70283|R^Routine^HL70280|{(l.Kind is LetterKind.ReferralAcknowledgement or LetterKind.ReferralDeclined ? "RES^Response" : "INF^Information")}^HL70282||O^Outgoing|{l.Number}|{ts}",
             $"PRD|RP^Referring provider^HL70286|{E(clinic)}|{siteAddr}||{E(site?.Phone)}||{E(site?.HpiFacilityId)}^^^HPI^FAC",
             $"PRD|RT^Referred to provider^HL70286|{E(to.Name)}|{E(to.AddressLine1)}^{E(to.AddressLine2)}^{E(to.City)}^^{E(to.Postcode)}||{E(to.Phone)}||{E(to.HpiFacilityId)}^^^HPI^FAC~{E(to.HealthLinkEdi)}^^^EDI",
-            $"PID|1||{(p.Nhi is null ? "" : E(p.Nhi) + "^^^NHI^NHI~")}{E(p.Mrn)}^^^TDS^MR||{E(p.FamilyName)}^{E(p.GivenNames)}||{p.DateOfBirth:yyyyMMdd}|{sex}|||{addr}",
+            $"PID|1||{(p.Nhi is null ? "" : E(p.Nhi) + "^^^NHI^NHI~")}{E(p.Mrn)}^^^{BrightPAS.Core.Patients.PatientNumbers.Prefix}^MR||{E(p.FamilyName)}^{E(p.GivenNames)}||{p.DateOfBirth:yyyyMMdd}|{sex}|||{addr}",
             $"OBR|1|{l.Number}||LETTER^{E(l.Kind.ToString())} letter^L|||{ts}||||||||||||||||||F",
             $"OBX|1|FT|LETTER^Letter^L||{body}||||||F|||{ts}",
         };

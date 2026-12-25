@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useId, useRef } from 'react';
+import { tx } from '../i18n';
 
 /**
  * A pop-up window for edit and add forms, so pressing "Edit" always shows the form straight away
@@ -21,7 +22,7 @@ export default function Modal({ title, onClose, children, wide }: { title: React
     <dialog ref={ref} className={`modal${wide ? ' wide' : ''}`} aria-labelledby={id}>
       <div className="modal-head">
         <h2 id={id}>{title}</h2>
-        <button type="button" className="modal-close" aria-label="Close" onClick={() => close.current()}><span aria-hidden="true">×</span></button>
+        <button type="button" className="modal-close" aria-label={tx('Close')} onClick={() => close.current()}><span aria-hidden="true">×</span></button>
       </div>
       <div className="modal-body stack">{children}</div>
     </dialog>

@@ -15,6 +15,30 @@
     <Project Path="src/Modules/BrightPAS.Modules.Payments/BrightPAS.Modules.Payments.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Pacs/BrightPAS.Modules.Pacs.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Nursing/BrightPAS.Modules.Nursing.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Ed/BrightPAS.Modules.Ed.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Beds/BrightPAS.Modules.Beds.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Outpatients/BrightPAS.Modules.Outpatients.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Pharmacy/BrightPAS.Modules.Pharmacy.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Radiology/BrightPAS.Modules.Radiology.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Lis/BrightPAS.Modules.Lis.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Revenue/BrightPAS.Modules.Revenue.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Drg/BrightPAS.Modules.Drg.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Empi/BrightPAS.Modules.Empi.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Analytics/BrightPAS.Modules.Analytics.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.PublicHealth/BrightPAS.Modules.PublicHealth.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Services/BrightPAS.Modules.Services.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Records/BrightPAS.Modules.Records.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Dicom/BrightPAS.Modules.Dicom.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Specialties/BrightPAS.Modules.Specialties.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Medicine/BrightPAS.Modules.Medicine.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Packs/BrightPAS.Modules.Packs.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Apps/BrightPAS.Modules.Apps.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Care/BrightPAS.Modules.Care.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Interop/BrightPAS.Modules.Interop.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Insight/BrightPAS.Modules.Insight.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Performance/BrightPAS.Modules.Performance.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Adoption/BrightPAS.Modules.Adoption.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Orders/BrightPAS.Modules.Orders.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Prescribing/BrightPAS.Modules.Prescribing.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Emr/BrightPAS.Modules.Emr.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Endoscopy/BrightPAS.Modules.Endoscopy.csproj" />
@@ -29,6 +53,12 @@
     <Project Path="src/Modules/BrightPAS.Modules.Research/BrightPAS.Modules.Research.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Claims/BrightPAS.Modules.Claims.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Forms/BrightPAS.Modules.Forms.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.LabRequests/BrightPAS.Modules.LabRequests.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Engagement/BrightPAS.Modules.Engagement.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Equity/BrightPAS.Modules.Equity.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Smart/BrightPAS.Modules.Smart.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Safety/BrightPAS.Modules.Safety.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Studies/BrightPAS.Modules.Studies.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Labs/BrightPAS.Modules.Labs.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Letters/BrightPAS.Modules.Letters.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Patients/BrightPAS.Modules.Patients.csproj" />
@@ -59,6 +89,7 @@
   <Folder Name="/tools/">
     <Project Path="tools/BrightPAS.LicenceManager/BrightPAS.LicenceManager.csproj" />
     <Project Path="tools/BrightPAS.LicenceServer/BrightPAS.LicenceServer.csproj" />
+    <Project Path="tools/BrightPAS.LoadTest/BrightPAS.LoadTest.csproj" />
     <Project Path="tools/BrightPAS.TestBot/BrightPAS.TestBot.csproj" />
   </Folder>
 </Solution>

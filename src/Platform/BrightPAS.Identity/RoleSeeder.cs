@@ -49,7 +49,21 @@ public sealed class RoleSeeder(RoleManager<PasRole> roles)
                 EnsureSucceeded(await roles.AddClaimAsync(role, new Claim(Permissions.ClaimType, Permissions.TheatreDetails)), role.Name);
             EnsureSucceeded(await roles.AddClaimAsync(role, new Claim(UpgradeClaimType, TheatreDetailsStep)), role.Name);
         }
+        // 0.79.0: roles an administrator made also do the security lessons and training and can raise helpdesk tickets (once – removing it afterwards sticks).
+        foreach (var role in roles.Roles.ToList())
+        {
+            if (role.Name is null || DefaultRoles.Definitions.ContainsKey(role.Name)) continue;
+            var claims = await roles.GetClaimsAsync(role);
+            if (claims.Any(c => c.Type == UpgradeClaimType && c.Value == EveryoneStep)) continue;
+            var perms = claims.Where(c => c.Type == Permissions.ClaimType).Select(c => c.Value).ToHashSet();
+            if (!perms.SetEquals([Permissions.KioskUse]))
+                foreach (var p in DefaultRoles.Everyone.Where(p => p != Permissions.TasksWork && !perms.Contains(p)))
+                    EnsureSucceeded(await roles.AddClaimAsync(role, new Claim(Permissions.ClaimType, p)), role.Name);
+            EnsureSucceeded(await roles.AddClaimAsync(role, new Claim(UpgradeClaimType, EveryoneStep)), role.Name);
+        }
     }
+
+    private const string EveryoneStep = "0.79-everyone";
 
     private static void EnsureSucceeded(IdentityResult r, string role)
     {

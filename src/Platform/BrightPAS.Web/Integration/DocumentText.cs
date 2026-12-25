@@ -173,6 +173,18 @@ public sealed class DocumentTextExtractor(IOcrEngine ocr, ILogger<DocumentTextEx
         return Ocr(images, ct);
     }, ct);
 
+    /// <summary>0.51.0: the PDF's text layer only (no OCR) – used by the messaging engine for PDF files.</summary>
+    public static string? TextLayer(byte[] content)
+    {
+        PdfDocument pdf;
+        try { pdf = PdfReader.Open(new MemoryStream(content), PdfDocumentOpenMode.Import); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { throw new BrightPAS.Modules.Messaging.MappingException($"The PDF could not be read: {ex.Message}"); }
+        var sb = new StringBuilder();
+        foreach (var page in pdf.Pages.Cast<PdfPage>().Take(MaxPages)) { ExtractText(ContentReader.ReadContent(page), sb); sb.AppendLine(); }
+        var text = sb.ToString();
+        return text.Any(char.IsLetterOrDigit) ? text : null;
+    }
+
     private (string? Text, string Method, string? Problem) Ocr(IEnumerable<byte[]> images, CancellationToken ct)
     {
         var sb = new StringBuilder();

@@ -26,6 +26,12 @@ public sealed class Site
     public string? Phone { get; set; }
     public string? Email { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>0.68.0: short code shown on lists and badges, e.g. NSN or RCH.</summary>
+    public string? Code { get; set; }
+    /// <summary>0.68.0: this hospital's own time zone (IANA name); empty = the organisation's (Regional settings).</summary>
+    public string? TimeZone { get; set; }
+    /// <summary>0.68.0: this hospital's own currency (ISO code); empty = the organisation's.</summary>
+    public string? Currency { get; set; }
     public List<Facility> Facilities { get; set; } = [];
 }
 
@@ -57,3 +63,13 @@ public sealed class Location
 public enum FacilityType { SurgicalSuite = 1, Endoscopy = 2, Recovery = 3, Cssd = 4, Clinic = 5, Administration = 6 }
 
 public enum LocationType { Theatre = 1, ProcedureRoom = 2, PacuBay = 3, Stage2Recovery = 4, ConsultRoom = 5, CssdZone = 6, Office = 7 }
+
+/// <summary>0.68.0 (ADR 0085): which hospitals a staff member works at. Staff with no rows work at every hospital.</summary>
+public sealed class StaffSite
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string UserName { get; set; } = "";
+    public Guid SiteId { get; set; }
+    /// <summary>The hospital their lists open on.</summary>
+    public bool IsHome { get; set; }
+}

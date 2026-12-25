@@ -27,10 +27,14 @@ Setup.exe install        --sql-server NAME [--database BrightPAS] [--sql-user US
                          [--email-provider Smtp|TestOutbox|Off]
 Setup.exe security-test  [--url https://server/] [--sql-server NAME] [--database BrightPAS] [--no-rate-limit-tests]
 Setup.exe diagnostics
+Setup.exe database       --sql-server NAME [--database BrightPAS] [--sql-user USER] [--demo-data] [--licence F] [--all-modules]   (0.87: database only; Windows or Linux)
+Setup.exe admin          status | users | unlock USER | deactivate USER | activate USER | reset-mfa USER | setting-get KEY | setting-set KEY VALUE
+Setup.exe silent-package --answers answers.json [--out FOLDER]   (0.87: install.cmd, uninstall.cmd, detect.ps1 for Intune / Configuration Manager)
 Common: --verbose  --quiet
 ```
 With `--quiet --sql-user`, the password comes from `BRIGHTPAS_SQL_PASSWORD` (never on the command line).
 Exit codes: 0 OK · 1 warnings · 2 failed/not ready · 3 unexpected error.
+0.87: Linux build `BrightPAS-Setup-<version>-linux-x64` runs `database` and `admin` (containers, Kubernetes db-init job). Containers, Kubernetes, hosting and Citrix printing: `deploy/README.md` (also in `BrightPAS-Deploy-<version>.zip`).
 
 ## Messaging vendors (0.6.0)
 Setup asks which SMS vendor and email sender the reminders module uses (Enter keeps the current choice; new installations default to **Modica** and **SMTP**). The choice is written to `appsettings.Production.json` (`Reminders:SmsProvider`, `Reminders:EmailProvider`) and applied to an existing `reminders.Settings` row. Vendor passwords are entered only in BrightPAS (SMS & email → Settings) and stored encrypted.

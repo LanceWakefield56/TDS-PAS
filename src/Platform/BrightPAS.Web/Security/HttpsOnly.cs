@@ -12,9 +12,12 @@ public static partial class HttpsOnly
 {
     [GeneratedRegex(@"^[A-Za-z0-9.\-]{1,253}$")] private static partial Regex HostRx();
 
-    public static IApplicationBuilder UseHttpsOnly(this IApplicationBuilder app, int httpsPort) => app.Use(async (ctx, next) =>
+    public static IApplicationBuilder UseHttpsOnly(this IApplicationBuilder app, int httpsPort, bool plainHealthProbes = false) => app.Use(async (ctx, next) =>
     {
         if (ctx.Request.IsHttps) { await next(); return; }
+        // 0.87.0: Kubernetes liveness/readiness probes call the pod directly over plain HTTP. Only when switched on (Hosting:PlainHealthProbes),
+        // only GET /health and /health/ready, which return a status word and no data.
+        if (plainHealthProbes && HttpMethods.IsGet(ctx.Request.Method) && (ctx.Request.Path == "/health" || ctx.Request.Path == "/health/ready")) { await next(); return; }
         var host = ctx.Request.Host.Host;
         if (!HostRx().IsMatch(host)) { ctx.Response.StatusCode = StatusCodes.Status400BadRequest; return; }
         ctx.Response.Headers.CacheControl = "no-store";

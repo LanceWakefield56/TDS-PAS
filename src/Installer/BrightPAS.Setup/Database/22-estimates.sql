@@ -689,7 +689,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [est].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261123002041_InitialEstimates', N'10.0.14');
+    VALUES (N'20261123002041_InitialEstimates', N'10.0.16');
 END;
 
 COMMIT;
@@ -857,7 +857,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [est].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261128064807_EstimateFollowUp', N'10.0.14');
+    VALUES (N'20261128064807_EstimateFollowUp', N'10.0.16');
 END;
 
 COMMIT;

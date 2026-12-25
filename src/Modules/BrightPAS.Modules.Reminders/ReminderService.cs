@@ -533,6 +533,43 @@ public sealed class ReminderService(
         return list;
     }
 
+    /// <summary>0.81.0: one reminder-campaign message (contact centre). Written by staff, no link; the patient's preferences, STOP opt-outs and the bulk-send hold apply.</summary>
+    public async Task<OutboundMessage?> QueueCampaignAsync(Guid patientId, Channel channel, string body, string? subject, string dedupeKey, string user, CancellationToken ct = default)
+    {
+        var s = await SettingsAsync(ct);
+        var p = await patients.Patients.AsNoTracking().SingleOrDefaultAsync(x => x.Id == patientId, ct);
+        if (p is null) return null;
+        var dedupe = $"{dedupeKey}:{channel}";
+        if (await db.Messages.AnyAsync(m => m.DedupeKey == dedupe, ct)) return null;
+        var pref = await db.Preferences.AsNoTracking().SingleOrDefaultAsync(x => x.PatientId == p.Id, ct) ?? new ContactPreference { PatientId = p.Id };
+        var address = channel == Channel.Sms ? Addresses.ToE164(p.MobilePhone) : Addresses.NormaliseEmail(p.Email);
+        string? suppressed = null;
+        if (address is null || channel == Channel.Sms && !Addresses.IsNzMobile(address)) suppressed = channel == Channel.Sms ? "No NZ mobile number on the patient record." : "No email address on the patient record.";
+        if (channel == Channel.Sms && !pref.AllowSms || channel == Channel.Email && !pref.AllowEmail) suppressed ??= $"Patient prefers no {(channel == Channel.Sms ? "text messages" : "email")}.";
+        if (address is not null && await db.OptOuts.AnyAsync(o => o.Channel == channel && o.Address == address, ct)) suppressed ??= "This address has opted out (STOP).";
+        var now = clock.GetUtcNow();
+        var m = new OutboundMessage
+        {
+            PatientId = p.Id,
+            Kind = MessageKind.Campaign,
+            Channel = channel,
+            Address = address ?? "(none)",
+            Subject = channel == Channel.Email ? subject ?? s.ClinicName : null,
+            Body = body,
+            Status = suppressed is null ? MessageStatus.Queued : MessageStatus.Suppressed,
+            LastError = suppressed,
+            NextAttemptAt = now.AddSeconds(HoldFor(s, MessageKind.Campaign, user)),
+            RequiresRelease = NeedsRelease(s, MessageKind.Campaign, user),
+            DedupeKey = dedupe,
+            CreatedAt = now,
+            CreatedBy = user,
+        };
+        db.Messages.Add(m);
+        await db.SaveChangesAsync(ct);
+        await audit.WriteAsync(user, "Queue", "OutboundMessage", m.Id.ToString(), p.Id.ToString(), reason: "Reminder campaign", ct: ct);
+        return m;
+    }
+
     /// <summary>Alerts the duty nurse by SMS (a staff number, not a patient): used when a patient's check-in answer needs a call.</summary>
     public async Task<OutboundMessage?> QueueStaffAlertAsync(string mobile, string text, string user, CancellationToken ct = default)
     {

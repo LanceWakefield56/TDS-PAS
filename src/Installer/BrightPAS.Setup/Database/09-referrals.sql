@@ -152,7 +152,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [referrals].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261107101803_InitialReferrals', N'10.0.14');
+    VALUES (N'20261107101803_InitialReferrals', N'10.0.16');
 END;
 
 COMMIT;
@@ -197,7 +197,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [referrals].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261107222728_NbrsCodes', N'10.0.14');
+    VALUES (N'20261107222728_NbrsCodes', N'10.0.16');
 END;
 
 COMMIT;
@@ -226,7 +226,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [referrals].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261108040634_IndexesIntegrity', N'10.0.14');
+    VALUES (N'20261108040634_IndexesIntegrity', N'10.0.16');
 END;
 
 COMMIT;
@@ -311,7 +311,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [referrals].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261109071506_ClinicianIds', N'10.0.14');
+    VALUES (N'20261109071506_ClinicianIds', N'10.0.16');
 END;
 
 COMMIT;

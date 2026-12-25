@@ -6,6 +6,7 @@
 //                                    [--grace-days 14] [--online-url URL --check-in-days 7 --offline-grace-days 30] --out FILE.lic
 //   BrightPAS-LicenceManager inspect FILE.lic [--public-key PUBLIC.pem]
 //   BrightPAS-LicenceManager modules
+//   BrightPAS-LicenceManager sign-integrity --folder PUBLISHED --key PRIVATE.pem --version X   (0.78.0: signs the program files)
 // The private key password is asked for (hidden) or read from BRIGHTPAS_KEY_PASSWORD. Never put it on the command line.
 using System.Security.Cryptography;
 using BrightPAS.Licensing;
@@ -26,6 +27,7 @@ try
         "issue" => Issue(a),
         "inspect" => Inspect(a),
         "modules" => Modules(),
+        "sign-integrity" => SignIntegrity(a),
         _ => Usage()
     };
 }
@@ -133,6 +135,18 @@ int Inspect(Args a)
     Console.WriteLine($"  Licence:      {d.LicenceId}\n  Customer:     {d.Customer} {d.Site}\n  Edition:      {d.Edition}\n  Valid until:  {d.ExpiresOn:yyyy-MM-dd} (+{d.GraceDays} days grace)");
     Console.WriteLine($"  Installation: {d.InstallationCode ?? "any server"}\n  Max users:    {d.MaxUsers?.ToString() ?? "unlimited"}\n  Modules:      {string.Join(", ", d.Modules)}");
     Console.WriteLine($"  Online:       {(d.Activation is null ? "no (offline licence)" : $"{d.Activation.Url}, every {d.Activation.CheckInDays} days, {d.Activation.OfflineGraceDays} days offline allowed")}");
+    return 0;
+}
+
+// 0.78.0: signs the list of program files of a published release (integrity.sig) – BrightPAS then spots any planted or patched file.
+int SignIntegrity(Args x)
+{
+    var folder = x.Get("folder") ?? throw new ArgumentException("--folder is needed (the published program folder).");
+    var keyPath = x.Get("key") ?? throw new ArgumentException("--key is needed (the vendor private key).");
+    using var key = LoadPrivate(keyPath);
+    var m = IntegrityManifest.Build(folder, x.Get("version") ?? "unknown", DateTimeOffset.UtcNow);
+    File.WriteAllText(Path.Combine(folder, IntegrityManifest.FileName), LicenceCodec.SignIntegrity(m, key));
+    Console.WriteLine($"Signed {m.Files.Count} program files in {folder}.");
     return 0;
 }
 

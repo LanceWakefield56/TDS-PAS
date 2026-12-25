@@ -110,6 +110,12 @@ public sealed class DatabaseCare(InstallOptions o, IInstallLog log, TimeProvider
             var stamp = clock.GetUtcNow().ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture);
             var file = Join(b.Folder, $"{Db}_{(b.Kind == BackupKind.Full ? "FULL" : "LOG")}_{stamp}Z.{(b.Kind == BackupKind.Full ? "bak" : "trn")}");
             var with = "CHECKSUM, INIT, STATS = 25" + (express ? "" : ", COMPRESSION");
+            // 0.78.0: every backup is encrypted. With TDE on, the backup is already encrypted; otherwise (not Express) it is encrypted with
+            // the BrightPAS certificate, so a stolen backup file is useless without the certificate and its password.
+            var tdeOn = await ScalarAsync<bool>(master, $"SELECT is_encrypted FROM sys.databases WHERE name = {L(Db)}", ct);
+            var certExists = await ScalarAsync<int>(master, $"SELECT COUNT(*) FROM sys.certificates WHERE name = {L(CertificateName)}", ct) > 0;
+            if (!express && !tdeOn && certExists) with += $", ENCRYPTION (ALGORITHM = AES_256, SERVER CERTIFICATE = {Q(CertificateName)})";
+            else if (!tdeOn) log.Warn("This backup is not encrypted: switch on database encryption (Setup → 8) so backups are encrypted too.");
             var verb = b.Kind == BackupKind.Full ? "DATABASE" : "LOG";
             log.Info($"{kindKey} backup of {Db} to {file}…");
             await ExecAsync(master, $"BACKUP {verb} {Q(Db)} TO DISK = {L(file)} WITH {with}", ct);
@@ -183,43 +189,7 @@ public sealed class DatabaseCare(InstallOptions o, IInstallLog log, TimeProvider
         try
         {
             await using var master = await OpenAsync("master", ct);
-            // msdb keeps times to the second, so backups are ordered by their id, not their finish time.
-            var fullId = await ScalarAsync<int?>(master, $"SELECT MAX(backup_set_id) FROM msdb.dbo.backupset WHERE database_name = {L(Db)} AND type = 'D'", ct);
-            if (fullId is null) return await RestoreFailedAsync("There is no full backup to test yet.", ct);
-            var full = await ScalarAsync<string>(master, $"""
-                SELECT TOP 1 mf.physical_device_name FROM msdb.dbo.backupset bs JOIN msdb.dbo.backupmediafamily mf ON mf.media_set_id = bs.media_set_id
-                WHERE bs.backup_set_id = {fullId}
-                """, ct);
-            if (full is null) return await RestoreFailedAsync("The newest full backup's file is not recorded.", ct);
-            var logs = new List<string>();
-            await using (var cmd = new SqlCommand($"""
-                SELECT mf.physical_device_name FROM msdb.dbo.backupset bs JOIN msdb.dbo.backupmediafamily mf ON mf.media_set_id = bs.media_set_id
-                WHERE bs.database_name = {L(Db)} AND bs.type = 'L' AND bs.backup_set_id > @f ORDER BY bs.backup_set_id
-                """, master))
-            {
-                cmd.Parameters.AddWithValue("@f", fullId.Value);
-                await using var r = await cmd.ExecuteReaderAsync(ct);
-                while (await r.ReadAsync(ct)) logs.Add(r.GetString(0));
-            }
-            var dataPath = await ScalarAsync<string>(master, "SELECT CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(400))", ct) ?? "";
-            var logPath = await ScalarAsync<string>(master, "SELECT CAST(SERVERPROPERTY('InstanceDefaultLogPath') AS nvarchar(400))", ct) ?? dataPath;
-
-            var moves = new List<string>();
-            await using (var cmd = new SqlCommand($"RESTORE FILELISTONLY FROM DISK = {L(full)}", master) { CommandTimeout = 600 })
-            await using (var r = await cmd.ExecuteReaderAsync(ct))
-                while (await r.ReadAsync(ct))
-                {
-                    var logical = r.GetString(r.GetOrdinal("LogicalName"));
-                    var type = r.GetString(r.GetOrdinal("Type"));
-                    var target = Join(type == "L" ? logPath : dataPath, $"{scratch}_{logical}{(type == "L" ? ".ldf" : ".mdf")}");
-                    moves.Add($"MOVE {L(logical)} TO {L(target)}");
-                }
-
-            await DropScratchAsync(master, scratch, ct);
-            log.Info($"Restoring {full}{(logs.Count > 0 ? $" and {logs.Count} log backup(s)" : "")} into {scratch}…");
-            await ExecAsync(master, $"RESTORE DATABASE {Q(scratch)} FROM DISK = {L(full)} WITH {string.Join(", ", moves)}, CHECKSUM, {(logs.Count > 0 ? "NORECOVERY" : "RECOVERY")}, REPLACE", ct);
-            for (var i = 0; i < logs.Count; i++)
-                await ExecAsync(master, $"RESTORE LOG {Q(scratch)} FROM DISK = {L(logs[i])} WITH CHECKSUM, {(i == logs.Count - 1 ? "RECOVERY" : "NORECOVERY")}", ct);
+            var (full, logCount) = await RestoreNewestIntoAsync(master, scratch, ct);
             log.Info("Checking the restored copy (DBCC CHECKDB)…");
             await ExecAsync(master, $"DBCC CHECKDB ({Q(scratch)}) WITH NO_INFOMSGS, ALL_ERRORMSGS", ct);
 
@@ -234,7 +204,7 @@ public sealed class DatabaseCare(InstallOptions o, IInstallLog log, TimeProvider
                 checks.Add($"{table.Split('.')[^1].Trim('[', ']')} {restored:N0}/{live:N0}");
             }
             await DropScratchAsync(master, scratch, ct);
-            var summary = $"Restored {Path.GetFileName(full)}{(logs.Count > 0 ? $" + {logs.Count} log backup(s)" : "")}; integrity check passed; rows restored/live: {string.Join(", ", checks)}.";
+            var summary = $"Restored {Path.GetFileName(full)}{(logCount > 0 ? $" + {logCount} log backup(s)" : "")}; integrity check passed; rows restored/live: {string.Join(", ", checks)}.";
             await RecordAsync(new Dictionary<string, string> { ["backup.lastRestoreTest"] = Now, ["backup.lastRestoreResult"] = "ok", ["backup.lastRestoreDetail"] = summary }, ct);
             return StepResult.Done(summary);
         }
@@ -243,6 +213,92 @@ public sealed class DatabaseCare(InstallOptions o, IInstallLog log, TimeProvider
             try { await using var master = await OpenAsync("master", ct); await DropScratchAsync(master, scratch, ct); } catch (SqlException) { }
             return await RestoreFailedAsync(ex.Message, ct);
         }
+    }
+
+    /// <summary>
+    /// 0.85.0 (ADR 0102): a training or test copy – the newest backup restored into a new database with patient details made up
+    /// (see <see cref="TrainingCopy"/>). The live database is never changed except for one drill record.
+    /// </summary>
+    public async Task<StepResult> TrainingCopyAsync(string? target, CancellationToken ct = default)
+    {
+        target = string.IsNullOrWhiteSpace(target) ? Db + "_Training" : target.Trim();
+        if (string.Equals(target, Db, StringComparison.OrdinalIgnoreCase) || string.Equals(target, "master", StringComparison.OrdinalIgnoreCase))
+            return StepResult.Fail("The training copy must be a different database from the live one.");
+        var started = clock.GetUtcNow();
+        try
+        {
+            await using var master = await OpenAsync("master", ct);
+            var (full, logCount) = await RestoreNewestIntoAsync(master, target, ct);
+            log.Info("Replacing patient names, NHI, phone numbers, emails and addresses with made-up ones…");
+            await using (var copy = await OpenAsync(target, ct))
+                await ExecAsync(copy, TrainingCopy.ScrambleSql(), ct);
+            var left = await ScalarAsync<int?>(master, $"""
+                IF OBJECT_ID(N'{target.Replace("'", "''", StringComparison.Ordinal)}.patients.Patients') IS NULL SELECT 0
+                ELSE SELECT COUNT(*) FROM {Q(target)}.patients.Patients c JOIN {Q(Db)}.patients.Patients l ON l.Id = c.Id
+                    WHERE c.FamilyName = l.FamilyName AND c.GivenNames = l.GivenNames AND c.DateOfBirth = l.DateOfBirth
+                """, ct) ?? 0;
+            var minutes = (int)Math.Ceiling((clock.GetUtcNow() - started).TotalMinutes);
+            var summary = $"Training copy {target} made from {Path.GetFileName(full)}{(logCount > 0 ? $" + {logCount} log backup(s)" : "")} in {minutes} min; " +
+                $"patient details made up; interfaces off; banner on.{(left > 0 ? $" {left} patient(s) happened to get the same name and date of birth again – run it again if that matters." : "")}";
+            try
+            {
+                await using var live = await OpenAsync(Db, ct);
+                await ExecAsync(live, $"""
+                    IF OBJECT_ID(N'core.RestoreDrills') IS NOT NULL
+                    INSERT core.RestoreDrills (Id, Kind, StartedAt, Minutes, DataLossMinutes, Passed, [By], Notes)
+                    VALUES (NEWID(), N'Training copy', {L(started.ToString("O", System.Globalization.CultureInfo.InvariantCulture))}, {minutes}, 0, 1, N'Setup', {L(summary)})
+                    """, ct);
+            }
+            catch (SqlException ex) { log.Warn("Could not record the drill: " + ex.Message); }
+            return StepResult.Done(summary + " Point a separate training web site at this database (install guide H102); never the live site.");
+        }
+        catch (Exception ex) when (ex is SqlException or InvalidOperationException or IOException)
+        {
+            return StepResult.Fail("Training copy failed: " + ex.Message);
+        }
+    }
+
+    /// <summary>Restores the newest full backup and the log backups after it into <paramref name="target"/> (replaced if it exists).</summary>
+    private async Task<(string Full, int Logs)> RestoreNewestIntoAsync(SqlConnection master, string target, CancellationToken ct)
+    {
+        // msdb keeps times to the second, so backups are ordered by their id, not their finish time.
+        var fullId = await ScalarAsync<int?>(master, $"SELECT MAX(backup_set_id) FROM msdb.dbo.backupset WHERE database_name = {L(Db)} AND type = 'D'", ct);
+        if (fullId is null) throw new InvalidOperationException("There is no full backup yet.");
+        var full = await ScalarAsync<string>(master, $"""
+            SELECT TOP 1 mf.physical_device_name FROM msdb.dbo.backupset bs JOIN msdb.dbo.backupmediafamily mf ON mf.media_set_id = bs.media_set_id
+            WHERE bs.backup_set_id = {fullId}
+            """, ct);
+        if (full is null) throw new InvalidOperationException("The newest full backup's file is not recorded.");
+        var logs = new List<string>();
+        await using (var cmd = new SqlCommand($"""
+            SELECT mf.physical_device_name FROM msdb.dbo.backupset bs JOIN msdb.dbo.backupmediafamily mf ON mf.media_set_id = bs.media_set_id
+            WHERE bs.database_name = {L(Db)} AND bs.type = 'L' AND bs.backup_set_id > @f ORDER BY bs.backup_set_id
+            """, master))
+        {
+            cmd.Parameters.AddWithValue("@f", fullId.Value);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct)) logs.Add(r.GetString(0));
+        }
+        var dataPath = await ScalarAsync<string>(master, "SELECT CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(400))", ct) ?? "";
+        var logPath = await ScalarAsync<string>(master, "SELECT CAST(SERVERPROPERTY('InstanceDefaultLogPath') AS nvarchar(400))", ct) ?? dataPath;
+
+        var moves = new List<string>();
+        await using (var cmd = new SqlCommand($"RESTORE FILELISTONLY FROM DISK = {L(full)}", master) { CommandTimeout = 600 })
+        await using (var r = await cmd.ExecuteReaderAsync(ct))
+            while (await r.ReadAsync(ct))
+            {
+                var logical = r.GetString(r.GetOrdinal("LogicalName"));
+                var type = r.GetString(r.GetOrdinal("Type"));
+                var file = Join(type == "L" ? logPath : dataPath, $"{target}_{logical}{(type == "L" ? ".ldf" : ".mdf")}");
+                moves.Add($"MOVE {L(logical)} TO {L(file)}");
+            }
+
+        await DropScratchAsync(master, target, ct);
+        log.Info($"Restoring {full}{(logs.Count > 0 ? $" and {logs.Count} log backup(s)" : "")} into {target}…");
+        await ExecAsync(master, $"RESTORE DATABASE {Q(target)} FROM DISK = {L(full)} WITH {string.Join(", ", moves)}, CHECKSUM, {(logs.Count > 0 ? "NORECOVERY" : "RECOVERY")}, REPLACE", ct);
+        for (var i = 0; i < logs.Count; i++)
+            await ExecAsync(master, $"RESTORE LOG {Q(target)} FROM DISK = {L(logs[i])} WITH CHECKSUM, {(i == logs.Count - 1 ? "RECOVERY" : "NORECOVERY")}", ct);
+        return (full, logs.Count);
     }
 
     private async Task<StepResult> RestoreFailedAsync(string why, CancellationToken ct)

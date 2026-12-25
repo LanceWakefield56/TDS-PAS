@@ -20,6 +20,12 @@ public static partial class PasDatabase
     public const string NpgsqlProviderName = "Npgsql.EntityFrameworkCore.PostgreSQL";
     public const string SqlServerProviderName = "Microsoft.EntityFrameworkCore.SqlServer";
 
+    /// <summary>
+    /// 0.90: SQL Server errors seen while an Always On availability group fails over (database not yet available on the new primary,
+    /// replica changing role), retried like other short outages so work carries on once the new primary is up.
+    /// </summary>
+    public static readonly int[] AvailabilityGroupErrors = [976, 978, 983, 3948];
+
     public static DatabaseProvider Parse(string? value) =>
         string.Equals(value?.Trim(), "PostgreSql", StringComparison.OrdinalIgnoreCase) || string.Equals(value?.Trim(), "Postgres", StringComparison.OrdinalIgnoreCase) || string.Equals(value?.Trim(), "PostgreSQL", StringComparison.OrdinalIgnoreCase)
             ? DatabaseProvider.PostgreSql : DatabaseProvider.SqlServer;
@@ -40,7 +46,7 @@ public static partial class PasDatabase
         }
         else
         {
-            o.UseSqlServer(connectionString, s => s.MigrationsHistoryTable("__EFMigrationsHistory", migrationsSchema).EnableRetryOnFailure());
+            o.UseSqlServer(connectionString, s => s.MigrationsHistoryTable("__EFMigrationsHistory", migrationsSchema).EnableRetryOnFailure(6, TimeSpan.FromSeconds(30), AvailabilityGroupErrors));
         }
     }
 

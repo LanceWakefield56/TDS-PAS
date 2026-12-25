@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing"];
+    public static readonly string[] WithWizard = ["trialsafety", "trialmeds", "biobank", "researchfinance", "researchdata", "studies", "studyvisits", "theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth", "aiassist", "pumps", "alarms", "cabinets", "medrec", "safeguarding", "clinicalphotos", "theatreutil"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -79,6 +79,78 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "payments" => await PaymentsChecksAsync(ct),
         "imaging" => await ImagingChecksAsync(ct),
         "nursing" => await NursingChecksAsync(ct),
+        "ed" => await EdChecksAsync(ct),
+        "beds" => await BedsChecksAsync(ct),
+        "outpatients" => await OutpatientsChecksAsync(ct),
+        "pharmacy" => await PharmacyChecksAsync(ct),
+        "radiology" => await RadiologyChecksAsync(ct),
+        "lis" => await LisChecksAsync(ct),
+        "revenue" => await RevenueChecksAsync(ct),
+        "drg" => await DrgChecksAsync(ct),
+        "empi" => await EmpiChecksAsync(ct),
+        "analytics" => await AnalyticsChecksAsync(ct),
+        "publichealth" => await PublicHealthChecksAsync(ct),
+        "services" => await ServicesChecksAsync(ct),
+        "records" => await RecordsChecksAsync(ct),
+        "dicom" => await DicomChecksAsync(ct),
+        "orders" => await OrdersChecksAsync(ct),
+        "maternity" or "icu" or "mentalhealth" => SpecialtyChecks(moduleId),
+        "oncology" => await OncologyChecksAsync(ct),
+        "renal" or "cardiology" or "medicine" => MedicineChecks(moduleId),
+        "bloodbank" => await BloodBankChecksAsync(ct),
+        "packs" => await PacksChecksAsync(ct),
+        "staffapp" => await StaffAppChecksAsync(ct),
+        "kiosk" => await KioskChecksAsync(ct),
+        "nursecall" => await NurseCallChecksAsync(ct),
+        "flow" => FlowChecks(),
+        "community" => CommunityChecks(),
+        "endoflife" => EndOfLifeChecks(),
+        "pastoral" => await PastoralChecksAsync(ct),
+        "exchange" => await ExchangeChecksAsync(ct),
+        "terminology" => await TerminologyChecksAsync(ct),
+        "openehr" => await OpenEhrChecksAsync(ct),
+        "reports" => ReportsChecks(),
+        "warehouse" => await WarehouseChecksAsync(ct),
+        "governance" => await GovernanceChecksAsync(ct),
+        "returns" => ReturnsChecks(),
+        "dataquality" => DataQualityChecks(),
+        "benchmarking" => await BenchmarkingChecksAsync(ct),
+        "costing" => await CostingChecksAsync(ct),
+        "registries" => RegistryChecks(),
+        "pophealth" => await PopulationChecksAsync(ct),
+        "awareness" => await AwarenessChecksAsync(ct),
+        "training" => await TrainingChecksAsync(ct),
+        "helpdesk" => HelpdeskChecks(),
+        "migration" => MigrationChecks(),
+        "erp" => await ErpChecksAsync(ct),
+        "labrequests" => await LabRequestChecksAsync(ct),
+        "selfbook" => await SelfBookChecksAsync(ct),
+        "esign" => await ESignChecksAsync(ct),
+        "contact" => ContactChecks(),
+        "proxy" => ProxyChecks(),
+        "medcerts" => await MedCertChecksAsync(ct),
+        "recordreq" => RecordRequestChecks(),
+        "eligibility" => EligibilityChecks(),
+        "equity" => EquityChecks(),
+        "aubilling" => await AuBillingChecksAsync(ct),
+        "wardaudits" => WardAuditChecks(),
+        "visitors" => await VisitorChecksAsync(ct),
+        "staffhealth" => StaffHealthChecks(),
+        "aiassist" => await AiAssistChecksAsync(ct),
+        "pumps" => await PumpChecksAsync(ct),
+        "alarms" => await AlarmChecksAsync(ct),
+        "cabinets" => await CabinetChecksAsync(ct),
+        "medrec" => MedRecChecks(),
+        "safeguarding" => await SafeguardingChecksAsync(ct),
+        "clinicalphotos" => ClinicalPhotoChecks(),
+        "theatreutil" => await TheatreUtilChecksAsync(ct),
+        "studies" => await StudiesChecksAsync(ct),
+        "studyvisits" => await StudyVisitChecksAsync(ct),
+        "trialsafety" => TrialSafetyChecks(),
+        "trialmeds" => await TrialMedChecksAsync(ct),
+        "biobank" => BiobankChecks(),
+        "researchfinance" => ResearchFinanceChecks(),
+        "researchdata" => ResearchDataChecks(),
         "prescribing" => await PrescribingChecksAsync(ct),
         "followup" => await FollowUpChecksAsync(ct),
         "claims" => await ClaimsChecksAsync(ct),
@@ -406,6 +478,779 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 watched, s.ImportFolder is null ? "Not set – staff upload files." : watched ? s.ImportFolder : $"{s.ImportFolder} not found or not readable by the BrightPAS service account.", true, "Open settings", "/imaging?tab=settings", Permissions.ImagingManage),
             new("staff", "Staff who view and file images", "Surgeons, anaesthetists and nurses view images; nurses, surgeons and reception file pictures that could not be matched (adjust in roles).",
                 viewers > 0 && filers > 0, $"{viewers} can view, {filers} can file.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> PublicHealthChecksAsync(CancellationToken ct)
+    {
+        var ph = Svc<BrightPAS.Modules.PublicHealth.PublicHealthService>();
+        var s = await ph.SettingsAsync(ct);
+        var conditions = (await ph.ConditionsAsync(ct)).Count(c => c.IsActive);
+        var vaccines = (await Svc<BrightPAS.Modules.PublicHealth.ImmunisationService>().VaccinesAsync(ct)).Count(v => v.IsActive);
+        var ipc = await UsersWithAsync(Permissions.PhInfection, ct);
+        return
+        [
+            new("authority", "Health authority", "Who receives notifications of notifiable diseases (in New Zealand, the Medical Officer of Health), with phone and email.",
+                !string.IsNullOrWhiteSpace(s.Authority), s.Authority ?? "Not set.", false, "Open set-up", "/publichealth?tab=setup", Permissions.PhManage),
+            new("conditions", "Notifiable conditions", "The country's list of notifiable diseases and how fast each must be notified (starter lists for NZ, Australia and the UK).",
+                conditions > 0, $"{conditions} condition(s).", false, "Open set-up", "/publichealth?tab=setup", Permissions.PhManage),
+            new("ipc", "Infection control staff", "Staff who record organisms, isolation and outbreaks.",
+                ipc > 0, $"{ipc} user(s).", false, "Open users", "/admin/users", Permissions.UsersManage),
+            new("vaccines", "Vaccines", "Vaccines given here, and the immunisation register files are sent to.",
+                vaccines > 0, $"{vaccines} vaccine(s); register {s.Register}.", true, "Open set-up", "/publichealth?tab=setup", Permissions.PhManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> DicomChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Dicom.DicomNodeService>();
+        var s = await svc.SettingsAsync(ct);
+        var nodes = (await svc.NodesAsync(ct)).Count(n => n.IsActive);
+        var imaging = licence.Status.AccessTo(BrightPAS.Modules.Pacs.ImagingModule.Id) == ModuleAccess.Full;
+        return
+        [
+            new("imaging", "Imaging (PACS) licensed", "DICOM services serve the Imaging archive, so the Imaging module must be licensed too.",
+                imaging, imaging ? "Licensed." : "Not licensed.", false, "Licences", "/admin/licence", Permissions.ModulesManage),
+            new("node", "BrightPAS's DICOM node", "BrightPAS's AE title and port (and TLS certificate), switched on so other systems can connect.",
+                s.Enabled, s.Enabled ? $"{s.AeTitle} on port {s.Port}{(s.Tls ? " (TLS)" : "")}." : "Off.", false, "Open set-up", "/dicom?tab=setup", Permissions.DcmManage),
+            new("nodes", "Registered nodes", "The modalities, PACS and viewers BrightPAS talks to: AE title, address, port and what each may do.",
+                nodes > 0, $"{nodes} node(s).", false, "Open nodes", "/dicom?tab=nodes", Permissions.DcmManage),
+            new("web", "DICOMweb (optional)", "Lets viewers and AI tools use QIDO-RS, WADO-RS and STOW-RS over HTTPS with a signed-in BrightPAS account.",
+                s.DicomWeb, s.DicomWeb ? "On." : "Off.", true, "Open set-up", "/dicom?tab=setup", Permissions.DcmManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> OrdersChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Orders.OrderService>();
+        var sets = (await svc.SetsAsync(true, ct)).Count;
+        var paths = (await svc.PathwaysAsync(true, ct)).Count;
+        var s = await svc.SettingsAsync(ct);
+        return
+        [
+            new("sets", "Order sets", "Groups of orders chosen together, e.g. pre-assessment bloods; lab, imaging and medicine codes match the LIS, radiology and pharmacy catalogues.",
+                sets > 0, $"{sets} order set(s).", false, "Open order sets", "/orders?tab=sets", Permissions.OrdManage),
+            new("alerts", "Decision-support alerts", "High-risk VTE, falls and readmission assessments and amber or red sepsis screens raise an alert for a clinician. Check the rules against local policy first.",
+                s.AlertsOn, s.AlertsOn ? "On." : "Off.", false, "Open set-up", "/orders?tab=setup", Permissions.OrdManage),
+            new("pathways", "Care pathways (optional)", "Day-by-day steps for common procedures, with variances recorded.",
+                paths > 0, $"{paths} pathway(s).", true, "Open pathways", "/orders?tab=pathways", Permissions.OrdManage),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> SpecialtyChecks(string module) => module switch
+    {
+        "maternity" => [new("roles", "Who can record", "Nurses and doctors can book pregnancies and record visits and births; give midwives the Nurse role or add Maternity permissions to a role. Check the warning limits (blood pressure, fetal heart, blood loss) against local guidance.",
+            true, "Ready.", true, "Open roles", "/admin/roles", Permissions.UsersManage)],
+        "icu" => [new("roles", "Who can record", "Nurses, anaesthetists and doctors can admit, score and discharge. SOFA is worked out from the day's worst values; clinicians decide.",
+            true, "Ready.", true, "Open roles", "/admin/roles", Permissions.UsersManage)],
+        _ => [new("legal", "Legal statuses", "The list starts with NZ Mental Health Act statuses; other wording can be typed. Check review dates follow local law.",
+            true, "Ready.", true, "Open mental health", "/mentalhealth", Permissions.MhWrite)],
+    };
+
+    private static IReadOnlyList<SetupCheck> MedicineChecks(string module) => module switch
+    {
+        "renal" => [new("limits", "Session warnings", "Weight gain over 4%, finishing 1 kg from dry weight, URR under 65% and Kt/V under 1.2 are flagged. Check against your renal unit's targets.",
+            true, "Ready.", true, "Open dialysis", "/renal", Permissions.RenWrite)],
+        "cardiology" => [new("roles", "Who can record", "Doctors record procedures and devices; nurses and allied health can see them. Add cardiology permissions to physiologist roles as needed.",
+            true, "Ready.", true, "Open roles", "/admin/roles", Permissions.UsersManage)],
+        _ => [new("scores", "Scores", "CURB-65, ABCD², Child-Pugh, eGFR and Wells PE. Check the advice wording against local guidance.",
+            true, "Ready.", true, "Open scores", "/medscores", Permissions.MedScore)],
+    };
+
+    private async Task<IReadOnlyList<SetupCheck>> StaffAppChecksAsync(CancellationToken ct)
+    {
+        var rota = (await Svc<BrightPAS.Modules.Apps.StaffAppService>().RotaAsync(BrightPAS.Core.NzTime.Today(clock), 7, ct)).Count;
+        return
+        [
+            new("rota", "On-call rota", "Put who is on call (and a backup) for each team, so pages reach the right person and escalate if not answered.",
+                rota > 0, $"{rota} on-call entr(ies) this week.", false, "Open on-call", "/staffapp?tab=oncall", Permissions.StaffAppRota),
+            new("phones", "Phones", "Staff open BrightPAS on their phone and add it to the home screen (the installable app from 0.40). Messages stay on the server, not on the phone.",
+                true, "Ready.", true, "Open staff app", "/staffapp", Permissions.StaffAppUse),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> KioskChecksAsync(CancellationToken ct)
+    {
+        var places = (await Svc<BrightPAS.Modules.Apps.KioskService>().PlacesAsync(ct)).Count(p => p.IsActive);
+        return
+        [
+            new("places", "Places and directions", "Add Reception and each clinic area with plain directions; the kiosk sends patients to the place that matches their clinic.",
+                places > 0, $"{places} place(s).", false, "Open places", "/kiosk?tab=places", Permissions.KioskManage),
+            new("device", "Kiosk device", "Make a user with the Kiosk device role for each kiosk, sign it in once and open /kiosk/screen in full-screen mode. It can only check patients in.",
+                true, "Check before go-live.", true, "Open users", "/admin/users", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> NurseCallChecksAsync(CancellationToken ct)
+    {
+        var tags = (await Svc<BrightPAS.Modules.Apps.NurseCallService>().TagsAsync(null, ct)).Count;
+        return
+        [
+            new("feed", "Nurse call and location feeds", "Your nurse call, location (RTLS) and wearable systems send event lines to /api/nursecall/import as an Integration Administrator, or staff import a file of the same lines.",
+                true, "Set up with your vendors.", true, "Open nurse call", "/nursecall?tab=import", Permissions.NcManage),
+            new("tags", "Location tags", "Register each tag (staff badge, patient wristband or equipment) so sightings show who or what it is.",
+                tags > 0, $"{tags} tag(s).", true, "Open tags", "/nursecall?tab=tags", Permissions.NcManage),
+        ];
+    }
+
+    private IReadOnlyList<SetupCheck> FlowChecks() =>
+    [
+        new("parts", "What the command centre shows", "The command centre shows beds, ED, clinics and home care when those modules are licensed. Without bed management it can only show home care and clinics.",
+            licence.Status.AccessTo("beds") == ModuleAccess.Full, licence.Status.AccessTo("beds") == ModuleAccess.Full ? "Bed management is on." : "Bed management is not licensed.", true, "Open command centre", "/flow", Permissions.FlowView),
+        new("levels", "Escalation plan", "Agree what each level (Normal, Busy, Pressure, Critical) means and who acts; BrightPAS suggests a level from occupancy and waits, the duty manager sets it.",
+            true, "Check before go-live.", true, "Open command centre", "/flow", Permissions.FlowManage),
+    ];
+
+    private static IReadOnlyList<SetupCheck> CommunityChecks() =>
+    [
+        new("limits", "Home reading warning limits", "Home readings warn outside fixed limits (heart rate under 40 or over 120, oxygen under 92%, temperature under 35 or 38 °C or more, breathing under 8 or over 24, systolic under 90 or over 180). Check these with your clinical lead.",
+            true, "Check before go-live.", true, "Open home care", "/community", Permissions.CommView),
+    ];
+
+    private static IReadOnlyList<SetupCheck> EndOfLifeChecks() =>
+    [
+        new("policy", "Resuscitation and death policies", "Match the resuscitation decision wording, review dates and the death and mortuary steps to your hospital's policy and the coroner's rules.",
+            true, "Check before go-live.", true, "Open end of life", "/endoflife", Permissions.EolView),
+        new("donation", "Donation referral contacts", "Agree how and when staff refer to the organ and tissue donation service, and who the coordinator is.",
+            true, "Check before go-live.", true, "Open end of life", "/endoflife?tab=donation", Permissions.EolView),
+    ];
+
+    private async Task<IReadOnlyList<SetupCheck>> PastoralChecksAsync(CancellationToken ct)
+    {
+        var vols = (await Svc<BrightPAS.Modules.Care.PastoralService>().VolunteersAsync(ct)).Count;
+        return
+        [
+            new("volunteers", "Volunteer register", "Add volunteers with their roles and safety check dates; shifts can't be logged once a check has expired.",
+                vols > 0, $"{vols} volunteer(s).", true, "Open volunteers", "/pastoral?tab=volunteers", Permissions.PastManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> ExchangeChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Interop.ExchangeService>().SettingsAsync(ct);
+        return
+        [
+            new("network", "Exchange connection", "Join your national exchange (conformance and agreements first), then set its address and switch sending on. Until then summaries are saved as files to send another way.",
+                s.Enabled, s.Enabled ? $"Sending to {BrightPAS.Modules.Interop.ExchangeService.NetworkName(s.Network)}." : "Files only.", true, "Open record exchange", "/exchange?tab=settings", Permissions.XchgManage),
+            new("optout", "Opt-out process", "Agree how staff record a patient's wish not to share; BrightPAS refuses to share for patients who opted out.",
+                true, "Check before go-live.", true, "Open record exchange", "/exchange", Permissions.XchgView),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> TerminologyChecksAsync(CancellationToken ct)
+    {
+        var systems = await Svc<BrightPAS.Modules.Interop.TerminologyService>().SystemsAsync(ct);
+        var real = systems.Count(x => !x.System.IsDemo && x.Concepts > 0);
+        return
+        [
+            new("releases", "Licensed code releases", "Load your licensed releases (SNOMED CT from your national release centre, ICD, LOINC) as code,display,parent,active files. BrightPAS ships no licensed content; demo codes are marked as demo.",
+                real > 0, $"{real} code system(s) loaded.", true, "Open terminology", "/terminology?tab=systems", Permissions.TermManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> OpenEhrChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Interop.OpenEhrService>().SettingsAsync(ct);
+        return
+        [
+            new("cdr", "Clinical data repository", "Set your openEHR repository address (REST API, FLAT format) and upload the two BrightPAS templates to it, then switch sending on. Until then compositions are saved as files.",
+                s.Enabled, s.Enabled ? "Sending is on." : "Files only.", true, "Open openEHR", "/openehr?tab=settings", Permissions.EhrManage),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> ReportsChecks() =>
+    [
+        new("access", "Who sees patient details", "Only roles with \"See patient details in reports\" see names, numbers and dates of birth; everyone else gets counts and totals. Check the roles before go-live.",
+            true, "Check before go-live.", true, "Open roles", "/admin/roles", Permissions.UsersManage),
+    ];
+
+    private async Task<IReadOnlyList<SetupCheck>> WarehouseChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Insight.WarehouseService>().SettingsAsync(ct);
+        return
+        [
+            new("nightly", "Nightly load", "Switch the nightly load on so the warehouse stays up to date. Give BI tools a read-only database login for the dw schema.",
+                s.NightlyLoad, s.NightlyLoad ? $"Every night from {s.LoadHour}:00, last {s.DaysBack} days." : "Off: load by hand.", true, "Open data warehouse", "/warehouse", Permissions.DwManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> GovernanceChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Insight.GovernanceService>().CatalogueAsync(ct)).Count;
+        return
+        [
+            new("catalogue", "Data catalogue", "Record an owner, classification and how long it is kept for each dataset. Mark a dataset Restricted to need an approved access request.",
+                n > 0, $"{n} of {BrightPAS.Web.Integration.ReportDatasets.All.Count} dataset(s) recorded.", true, "Open data governance", "/governance", Permissions.GovManage),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> DataQualityChecks() =>
+    [
+        new("owners", "Who fixes what", "Agree who fixes each kind of problem (front desk, coders, finance) and run the checks each month.",
+            true, "Check before go-live.", true, "Open data quality", "/dataquality", Permissions.DqView),
+    ];
+
+    private async Task<IReadOnlyList<SetupCheck>> BenchmarkingChecksAsync(CancellationToken ct)
+    {
+        var real = (await Svc<BrightPAS.Modules.Performance.BenchmarkService>().ListAsync(ct)).Count(b => !b.IsDemo);
+        return
+        [
+            new("figures", "Peer figures", "Load peer or national figures (from your network, national reports or a benchmarking club) as a file. Demo figures are marked as such.",
+                real > 0, $"{real} figure(s) loaded.", true, "Open benchmarking", "/benchmarking", Permissions.BenchManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> CostingChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Performance.CostingService>().RatesAsync(ct)).Count(r => r.Active);
+        return
+        [
+            new("rates", "Cost rates", "Enter your rates from the general ledger (cost per theatre minute, per case, per bed-day, per ED visit and hour). Review them each year.",
+                n > 0, $"{n} active rate(s).", true, "Open costing", "/costing?tab=rates", Permissions.CostManage),
+        ];
+    }
+
+    // 0.79.0 (ADR 0096)
+    private async Task<IReadOnlyList<SetupCheck>> AwarenessChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Adoption.AwarenessService>();
+        var s = await svc.SettingsAsync(ct);
+        var campaigns = (await svc.CampaignsAsync(ct)).Count;
+        return
+        [
+            new("lessons", "Security lessons for every staff member", "Every role does seven short lessons (fake emails, dodgy links, phone scams, USB sticks, passwords, tailgating, reporting) and refreshes them every year. Tell staff on day one.",
+                true, $"Refreshed every {s.RefreshMonths} months.", true, "Open security awareness", "/awareness", Permissions.AwLearn),
+            new("alerts", "Unusual-activity alerts", "Alerts when someone opens many records, downloads a lot or keeps failing to sign in. Check the alert levels suit your hospital, and decide who looks at them.",
+                s.AlertsOn, s.AlertsOn ? "On." : "Off.", true, "Open security awareness", "/awareness?tab=alerts", Permissions.AwManage),
+            new("practice", "Practice phishing emails", "Agree with your managers and staff representatives before the first practice email. Results are for coaching, not blame.",
+                campaigns > 0, $"{campaigns} practice run(s).", false, "Open security awareness", "/awareness?tab=practice", Permissions.AwManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> TrainingChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Adoption.TrainingService>().CoursesAsync(true, ct)).Count;
+        return [new("courses", "Courses", "Load the starter courses (using BrightPAS safely, patient privacy, downtime) and adapt them to your own policies, or write your own.",
+            n > 0, $"{n} active course(s).", true, "Open training", "/training?tab=courses", Permissions.LmsManage)];
+    }
+
+    private static IReadOnlyList<SetupCheck> HelpdeskChecks() =>
+        [new("team", "Support team", "Give the support team the \"Work on helpdesk tickets\" permission (Administration › Roles). Response targets: urgent 2 h, high 8 h, normal 24 h, low 72 h.",
+            true, "Read before use.", true, "Open helpdesk", "/helpdesk", Permissions.HdWork)];
+
+    private static IReadOnlyList<SetupCheck> MigrationChecks() =>
+        [new("plan", "Migration plan", "Download the template, fill it from the old system, and check the file first. Import into a test copy before the live system; you can undo a batch within 30 days.",
+            true, "Read before use.", true, "Open data migration", "/migration", Permissions.MigRun)];
+
+    private async Task<IReadOnlyList<SetupCheck>> LabRequestChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.LabRequests.LabRequestService>();
+        var labs = await svc.DestinationsAsync(true, ct);
+        var s = await svc.SettingsAsync(ct);
+        return
+        [
+            new("labs", "Laboratories", "Add each laboratory you send blood tests to and how requests reach it: printed form, HL7 order file, HealthLink outbox, or your own laboratory.",
+                labs.Count > 0, $"{labs.Count} laboratory(ies).", true, "Open lab requests", "/labrequests?tab=setup", Permissions.LreqManage),
+            new("default", "Default laboratory", "Choose the laboratory most requests go to. Standing orders use it when they have none of their own.",
+                s.DefaultDestinationId is not null, s.DefaultDestinationId is null ? "Not chosen yet." : "Chosen.", true, "Open lab requests", "/labrequests?tab=setup", Permissions.LreqManage),
+            new("check", "Check with the laboratory", "Send a test order and print a form and tube labels; ask the laboratory to confirm they read the barcode and the order file before you use it for patients.",
+                true, "Read before use.", true, "Open lab requests", "/labrequests", Permissions.LreqRequest),
+        ];
+    }
+
+    // 0.81.0 patient engagement
+    private async Task<IReadOnlyList<SetupCheck>> ESignChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Engagement.ESignService>().ListAsync(null, false, ct)).Count;
+        return
+        [
+            new("portal", "Patient address for signing links", "Signing links are opened by patients from home. They use the same patients' address as the portal (Settings › Patient gateway). Without it, sign in person only.",
+                licence.Status.AccessTo("portal") != ModuleAccess.None, licence.Status.AccessTo("portal") != ModuleAccess.None ? "Portal licensed." : "Portal not licensed – in-person signing only.", true, "Open portal settings", "/portal/requests", Permissions.PortalManage),
+            new("try", "Try a signature", "Send a test PDF for signing in person and check the signed copy on the patient record.", n > 0, $"{n} signing request(s).", true, "Open e-signature", "/esign", Permissions.EsgSend),
+        ];
+    }
+
+    private IReadOnlyList<SetupCheck> ContactChecks()
+    {
+        var reminders = licence.Status.AccessTo("reminders") == ModuleAccess.Full;
+        var portal = licence.Status.AccessTo("portal") != ModuleAccess.None;
+        return
+        [
+            new("reminders", "Text and email for campaigns", "Reminder campaigns are sent through the Reminders module's outbox (opt-outs and the bulk-send hold apply).", reminders, reminders ? "Reminders licensed." : "Reminders not licensed – calls and chat only.", true, "Open SMS & email", "/reminders", Permissions.RemindersManage),
+            new("chat", "Web chat from the portal", "Patients start a chat from their portal link. Give the Contact centre role permission to the staff who answer.", portal, portal ? "Portal licensed." : "Portal not licensed – no web chat.", true, "Open contact centre", "/contact", Permissions.CcWork),
+        ];
+    }
+
+    private IReadOnlyList<SetupCheck> ProxyChecks()
+    {
+        var portal = licence.Status.AccessTo("portal") != ModuleAccess.None;
+        return [new("portal", "Patient portal", "Family and carer links open the patient portal with only the areas you allow.", portal, portal ? "Portal licensed." : "The portal must be licensed.", false, "Open modules", "/admin/modules", Permissions.ModulesManage)];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> MedCertChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Engagement.MedCertService>().ListAsync(null, ct)).Count;
+        return [new("try", "Issue a test certificate", "Issue one to a test patient, check the PDF with your clinicians and void it. Each certificate needs the clinician's registration number.", n > 0, $"{n} certificate(s).", true, "Open medical certificates", "/medcerts", Permissions.McIssue)];
+    }
+
+    private static IReadOnlyList<SetupCheck> RecordRequestChecks() =>
+        [new("people", "Who does the release check", "A second person (usually the privacy officer) checks the authority and documents before release. Give them the release permission.", true, "Privacy officer role has it by default.", true, "Open roles", "/admin/roles", Permissions.UsersManage)];
+
+    private static IReadOnlyList<SetupCheck> EligibilityChecks() =>
+        [new("who", "Who checks eligibility", "Front desk staff check eligibility at booking (category and the document seen); finance runs non-resident accounts. Accidents are covered by ACC whatever the residency.", true, "Reception and nurses check; Finance runs accounts.", true, "Open eligibility", "/eligibility", Permissions.EligCheck)];
+
+    private static IReadOnlyList<SetupCheck> EquityChecks() =>
+        [new("kaupapa", "Agree how ethnicity is asked", "Ethnicity is self-identified (HISO 10001): ask the patient using the standard question, record up to six, and confirm it on the Equity tab. Talk with your Māori health advisors about whānau roles and reporting.", true, "Standard question in use.", true, "Open equity", "/equity", Permissions.EqReport)];
+
+    private async Task<IReadOnlyList<SetupCheck>> AuBillingChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Equity.AuBillingService>();
+        var items = (await svc.ItemsAsync(null, ct)).Count(i => !i.IsDemo);
+        return
+        [
+            new("pl", "Load the Prescribed List", "Import the current Prescribed List of Medical Devices and Human Tissue Products (CSV: code, name, sponsor, group, benefit). Load each update (March, July, November).", items > 0, $"{items} item(s) loaded.", true, "Open Australian billing", "/aubilling", Permissions.AubManage),
+            new("pbs", "Check the PBS amounts", "Check the co-payments and safety net thresholds each 1 January.", true, "See Australian billing › Settings.", true, "Open Australian billing", "/aubilling", Permissions.AubManage),
+            new("terminal", "HICAPS / Tyro", "Claims are made on the terminal; type the answer in or import the terminal's end-of-day export file.", true, "Import from file.", true, "Open Australian billing", "/aubilling", Permissions.AubClaim),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> WardAuditChecks() =>
+        [new("plan", "Plan the audits", "Agree how often each ward does hand hygiene, chart and environment audits (for example monthly), and who follows up actions.", true, "Built-in forms ready.", true, "Open ward audits", "/wardaudits", Permissions.WaManage)];
+
+    private async Task<IReadOnlyList<SetupCheck>> VisitorChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Equity.VisitorService>().WardsAsync(ct)).Count;
+        var ic = licence.Status.AccessTo("publichealth") != ModuleAccess.None;
+        return
+        [
+            new("rules", "Set visiting rules per ward", "Visiting hours, visitors per patient and per ward, and the limit during an outbreak.", n > 0, $"{n} ward(s) set up.", false, "Open visitors", "/visitors", Permissions.VisManage),
+            new("ic", "Outbreaks from infection control", "When infection control declares an outbreak naming a ward, that ward's outbreak limit applies automatically.", ic, ic ? "Infection control licensed." : "Not licensed – switch outbreak limits on by hand.", true, "Open visitors", "/visitors", Permissions.VisManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> AiAssistChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Smart.AiAssistantService>().SettingsAsync(ct);
+        return
+        [
+            new("engine", "Choose the AI engine", "Built-in uses no AI (it sorts and quotes the record). An on-site model keeps everything in the hospital. A cloud model only sees de-identified text and needs a privacy assessment first.", true, $"Engine: {s.Mode}.", true, "Open AI assistant", "/aiassist", Permissions.AiaManage),
+            new("govern", "Agree how drafts are checked", "Every answer is a draft with its sources; the clinician accepts, edits or rejects it. Review the usage report (rejected and unsupported answers) at your clinical governance meeting.", true, "Usage report ready.", true, "Open AI assistant", "/aiassist", Permissions.AiaManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> PumpChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Smart.PumpService>();
+        var drugs = (await svc.LibraryAsync(false, ct)).Count; var pumps = (await svc.PumpsAsync(ct)).Count;
+        return
+        [
+            new("library", "Load the drug library", "Pharmacy loads the same drug library as the pumps (CSV: drug, care area, concentration, text, unit, soft and hard limits) and keeps them in step.", drugs > 0, $"{drugs} drug entries.", false, "Open smart pumps", "/pumps", Permissions.PumpManage),
+            new("pumps", "List the pumps", "Add each pump's serial number, model and ward so orders can be sent to it.", pumps > 0, $"{pumps} pump(s).", false, "Open smart pumps", "/pumps", Permissions.PumpManage),
+            new("gateway", "Pump gateway", "Send programming messages (HL7) to the pump vendor's gateway, or save them as files; read pump events back from the gateway's file.", true, "Messages and files ready.", true, "Open smart pumps", "/pumps", Permissions.PumpManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> AlarmChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Smart.AlarmService>().RulesAsync(ct)).Count(r => r.IsActive);
+        return
+        [
+            new("rules", "Set routing rules", "For each source and ward, say who gets the alarm first, second and third, and how long before it moves on.", n > 0, $"{n} rule(s).", false, "Open alarm routing", "/alarms", Permissions.AlmManage),
+            new("phones", "Phones", "Nurses see their alarms in the staff app (My alarms). Alarms from middleware come in by file or the alarm API.", true, "My alarms ready.", true, "Open alarm routing", "/alarms", Permissions.AlmManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> CabinetChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Smart.CabinetService>().CabinetsAsync(ct)).Count;
+        return
+        [
+            new("cabinets", "List the cabinets and pockets", "Add each cabinet or robot with its pockets, medicines and par levels.", n > 0, $"{n} cabinet(s).", false, "Open dispensing cabinets", "/cabinets", Permissions.AdcManage),
+            new("files", "Cabinet files", "Read each cabinet's transaction file in (duplicates are skipped) and send it the patient medicines list.", true, "Import and export ready.", true, "Open dispensing cabinets", "/cabinets", Permissions.AdcManage),
+        ];
+    }
+
+    private IReadOnlyList<SetupCheck> MedRecChecks()
+    {
+        var rx = licence.Status.AccessTo("prescribing") == ModuleAccess.Full;
+        return
+        [
+            new("roles", "Who reconciles", "Nurses, doctors and pharmacists can record home medicines and reconcile; pharmacists also read files and see the report.", true, "Roles ready.", false, "Open users", "/admin/users", Permissions.UsersManage),
+            new("chart", "Compare with the chart", "With prescribing licensed, gaps between the home list and the medicines charted are shown.", rx, rx ? "Prescribing is on." : "Prescribing is not licensed – no chart comparison.", true, "Open medicines reconciliation", "/medrec", Permissions.MrecView),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> SafeguardingChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Safety.SafeguardingService>().SettingsAsync(ct);
+        return
+        [
+            new("settings", "Who to screen and how often", "Set the youngest age to screen, how often to screen again, and how often restraint checks are due.", true, $"Age {s.MinAge}+, every {s.RescreenMonths} months, checks every {s.CheckMinutes} min.", true, "Open safeguarding", "/safeguarding", Permissions.SgManage),
+            new("lead", "Name the safeguarding lead", "Only people with 'safeguarding.view' (the Quality manager role by default) can read what was said in a screen.", true, "Quality manager role ready.", false, "Open users", "/admin/users", Permissions.UsersManage),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> ClinicalPhotoChecks() =>
+        [new("phones", "Take photos on a phone", "Open BrightPAS on a hospital phone or tablet; photos go straight into the record and are not kept on the device.", true, "Ready.", true, "Open clinical photos", "/photos", Permissions.CphTake)];
+
+    private async Task<IReadOnlyList<SetupCheck>> StudiesChecksAsync(CancellationToken ct)
+    {
+        var list = await Svc<BrightPAS.Modules.Studies.StudyService>().ListAsync(false, ct);
+        var blocked = list.Count(s => s.Status == nameof(BrightPAS.Modules.Studies.StudyStatus.Recruiting) && s.Blockers.Count > 0);
+        return
+        [
+            new("studies", "Add your studies", "Add each study with its registry number, sponsor, principal investigator and current consent form version.", list.Count > 0, $"{list.Count} open stud(ies).", false, "Open research studies", "/studies", Permissions.StdManage),
+            new("approvals", "Record ethics and locality approvals", "A study recruits only with current ethics and locality approvals (and Māori consultation when it uses Māori data). Expiry reminders show 60 days ahead.", blocked == 0, blocked == 0 ? "No recruiting study is missing an approval." : $"{blocked} recruiting stud(ies) missing an approval.", false, "Open research studies", "/studies", Permissions.StdManage),
+            new("role", "Give research staff their role", "The Research coordinator role finds, consents and enrols participants. Surgeons can enrol; nurses see the banner.", true, "Research coordinator role ready.", false, "Open users", "/admin/users", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> StudyVisitChecksAsync(CancellationToken ct)
+    {
+        var studies = await Svc<BrightPAS.Modules.Studies.StudyService>().ListAsync(false, ct);
+        var visits = Svc<BrightPAS.Modules.Studies.StudyVisitService>();
+        var withSchedule = 0;
+        foreach (var s in studies) if ((await visits.ScheduleAsync(s.Id, ct)).Count > 0) withSchedule++;
+        return
+        [
+            new("schedule", "Set each study's visit schedule", "Add the protocol's visits (day and window) and mark each test or procedure as paid by the sponsor or the hospital.", studies.Count == 0 || withSchedule > 0, $"{withSchedule} of {studies.Count} stud(ies) have a schedule.", true, "Open study visits", "/studyvisits", Permissions.StvManage),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> TrialSafetyChecks() =>
+    [
+        new("who", "Agree who records and reports", "Doctors and nurses record adverse events; research coordinators record what was sent to the sponsor, regulator and ethics committee. The clocks start when the site first knows.", true, "Ready.", false, "Open trial adverse events", "/trialsafety", Permissions.TsafRecord),
+        new("regulator", "Set each study's regulator", "Choose Medsafe, TGA, MHRA or FDA on each serious event so the 7 or 15-day regulator clock shows. BrightPAS keeps the record; the sponsor's own system still sends the report.", true, "Ready.", true, "Open trial adverse events", "/trialsafety", Permissions.TsafReport),
+    ];
+
+    private async Task<IReadOnlyList<SetupCheck>> TrialMedChecksAsync(CancellationToken ct)
+    {
+        var kits = await Svc<BrightPAS.Modules.Studies.TmedDbContext>().Kits.AsNoTracking().CountAsync(ct);
+        return
+        [
+            new("receive", "Receive your trial kits", "Scan or type each kit number as the shipment arrives. Kits stay apart from hospital stock and are never used for other patients.", kits > 0, $"{kits} kit(s) received.", true, "Open trial medicines", "/trialmeds", Permissions.TmedManage),
+            new("unblind", "Agree who may unblind", "Only pharmacists and doctors can unblind a kit in an emergency. Every unblinding is recorded with the reason.", true, "Ready.", false, "Open users", "/admin/users", Permissions.UsersManage),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> BiobankChecks() =>
+    [
+        new("freezers", "Name your freezers", "Use the same freezer, rack and box names as the labels on them. One sample per position.", true, "Ready.", true, "Open biobank", "/biobank", Permissions.BioManage),
+        new("consent", "Check consent after withdrawals", "When a participant withdraws, samples they no longer allow are flagged to destroy. Run the consent check after any bulk change.", true, "Ready.", true, "Open biobank", "/biobank", Permissions.BioManage),
+    ];
+
+    private static IReadOnlyList<SetupCheck> ResearchFinanceChecks() =>
+    [
+        new("budget", "Enter each study's budget", "Add the per-participant, per-visit, fixed and overhead lines from the clinical trial agreement, and which grant or sponsor pays each.", true, "Ready.", true, "Open research finance", "/researchfinance", Permissions.RfinManage),
+    ];
+
+    private static IReadOnlyList<SetupCheck> ResearchDataChecks() =>
+    [
+        new("monitors", "Add outside monitors as users", "Give each sponsor or CRO monitor a user with the Research monitor role, then grant access to one study with an end date.", true, "Ready.", true, "Open research data", "/researchdata", Permissions.RdatManage),
+        new("tre", "Agree who approves research projects", "The privacy officer approves trusted research environment projects. Only counts leave; groups under 5 are hidden.", true, "Ready.", false, "Open research data", "/researchdata", Permissions.RdatManage),
+    ];
+
+    private async Task<IReadOnlyList<SetupCheck>> TheatreUtilChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Safety.TheatreUtilService>().SettingsAsync(ct);
+        return
+        [
+            new("times", "Record theatre in and out times", "Utilisation uses the in and out times recorded on each case on the theatre list.", true, "Uses the theatre list.", false, "Open theatre", "/theatre", Permissions.TheatreView),
+            new("targets", "Targets", "Set the utilisation target, turnaround and late-start grace.", true, $"Target {s.TargetPercent}%, turnaround {s.TurnaroundMinutes} min, grace {s.LateStartGraceMinutes} min.", true, "Open theatre utilisation", "/theatreutil", Permissions.TuManage),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> StaffHealthChecks() =>
+        [new("role", "Give occupational health their role", "Only the Occupational health role sees staff health records. Every staff member sees their own and can report a needlestick.", true, "Occupational health role ready.", false, "Open users", "/admin/users", Permissions.UsersManage)];
+
+    private async Task<IReadOnlyList<SetupCheck>> SelfBookChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.LabRequests.SelfBookService>();
+        var n = (await svc.OnlineClinicsAsync(ct)).Count;
+        var s = await svc.SettingsAsync(ct);
+        return
+        [
+            new("clinics", "Clinics open for online booking", "Choose which clinics patients and specialists' rooms may book online, how far ahead and how much notice you need.",
+                n > 0, $"{n} clinic(s).", true, "Open booking", "/booking?tab=online", Permissions.SbkManage),
+            new("switch", "Online booking switched on", "Online booking is off until you switch it on for patients (from the portal), for specialists' rooms, or both.",
+                s.PatientsOn || s.RoomsOn, s.PatientsOn || s.RoomsOn ? $"Patients {(s.PatientsOn ? "on" : "off")}, rooms {(s.RoomsOn ? "on" : "off")}." : "Off.", true, "Open booking", "/booking?tab=online", Permissions.SbkManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> ErpChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Adoption.ErpService>().SettingsAsync(ct);
+        return [new("system", "Finance system and account codes", "Choose Oracle, SAP or Workday and enter your company and account codes. Load the first file into a test company and check it against your system's import template.",
+            s.UpdatedAt is not null, s.UpdatedAt is null ? "Not set yet." : $"{s.System}.", true, "Open finance links", "/erp", Permissions.ErpManage)];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> PopulationChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Performance.PopulationHealthService>().ProgrammesAsync(ct)).Count(p => p.IsActive);
+        return
+        [
+            new("programmes", "Screening and follow-up programmes", "Load the starter programmes or add your own, then check the ages, intervals and \"done\" words against your country's current national programmes.",
+                n > 0, $"{n} active programme(s).", true, "Open population health", "/pophealth?tab=programmes", Permissions.PopManage),
+            new("risk", "Risk score", "The risk score is a simple count to sort lists (age, admissions, ED visits, social needs, overdue programmes). It is not a validated clinical score.",
+                true, "Read before use.", true, "Open population health", "/pophealth?tab=risk", Permissions.PopView),
+        ];
+    }
+
+    private static IReadOnlyList<SetupCheck> RegistryChecks() =>
+    [
+        new("dictionary", "Registry data dictionaries", "The question sets are demonstrations. Match each to the registry's current data dictionary and agree how patients can opt out.",
+            true, "Check before go-live.", true, "Open registries", "/registries", Permissions.RegView),
+    ];
+
+    private static IReadOnlyList<SetupCheck> ReturnsChecks() =>
+    [
+        new("layout", "Official specification", "The layouts are demonstrations based on public specifications. Check each field against your state, commissioner or data program's current specification before sending.",
+            true, "Check before go-live.", true, "Open government returns", "/returns", Permissions.RetView),
+    ];
+
+    private async Task<IReadOnlyList<SetupCheck>> PacksChecksAsync(CancellationToken ct)
+    {
+        var on = (await Svc<BrightPAS.Modules.Packs.PackService>().CatalogueAsync(ct)).Count(p => p.IsOn);
+        return
+        [
+            new("packs", "Packs in use", "Turn off the packs your hospital doesn't use, so staff only see their own specialty's forms.",
+                on > 0, $"{on} pack(s) on.", false, "Open packs", "/packs?tab=settings", Permissions.PacksManage),
+            new("wording", "Questionnaire wording", "Oxford knee and hip, SNOT-22 and IPSS wording belongs to their authors; check your licence to use them and the advice wording against local guidance.",
+                true, "Check before go-live.", true, "Open packs", "/packs", Permissions.PacksView),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> BloodBankChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Medicine.BloodBankService>().StockAsync(ct)).Count;
+        return
+        [
+            new("stock", "Blood stock", "Receive units from the blood service (unit number, product, group, expiry) so they can be issued. Only compatible units are offered.",
+                n > 0, $"{n} unit(s) in stock.", false, "Open blood stock", "/bloodbank?tab=stock", Permissions.BbLab),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> OncologyChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.Specialties.OncologyService>().RegimensAsync(true, ct)).Count;
+        return
+        [
+            new("regimens", "Regimen library", "Chemotherapy regimens with doses per m² or flat doses, cycles and interval. Check each against your cancer service's approved protocols before use.",
+                n > 0, $"{n} regimen(s).", false, "Open regimens", "/oncology?tab=regimens", Permissions.OncManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> RecordsChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Records.DowntimeService>().SettingsAsync(ct);
+        var rules = (await Svc<BrightPAS.Modules.Records.RetentionService>().RulesAsync(ct)).Count(r => r.IsActive && r.Country == BrightPAS.Core.Regional.CountryCode);
+        return
+        [
+            new("packs", "Downtime packs (optional)", "How often an encrypted copy of the day's lists is written, where, and the password wards use to open it. Recommended; without it packs can still be downloaded by hand.",
+                s.PackMinutes > 0 && s.PackPassword is not null, s.PackMinutes > 0 ? $"Every {s.PackMinutes} min to {s.PackFolder}." : "Off.", true, "Open set-up", "/records?tab=setup", Permissions.RecManage),
+            new("rules", "Retention rules", "How long records are kept in this country (starter rules for NZ, Australia, the UK and the US).",
+                rules > 0, $"{rules} rule(s).", false, "Open set-up", "/records?tab=setup", Permissions.RecManage),
+            new("scan", "Scan folder (optional)", "A folder the scanner saves to; BrightPAS reads it every minute. Uploading in the browser works without it.",
+                !string.IsNullOrWhiteSpace(s.ScanFolder), s.ScanFolder ?? "Not set (upload only).", true, "Open set-up", "/records?tab=setup", Permissions.RecManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> ServicesChecksAsync(CancellationToken ct)
+    {
+        var supply = Svc<BrightPAS.Modules.Services.SupplyService>();
+        var stores = await supply.StoresAsync(ct);
+        var items = (await supply.ItemsAsync(ct)).Count(i => i.IsActive);
+        var staff = await UsersWithAsync(Permissions.SvcWork, ct);
+        var central = stores.Any(s => s.IsCentral && s.IsActive);
+        return
+        [
+            new("stores", "Stores", "The central store and each ward's supply cupboard.",
+                central && stores.Any(s => !s.IsCentral && s.IsActive), central ? $"{stores.Count(s => s.IsActive)} store(s)." : "No central store yet.", false, "Open set-up", "/services?tab=setup", Permissions.SvcManage),
+            new("items", "Items and par levels", "What is stocked (with barcodes) and how much each ward should hold; items can be loaded from a CSV file.",
+                items > 0, $"{items} item(s).", false, "Open set-up", "/services?tab=setup", Permissions.SvcManage),
+            new("staff", "Porters, cleaners, store and kitchen staff", "Give them the \"Support services\" role so they can take and finish jobs.",
+                staff > 0, $"{staff} user(s).", false, "Open users", "/admin/users", Permissions.UsersManage),
+            new("targets", "Response targets", "How quickly porter and cleaning jobs should start, and the ambulance handover target.",
+                true, "Set (defaults 30 / 60 / 30 minutes).", true, "Open set-up", "/services?tab=setup", Permissions.SvcManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> AnalyticsChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Analytics.AnalyticsService>();
+        var measures = svc.Measures.Count;
+        var s = await svc.SettingsAsync(ct);
+        var targets = (await svc.TargetsAsync(ct)).Count;
+        var viewers = await UsersWithAsync(Permissions.AnalyticsView, ct);
+        return
+        [
+            new("measures", "Measures", "Figures come from the licensed modules; a module that is not licensed adds no measures.",
+                measures > 0, $"{measures} measure(s) available.", false, "Open analytics", "/analytics", Permissions.AnalyticsView),
+            new("viewers", "Who sees the figures", "Managers and leads who look at the boards.",
+                viewers > 0, $"{viewers} user(s).", false, "Open users", "/admin/users", Permissions.UsersManage),
+            new("targets", "Targets", "Goals that colour tiles green, amber or red.",
+                targets > 0, $"{targets} target(s).", true, "Open targets", "/analytics?tab=setup", Permissions.AnalyticsManage),
+            new("nightly", "Nightly figures", "Last night's figures are worked out after the set hour.",
+                true, $"After {s.SnapshotHour}:00; last run {(s.LastRunAt is { } t ? BrightPAS.Core.NzTime.ToNz(t).ToString("d MMM HH:mm", System.Globalization.CultureInfo.InvariantCulture) : "not yet")}.", true, "Open settings", "/analytics?tab=setup", Permissions.AnalyticsManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> EmpiChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Empi.EmpiService>();
+        var sources = (await svc.SourcesAsync(ct)).Count(x => x.IsActive);
+        var s = await svc.SettingsAsync(ct);
+        var linkers = await UsersWithAsync(Permissions.EmpiLink, ct);
+        return
+        [
+            new("sources", "Other systems", "Each system that sends patient identities (another hospital, a lab, a GP or regional system) with its assigning authority.",
+                sources > 0, $"{sources} system(s).", false, "Open systems", "/empi?tab=setup", Permissions.EmpiManage),
+            new("reviewers", "Reviewers", "Staff who review possible matches (health information or privacy staff).",
+                linkers > 0, $"{linkers} user(s).", false, "Open users", "/admin/users", Permissions.UsersManage),
+            new("scores", "Match scores", "The score that sends a possible match to the review list, and whether high scores link automatically (off by default).",
+                true, $"Review at {s.ReviewScore}; automatic linking {(s.AutoLink ? $"on at {s.AutoLinkScore}" : "off")}.", true, "Open settings", "/empi?tab=setup", Permissions.EmpiManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> DrgChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Drg.DrgService>();
+        var versions = await svc.VersionsAsync(ct);
+        var current = versions.FirstOrDefault(v => v.IsCurrent);
+        return
+        [
+            new("tables", "Grouper tables", "A grouper version with its DRG table (weights, average stay, trim points) and grouping rules, loaded from the hospital's licensed files.",
+                versions.Any(v => v.Groups > 0 && v.Rules > 0), $"{versions.Count} version(s).", false, "Open tables", "/drg?tab=tables", Permissions.DrgManage),
+            new("current", "Version in use", "The grouper version used to group episodes and its price for one cost weight.",
+                current is not null, current is null ? "Not chosen." : $"{current.Code} at {current.BasePrice} {current.Currency}", false, "Open tables", "/drg?tab=tables", Permissions.DrgManage),
+            new("demo", "Official tables", "Demo tables are for practice only; load the official licensed tables (or use an official grouper program) before real funding figures.",
+                current is null || !current.IsDemo, current?.IsDemo == true ? "Using the demo table." : "OK", true, "Open tables", "/drg?tab=tables", Permissions.DrgManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> RevenueChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Revenue.RevenueService>();
+        var payers = (await svc.PayersAsync(ct)).Count(p => p.IsActive);
+        var fees = (await svc.FeesAsync(ct)).Count(f => f.IsActive);
+        var s = await svc.SettingsAsync(ct);
+        return
+        [
+            new("payers", "Payers", "Each insurer or government payer with its country, claim file format and filing limit.",
+                payers > 0, $"{payers} payer(s).", false, "Open payers", "/revenue?tab=setup", Permissions.RcmManage),
+            new("fees", "Fee schedules", "Item codes and amounts for each country (MBS, CPT/HCPCS, insurer codes).",
+                fees > 0, $"{fees} fee item(s).", false, "Open fees", "/revenue?tab=setup", Permissions.RcmManage),
+            new("billing", "Billing identifiers", "The organisation's billing name and number (and US tax ID) used in claim files.",
+                s.BillingName is not null && s.BillingNumber is not null, s.BillingNumber is null ? "Not set." : $"{s.BillingName} {s.BillingNumber}", true, "Open settings", "/revenue?tab=settings", Permissions.RcmManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> LisChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Lis.LisService>();
+        var tests = await svc.TestsAsync(ct);
+        var active = tests.Count(t => t.IsActive);
+        var ranges = tests.Count(t => t.IsActive && !t.IsText && t.RefLow is null && t.RefHigh is null);
+        var scientists = await UsersWithAsync(Permissions.LisAuthorise, ct);
+        return
+        [
+            new("tests", "Test list", "Each test with its department, specimen and container, units, turnaround and reference and critical limits.",
+                active > 0, $"{active} test(s).", false, "Open tests", "/lis?tab=setup", Permissions.LisManage),
+            new("ranges", "Reference ranges", "Number tests need a reference range so high and low results are flagged.",
+                active > 0 && ranges == 0, ranges == 0 ? "All number tests have a range." : $"{ranges} number test(s) without a range.", true, "Open tests", "/lis?tab=setup", Permissions.LisManage),
+            new("staff", "Who authorises", "Scientists check and authorise results (adjust in roles).",
+                scientists > 0, $"{scientists} scientist(s).", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> RadiologyChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Radiology.RadiologyService>();
+        var rooms = (await svc.RoomsAsync(ct)).Count(r => r.IsActive);
+        var exams = (await svc.ExamsAsync(ct)).Count(e => e.IsActive);
+        var radiographers = await UsersWithAsync(Permissions.RisPerform, ct);
+        var radiologists = await UsersWithAsync(Permissions.RisReport, ct);
+        return
+        [
+            new("rooms", "Imaging rooms", "Each room with the type of imaging done there (X-ray, CT, ultrasound, MRI…).",
+                rooms > 0, $"{rooms} room(s).", false, "Open rooms", "/radiology?tab=setup", Permissions.RisManage),
+            new("exams", "Examination list", "The examinations you do, with the type of imaging, body part, room time and whether contrast is used.",
+                exams > 0, $"{exams} examination(s).", false, "Open examinations", "/radiology?tab=setup", Permissions.RisManage),
+            new("staff", "Who uses it", "Radiographers record examinations; radiologists vet orders and report (adjust in roles).",
+                radiographers > 0 && radiologists > 0, $"{radiographers} radiographer(s), {radiologists} radiologist(s).", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> PharmacyChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Pharmacy.PharmacyService>();
+        var locs = (await svc.LocationsAsync(ct)).Where(l => l.IsActive).ToList();
+        var stores = locs.Count(l => l.Kind == BrightPAS.Modules.Pharmacy.LocationKind.Pharmacy);
+        var items = (await svc.ItemsAsync(ct)).Count(i => i.IsActive);
+        var checkers = await UsersWithAsync(Permissions.PharmCheck, ct);
+        var dispensers = await UsersWithAsync(Permissions.PharmDispense, ct);
+        return
+        [
+            new("locations", "Stock locations", "At least one pharmacy store, then the ward, theatre and clinic cupboards that hold stock.",
+                stores > 0, $"{stores} pharmacy store(s), {locs.Count - stores} other location(s).", false, "Open locations", "/pharmacy?tab=setup", Permissions.PharmManage),
+            new("items", "Stock items", "Each medicine the pharmacy holds: form, strength, unit, whether it is a controlled drug, and the reorder level.",
+                items > 0, $"{items} item(s).", false, "Open items", "/pharmacy?tab=setup", Permissions.PharmManage),
+            new("staff", "Who uses it", "Pharmacists check requests; pharmacy staff dispense and keep stock; nurses and doctors ask for medicines (adjust in roles).",
+                checkers > 0 && dispensers > 0, $"{checkers} can check, {dispensers} can dispense.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> OutpatientsChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Outpatients.OutpatientService>();
+        var clinics = (await svc.ClinicsAsync(ct)).Count(c => c.IsActive);
+        var s = await svc.SettingsAsync(ct);
+        var bookers = await UsersWithAsync(Permissions.OpdBook, ct);
+        var clinicians = await UsersWithAsync(Permissions.OpdClinical, ct);
+        return
+        [
+            new("clinics", "Clinics", "Each clinic with its specialty, clinician, place, usual visit type (in person, video or phone) and visit lengths. Then add sessions (date and times) to book into.",
+                clinics > 0, $"{clinics} clinic(s).", false, "Open clinics", "/outpatients?tab=clinics", Permissions.OpdManage),
+            new("video", "Video visits (optional)", "The link of your own video service with {room} where the room name goes (for example your Teams, Zoom or Jitsi room address). Without it, video visits can still be booked but no link is shown.",
+                s.VideoUrlTemplate is not null, s.VideoUrlTemplate is not null ? "Set." : "Not set.", true, "Open settings", "/outpatients?tab=settings", Permissions.OpdManage),
+            new("staff", "Who uses it", "Reception books and marks arrivals; clinicians and clinic nurses start visits and record outcomes (adjust in roles).",
+                bookers > 0 && clinicians > 0, $"{bookers} can book, {clinicians} can see patients.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> BedsChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.Beds.BedService>();
+        var wards = (await svc.WardsAsync(ct)).Count(w => w.IsActive);
+        var beds = (await svc.BedsAsync(ct: ct)).Count(b => b.IsActive);
+        var s = await svc.SettingsAsync(ct);
+        var writers = await UsersWithAsync(Permissions.BedsWrite, ct);
+        var requesters = await UsersWithAsync(Permissions.BedsRequest, ct);
+        return
+        [
+            new("wards", "Wards and beds", "Each ward and its beds (name or number, and features such as single room or isolation), so the bed board shows every bed.",
+                wards > 0 && beds > 0, $"{wards} ward(s), {beds} bed(s).", false, "Open wards and beds", "/beds?tab=wards", Permissions.BedsManage),
+            new("targets", "Warnings", "How long a patient may wait for a bed before it is flagged, and the occupancy shown as busy (85 % is the usual safe level).",
+                s.UpdatedAt is not null, s.UpdatedAt is not null ? $"Wait {s.RequestWaitHours} h, busy at {s.OccupancyWarnPercent} %." : "Defaults in use – check them.", true, "Open settings", "/beds?tab=settings", Permissions.BedsManage),
+            new("staff", "Who uses it", "Doctors and ED staff ask for beds; the bed manager, ward clerks and nurses admit, move and discharge (adjust in roles).",
+                writers > 0 && requesters > 0, $"{requesters} can ask for a bed, {writers} can admit, move and discharge.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> EdChecksAsync(CancellationToken ct)
+    {
+        var s = await Svc<BrightPAS.Modules.Ed.EdService>().SettingsAsync(ct);
+        var bays = BrightPAS.Modules.Ed.EdService.BayList(s).Count;
+        var triage = await UsersWithAsync(Permissions.EdWrite, ct);
+        var arrive = await UsersWithAsync(Permissions.EdArrive, ct);
+        return
+        [
+            new("bays", "Bays and areas", "The beds, chairs and rooms patients are placed in, so the board shows who is where.",
+                bays > 0, bays > 0 ? $"{bays} bay(s)." : "None yet.", false, "Open settings", "/ed?tab=settings", Permissions.EdManage),
+            new("targets", "Triage scale and targets", "The triage scale in use and the longest wait for each category, plus the time-in-department target. Defaults follow the Australasian Triage Scale and a 6-hour stay.",
+                s.UpdatedAt is not null, s.UpdatedAt is not null ? $"{s.ScaleName}, {s.StayTargetHours} h stay." : "Defaults in use – check them.", true, "Open settings", "/ed?tab=settings", Permissions.EdManage),
+            new("staff", "Who uses it", "Reception books patients in; nurses triage; nurses and doctors place, see and discharge patients (adjust in roles).",
+                triage > 0 && arrive > 0, $"{arrive} can book in, {triage} can triage and treat.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
         ];
     }
 

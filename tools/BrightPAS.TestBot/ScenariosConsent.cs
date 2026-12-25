@@ -72,10 +72,22 @@ public sealed partial class Scenarios
         var nurse = await As("nurse");
         var page = nurse.Page;
         await page.GotoAsync($"{bot.O.Url}/consent/{_consentId}");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Confirm consent", Exact = true }).ClickAsync();
-        await Assertions.Expect(page.GetByText("Consent confirmed.")).ToBeVisibleAsync(new() { Timeout = 10000 });
+        // 0.53.0: confirmed on admission – the performing clinician goes through everything (NZ right 6), notes it, and the patient signs again (here: on a printed copy).
+        var view = (await nurse.GetAsync($"/api/consent/{_consentId}")).Json!.Value;
+        foreach (var item in view.GetProperty("allAdmissionItems").EnumerateArray())
+            await page.GetByLabel(item.GetProperty("label").GetString()!, new() { Exact = true }).CheckAsync();
+        await page.GetByLabel("Clinician doing the procedure").FillAsync("Dr Robot Surgeon");
+        await page.GetByLabel("Note of the discussion (what was explained, the risks discussed, and that the patient agreed)").FillAsync("Procedure, options, risks and recovery explained; the patient agreed.");
+        await page.GetByLabel("The patient is able to consent right now (not affected by medication or acute distress)").CheckAsync();
+        await page.GetByLabel("Signing again (the patient, or their representative)").FillAsync("Robot Patient");
+        await page.GetByLabel("The patient signed a printed copy instead (scan it into the record)").CheckAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Confirm on admission", Exact = true }).ClickAsync();
+        var done = page.GetByText("Consent confirmed on admission.");
+        var refused = page.Locator("div.error[role=alert]");
+        await done.Or(refused).First.WaitForAsync(new() { Timeout = 10000 });
+        if (!await done.IsVisibleAsync()) return (Outcome.Fail, "Confirming on admission was refused: " + await refused.First.InnerTextAsync());
         var c = (await nurse.GetAsync($"/api/consent/{_consentId}")).Json!.Value;
-        return Str(c, "status") == "Confirmed" ? (Outcome.Pass, $"{Str(c, "number")} confirmed by the nurse.") : (Outcome.Fail, $"Status is {Str(c, "status")} after confirming.");
+        return Str(c, "status") == "Confirmed" ? Str(c, "admissionSignerName") == "Robot Patient" ? (Outcome.Pass, $"{Str(c, "number")} confirmed on admission by the nurse; the patient signed again.") : (Outcome.Fail, "Confirmed, but who signed again on admission was not recorded.") : (Outcome.Fail, $"Status is {Str(c, "status")} after confirming.");
     }
 
     private async Task<(Outcome, string)> ConsentGuardAsync()

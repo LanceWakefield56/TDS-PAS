@@ -30,6 +30,36 @@
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Payments\BrightPAS.Modules.Payments.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Pacs\BrightPAS.Modules.Pacs.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Nursing\BrightPAS.Modules.Nursing.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Ed\BrightPAS.Modules.Ed.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Beds\BrightPAS.Modules.Beds.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Outpatients\BrightPAS.Modules.Outpatients.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Pharmacy\BrightPAS.Modules.Pharmacy.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Radiology\BrightPAS.Modules.Radiology.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Lis\BrightPAS.Modules.Lis.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Revenue\BrightPAS.Modules.Revenue.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Drg\BrightPAS.Modules.Drg.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Empi\BrightPAS.Modules.Empi.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Analytics\BrightPAS.Modules.Analytics.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.PublicHealth\BrightPAS.Modules.PublicHealth.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Services\BrightPAS.Modules.Services.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Records\BrightPAS.Modules.Records.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Dicom\BrightPAS.Modules.Dicom.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Specialties\BrightPAS.Modules.Specialties.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Medicine\BrightPAS.Modules.Medicine.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Packs\BrightPAS.Modules.Packs.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Apps\BrightPAS.Modules.Apps.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Care\BrightPAS.Modules.Care.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Interop\BrightPAS.Modules.Interop.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Insight\BrightPAS.Modules.Insight.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Performance\BrightPAS.Modules.Performance.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Adoption\BrightPAS.Modules.Adoption.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.LabRequests\BrightPAS.Modules.LabRequests.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Engagement\BrightPAS.Modules.Engagement.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Equity\BrightPAS.Modules.Equity.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Smart\BrightPAS.Modules.Smart.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Safety\BrightPAS.Modules.Safety.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Studies\BrightPAS.Modules.Studies.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Orders\BrightPAS.Modules.Orders.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Prescribing\BrightPAS.Modules.Prescribing.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.FollowUp\BrightPAS.Modules.FollowUp.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Research\BrightPAS.Modules.Research.csproj" />
@@ -39,6 +69,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Azure.Extensions.AspNetCore.Configuration.Secrets" Version="1.5.2" />
+    <PackageReference Include="Azure.Extensions.AspNetCore.DataProtection.Keys" Version="1.6.5" />
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
     <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.16.0" />
     <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.0" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
@@ -55,6 +88,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Pdf\Fonts\*.ttf" />
+    <EmbeddedResource Include="ClientApp\src\i18n\locales\*.json" LogicalName="i18n.%(Filename).json" />
     <EmbeddedResource Include="Pdf\Estimates\*.png" />
     <EmbeddedResource Include="Demo\Estimates\*.xlsx" />
     <!-- 0.38.0: Setup's own database scripts, so "Move the database" builds a new SQL Server database exactly as Setup does. -->

@@ -443,7 +443,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [coding].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261116100928_InitialCoding', N'10.0.14');
+    VALUES (N'20261116100928_InitialCoding', N'10.0.16');
 END;
 
 COMMIT;

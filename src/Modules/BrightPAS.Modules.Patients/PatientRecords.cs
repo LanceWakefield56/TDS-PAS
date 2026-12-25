@@ -526,8 +526,45 @@ public static class Code128
 }
 
 /// <summary>Builds ZPL for Zebra wristband and label printers and sends it to the printer (raw TCP 9100).</summary>
-public sealed class LabelService(PatientsDbContext db, AuditWriter audit)
+/// <summary>
+/// 0.87.0 (ADR 0104): a print location – an area such as "Admissions desk" or "Ward 2" – with its own wristband and label printer and the
+/// name of its document printer. A workstation's location is the one it picked (sent as the X-BrightPAS-Location header, for Citrix and
+/// shared desktops where every session has the server's address) or else the one whose address ranges include its IP address.
+/// </summary>
+public sealed class PrintLocation
 {
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    /// <summary>Comma-separated IPv4/IPv6 ranges in CIDR form (e.g. 10.1.20.0/24), or single addresses. Empty = chosen by hand only.</summary>
+    public string IpRanges { get; set; } = "";
+    public Guid? WristbandPrinterId { get; set; }
+    public Guid? LabelPrinterId { get; set; }
+    /// <summary>Windows/Citrix printer name for documents (shown to staff; the browser prints documents).</summary>
+    public string? DocumentPrinter { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTimeOffset UpdatedAt { get; set; }
+    public string UpdatedBy { get; set; } = "";
+}
+
+/// <summary>0.87.0: picks the printer for the current workstation's print location. Optional: without it the default printers are used.</summary>
+public interface IPrinterRouting
+{
+    /// <summary>The printer id the current request's print location uses for this kind, or null to use the default printer.</summary>
+    Task<Guid?> PrinterForAsync(PrinterKind kind, CancellationToken ct = default);
+}
+
+public sealed class LabelService(PatientsDbContext db, AuditWriter audit, IPrinterRouting? routing = null)
+{
+    /// <summary>The chosen printer, else the print location's printer, else the default of that kind (active only).</summary>
+    private async Task<LabelPrinter?> ResolveAsync(PrinterKind kind, Guid? printerId, CancellationToken ct)
+    {
+        if (printerId is { } pid) return await db.Printers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == pid && x.IsActive, ct);
+        if (routing is not null && await routing.PrinterForAsync(kind, ct) is { } routed
+            && await db.Printers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == routed && x.IsActive, ct) is { } local) return local;
+        return await db.Printers.AsNoTracking().FirstOrDefaultAsync(x => x.Kind == kind && x.IsDefault && x.IsActive, ct);
+    }
+
     public static bool AllowedPort(int port) => port is >= 9100 and <= 9199 or 6101;
 
     public static readonly IReadOnlyList<DymoMedia> DymoMediaList =
@@ -544,8 +581,7 @@ public sealed class LabelService(PatientsDbContext db, AuditWriter audit)
     {
         var p = await db.Patients.AsNoTracking().Include(x => x.Alerts).SingleOrDefaultAsync(x => x.Id == patientId && x.MergedIntoId == null, ct);
         if (p is null) return ("Patient not found.", null);
-        var printer = printerId is { } pid ? await db.Printers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == pid && x.IsActive, ct)
-            : await db.Printers.AsNoTracking().FirstOrDefaultAsync(x => x.Kind == PrinterKind.Label && x.IsDefault && x.IsActive, ct);
+        var printer = await ResolveAsync(PrinterKind.Label, printerId, ct);
         if (printer is null || printer.Language != PrinterLanguage.Dymo) return ("No DYMO label printer is set up.", null);
         var (bars, width) = Code128.Encode(p.Nhi ?? p.Mrn);
         copies = Math.Clamp(copies, 1, 50);
@@ -646,8 +682,7 @@ public sealed class LabelService(PatientsDbContext db, AuditWriter audit)
     {
         var p = await db.Patients.AsNoTracking().Include(x => x.Alerts).SingleOrDefaultAsync(x => x.Id == patientId && x.MergedIntoId == null, ct);
         if (p is null) return ("Patient not found.", "");
-        var printer = printerId is { } pid ? await db.Printers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == pid && x.IsActive, ct)
-            : await db.Printers.AsNoTracking().FirstOrDefaultAsync(x => x.Kind == kind && x.IsDefault && x.IsActive, ct);
+        var printer = await ResolveAsync(kind, printerId, ct);
         var hasAllergy = p.Alerts.Any(a => a.IsActive && a.Type == AlertType.Allergy);
         var zpl = kind == PrinterKind.Wristband ? string.Concat(Enumerable.Repeat(Wristband(p, hasAllergy, printer), Math.Clamp(copies, 1, 3))) : Label(p, copies, printer);
         return (null, zpl);
@@ -656,13 +691,25 @@ public sealed class LabelService(PatientsDbContext db, AuditWriter audit)
     /// <summary>Sends ZPL to a network printer. Returns an error message, or null when sent.</summary>
     public async Task<string?> PrintAsync(Guid patientId, PrinterKind kind, int copies, Guid? printerId, string user, CancellationToken ct = default)
     {
-        var printer = printerId is { } pid ? await db.Printers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == pid && x.IsActive, ct)
-            : await db.Printers.AsNoTracking().FirstOrDefaultAsync(x => x.Kind == kind && x.IsDefault && x.IsActive, ct);
+        var printer = await ResolveAsync(kind, printerId, ct);
         if (printer is null) return $"No {kind.ToString().ToLowerInvariant()} printer is set up. An administrator can add one in Organisation set-up → Printers.";
         if (printer.Language == PrinterLanguage.Dymo) return "This is a DYMO printer – print from the browser (Print labels).";
         if (!AllowedPort(printer.Port)) return "The printer port is not allowed.";
         var (error, zpl) = await BuildAsync(patientId, kind, copies, printer.Id, ct);
         if (error is not null) return error;
+        if (await SendZplAsync(printer, zpl, ct) is { } sendError) return sendError;
+        await audit.WriteAsync(user, "Print", kind == PrinterKind.Wristband ? "Wristband" : "PatientLabel", patientId.ToString(), patientId.ToString(), reason: $"{copies} copy/copies on {printer.Name}", ct: ct);
+        return null;
+    }
+
+    /// <summary>The printer to use: the one chosen, or the default of that kind (active only).</summary>
+    public Task<LabelPrinter?> PrinterAsync(PrinterKind kind, Guid? printerId, CancellationToken ct = default) => ResolveAsync(kind, printerId, ct);
+
+    /// <summary>Sends ZPL to a Zebra network printer (raw port). Returns an error message, or null when sent.</summary>
+    public static async Task<string?> SendZplAsync(LabelPrinter printer, string zpl, CancellationToken ct = default)
+    {
+        if (printer.Language == PrinterLanguage.Dymo) return "This is a DYMO printer – print from the browser.";
+        if (!AllowedPort(printer.Port)) return "The printer port is not allowed.";
         try
         {
             using var tcp = new TcpClient();
@@ -677,7 +724,6 @@ public sealed class LabelService(PatientsDbContext db, AuditWriter audit)
         {
             return $"Could not reach the printer '{printer.Name}' ({printer.Host}:{printer.Port}). Check it is switched on and connected to the network.";
         }
-        await audit.WriteAsync(user, "Print", kind == PrinterKind.Wristband ? "Wristband" : "PatientLabel", patientId.ToString(), patientId.ToString(), reason: $"{copies} copy/copies on {printer.Name}", ct: ct);
         return null;
     }
 }

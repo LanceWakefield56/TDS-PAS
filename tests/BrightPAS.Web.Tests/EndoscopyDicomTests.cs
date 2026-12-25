@@ -12,9 +12,7 @@ public class EndoscopyDicomTests
 {
     public EndoscopyDicomTests()
     {
-        var sc = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
-        FellowOakDicom.IServiceCollectionExtension.AddFellowOakDicom(sc);
-        DicomSetupBuilder.UseServiceProvider(Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(sc));
+        DicomSetupBuilder.UseServiceProvider(BrightPAS.Web.Integration.DicomRuntime.Shared);
     }
 
     private static DicomDataset Base(DicomTransferSyntax ts) => new(ts)

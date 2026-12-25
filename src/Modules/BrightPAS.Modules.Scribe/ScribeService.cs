@@ -44,6 +44,7 @@ public sealed class ScribeService(ScribeDbContext db, PatientsDbContext patients
         if (e.Speech == SpeechMode.Cloud && Uri.TryCreate(e.SpeechUrl, UriKind.Absolute, out var su) && su.Scheme != "https") errors.Add("A cloud speech service must use https.");
         if (e.Draft == DraftMode.CloudClaude && Uri.TryCreate(e.DraftUrl, UriKind.Absolute, out var du) && du.Scheme != "https" && !du.IsLoopback) errors.Add("The cloud drafting service must use https.");
         var cloud = e.Speech == SpeechMode.Cloud || e.Draft == DraftMode.CloudClaude;
+        if (cloud && BrightPAS.Core.DataResidency.Strict) errors.Add(BrightPAS.Core.DataResidency.Refused);
         if (cloud && string.IsNullOrWhiteSpace(e.CloudPrivacyReference)) errors.Add("Cloud processing needs the privacy impact assessment addendum / supplier assessment reference.");
         if (e.Draft == DraftMode.CloudClaude && s.DraftKey is null && string.IsNullOrWhiteSpace(e.DraftKey)) errors.Add("Enter the Claude API key.");
         if (e.Speech == SpeechMode.Cloud && s.SpeechKey is null && string.IsNullOrWhiteSpace(e.SpeechKey)) errors.Add("Enter the cloud speech service key.");
@@ -88,8 +89,9 @@ public sealed class ScribeService(ScribeDbContext db, PatientsDbContext patients
     {
         var s = await db.Settings.AsNoTracking().SingleOrDefaultAsync(x => x.Id == 1, ct) ?? new ScribeSettings();
         string? Key(byte[]? k) => k is null ? null : Encoding.UTF8.GetString(cipher.Unprotect(k));
-        return (s.Speech == SpeechMode.Off || s.SpeechUrl is null ? null : new Engine(s.SpeechUrl, s.SpeechModel, Key(s.SpeechKey)),
-            s.Draft == DraftMode.TemplateOnly || s.DraftUrl is null ? null : new Engine(s.DraftUrl, s.DraftModel, Key(s.DraftKey)), s);
+        var strict = BrightPAS.Core.DataResidency.Strict; // 0.48.0: no cloud engines while data residency is strict
+        return (s.Speech == SpeechMode.Off || s.SpeechUrl is null || (strict && s.Speech == SpeechMode.Cloud) ? null : new Engine(s.SpeechUrl, s.SpeechModel, Key(s.SpeechKey)),
+            s.Draft == DraftMode.TemplateOnly || s.DraftUrl is null || (strict && s.Draft == DraftMode.CloudClaude) ? null : new Engine(s.DraftUrl, s.DraftModel, Key(s.DraftKey)), s);
     }
 
     // ------------------------------------------------------------------ templates (governance approval)

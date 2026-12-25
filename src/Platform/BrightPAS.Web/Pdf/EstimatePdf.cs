@@ -15,7 +15,7 @@ namespace BrightPAS.Web.Pdf;
 /// </summary>
 public sealed class EstimatePdf : IEstimatePdf
 {
-    private static readonly CultureInfo Nz = CultureInfo.GetCultureInfo("en-NZ");
+    private static CultureInfo Nz => BrightPAS.Core.Regional.Culture; // 0.44.0: the organisation's country and currency
     private static readonly Lazy<string?> Logo = new(() => Image("logo.png"));
     private static readonly Lazy<string?> Footer = new(() => Image("footer.png"));
 
@@ -30,7 +30,7 @@ public sealed class EstimatePdf : IEstimatePdf
         return "base64:" + Convert.ToBase64String(ms.ToArray());
     }
 
-    private static string Money(decimal v) => v.ToString("$#,##0.00", Nz);
+    private static string Money(decimal v) => v.ToString("C", Nz) /* 0.46.0: organisation currency */;
     private static string Dt(DateOnly? d) => d?.ToString("dd.MM.yyyy", Nz) ?? "";
 
     public byte[] Render(Estimate e, EstSettings s, string? password)
@@ -102,7 +102,7 @@ public sealed class EstimatePdf : IEstimatePdf
         sr.Cells[0].AddParagraph("SUBTOTAL").Format.Font.Bold = true;
         var sa = sr.Cells[1].AddParagraph(Money(e.Subtotal)); sa.Format.Alignment = ParagraphAlignment.Right; sa.Format.Font.Bold = true;
         sr.Borders.Top.Width = 1; sr.Borders.Top.Color = navy;
-        var nr = ft.AddRow(); nr.Cells[0].AddParagraph("Please note: This fee is an estimate only. GST is included.").Format.Font.Italic = true; nr.Cells[0].MergeRight = 2;
+        var nr = ft.AddRow(); nr.Cells[0].AddParagraph($"Please note: This fee is an estimate only. {BrightPAS.Core.Regional.TaxName} is included.").Format.Font.Italic = true; nr.Cells[0].MergeRight = 2;
 
         var add = e.Lines.Where(l => l.Kind == LineKind.IfRequired).OrderBy(l => l.Sequence).ToList();
         if (add.Count > 0)

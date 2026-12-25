@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { api, errText } from '../api';
+import { tx } from '../i18n';
 
 interface Q { id: string; text: string; type: string; required: boolean; options: string[] | null; detailsPrompt: string | null; help: string | null }
 interface S { title: string; intro: string | null; questions: Q[] }
@@ -35,25 +36,25 @@ export default function PatientQuestionnaire() {
 
   return (
     <div className="q-page">
-      <header className="q-head"><strong>Tasman Day Surgery</strong> · Pre-admission health questionnaire</header>
+      <header className="q-head"><strong>{tx('Tasman Day Surgery')}</strong>{' '}{tx('· Pre-admission health questionnaire')}</header>
       <main className="q-body stack-lg">
-        {stage === 'loading' && <p>Loading…</p>}
-        {stage === 'closed' && <section className="card"><h1>This link is no longer active</h1><p>It may have expired or been replaced. Please phone Tasman Day Surgery.</p></section>}
-        {stage === 'submitted' && <section className="card"><h1>Thank you</h1><p>We have received your questionnaire. A nurse will contact you if we need anything else.</p></section>}
-        {stage === 'done' && <section className="card"><h1>Thank you{name ? `, ${name}` : ''}</h1><p>Your answers have been sent securely to our nurses. We will phone you if we need to talk about anything before your procedure.</p></section>}
+        {stage === 'loading' && <p>{tx('Loading…')}</p>}
+        {stage === 'closed' && <section className="card"><h1>{tx('This link is no longer active')}</h1><p>{tx('It may have expired or been replaced. Please phone Tasman Day Surgery.')}</p></section>}
+        {stage === 'submitted' && <section className="card"><h1>{tx('Thank you')}</h1><p>{tx('We have received your questionnaire. A nurse will contact you if we need anything else.')}</p></section>}
+        {stage === 'done' && <section className="card"><h1>{tx('Thank you')}{name ? `, ${name}` : ''}</h1><p>{tx('Your answers have been sent securely to our nurses. We will phone you if we need to talk about anything before your procedure.')}</p></section>}
         {stage === 'dob' && (
           <form className="card stack" onSubmit={open}>
-            <h1>Welcome</h1>
-            <p>Before your procedure, please tell us about your health. To keep your information private, first enter your date of birth.</p>
-            <label>Date of birth<input type="date" value={dob} onChange={(e) => setDob(e.target.value)} required /></label>
+            <h1>{tx('Welcome')}</h1>
+            <p>{tx('Before your procedure, please tell us about your health. To keep your information private, first enter your date of birth.')}</p>
+            <label>{tx('Date of birth')}<input type="date" value={dob} onChange={(e) => setDob(e.target.value)} required /></label>
             {errors.map((x) => <p key={x} className="error">{x}</p>)}
-            <div><button className="btn btn-primary btn-big">Start</button></div>
+            <div><button className="btn btn-primary btn-big">{tx('Start')}</button></div>
           </form>
         )}
         {stage === 'form' && (
           <>
-            <section className="card"><h1>Kia ora {name}</h1><p>Please answer every question. You can save and come back later using the same link. If you are unsure, answer as best you can – a nurse will check.</p></section>
-            {errors.length > 0 && <div className="error" role="alert"><strong>Please check:</strong><ul>{errors.map((x) => <li key={x}>{x}</li>)}</ul></div>}
+            <section className="card"><h1>{tx('Kia ora')}{' '}{name}</h1><p>{tx('Please answer every question. You can save and come back later using the same link. If you are unsure, answer as best you can – a nurse will check.')}</p></section>
+            {errors.length > 0 && <div className="error" role="alert"><strong>{tx('Please check:')}</strong><ul>{errors.map((x) => <li key={x}>{x}</li>)}</ul></div>}
             {sections.map((s) => (
               <section key={s.title} className="card">
                 <h2>{s.title}</h2>
@@ -81,8 +82,8 @@ export default function PatientQuestionnaire() {
                 ))}
               </section>
             ))}
-            {saved && <p className="notice">Saved. You can close this page and come back later with the same link.</p>}
-            <div className="row"><button className="btn btn-light btn-big" onClick={() => save(false)}>Save and finish later</button><button className="btn btn-primary btn-big" onClick={() => save(true)}>Send my answers</button></div>
+            {saved && <p className="notice">{tx('Saved. You can close this page and come back later with the same link.')}</p>}
+            <div className="row"><button className="btn btn-light btn-big" onClick={() => save(false)}>{tx('Save and finish later')}</button><button className="btn btn-primary btn-big" onClick={() => save(true)}>{tx('Send my answers')}</button></div>
           </>
         )}
       </main>

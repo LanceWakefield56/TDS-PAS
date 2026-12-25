@@ -120,7 +120,7 @@ public sealed class BcmaService(RxDbContext db, PatientsDbContext patients, Medi
     /// <summary>For the screen as the nurse scans: whose wristband it is and what the pack is, before pressing Record.</summary>
     public async Task<ScanLookup> LookupAsync(Guid patientId, string? wristband, string? pack, CancellationToken ct = default)
     {
-        var p = await patients.Patients.AsNoTracking().SingleAsync(x => x.Id == patientId, ct);
+        var p = await patients.Patients.AsNoTracking().SingleOrDefaultAsync(x => x.Id == patientId, ct) ?? throw new KeyNotFoundException("Patient not found.");
         var matched = !string.IsNullOrWhiteSpace(wristband) && IsPatient(p, wristband);
         string? who = string.IsNullOrWhiteSpace(wristband) ? null : matched ? $"{p.GivenNames} {p.FamilyName} – right patient" : "NOT this patient – check the wristband";
         var g = Gs1.Parse(pack);

@@ -27,6 +27,8 @@ public class EndpointSecurityTests(PasWebFactory factory) : IClassFixture<PasWeb
     public static readonly (string Route, string Why, bool RateLimited)[] PublicAllowList =
     [
         ("/health", "Liveness check for the installer and monitoring; returns only the version.", false),
+        ("/health/ready", "0.85: load balancer readiness (503 while this server is drained or has no database); no data.", false),
+        ("/metrics", "0.85: numbers for monitoring tools; on site only, bearer token checked against its SHA-256 in constant time; no patient data.", true),
         ("/api/setup/status", "Tells the browser whether first-administrator set-up is needed; no data.", false),
         ("/api/setup/first-admin/start", "One-time installer code + MFA set-up.", true),
         ("/api/setup/first-admin/complete", "One-time installer code + MFA set-up.", true),
@@ -35,6 +37,18 @@ public class EndpointSecurityTests(PasWebFactory factory) : IClassFixture<PasWeb
         ("/api/auth/enrol/begin", "MFA enrolment (checks the pending sign-in cookie).", true),
         ("/api/auth/enrol/complete", "MFA enrolment (checks the pending sign-in cookie).", true),
         ("/api/auth/logout", "Signing out must always work.", true),
+        ("/api/auth/options", "0.86: which extra sign-in buttons to show (passkey, smart card, badge on site); no data.", true),
+        ("/api/auth/passkey/options", "0.86: passkey challenge; state sealed with the server keys for 5 minutes, usable once; off unless turned on.", true),
+        ("/api/auth/passkey/complete", "0.86: passkey sign-in; signature checked by ASP.NET Identity against the stored public key; inactive/locked accounts refused.", true),
+        ("/api/auth/card", "0.86: smart card sign-in; client certificate must be in date, chain to a trusted root, not be revoked and be registered; off by default.", true),
+        ("/api/auth/card/check", "0.90: check my card – what the server reads from the client certificate and whether it would sign in; no account name; rate limited.", true),
+        ("/api/auth/badge", "0.86: badge tap + PIN; on site only, within the shift after a full MFA sign-in; wrong PINs count to lock-out; off by default.", true),
+        ("/scim/v2/ServiceProviderConfig", "0.86: SCIM user sync – bearer token (SHA-256, constant time) checked by an endpoint filter; off until turned on.", true),
+        ("/scim/v2/ResourceTypes", "0.86: SCIM user sync (bearer token).", true),
+        ("/scim/v2/Users", "0.86: SCIM user sync (bearer token); creates accounts with the chosen starting role only.", true),
+        ("/scim/v2/Users/{id:guid}", "0.86: SCIM user sync (bearer token); DELETE deactivates, never removes.", true),
+        ("/scim/v2/Groups", "0.86: SCIM user sync (bearer token); creating roles refused.", true),
+        ("/scim/v2/Groups/{id:guid}", "0.86: SCIM user sync (bearer token); admin-type roles refused.", true),
         ("/api/q/{token}/", "Patient questionnaire: secret link + date of birth, lockout after 5 attempts.", true),
         ("/api/q/{token}/open", "Patient questionnaire.", true),
         ("/api/q/{token}/save", "Patient questionnaire.", true),
@@ -63,25 +77,45 @@ public class EndpointSecurityTests(PasWebFactory factory) : IClassFixture<PasWeb
         ("/api/my/{token}/documents", "Patient portal upload: link + date of birth, 5 files a day, 10 MB, PDF/images only.", true),
         ("/api/my/{token}/questionnaire", "Patient portal: link + date of birth; issues a pre-admission form link for the next booking.", true),
         ("/api/my/{token}/estimates/{id:guid}/accept", "Patient portal: link + date of birth; accepts only that patient's issued estimate.", true),
+        ("/api/my/{token}/slots", "Patient portal (0.80): link + date of birth; free times only in clinics opened for online booking.", true),
+        ("/api/my/{token}/book", "Patient portal (0.80): link + date of birth; books only a listed free time, up to 3 ahead.", true),
+        ("/api/my/{token}/chat", "Patient portal (0.81): link + date of birth; web chat about that patient only; 3 open chats, 200 messages each.", true),
+        ("/api/my/{token}/sign/{signerId:guid}", "Patient portal (0.81): link + date of birth; signs only that patient's waiting portal signature.", true),
+        ("/api/my/{token}/sign/{signerId:guid}/document", "Patient portal (0.81): link + date of birth; the document waiting for that patient's signature.", true),
+        ("/api/my/{token}/certificates/{id:guid}", "Patient portal (0.81): link + date of birth; that patient's own shared medical certificate.", true),
+        ("/api/s/{token}/open", "E-signature link (0.81): secret link + the patient's date of birth, lockout after 5 attempts.", true),
+        ("/api/s/{token}/document", "E-signature link (0.81): link + date of birth; the document to be signed.", true),
+        ("/api/s/{token}/sign", "E-signature link (0.81): link + date of birth; refuses if the document changed.", true),
         ("/api/integration/in/{code}", "Inbound REST interface: per-interface key in X-BrightPAS-Key (constant-time check), 5 MB limit, licence-gated.", true),
         ("/api/mcp", "MCP server for AI tools: bearer token (SHA-256 stored, expiring, revocable), read-only, never message content; audited.", true),
         ("/api/auth/microsoft/info", "0.40.0: whether to show the Microsoft 365 sign-in button (no data).", true),
         ("/api/auth/microsoft/start", "0.40.0: redirect to Microsoft sign-in; state, nonce and PKCE verifier kept on the server for 10 minutes.", true),
         ("/api/auth/microsoft/callback", "0.40.0: Microsoft returns here; one-use state, ID token checked (signature, tenant, audience, nonce); never creates accounts.", true),
+        ("/api/auth/oidc/info", "0.48.0: whether to show the single sign-on button and its label (no data).", true),
+        ("/api/auth/oidc/start", "0.48.0: redirect to the organisation's OpenID Connect provider; state, nonce and PKCE verifier kept on the server for 10 minutes.", true),
+        ("/api/auth/oidc/callback", "0.48.0: identity provider returns here; one-use state, ID token checked (signature from discovery keys, issuer, audience, nonce); links by verified email only, never creates accounts.", true),
+        ("/api/i18n/{language}", "0.43.0: the organisation's translated screen words for the sign-in and patient pages; no patient or staff information.", true),
+        ("/fhir/r4/metadata", "0.47.0 FHIR CapabilityStatement (no data); 404 while the FHIR API is switched off.", true),
+        ("/fhir/r4/.well-known/smart-configuration", "0.47.0 SMART discovery document (no data); 404 while switched off.", true),
+        ("/fhir/r4/auth/token", "0.47.0 SMART Backend Services token: signed JWT (private_key_jwt, jti replay check) or client secret (SHA-256 stored, constant-time); one-hour tokens; audited.", true),
+        ("/fhir/r4/{type}", "0.47.0 FHIR search: bearer token from /auth/token (hashed), scopes checked per resource, patient reads audited under the client's name; read-only.", true),
+        ("/fhir/r4/{type}/{id}", "0.47.0 FHIR read: bearer token, scopes checked, audited; read-only.", true),
+        ("/api/regional", "0.44.0: country, currency, time zone and tax name for formatting the sign-in and patient pages; no patient or staff information.", true),
         ("/api/{**rest}", "Unknown API routes answer 404.", false),
         ("/{*path:nonfile}", "The browser app shell (index.html); holds no data.", false),
     ];
 
     /// <summary>Signed-in users without a specific permission are allowed only here.</summary>
-    private static readonly string[] AnySignedInUser = ["/api/me", "/api/me/preferences", "/api/export-policy", "/api/organisation/locations", "/api/organisation/clinicians", "/api/organisation/procedures"];
+    private static readonly string[] AnySignedInUser = ["/api/me", "/api/me/preferences", "/api/export-policy", "/api/organisation/locations", "/api/organisation/clinicians", "/api/organisation/procedures", "/api/hospitals", "/api/resilience/state",
+        "/api/access/me", "/api/access/me/", "/api/access/me/passkeys/begin", "/api/access/me/passkeys/complete", "/api/access/me/passkeys/{id}"];
 
     /// <summary>Each module's URL prefix and the licence module it must be gated by.</summary>
     private static readonly (string Prefix, string? Module)[] Areas =
     [
-        ("/api/labs", "labs"), ("/api/theatre", "theatre"), ("/api/forms", "forms"), ("/api/q/", "forms"), ("/api/billing", "billing"),
-        ("/api/reminders", "reminders"), ("/api/hooks/sms", "reminders"), ("/api/referrals", "referrals"), ("/api/ebookings", "ebookings"), ("/api/consent", "consent"), ("/api/e/", "consent"), ("/api/payments", "payments"), ("/api/pay/", "payments"), ("/api/pay-notify", "payments"), ("/api/prescribing", "prescribing"), ("/api/imaging", "imaging"), ("/api/nursing", "nursing"), ("/api/waitlist", "referrals"), ("/api/letters", "letters"), ("/api/roster", "rostering"), ("/api/credentialing", "credentialing"), ("/api/portal", "portal"), ("/api/my/", "portal"), ("/api/messaging", "messaging"), ("/api/integration/in", "messaging"), ("/api/mcp", "messaging"), ("/api/assets", "assets"), ("/api/emr", "emr"), ("/api/endoscopy", "endoscopy"), ("/api/scribe", "scribe"), ("/api/devices", "devices"), ("/api/imports/labs", "labs"), ("/api/imports/monitors", "devices"), ("/api/imports/safersleep", "devices"), ("/api/quality", "quality"), ("/api/coding", "reporting"), ("/api/estimates", "estimates"), ("/api/triage", "triage"), ("/api/medicines", "medicines"), ("/api/followup", "followup"), ("/api/c/", "followup"), ("/api/journey", null), ("/api/outbox", null), ("/api/research", "reporting"), ("/api/claims", "claims"), ("/api/identity", "claims"), ("/api/export-policy", null),
-        ("/api/patients", null), ("/api/admin", null), ("/api/audit", null), ("/api/auth", null), ("/api/setup", null), ("/api/me", null),
-        ("/api/organisation", null), ("/api/{**rest}", null), ("/health", null), ("/{*path", null),
+        ("/api/labs", "labs"), ("/api/theatreutil", "theatreutil"), ("/api/studyvisits", "studyvisits"), ("/api/trialsafety", "trialsafety"), ("/api/trialmeds", "trialmeds"), ("/api/biobank", "biobank"), ("/api/researchfinance", "researchfinance"), ("/api/researchdata", "researchdata"), ("/api/studies", "studies"), ("/api/theatre", "theatre"), ("/api/forms", "forms"), ("/api/q/", "forms"), ("/api/billing", "billing"),
+        ("/api/reminders", "reminders"), ("/api/hooks/sms", "reminders"), ("/api/referrals", "referrals"), ("/api/esign", "esign"), ("/api/s/", "esign"), ("/api/contact", "contact"), ("/api/proxy", "proxy"), ("/api/medcerts", "medcerts"), ("/api/recordreq", "recordreq"), ("/api/aiassist", "aiassist"), ("/api/pumps", "pumps"), ("/api/alarms", "alarms"), ("/api/cabinets", "cabinets"), ("/api/medrec", "medrec"), ("/api/safeguarding", "safeguarding"), ("/api/photos", "clinicalphotos"), ("/api/eligibility", "eligibility"), ("/api/equity", "equity"), ("/api/aubilling", "aubilling"), ("/api/wardaudits", "wardaudits"), ("/api/visitors", "visitors"), ("/api/staffhealth", "staffhealth"), ("/api/labrequests", "labrequests"), ("/api/selfbook", "selfbook"), ("/api/ebookings", "ebookings"), ("/api/consent", "consent"), ("/api/e/", "consent"), ("/api/payments", "payments"), ("/api/pay/", "payments"), ("/api/pay-notify", "payments"), ("/api/prescribing", "prescribing"), ("/api/imaging", "imaging"), ("/api/nursing", "nursing"), ("/api/ed", "ed"), ("/api/beds", "beds"), ("/api/outpatients", "outpatients"), ("/api/pharmacy", "pharmacy"), ("/api/radiology", "radiology"), ("/api/lis", "lis"), ("/api/revenue", "revenue"), ("/api/drg", "drg"), ("/api/empi", "empi"), ("/api/analytics", "analytics"), ("/api/publichealth", "publichealth"), ("/api/services", "services"), ("/api/records", "records"), ("/api/dicom", "dicom"), ("/api/orders", "orders"), ("/api/maternity", "maternity"), ("/api/icu", "icu"), ("/api/oncology", "oncology"), ("/api/mentalhealth", "mentalhealth"), ("/api/renal", "renal"), ("/api/bloodbank", "bloodbank"), ("/api/cardiology", "cardiology"), ("/api/medscores", "medicine"), ("/api/packs", "packs"), ("/api/exchange", "exchange"), ("/api/reports", "reports"), ("/api/warehouse", "warehouse"), ("/api/governance", "governance"), ("/api/returns", "returns"), ("/api/dataquality", "dataquality"), ("/api/awareness", "awareness"), ("/api/training", "training"), ("/api/helpdesk", "helpdesk"), ("/api/migration", "migration"), ("/api/erp", "erp"), ("/api/benchmarking", "benchmarking"), ("/api/costing", "costing"), ("/api/registries", "registries"), ("/api/pophealth", "pophealth"), ("/api/terminology", "terminology"), ("/api/openehr", "openehr"), ("/api/flow", "flow"), ("/api/community", "community"), ("/api/endoflife", "endoflife"), ("/api/pastoral", "pastoral"), ("/api/staffapp", "staffapp"), ("/api/kiosk", "kiosk"), ("/api/nursecall", "nursecall"), ("/dicomweb", "dicom"), ("/api/waitlist", "referrals"), ("/api/letters", "letters"), ("/api/roster", "rostering"), ("/api/credentialing", "credentialing"), ("/api/portal", "portal"), ("/api/my/", "portal"), ("/api/messaging", "messaging"), ("/api/integration/in", "messaging"), ("/api/mcp", "messaging"), ("/api/assets", "assets"), ("/api/emr", "emr"), ("/api/endoscopy", "endoscopy"), ("/api/scribe", "scribe"), ("/api/devices", "devices"), ("/api/imports/labs", "labs"), ("/api/imports/monitors", "devices"), ("/api/imports/safersleep", "devices"), ("/api/quality", "quality"), ("/api/coding", "reporting"), ("/api/estimates", "estimates"), ("/api/triage", "triage"), ("/api/medicines", "medicines"), ("/api/followup", "followup"), ("/api/c/", "followup"), ("/api/journey", null), ("/api/outbox", null), ("/api/research", "reporting"), ("/api/claims", "claims"), ("/api/identity", "claims"), ("/api/export-policy", null),
+        ("/api/patients", null), ("/api/admin", null), ("/api/audit", null), ("/api/privacy", null), ("/api/auth", null), ("/api/setup", null), ("/api/me", null),
+        ("/api/organisation", null), ("/api/hospitals", null), ("/api/resilience", null), ("/api/access", null), ("/scim/v2", null), ("/metrics", null), ("/api/i18n", null), ("/api/regional", null), ("/fhir", null), ("/api/{**rest}", null), ("/health", null), ("/{*path", null),
     ];
 
     private IReadOnlyList<RouteEndpoint> Endpoints()
@@ -158,6 +192,7 @@ public class EndpointSecurityTests(PasWebFactory factory) : IClassFixture<PasWeb
             var res = await c.SendAsync(req);
             var ok = IsPublic(e) ? res.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest or HttpStatusCode.TooManyRequests or HttpStatusCode.UnsupportedMediaType or HttpStatusCode.Unauthorized
                                  : res.StatusCode == HttpStatusCode.Unauthorized;
+            if (!ok && IsPublic(e) && url == "/api/regional" && res.StatusCode == HttpStatusCode.OK) ok = true; // 0.44.0: formats only, the same for everyone
             if (!ok) problems.Add($"{method} {url} -> {(int)res.StatusCode}");
         }
         Assert.True(problems.Count == 0, "Anonymous requests that were not refused:\n" + string.Join("\n", problems));
@@ -174,7 +209,8 @@ public class EndpointSecurityTests(PasWebFactory factory) : IClassFixture<PasWeb
         foreach (var (method, url, _) in Probeable().Where(p => p.Method != "GET" && !p.Url.StartsWith("/api/hooks/", StringComparison.Ordinal) && !p.Url.StartsWith("/api/integration/in/", StringComparison.Ordinal) && p.Url != "/api/mcp" && p.Url != "/api/scribe/inbound"))
         {
             var res = await c.SendAsync(new HttpRequestMessage(new HttpMethod(method), url) { Content = new StringContent("{}", Encoding.UTF8, "application/json") });
-            if (res.StatusCode != HttpStatusCode.BadRequest) problems.Add($"{method} {url} -> {(int)res.StatusCode}");
+            // 429: the shared patient-link rate limit (spent by other tests) refused it before the CSRF check – still refused, nothing ran.
+            if (res.StatusCode is not (HttpStatusCode.BadRequest or HttpStatusCode.TooManyRequests)) problems.Add($"{method} {url} -> {(int)res.StatusCode}");
         }
         Assert.True(problems.Count == 0, "Requests without the CSRF header that were not refused:\n" + string.Join("\n", problems));
     }

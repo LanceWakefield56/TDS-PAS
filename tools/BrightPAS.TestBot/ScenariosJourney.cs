@@ -38,7 +38,7 @@ public sealed partial class Scenarios
             await page.GotoAsync($"{bot.O.Url}{to}");
             await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
             var text = await page.Locator("main").InnerTextAsync();
-            if (text.Contains("Not available to you", StringComparison.Ordinal) || text.Contains("Page not found", StringComparison.OrdinalIgnoreCase) || await page.Locator("main [role=alert].error, main p.error").CountAsync() > 0)
+            if (text.Contains("Not available to you", StringComparison.Ordinal) || text.Contains("Page not found", StringComparison.OrdinalIgnoreCase) || await page.Locator("main [role=alert].error, main p.error").Filter(new() { HasNotText = "Worse than the last triage" }).CountAsync() > 0)
                 bad.Add($"{Str(i, "what")} → {to}");
         }
         return bad.Count == 0

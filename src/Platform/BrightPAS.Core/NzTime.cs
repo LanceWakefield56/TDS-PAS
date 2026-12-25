@@ -17,19 +17,32 @@ namespace BrightPAS.Core;
 /// Calendar arithmetic uses <see cref="DateOnly"/>: leap years are built in (29 February exists in leap years only; adding a year to
 /// 29 February gives 28 February), and ages turn over on the birthday, or on 1 March for a 29 February birthday in a common year.
 /// </summary>
+/// <remarks>0.44.0: "NZ" here means the organisation's own time zone – New Zealand unless Administration › Regional settings (or
+/// <see cref="Regional"/>) chooses another, e.g. Australia/Sydney or Europe/London. The rules above hold in every zone.</remarks>
 public static class NzTime
 {
-    public static readonly TimeZoneInfo Zone = Find();
+    public const string DefaultZoneId = "Pacific/Auckland";
 
-    private static TimeZoneInfo Find()
+    /// <summary>The organisation's time zone (New Zealand unless changed).</summary>
+    public static TimeZoneInfo Zone { get; private set; } = Find(DefaultZoneId)!;
+
+    /// <summary>Finds a zone by its IANA name (e.g. Australia/Sydney) or Windows name; null if this server does not know it.</summary>
+    public static TimeZoneInfo? Find(string id)
     {
-        foreach (var id in new[] { "Pacific/Auckland", "New Zealand Standard Time" })
-        {
-            try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
-            catch (TimeZoneNotFoundException) { }
-            catch (InvalidTimeZoneException) { }
-        }
-        return TimeZoneInfo.Local;
+        try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
+        catch (TimeZoneNotFoundException) { }
+        catch (InvalidTimeZoneException) { }
+        if (TimeZoneInfo.TryConvertIanaIdToWindowsId(id, out var win)) { try { return TimeZoneInfo.FindSystemTimeZoneById(win); } catch (TimeZoneNotFoundException) { } }
+        return id == DefaultZoneId ? TimeZoneInfo.Local : null;
+    }
+
+    /// <summary>Switches the organisation's time zone (Regional settings). Unknown names leave it unchanged.</summary>
+    public static bool UseZone(string id)
+    {
+        var z = Find(id);
+        if (z is null) return false;
+        Zone = z;
+        return true;
     }
 
     /// <summary>The instant shown as NZ wall-clock time (offset +12:00 or +13:00).</summary>
@@ -41,22 +54,25 @@ public static class NzTime
     public static DateOnly Today(TimeProvider clock) => clock.GetUtcNow().NzDate();
 
     /// <summary>Turns an NZ wall-clock time into an instant (see the class notes for the missing and repeated hours).</summary>
-    public static DateTimeOffset FromLocal(DateTime local, bool laterIfRepeated = false)
+    public static DateTimeOffset FromLocal(DateTime local, bool laterIfRepeated = false) => FromLocalIn(Zone, local, laterIfRepeated);
+
+    /// <summary>0.68.0: the same rules for another zone (a hospital with its own time zone, see SiteClock).</summary>
+    public static DateTimeOffset FromLocalIn(TimeZoneInfo zone, DateTime local, bool laterIfRepeated = false)
     {
         local = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
-        if (Zone.IsInvalidTime(local))
+        if (zone.IsInvalidTime(local))
         {
-            var rule = Zone.GetAdjustmentRules().FirstOrDefault(r => r.DateStart <= local.Date && r.DateEnd >= local.Date);
+            var rule = zone.GetAdjustmentRules().FirstOrDefault(r => r.DateStart <= local.Date && r.DateEnd >= local.Date);
             var gap = rule?.DaylightDelta is { } d && d > TimeSpan.Zero ? d : TimeSpan.FromHours(1);
             local = local.Add(gap);
-            return new DateTimeOffset(local, Zone.GetUtcOffset(local));
+            return new DateTimeOffset(local, zone.GetUtcOffset(local));
         }
-        if (Zone.IsAmbiguousTime(local))
+        if (zone.IsAmbiguousTime(local))
         {
-            var offsets = Zone.GetAmbiguousTimeOffsets(local).OrderByDescending(o => o).ToArray(); // daylight (larger offset) first
+            var offsets = zone.GetAmbiguousTimeOffsets(local).OrderByDescending(o => o).ToArray(); // daylight (larger offset) first
             return new DateTimeOffset(local, laterIfRepeated ? offsets[^1] : offsets[0]);
         }
-        return new DateTimeOffset(local, Zone.GetUtcOffset(local));
+        return new DateTimeOffset(local, zone.GetUtcOffset(local));
     }
 
     public static DateTimeOffset FromLocal(DateOnly date, TimeOnly time, bool laterIfRepeated = false) => FromLocal(date.ToDateTime(time), laterIfRepeated);

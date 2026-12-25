@@ -526,6 +526,9 @@ public sealed class TheatreService(TheatreDbContext db, PasDbContext core, Patie
         if (status is BookingStatus.Confirmed)
             foreach (var gate in gates)
                 if (await gate.CheckAsync(b.Id, b.PatientId, b.Procedure, ct) is { } refusal) return refusal;
+        if (status is BookingStatus.InTheatre)
+            foreach (var gate in gates)
+                if (await gate.CheckBeforeTheatreAsync(b.Id, b.PatientId, ct) is { } refusal) return refusal;
         var from = b.Status;
         b.Status = status;
         b.StatusAt = clock.GetUtcNow();
@@ -538,7 +541,7 @@ public sealed class TheatreService(TheatreDbContext db, PasDbContext core, Patie
     public async Task<string?> ReorderAsync(Guid sessionId, IReadOnlyList<Guid> bookingIds, string user, CancellationToken ct = default)
     {
         var bookings = await db.Bookings.Where(b => b.SessionId == sessionId).ToListAsync(ct);
-        if (bookingIds.Count == 0 || bookingIds.Any(id => bookings.All(b => b.Id != id))) return "The list order does not match the bookings on this list.";
+        if (bookingIds is null || bookingIds.Count == 0 || bookingIds.Any(id => bookings.All(b => b.Id != id))) return "The list order does not match the bookings on this list.";
         var order = 1;
         foreach (var id in bookingIds) bookings.Single(b => b.Id == id).Order = order++;
         foreach (var b in bookings.Where(b => !bookingIds.Contains(b.Id)).OrderBy(b => b.Order)) b.Order = order++;
@@ -550,7 +553,7 @@ public sealed class TheatreService(TheatreDbContext db, PasDbContext core, Patie
     /// <summary>Pre-booking checks ticked on a booking (TeamUp "Check List").</summary>
     public static readonly IReadOnlyList<(string Key, string Label)> ChecklistItems =
     [
-        ("consent", "Consent form signed"), ("form", "Pre-admission questionnaire done"), ("estimate", "Estimate accepted / deposit paid"),
+        ("consent", "Consent confirmed on admission"), ("form", "Pre-admission questionnaire done"), ("estimate", "Estimate accepted / deposit paid"),
         ("approval", "Insurer or ACC approval"), ("tests", "Bloods / tests done"), ("anaesthetic", "Anaesthetic review"), ("adult", "Responsible adult confirmed"),
     ];
 

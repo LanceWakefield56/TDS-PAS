@@ -24,6 +24,8 @@ public sealed record GatewayOptions
     public string? PackageFile { get; init; }
     /// <summary>The public patients address (e.g. https://patients.example.co.nz) – patients' links start with it.</summary>
     public string? PatientsUrl { get; init; }
+    /// <summary>0.90: standby main servers (farm nodes or the disaster-recovery server) the gateway switches to when this one can't be reached; each needs the same gateway-link certificate.</summary>
+    public IReadOnlyList<string> StandbyAddresses { get; init; } = [];
     /// <summary>Cloudflare Origin CA certificate and key (PEM files from the Cloudflare dashboard) for the gateway's local HTTPS.</summary>
     public string? OriginCertificate { get; init; }
     public string? OriginKey { get; init; }
@@ -33,6 +35,22 @@ public sealed record GatewayOptions
     public string SiteName { get; init; } = "BrightPAS Gateway";
     public string AppPoolName { get; init; } = "BrightPAS Gateway";
     public int CertificateYears { get; init; } = 2;
+}
+
+/// <summary>0.90: the gateway-link certificate (PFX protected by the package password) for standby main servers.</summary>
+public sealed record StandbyFile
+{
+    public int Format { get; init; } = 1;
+    public required string ServerPfx { get; init; }
+    public required string GatewayAddress { get; init; }
+    public int Port { get; init; }
+    public DateTimeOffset CreatedAt { get; init; }
+
+    public static void Write(string path, StandbyFile f) => File.WriteAllText(path, JsonSerializer.Serialize(f, GatewayJsonOptions.Indented));
+
+    public static StandbyFile Read(string path) =>
+        JsonSerializer.Deserialize<StandbyFile>(File.ReadAllText(path), JsonSerializerOptions.Web) is { Format: 1 } f
+            ? f : throw new InvalidDataException($"{path} is not a BrightPAS standby file.");
 }
 
 /// <summary>The password-protected file Setup makes on the main server and imports on the gateway server.</summary>
@@ -51,6 +69,8 @@ public sealed record GatewayPackage
     public DateTimeOffset CreatedAt { get; init; }
     public string? CreatedOn { get; init; }
     public string? Version { get; init; }
+    /// <summary>0.90: https addresses of standby main servers (same link certificate).</summary>
+    public IReadOnlyList<string> StandbyServers { get; init; } = [];
 
     public static void Write(string path, GatewayPackage p) => File.WriteAllText(path, JsonSerializer.Serialize(p, GatewayJsonOptions.Indented));
 
@@ -69,13 +89,14 @@ public static class GatewayCertificates
     public static string Sha256(X509Certificate2 c) => Convert.ToHexString(c.GetCertHash(HashAlgorithmName.SHA256));
 
     /// <summary>The main server's certificate for port 8443 (server authentication), naming the address the gateway uses.</summary>
-    public static X509Certificate2 CreateServer(string mainAddress, DateTimeOffset now, int years)
+    public static X509Certificate2 CreateServer(string mainAddress, DateTimeOffset now, int years, IReadOnlyList<string>? standby = null)
     {
         using var key = RSA.Create(3072);
         var req = new CertificateRequest($"CN=BrightPAS gateway link ({Clean(mainAddress)})", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         var san = new SubjectAlternativeNameBuilder();
         if (IPAddress.TryParse(mainAddress, out var ip)) san.AddIpAddress(ip); else san.AddDnsName(mainAddress);
         san.AddDnsName(Environment.MachineName);
+        foreach (var sb in standby ?? []) if (IPAddress.TryParse(sb.Trim(), out var sip)) san.AddIpAddress(sip); else san.AddDnsName(sb.Trim());
         req.CertificateExtensions.Add(san.Build());
         req.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
         req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, true));
@@ -104,7 +125,9 @@ public static class GatewayCertificates
         if (password.Length < 16) throw new ArgumentException("The package password must be at least 16 characters.");
         if (!string.IsNullOrWhiteSpace(o.PatientsUrl) && !(Uri.TryCreate(o.PatientsUrl, UriKind.Absolute, out var pu) && pu.Scheme == Uri.UriSchemeHttps && pu.AbsolutePath == "/"))
             throw new ArgumentException("The patients address must look like https://patients.your-domain.co.nz (--patients-url).");
-        var server = CreateServer(o.MainAddress, now, o.CertificateYears);
+        if (o.StandbyAddresses.Count > 5 || o.StandbyAddresses.Any(a => string.IsNullOrWhiteSpace(a) || Clean(a) != a.Trim()))
+            throw new ArgumentException("Give up to 5 standby server addresses (--standby-address), each an IP address or DNS name.");
+        var server = CreateServer(o.MainAddress, now, o.CertificateYears, o.StandbyAddresses);
         using var client = CreateClient(o.GatewayAddress, now, o.CertificateYears);
         var host = IPAddress.TryParse(o.MainAddress, out var ip) && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 ? $"[{o.MainAddress}]" : o.MainAddress;
         var package = new GatewayPackage
@@ -120,6 +143,7 @@ public static class GatewayCertificates
             CreatedAt = now,
             CreatedOn = Environment.MachineName,
             Version = version,
+            StandbyServers = [.. o.StandbyAddresses.Select(a => $"https://{(IPAddress.TryParse(a.Trim(), out var sip) && sip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 ? $"[{a.Trim()}]" : a.Trim())}:{o.Port}/")],
         };
         return (server, package);
     }
@@ -129,6 +153,7 @@ public static class GatewayCertificates
     {
         mainServer = p.MainServer,
         mainServerSha256 = p.MainServerSha256,
+        standbyServers = p.StandbyServers.Select(a => new { address = a }).ToArray(),
         clientCertificateThumbprint = p.ClientThumbprint,
         trustedLocalProxies = new[] { "127.0.0.1", "::1" },
         maxRequestMb = 12,
@@ -296,8 +321,45 @@ public static class GatewayMainServer
         var file = g.PackageFile ?? Path.Combine(AppContext.BaseDirectory, $"BrightPAS-gateway-package-{now:yyyyMMdd}.bhgw");
         GatewayPackage.Write(file, package);
         log.Info($"Gateway package written: {file}");
+        if (g.StandbyAddresses.Count > 0)
+        {
+            // 0.90 automatic failover: each standby main server needs the same link certificate, so the gateway accepts it too.
+            var standby = Path.ChangeExtension(file, ".bhsb");
+            StandbyFile.Write(standby, new StandbyFile { ServerPfx = Convert.ToBase64String(server.Export(X509ContentType.Pfx, password)), GatewayAddress = g.GatewayAddress!, Port = g.Port, CreatedAt = now });
+            log.Info($"Standby file written: {standby} – on each standby server run: Setup.exe gateway-standby --package-file {Path.GetFileName(standby)}");
+        }
         return StepResult.Done($"Port {g.Port} accepts only {g.GatewayAddress} with the gateway certificate. Copy {Path.GetFileName(file)} to the gateway server (USB or a share) and delete it from here afterwards; give the password separately.");
     }
+
+    /// <summary>
+    /// 0.90: on a standby main server (another farm node or the disaster-recovery server) – installs the same gateway-link certificate and opens
+    /// the gateway port for the gateway's address only, so the gateway can switch to this server when the main one stops.
+    /// </summary>
+    public static async Task<StepResult> StandbyAsync(InstallOptions db, WebDeployOptions web, GatewayOptions g, string password, IInstallLog log, IProcessRunner ps, ISystemProbe probe, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(g.PackageFile) || !File.Exists(g.PackageFile)) return StepResult.Fail("Give the standby file (.bhsb) made with the gateway package (--package-file).");
+        StandbyFile f;
+        X509Certificate2 server;
+        try
+        {
+            f = StandbyFile.Read(g.PackageFile);
+            server = X509CertificateLoader.LoadPkcs12(Convert.FromBase64String(f.ServerPfx), password, X509KeyStorageFlags.Exportable);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or FormatException or CryptographicException or JsonException) { return StepResult.Fail("The standby file could not be opened – check the password and that it is the .bhsb file: " + ex.Message); }
+        using (server)
+        {
+            log.Detail($"Gateway link certificate {server.Subject}, SHA-256 {Sha(server)}, for gateway {f.GatewayAddress} on port {f.Port}.");
+            if (db.WhatIf) return StepResult.Planned($"Would install the gateway link certificate and open port {f.Port} for {f.GatewayAddress} only.");
+            if (!(probe.IsWindows && OperatingSystem.IsWindows())) { log.Warn("Not Windows: the IIS binding, certificate and firewall rule were not changed."); return StepResult.Done("Nothing changed (not Windows)."); }
+            var thumb = ImportServer(server);
+            var r = await ps.RunPowerShellAsync(GatewayScripts.OpenMainPort(web.SiteName, f.Port, thumb, f.GatewayAddress), ct);
+            log.Block("PowerShell output", r.Output);
+            if (r.ExitCode != 0) return StepResult.Fail("Could not open the gateway port. The exact error is shown above and in the log file.");
+        }
+        return StepResult.Done($"This server is a standby for the patient gateway: port {f.Port} accepts only {f.GatewayAddress}. Delete the .bhsb file from here.");
+    }
+
+    private static string Sha(X509Certificate2 c) => GatewayCertificates.Sha256(c);
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private static string ImportServer(X509Certificate2 server)

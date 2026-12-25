@@ -107,6 +107,7 @@ public sealed partial class CssdService(AssetsDbContext db, EquipmentService equ
 
     public async Task<TrayInstance?> FindTrayAsync(string barcode, CancellationToken ct = default)
     {
+        if (string.IsNullOrWhiteSpace(barcode)) return null;
         var b = barcode.Trim().ToUpperInvariant();
         return await db.Trays.SingleOrDefaultAsync(t => t.Barcode == b, ct);
     }
@@ -424,7 +425,7 @@ public sealed partial class CssdService(AssetsDbContext db, EquipmentService equ
     /// <summary>Recall by load: every tray from the load still in store is quarantined; the cases it was used on are listed for follow-up.</summary>
     public async Task<(int Quarantined, IReadOnlyList<IssueRow> Used, string? Nc)> RecallAsync(Guid cycleId, string reason, string user, CancellationToken ct = default)
     {
-        var c = await db.Cycles.SingleOrDefaultAsync(x => x.Id == cycleId, ct) ?? throw new InvalidOperationException("Load not found.");
+        var c = await db.Cycles.SingleOrDefaultAsync(x => x.Id == cycleId, ct) ?? throw new KeyNotFoundException("Load not found.");
         var inStore = await db.Trays.Where(t => t.LastCycleId == cycleId && t.Status == TrayStatus.Sterile).ToListAsync(ct);
         foreach (var t in inStore) { t.Status = TrayStatus.Quarantine; t.SterileUntil = null; t.UpdatedAt = clock.GetUtcNow(); }
         var (nc, _) = await RaiseAsync(new NcEdit(null, "Recall", $"Recall of load {c.LoadNumber}: {reason}", c.Id, null, c.MachineId, $"{inStore.Count} tray(s) in store quarantined.", null, null, null), user, ct, save: false);
@@ -574,7 +575,7 @@ public sealed partial class CssdService(AssetsDbContext db, EquipmentService equ
         Nonconformance row;
         if (e.Id is { } id)
         {
-            row = await db.Nonconformances.SingleAsync(n => n.Id == id, ct);
+            row = await db.Nonconformances.SingleOrDefaultAsync(n => n.Id == id, ct) ?? throw new KeyNotFoundException("Nonconformance not found.");
             if (row.Status == NcStatus.Closed) return (null, ["This nonconformance is closed."]);
         }
         else

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api, errText, nzDateTime, Perm } from '../api';
 import { useSession } from '../App';
+import { tx } from '../i18n';
 
 export interface Flag { level: string; text: string }
 export interface FormRow {
@@ -21,19 +22,19 @@ export default function FormsList() {
   const open = (r: FormRow) => can(Perm.FormsTriage) && r.submittedAt ? navigate(`/forms/${r.id}`) : navigate(`/patients/${r.patientId}`);
   return (
     <div className="stack-lg">
-      <div className="page-head"><h1>Pre-admission forms</h1><p className="muted">Patients complete their health questionnaire online; nurses triage each one. Send a form from the patient's record.</p></div>
+      <div className="page-head"><h1>{tx('Pre-admission forms')}</h1><p className="muted">{tx('Patients complete their health questionnaire online; nurses triage each one. Send a form from the patient\'s record.')}</p></div>
       <section className="card">
         <div className="tabs">{[['to-triage', 'To triage'], ['waiting', 'Waiting for patient'], ['triaged', 'Triaged']].map(([k, t]) =>
           <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{t}</button>)}</div>
         {error && <p className="error">{error}</p>}
-        {rows?.length === 0 && <p className="muted">Nothing here.</p>}
+        {rows?.length === 0 && <p className="muted">{tx('Nothing here.')}</p>}
         {rows && rows.length > 0 && (
           <table className="results">
-            <thead><tr><th>Patient</th><th>{view === 'waiting' ? 'Sent' : 'Submitted'}</th><th>Suggested</th><th>Triage</th><th>Flags</th></tr></thead>
+            <thead><tr><th>{tx('Patient')}</th><th>{view === 'waiting' ? tx('Sent') : tx('Submitted')}</th><th>{tx('Suggested')}</th><th>{tx('Triage')}</th><th>{tx('Flags')}</th></tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.id} tabIndex={0} onClick={() => open(r)} onKeyDown={(e) => e.key === 'Enter' && open(r)}>
                 <td data-label="Patient"><strong>{r.patientName}</strong><div className="muted small">{r.nhi ?? '—'} · {r.mrn}</div></td>
-                <td data-label={view === 'waiting' ? 'Sent' : 'Submitted'}>{nzDateTime(view === 'waiting' ? r.createdAt : r.submittedAt)}{view === 'waiting' && <div className="muted small">Expires {nzDateTime(r.expiresAt)} · {r.status}</div>}</td>
+                <td data-label={view === 'waiting' ? 'Sent' : 'Submitted'}>{nzDateTime(view === 'waiting' ? r.createdAt : r.submittedAt)}{view === 'waiting' && <div className="muted small">{tx('Expires')}{' '}{nzDateTime(r.expiresAt)} · {r.status}</div>}</td>
                 <td data-label="Suggested">{r.suggested ? <span className={`pill ${catClass(r.suggested)}`}>{r.suggested}</span> : '—'}</td>
                 <td data-label="Triage">{r.category ? <><span className={`pill ${catClass(r.category)}`}>{r.category}</span><div className="muted small">{r.triagedBy}</div></> : '—'}</td>
                 <td data-label="Flags">{r.flags.filter((f) => f.level !== 'Info').slice(0, 4).map((f) => <div key={f.text} className="small"><span className={`pill ${f.level === 'Red' ? 'red' : 'amber'}`}>{f.level}</span> {f.text}</div>)}</td>

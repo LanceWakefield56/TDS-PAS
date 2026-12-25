@@ -28,13 +28,17 @@ public sealed class EstimateInputs
     public static EstimateInputs Read(string? json) =>
         string.IsNullOrWhiteSpace(json) ? new() : JsonSerializer.Deserialize<EstimateInputs>(json, JsonSerializerOptions.Web) ?? new();
 
+    /// <summary>0.78.0: lists missing or holding empty entries (only a hand-made request does that) – refused before anything else.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsBroken => AddOns is null || OtherCharges is null || IfRequired is null || AddOns.Any(a => a is null) || OtherCharges.Any(o => o is null) || IfRequired.Any(o => o is null);
+
     /// <summary>Stores only meaningful entries (blank rows from the form are dropped).</summary>
     public string Write() => JsonSerializer.Serialize(new EstimateInputs
     {
-        AddOns = [.. AddOns.Where(a => !string.IsNullOrWhiteSpace(a.Code)).Select(a => new AddOnChoice { Code = a.Code.Trim(), Name = a.Name, IfRequired = a.IfRequired, Quantity = Math.Clamp(a.Quantity, 1, 99) })],
-        OtherCharges = [.. OtherCharges.Where(o => (o.Amount ?? 0) != 0 || !string.IsNullOrWhiteSpace(o.Description))],
+        AddOns = [.. AddOns.Where(a => a is not null && !string.IsNullOrWhiteSpace(a.Code)).Select(a => new AddOnChoice { Code = a.Code.Trim(), Name = a.Name, IfRequired = a.IfRequired, Quantity = Math.Clamp(a.Quantity, 1, 99) })],
+        OtherCharges = [.. OtherCharges.Where(o => o is not null && ((o.Amount ?? 0) != 0 || !string.IsNullOrWhiteSpace(o.Description)))],
         Adjustment = Adjustment,
-        IfRequired = [.. IfRequired.Where(o => (o.Amount ?? 0) != 0 || !string.IsNullOrWhiteSpace(o.Description))],
+        IfRequired = [.. IfRequired.Where(o => o is not null && ((o.Amount ?? 0) != 0 || !string.IsNullOrWhiteSpace(o.Description)))],
     }, JsonSerializerOptions.Web);
 }
 

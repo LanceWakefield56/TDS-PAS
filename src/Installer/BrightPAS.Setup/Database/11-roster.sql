@@ -131,7 +131,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [roster].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261107210623_InitialRoster', N'10.0.14');
+    VALUES (N'20261107210623_InitialRoster', N'10.0.16');
 END;
 
 COMMIT;
@@ -192,7 +192,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [roster].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261107222722_SwapsPayroll', N'10.0.14');
+    VALUES (N'20261107222722_SwapsPayroll', N'10.0.16');
 END;
 
 COMMIT;
@@ -309,7 +309,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [roster].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261108040642_IndexesIntegrity', N'10.0.14');
+    VALUES (N'20261108040642_IndexesIntegrity', N'10.0.16');
 END;
 
 COMMIT;
@@ -354,7 +354,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [roster].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261129095715_ShiftCampus', N'10.0.14');
+    VALUES (N'20261129095715_ShiftCampus', N'10.0.16');
 END;
 
 COMMIT;
@@ -496,7 +496,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [roster].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261202222528_RosterRoles040', N'10.0.14');
+    VALUES (N'20261202222528_RosterRoles040', N'10.0.16');
 END;
 
 COMMIT;

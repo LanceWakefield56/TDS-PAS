@@ -153,7 +153,7 @@ public sealed partial class Scenarios
         var st = await admin.GetAsync("/api/endoscopy/settings");
         if (st.Status != 200) return (Outcome.Skip, "Endoscopy module not available to the administrator.");
         var orig = st.Json!.Value.GetProperty("settings").Clone();
-        var port = 11113;
+        var port = 11119; // 11113 is the imaging DICOM node (0.67.0)
         var change = await admin.PutAsync("/api/endoscopy/settings", new
         {
             mediaPath = orig.TryGetProperty("mediaPath", out var mp) && mp.ValueKind == JsonValueKind.String ? mp.GetString() : null,

@@ -213,3 +213,205 @@ public sealed class NursingMerge(BrightPAS.Modules.Nursing.WardService svc, Brig
     public string Name => "Nursing and ward care";
     public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct) + await care.MergeAsync(to, from, ct);
 }
+
+public sealed class EdMerge(BrightPAS.Modules.Ed.EdService svc) : IPatientMergeParticipant
+{
+    public string Name => "Emergency department";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
+public sealed class BedsMerge(BrightPAS.Modules.Beds.BedService svc) : IPatientMergeParticipant
+{
+    public string Name => "Bed management and admissions";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
+public sealed class EmpiMerge(BrightPAS.Modules.Empi.EmpiDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Master patient index";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await BrightPAS.Modules.Empi.EmpiService.MergeAsync(db, to, from, ct);
+}
+
+public sealed class DrgMerge(BrightPAS.Modules.Drg.DrgService svc) : IPatientMergeParticipant
+{
+    public string Name => "DRG groupers and casemix";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
+public sealed class RevenueMerge(BrightPAS.Modules.Revenue.RevenueService svc) : IPatientMergeParticipant
+{
+    public string Name => "Revenue cycle";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
+public sealed class LisMerge(BrightPAS.Modules.Lis.LisService svc) : IPatientMergeParticipant
+{
+    public string Name => "Laboratory (LIS)";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
+public sealed class RadiologyMerge(BrightPAS.Modules.Radiology.RadiologyService svc) : IPatientMergeParticipant
+{
+    public string Name => "Radiology (RIS)";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
+public sealed class PharmacyMerge(BrightPAS.Modules.Pharmacy.PharmacyService svc) : IPatientMergeParticipant
+{
+    public string Name => "Pharmacy";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
+public sealed class OutpatientsMerge(BrightPAS.Modules.Outpatients.OutpatientService svc) : IPatientMergeParticipant
+{
+    public string Name => "Outpatients and telehealth";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(to, from, ct);
+}
+
+public sealed class PublicHealthMerge(BrightPAS.Modules.PublicHealth.PhDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Public health, infection control and immunisation";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await BrightPAS.Modules.PublicHealth.PublicHealthService.MergeAsync(db, to, from, ct);
+}
+
+public sealed class ServicesMerge(BrightPAS.Modules.Services.SvcDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Supply and support services";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await BrightPAS.Modules.Services.TransportService.MergeAsync(db, to, from, ct);
+}
+
+public sealed class RecordsMerge(BrightPAS.Modules.Records.RecDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Records and continuity";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct)
+    {
+        var n = await db.CoverSheets.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+        n += await db.ScanItems.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+        n += await db.RecoveryItems.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+        n += await db.Reviews.Where(x => x.PatientId == from).ExecuteDeleteAsync(ct); // worked out again for the survivor at the next review
+        return n;
+    }
+}
+
+public sealed class PopulationMerge(BrightPAS.Modules.Performance.PopDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Population health";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await BrightPAS.Modules.Performance.PopulationHealthService.MergeAsync(db, to, from, ct);
+}
+
+/// <summary>0.79.0: data migration rows follow the surviving patient (a merged patient can then never be removed by undoing an import).</summary>
+public sealed class MigrationMerge(BrightPAS.Modules.Adoption.MigDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Data migration";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Rows.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+/// <summary>0.80.0: lab requests, standing orders, released results, the short-notice list and online bookings follow the surviving patient.</summary>
+public sealed class LabRequestsMerge(BrightPAS.Modules.LabRequests.LreqDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Lab requests";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Requests.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Standing.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Releases.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class SelfBookMerge(BrightPAS.Modules.LabRequests.SbkDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Online booking and short-notice list";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.ShortNotice.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Bookings.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+/// <summary>0.81.0: signing requests, calls and chats, campaign targets, proxy access, medical certificates and record requests follow the surviving patient.</summary>
+public sealed class ESignMerge(BrightPAS.Modules.Engagement.EsgDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "E-signature";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Requests.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class ContactMerge(BrightPAS.Modules.Engagement.CcDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Patient contact centre";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Calls.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Chats.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Targets.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class ProxyMerge(BrightPAS.Modules.Engagement.PrxDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Family and carer portal access";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Grants.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class MedCertsMerge(BrightPAS.Modules.Engagement.McDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Medical certificates";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Certificates.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class RecordRequestsMerge(BrightPAS.Modules.Engagement.RrDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Third-party record requests";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Requests.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+// 0.82.0 equity, funding and workplace
+public sealed class EligibilityMerge(BrightPAS.Modules.Equity.EligDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Funding eligibility";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Checks.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Accounts.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class EquityMerge(BrightPAS.Modules.Equity.EqDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Whānau, iwi and ethnicity reviews";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Whanau.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to).SetProperty(x => x.IsPrimary, false), ct)
+        + await db.Iwi.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Reviews.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class AuBillingMerge(BrightPAS.Modules.Equity.AubDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Australian billing";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Uses.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Claims.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct)
+        + await db.Pbs.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class VisitorsMerge(BrightPAS.Modules.Equity.VisDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Visitors";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Visits.Where(x => x.PatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.PatientId, to), ct);
+}
+
+public sealed class StaffHealthMerge(BrightPAS.Modules.Equity.ShDbContext db) : IPatientMergeParticipant
+{
+    public string Name => "Staff exposures (source patient)";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) =>
+        await db.Exposures.Where(x => x.SourcePatientId == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.SourcePatientId, to), ct);
+}
+
+/// <summary>Wards named in open infection control outbreaks (0.82.0): visitor limits tighten there automatically.</summary>
+public sealed class InfectionControlOutbreaks(IServiceProvider sp) : BrightPAS.Modules.Equity.IActiveOutbreaks
+{
+    public async Task<IReadOnlySet<string>> WardsAsync(CancellationToken ct = default)
+    {
+        if (!BrightPAS.Web.Api.EngagementEndpoints.Licensed(sp, "publichealth")) return new HashSet<string>();
+        var db = sp.GetRequiredService<BrightPAS.Modules.PublicHealth.PhDbContext>();
+        var lists = await db.Outbreaks.AsNoTracking().Where(o => o.ClosedAt == null && o.Wards != null).Select(o => o.Wards!).ToListAsync(ct);
+        return lists.SelectMany(w => w.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+}

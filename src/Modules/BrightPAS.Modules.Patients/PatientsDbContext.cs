@@ -15,6 +15,8 @@ public sealed class PatientsDbContext(DbContextOptions<PatientsDbContext> option
     public DbSet<IdentityCorrection> Corrections => Set<IdentityCorrection>();
     public DbSet<PatientMerge> Merges => Set<PatientMerge>();
     public DbSet<LabelPrinter> Printers => Set<LabelPrinter>();
+    /// <summary>0.87.0: print locations – which printers a workstation's area uses (Citrix / shared desktops).</summary>
+    public DbSet<PrintLocation> PrintLocations => Set<PrintLocation>();
     public DbSet<TransferRecord> Transfers => Set<TransferRecord>();
     public DbSet<DocumentText> DocumentTexts => Set<DocumentText>();
 
@@ -43,6 +45,9 @@ public sealed class PatientsDbContext(DbContextOptions<PatientsDbContext> option
             e.HasIndex(x => x.Mrn).IsUnique();
             e.Property(x => x.Nhi).HasMaxLength(7).IsFixedLength();
             e.HasIndex(x => x.Nhi).IsUnique().HasFilter("[Nhi] IS NOT NULL");
+            e.Property(x => x.NationalId).HasMaxLength(20);
+            e.Property(x => x.Language).HasMaxLength(16);
+            e.HasIndex(x => x.NationalId).IsUnique().HasFilter("[NationalId] IS NOT NULL");
             e.Property(x => x.FamilyName).HasMaxLength(100);
             e.Property(x => x.GivenNames).HasMaxLength(150);
             e.Property(x => x.PreferredName).HasMaxLength(100);
@@ -136,6 +141,15 @@ public sealed class PatientsDbContext(DbContextOptions<PatientsDbContext> option
             e.Property(x => x.Host).HasMaxLength(100);
             e.Property(x => x.Language).HasConversion<string>().HasMaxLength(10);
             e.Property(x => x.MediaCode).HasMaxLength(20);
+        });
+        b.Entity<PrintLocation>(e =>
+        {
+            e.Property(x => x.Code).HasMaxLength(20);
+            e.HasIndex(x => x.Code).IsUnique();
+            e.Property(x => x.Name).HasMaxLength(80);
+            e.Property(x => x.IpRanges).HasMaxLength(500);
+            e.Property(x => x.DocumentPrinter).HasMaxLength(200);
+            e.Property(x => x.UpdatedBy).HasMaxLength(100);
         });
         b.Entity<TransferRecord>(e =>
         {

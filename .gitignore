@@ -484,3 +484,7 @@ $RECYCLE.BIN/
 # Generated UI build output (built by scripts/build-release.sh)
 src/Platform/BrightPAS.Web/wwwroot/
 artifacts/
+
+# 0.87.0 hosted customers: secrets never in git
+deploy/hosting/customers/*/secret.yaml
+deploy/kubernetes/secret.yaml

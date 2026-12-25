@@ -15,7 +15,7 @@ public sealed record RunRow(Guid Id, DateOnly StatementDate, DateTimeOffset Crea
 public sealed record StatementRow(Guid Id, string Number, Guid PatientId, string Patient, decimal TotalDue, decimal Overdue, string Delivery, string Status, DateTimeOffset? SentAt, string? Note, decimal BalanceNow);
 public sealed record StatementPdfModel(string ClinicName, IReadOnlyList<string> ClinicAddress, string? ClinicPhone, string? ClinicEmail, string? GstNumber, string? BankAccount,
     string Number, DateOnly StatementDate, string PatientName, IReadOnlyList<string> PatientAddress, string? Nhi, IReadOnlyList<StatementLine> Lines, decimal TotalDue, decimal Overdue,
-    string? PayUrl, string? Message);
+    string? PayUrl, string? Message, string? Language = null); // 0.46.0: the patient's preferred language
 
 public interface IStatementPdf
 {
@@ -191,7 +191,7 @@ public sealed class StatementService(PaymentsDbContext db, BillingDbContext bill
         var siteCity = site is null ? null : string.Join(" ", new[] { site.City, site.Postcode }.Where(x => !string.IsNullOrWhiteSpace(x)));
         return new StatementPdfModel(org, site is null ? [] : Lines(site.AddressLine1, site.AddressLine2, site.Suburb, siteCity), site?.Phone, site?.Email, b?.GstNumber, b?.BankAccount,
             st.Number, st.StatementDate, $"{p.GivenNames} {p.FamilyName}", Lines(p.AddressLine1, p.AddressLine2, p.Suburb, cityLine), p.Nhi,
-            ReadSnapshot(st.Snapshot), st.TotalDue, st.Overdue, payUrl, s.StatementMessage);
+            ReadSnapshot(st.Snapshot), st.TotalDue, st.Overdue, payUrl, s.StatementMessage, p.Language);
     }
 
     /// <summary>The statement PDF for the patient's own link (after the date of birth check).</summary>

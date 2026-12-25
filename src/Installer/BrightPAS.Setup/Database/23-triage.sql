@@ -267,7 +267,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [triage].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261123062318_InitialTriage', N'10.0.14');
+    VALUES (N'20261123062318_InitialTriage', N'10.0.16');
 END;
 
 COMMIT;
@@ -383,7 +383,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [triage].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261128114328_EwsAndReviews', N'10.0.14');
+    VALUES (N'20261128114328_EwsAndReviews', N'10.0.16');
 END;
 
 COMMIT;

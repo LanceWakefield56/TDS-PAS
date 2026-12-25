@@ -136,13 +136,15 @@ public sealed class ForwarderTests : IAsyncLifetime
         _server.Dispose(); _client.Dispose();
     }
 
-    private async Task<(TestServer Server, HttpClient Client)> GatewayAsync(string pin)
+    private async Task<(TestServer Server, HttpClient Client)> GatewayAsync(string pin, Uri? main = null, IReadOnlyList<GatewayServer>? standby = null, TimeProvider? clock = null, Action<Forwarder>? got = null)
     {
-        var config = new GatewayConfig { MainServer = _mainUri, MainServerSha256 = pin, ClientCertificateThumbprint = _client.Thumbprint };
+        var config = new GatewayConfig { MainServer = main ?? _mainUri, MainServerSha256 = pin, ClientCertificateThumbprint = _client.Thumbprint, StandbyServers = standby ?? [] };
+        Assert.Empty(config.Validate());
         var b = WebApplication.CreateSlimBuilder();
         b.WebHost.UseTestServer();
         var app = b.Build();
-        var fwd = new Forwarder(new HttpMessageInvoker(Forwarder.Handler(config, _client)), config, NullLogger<Forwarder>.Instance);
+        var fwd = new Forwarder(new HttpMessageInvoker(Forwarder.Handler(config, _client)), config, NullLogger<Forwarder>.Instance, clock);
+        got?.Invoke(fwd);
         app.Use((ctx, next) => { ctx.Connection.RemoteIpAddress = IPAddress.Loopback; return next(ctx); }); // as if cloudflared on the same server
         app.Run(fwd.HandleAsync);
         await app.StartAsync();
@@ -186,5 +188,38 @@ public sealed class ForwarderTests : IAsyncLifetime
         var res = await http.GetAsync("/api/my/tok/open");
         Assert.Equal(HttpStatusCode.BadGateway, res.StatusCode);
         Assert.Equal(before, _mainHits);
+    }
+
+    private sealed class FakeClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    [Fact]
+    public async Task When_the_main_server_is_down_the_gateway_switches_to_the_standby_and_back()
+    {
+        // A port nothing listens on stands in for a main server that has stopped.
+        var l = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0); l.Start(); var deadPort = ((IPEndPoint)l.LocalEndpoint).Port; l.Stop();
+        var dead = new Uri($"https://127.0.0.1:{deadPort}/");
+        var clock = new FakeClock(DateTimeOffset.UtcNow);
+        Forwarder? fwd = null;
+        var (_, http) = await GatewayAsync(GatewayConfig.Sha256(_server), dead, [new GatewayServer(_mainUri)], clock, f => fwd = f);
+        var before = _mainHits;
+        var res = await http.GetAsync("/api/my/tok/open");
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode); // tried the main server, then the standby, in one request
+        Assert.Equal(before + 1, _mainHits);
+        Assert.Equal(_mainUri.Authority, fwd!.Current.Authority);
+        // While the main server is marked down, requests with a body go straight to the standby.
+        Assert.Equal("body:answers", await (await http.PostAsync("/api/q/tok123/submit", new StringContent("answers"))).Content.ReadAsStringAsync());
+        // After 30 seconds the main server is tried first again (still down here, so the standby answers again).
+        clock.Now += Forwarder.DownFor + TimeSpan.FromSeconds(1);
+        Assert.Equal(dead.Authority, fwd.Current.Authority);
+        Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("/api/my/tok/open")).StatusCode);
+        Assert.Equal(_mainUri.Authority, fwd.Current.Authority);
+
+        var bad = new GatewayConfig { MainServer = _mainUri, MainServerSha256 = new string('0', 64), ClientCertificateThumbprint = _client.Thumbprint, StandbyServers = [new(new Uri("http://x/")), new(_mainUri, "12")] };
+        Assert.Contains("Each standby server must be an https:// address.", bad.Validate());
+        Assert.Contains("A standby server's Sha256 must be a 64-character SHA-256 thumbprint.", bad.Validate());
     }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api, errText, nzDateTime } from '../api';
+import { tx } from '../i18n';
 
 /** Second-person check: identity corrections and patient merges waiting for approval. */
 export default function IdentityQueue() {
@@ -24,30 +25,30 @@ export default function IdentityQueue() {
     c.newSex && `sex → ${c.newSex}`, c.newNhi && `NHI → ${c.newNhi}`, c.clearNhi && 'remove NHI'].filter(Boolean).join('; ');
   return (
     <div className="stack-lg">
-      <div className="page-head"><h1>Identity corrections &amp; merges</h1><p className="muted">A second person checks every change to a patient's identity. You cannot approve your own request.</p></div>
-      <label className="check"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Show decided requests too</label>
+      <div className="page-head"><h1>{tx('Identity corrections & merges')}</h1><p className="muted">{tx('A second person checks every change to a patient\'s identity. You cannot approve your own request.')}</p></div>
+      <label className="check"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />{' '}{tx('Show decided requests too')}</label>
       {msg && <p className="ok-text">{msg}</p>}
       {error && <p className="error" role="alert">{error}</p>}
-      <section className="card stack"><h2>Corrections</h2>
-        {!corr ? <p>Loading…</p> : corr.length === 0 ? <p className="muted">Nothing waiting.</p> : corr.map((c) => (
+      <section className="card stack"><h2>{tx('Corrections')}</h2>
+        {!corr ? <p>{tx('Loading…')}</p> : corr.length === 0 ? <p className="muted">{tx('Nothing waiting.')}</p> : corr.map((c) => (
           <div key={c.id} className="card subtle stack">
-            <div><Link to={`/patients/${c.patientId}`}>{c.mrn}</Link> – now: {c.before}</div>
-            <div><strong>Change:</strong> {change(c)}</div>
-            <div className="small">Reason: {c.reason}{c.evidence && ` · Evidence: ${c.evidence}`} · requested by {c.requestedBy} {nzDateTime(c.requestedAt)}</div>
-            {c.status === 'Pending' ? <div className="row"><input aria-label="Note (required to reject)" placeholder="Note (required to reject)" value={notes[c.id] ?? ''} onChange={(e) => setNotes({ ...notes, [c.id]: e.target.value })} />
-              <button className="btn btn-primary" onClick={() => decide('identity-corrections', c.id, true)}>Approve</button><button className="btn btn-light" onClick={() => decide('identity-corrections', c.id, false)}>Reject</button></div>
-              : <div className="small muted">{c.status} by {c.decidedBy} {nzDateTime(c.decidedAt)} {c.decisionNote}</div>}
+            <div><Link to={`/patients/${c.patientId}`}>{c.mrn}</Link>{' '}{tx('– now:')}{' '}{c.before}</div>
+            <div><strong>{tx('Change:')}</strong> {change(c)}</div>
+            <div className="small">{tx('Reason:')}{' '}{c.reason}{c.evidence && ` · Evidence: ${c.evidence}`}{' '}{tx('· requested by')}{' '}{c.requestedBy} {nzDateTime(c.requestedAt)}</div>
+            {c.status === 'Pending' ? <div className="row"><input aria-label={tx('Note (required to reject)')} placeholder={tx('Note (required to reject)')} value={notes[c.id] ?? ''} onChange={(e) => setNotes({ ...notes, [c.id]: e.target.value })} />
+              <button className="btn btn-primary" onClick={() => decide('identity-corrections', c.id, true)}>{tx('Approve')}</button><button className="btn btn-light" onClick={() => decide('identity-corrections', c.id, false)}>{tx('Reject')}</button></div>
+              : <div className="small muted">{c.status}{' '}{tx('by')}{' '}{c.decidedBy} {nzDateTime(c.decidedAt)} {c.decisionNote}</div>}
           </div>))}
       </section>
-      <section className="card stack"><h2>Merges</h2>
-        {!merges ? <p>Loading…</p> : merges.length === 0 ? <p className="muted">Nothing waiting.</p> : merges.map((m) => (
+      <section className="card stack"><h2>{tx('Merges')}</h2>
+        {!merges ? <p>{tx('Loading…')}</p> : merges.length === 0 ? <p className="muted">{tx('Nothing waiting.')}</p> : merges.map((m) => (
           <div key={m.id} className="card subtle stack">
-            <div><strong>Keep:</strong> <Link to={`/patients/${m.survivorId}`}>{m.survivor}</Link></div>
-            <div><strong>Merge in (duplicate):</strong> {m.duplicate}</div>
-            <div className="small">Reason: {m.reason} · requested by {m.requestedBy} {nzDateTime(m.requestedAt)}</div>
-            {!m.completedAt && m.status !== 'Rejected' ? <div className="row"><input aria-label="Note (required to reject)" placeholder="Note (required to reject)" value={notes[m.id] ?? ''} onChange={(e) => setNotes({ ...notes, [m.id]: e.target.value })} />
-              <button className="btn btn-primary" onClick={() => decide('merges', m.id, true)}>{m.status === 'Approved' ? 'Finish merge' : 'Approve and merge'}</button>
-              {m.status === 'Pending' && <button className="btn btn-light" onClick={() => decide('merges', m.id, false)}>Reject</button>}</div>
+            <div><strong>{tx('Keep:')}</strong> <Link to={`/patients/${m.survivorId}`}>{m.survivor}</Link></div>
+            <div><strong>{tx('Merge in (duplicate):')}</strong> {m.duplicate}</div>
+            <div className="small">{tx('Reason:')}{' '}{m.reason}{' '}{tx('· requested by')}{' '}{m.requestedBy} {nzDateTime(m.requestedAt)}</div>
+            {!m.completedAt && m.status !== 'Rejected' ? <div className="row"><input aria-label={tx('Note (required to reject)')} placeholder={tx('Note (required to reject)')} value={notes[m.id] ?? ''} onChange={(e) => setNotes({ ...notes, [m.id]: e.target.value })} />
+              <button className="btn btn-primary" onClick={() => decide('merges', m.id, true)}>{m.status === 'Approved' ? tx('Finish merge') : tx('Approve and merge')}</button>
+              {m.status === 'Pending' && <button className="btn btn-light" onClick={() => decide('merges', m.id, false)}>{tx('Reject')}</button>}</div>
               : <div className="small muted">{m.status}{m.completedAt && ` – merged ${nzDateTime(m.completedAt)} by ${m.decidedBy}: ${m.result}`}</div>}
           </div>))}
       </section>

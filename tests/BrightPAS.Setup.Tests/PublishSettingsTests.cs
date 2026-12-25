@@ -29,7 +29,9 @@ public class PublishSettingsTests
     public void Release_script_publishes_setup_untrimmed()
     {
         var script = File.ReadAllText(Path.Combine(RepoRoot(), "scripts", "build-release.sh"));
-        var line = script.Split('\n').Single(l => l.Contains("dotnet publish src/Installer/BrightPAS.Setup"));
-        Assert.Contains("-p:PublishTrimmed=false", line);
+        // 0.87.0: Windows Setup.exe and the Linux database tool – both untrimmed.
+        var lines = script.Split('\n').Where(l => l.Contains("dotnet publish src/Installer/BrightPAS.Setup")).ToList();
+        Assert.Equal(2, lines.Count);
+        Assert.All(lines, line => Assert.Contains("-p:PublishTrimmed=false", line));
     }
 }

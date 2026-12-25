@@ -1,0 +1,20 @@
+# ADR 0100 – AI and devices (0.83.0)
+
+## Status
+Accepted (18 Dec 2026). Lance (14 Dec) picked the Oracle Health gaps AI assistants, smart infusion pumps and alarm routing; (16 Dec) approved G14 automated dispensing cabinets. Lance (18 Dec): "great just keep going through all of that". The old 0.83 was too big for one release, so it was split: 0.83 AI and devices; 0.84 clinical safety (G4, G6, G7, G10); everything after moves on by one.
+
+## Context
+Clinicians read the whole record to answer simple questions. Infusion pumps were programmed by hand, so a wrong rate could go unnoticed. Nurse call, pump and monitor alarms rang at the station only. Ward cabinets kept their own records, with no review of overrides or count differences.
+
+## Decision
+Four licences in one project (Modules/Smart), each with its own schema, all off until licensed:
+- **AI assistant (`aiassist`, schema `aia`):** summarise the record, answer a question, draft a note, or match requested orders to the order list. The record is gathered as numbered items (alerts and allergies, current medicines, results, operations) from whichever modules are licensed; every answer must point to the items it rests on ([n]). Made-up item numbers are removed and lines with no source are counted and shown. Three engines: **built-in** (no AI – sorts and quotes the record; the default), **on-site** (OpenAI-compatible model in the hospital) and **cloud** (Claude; only de-identified text leaves, re-identified inside BrightPAS; needs a privacy assessment reference and an API key, stored encrypted). Every answer is a draft: the person who asked accepts (and may edit), or rejects with a reason. All requests are kept, with a usage report for clinical governance.
+- **Smart pumps (`pumps`, schema `pump`):** a drug library (drug, care area, concentration, dose unit, soft and hard limits; CSV import), a pump list, infusion orders worked out to a rate in mL/h (mL/h, mcg/kg/min, mg/h, units/h, mcg/min, mg/kg/h). Past a hard limit the order is refused; past a soft limit it needs a reason and a second person's check. Sending makes an HL7 RGV^O15 programming message (IHE PCD-03 style) to save as a file or pass to the pump gateway. Pump events (start, pause, stop, rate, volume, alarm) come back by file; a rate more than 1% from the order is marked and raises an alarm.
+- **Alarm routing (`alarms`, schema `alm`):** rules by source (nurse call, pump, monitor, bed), ward and words in the alarm type say who gets it first, second and third (a role or one person) and how long before it moves on. The most specific rule wins; alarms with no rule show on the ward board as "No route". A worker moves unanswered alarms on every 15 seconds. Staff see "My alarms" (on a phone through the staff app or browser), acknowledge or clear; reports show time to answer. Nurse calls raised in BrightPAS and pump alarms flow in automatically; middleware sends alarms by API or file.
+- **Dispensing cabinets (`cabinets`, schema `adc`):** cabinets and pharmacy robots (Omnicell, Pyxis, Swisslog), pockets with par and stock, removals for a patient, returns, refills, counts, waste. Controlled-drug waste needs a witness who is someone else; overrides need a reason; overrides and counts that don't match go to pharmacy to review (not by the person who did it). Cabinet transaction files are read in (lines already read are skipped) and a patient medicines list goes out to the cabinets.
+
+## Not done, and why
+- **AI:** no free-text notes are sent to the AI yet (only structured record items); drafted orders are not placed automatically – the clinician places them on the Orders screen; no AI is used unless the hospital chooses an engine.
+- **Pumps:** no live two-way link to a vendor's pump server (Alaris, B. Braun, Baxter) – messages and events go by file or the gateway; the demo drug library is illustrative only and must be replaced by pharmacy's own.
+- **Alarms:** no direct link to Vocera, Ascom or Spectralink phones – staff use My alarms; monitors' own alarm middleware must send alarms by API or file.
+- **Cabinets:** no live vendor interface; files in and out only.

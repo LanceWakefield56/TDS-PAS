@@ -179,7 +179,7 @@ public class MessagingWebTests(PasWebFactory factory) : IClassFixture<PasWebFact
             iface = (await svc.InterfaceAsync(id))!;
             devices = await svc.AllowedClientsAsync(id);
         }
-        FellowOakDicom.DicomSetupBuilder.UseServiceProvider(factory.Services);
+        FellowOakDicom.DicomSetupBuilder.UseServiceProvider(BrightPAS.Web.Integration.DicomRuntime.Shared);
         var ctx = new DicomScpContext(iface, devices.Select(d => (System.Net.IPAddress.Parse(d.Address), d.AeTitle!)).ToList(),
             factory.Services.GetRequiredService<IServiceScopeFactory>(), factory.Services.GetRequiredService<MessagingRuntime>(), Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
         using var server = FellowOakDicom.Network.DicomServerFactory.Create<PasDicomScp>(11199, userState: ctx);

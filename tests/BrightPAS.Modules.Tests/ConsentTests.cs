@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using BrightPAS.Core;
 using BrightPAS.Core.Data;
 using BrightPAS.Modules.Consent;
 using BrightPAS.Modules.Patients;
@@ -9,7 +10,7 @@ using BrightPAS.Modules.Theatre;
 namespace BrightPAS.Modules.Tests;
 
 /// <summary>0.29.0 e-consent: sheets (validation, approval by a second clinician, versions), prepare/send, the patient link (date of birth, lockout,
-/// read every section, questions, sign), paper consent, confirm on the day (theatre check), withdraw, booking gate, merge.</summary>
+/// read every section, questions, sign), paper consent, confirmed on admission with the patient signing again (0.53.0, theatre check and gate), withdraw, booking gate, merge.</summary>
 public class ConsentTests
 {
     private static readonly string Png = "data:image/png;base64," + Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0]);
@@ -134,18 +135,43 @@ public class ConsentTests
         Assert.Equal("signed", await svc.PublicStatusAsync(token));
         Assert.NotEmpty(await svc.SignAsync(token, dob, sign)); // once only
 
-        // On the day.
-        Assert.Null(await svc.ConfirmAsync(c.Id, "Gone through with the patient", "nurse"));
+        // Confirmed on admission (0.53.0): the performing clinician goes through everything (right 6), notes it, the patient can consent now and signs again.
+        Assert.Contains("consent right now", await svc.ConfirmAsync(c.Id, Admit("Aroha Smith", Png) with { AbleToConsent = false }, "surgeon"), StringComparison.Ordinal);
+        Assert.Contains("tissue", await svc.ConfirmAsync(c.Id, Admit("Aroha Smith", Png) with { ItemsCovered = ["condition", "options", "risks", "recovery", "costs", "who", "questions"] }, "surgeon"), StringComparison.Ordinal);
+        Assert.Contains("clinician doing the procedure", await svc.ConfirmAsync(c.Id, Admit("Aroha Smith", Png) with { Clinician = null }, "surgeon"), StringComparison.Ordinal);
+        Assert.Contains("note of the discussion", await svc.ConfirmAsync(c.Id, Admit("Aroha Smith", Png) with { Note = "ok" }, "surgeon"), StringComparison.Ordinal);
+        Assert.Contains("sign again", await svc.ConfirmAsync(c.Id, Admit("Aroha Smith", null), "surgeon"), StringComparison.Ordinal);
+        Assert.Contains("name", await svc.ConfirmAsync(c.Id, Admit(" ", Png), "surgeon"), StringComparison.Ordinal);
+        Assert.Equal(ConsentStatus.Signed, (await svc.GetAsync(c.Id))!.Status);
+        Assert.Null(await svc.ConfirmAsync(c.Id, Admit("Aroha Smith", Png) with { ObserversAgreed = false, TissueWish = "Return to the patient" }, "surgeon"));
         var confirmed = (await svc.GetAsync(c.Id))!;
         Assert.Equal(ConsentStatus.Confirmed, confirmed.Status);
+        Assert.Equal("surgeon", confirmed.ConfirmedBy);
+        Assert.Equal(h.Clock.GetUtcNow(), confirmed.ConfirmedAt);
+        Assert.Equal("Aroha Smith", confirmed.AdmissionSignerName);
+        Assert.False(confirmed.AdmissionSignedOnPaper);
+        Assert.NotNull(confirmed.AdmissionSignature);
+        Assert.NotEqual(Convert.FromBase64String(Png[(Png.IndexOf(',', StringComparison.Ordinal) + 1)..]), confirmed.AdmissionSignature); // encrypted
+        Assert.Equal("Dr Ben Hall", confirmed.AdmissionClinician);
+        Assert.False(confirmed.ObserversAgreed);
+        Assert.Equal("Return to the patient", confirmed.TissueWish);
+        Assert.Equal(AdmissionItems.Default, confirmed.AdmissionItemsCovered);
+
+        // The anaesthetist records their own discussion.
+        Assert.NotNull(await svc.ConfirmAnaestheticAsync(c.Id, "Dr Ana Lee", "ok", "anaes"));
+        Assert.Null(await svc.ConfirmAnaestheticAsync(c.Id, "Dr Ana Lee", "General anaesthetic, sore throat and nausea discussed; agreed.", "anaes"));
+        Assert.NotNull(await svc.ConfirmAnaestheticAsync(c.Id, "Dr Ana Lee", "General anaesthetic again.", "anaes"));
+        Assert.Equal("Dr Ana Lee", (await svc.GetAsync(c.Id))!.AnaesthetistName);
         Assert.Null(confirmed.TokenHash);
         Assert.True(await sp.GetRequiredService<TheatreDbContext>().Checks.AnyAsync(k => k.BookingId == bid && k.ItemKey == "consent"));
         var now = Assert.Single(await docs.ListAsync(pid)); // the confirmed copy replaced the signed one
-        Assert.Contains("confirmed", now.Title, StringComparison.Ordinal);
+        Assert.Contains("confirmed on admission", now.Title, StringComparison.Ordinal);
         Assert.Equal(now.Id, confirmed.DocumentId);
-        Assert.NotNull(await svc.ConfirmAsync(c.Id, null, "nurse"));
+        Assert.NotNull(await svc.ConfirmAsync(c.Id, Admit("Aroha Smith", null) with { SignedOnPaper = true }, "nurse"));
         var pdf = sp.GetRequiredService<IConsentPdf>() as TestConsentPdf;
-        Assert.Equal("Yes – take them with a sip of water on the morning.", pdf!.Rendered[^1].Questions.Single().Answer);
+        Assert.Equal("Aroha Smith", pdf!.Rendered[^1].AdmissionSignerName);
+        Assert.NotNull(pdf.Rendered[^1].AdmissionSignature);
+        Assert.Equal("Yes – take them with a sip of water on the morning.", pdf.Rendered[^1].Questions.Single().Answer);
     }
 
     [Fact]
@@ -176,13 +202,43 @@ public class ConsentTests
         Assert.Contains(row.Flags, f => f.StartsWith("Interpreter", StringComparison.Ordinal));
         Assert.Single(await sp.GetRequiredService<DocumentService>().ListAsync(pid));
 
-        Assert.Null(await svc.ConfirmAsync(paper.Id, null, "nurse"));
+        // Theatre gate (0.53.0): off by default; on, the patient cannot go into theatre until the consent is confirmed on admission.
+        var consentDb = sp.GetRequiredService<ConsentDbContext>();
+        Assert.Null(await ConsentService.TheatreGateAsync(consentDb, bid));
+        Assert.Empty(await svc.SaveSettingsAsync(null, 14, true, 28, true, "admin"));
+        Assert.Contains("confirmed on admission", await ConsentService.TheatreGateAsync(consentDb, bid), StringComparison.Ordinal);
+        // The theatre service as the web app builds it, with the consent gate: a patient with no confirmed consent cannot go into theatre.
+        var theatre = ActivatorUtilities.CreateInstance<TheatreService>(sp, new object[] { new BrightPAS.Core.Modules.IBookingConfirmGate[] { new TheatreGate(consentDb) } });
+        var otherPatient = await h.PatientAsync("Walker", "Hemi", null);
+        var loc = await sp.GetRequiredService<PasDbContext>().Locations.SingleAsync(l => l.Code == "TH1");
+        var (session2, _) = await theatre.CreateSessionAsync(new(loc.Id, new DateOnly(2026, 11, 18), new(8, 0), new(12, 0), SessionType.Surgical, Doc.Id("Dr Ben Hall"), null, null), "rec");
+        var other = (await theatre.BookAsync(new(session2!.Id, otherPatient.Id, "Left carpal tunnel release", Laterality.Left, 30, AnaestheticType.Local, null, false, PaymentType.SelfFunded), "rec")).Booking!.Id;
+        Assert.Null(await theatre.SetStatusAsync(other, BookingStatus.Arrived, null, "nurse"));
+        Assert.Contains("confirmed on admission", await theatre.SetStatusAsync(other, BookingStatus.InTheatre, null, "nurse"), StringComparison.Ordinal);
+        Assert.Null(await svc.ConfirmAsync(paper.Id, Admit("Mere Ngātai", null) with { SignedOnPaper = true }, "nurse"));
+        Assert.Null(await ConsentService.TheatreGateAsync(consentDb, bid));
+        var onPaper = (await svc.GetAsync(paper.Id))!;
+        Assert.True(onPaper.AdmissionSignedOnPaper);
+        Assert.Equal(2, (await sp.GetRequiredService<DocumentService>().ListAsync(pid)).Count); // the scanned form stays; the confirmed copy is filed beside it
+        Assert.Empty(await svc.SaveSettingsAsync(null, 14, true, 28, "admin")); // the old overload keeps the theatre setting
+        Assert.True((await svc.SettingsAsync()).RequireConfirmBeforeTheatre);
         Assert.NotNull(await svc.WithdrawAsync(paper.Id, "no", "nurse"));
         Assert.Null(await svc.WithdrawAsync(paper.Id, "The family want to wait", "nurse"));
         Assert.False(await sp.GetRequiredService<TheatreDbContext>().Checks.AnyAsync(k => k.BookingId == bid && k.ItemKey == "consent"));
         Assert.NotNull(await svc.GateAsync(bid));
+        Assert.NotNull(await ConsentService.TheatreGateAsync(consentDb, bid));
         Assert.Single(await svc.ListAsync("withdrawn"));
         Assert.Single(await svc.ToPrepareAsync()); // needs a new consent
+
+        // Signed too close to the procedure is flagged (time to think and talk with whānau); the anaesthetist's discussion is flagged for a GA.
+        var late = new ConsentRecord { Signer = SignerKind.Patient, SignedAt = NzTime.FromLocal(new DateOnly(2026, 11, 17), new TimeOnly(7, 0)), Status = ConsentStatus.Signed };
+        Assert.Contains(ConsentService.Flags(late, new DateOnly(1980, 1, 1), new DateOnly(2026, 11, 17), new DateOnly(2026, 11, 17), 1), f => f.Contains("less than 1 day", StringComparison.Ordinal));
+        Assert.DoesNotContain(ConsentService.Flags(late, new DateOnly(1980, 1, 1), new DateOnly(2026, 11, 20), new DateOnly(2026, 11, 17), 1), f => f.Contains("less than", StringComparison.Ordinal));
+        Assert.Contains(ConsentService.Flags(late, new DateOnly(1980, 1, 1), new DateOnly(2026, 11, 17), new DateOnly(2026, 11, 17), 0, anaestheticNeeded: true), f => f.Contains("anaesthetist", StringComparison.Ordinal));
+        Assert.Contains(await svc.SaveSettingsAsync(null, 14, true, 28, null, "admin", default, ["nonsense"]), e => e.StartsWith("Unknown", StringComparison.Ordinal));
+        Assert.Empty(await svc.SaveSettingsAsync(null, 14, true, 28, null, "admin", default, ["risks", "options"], 3)); // per country
+        Assert.Equal("risks,options", (await svc.SettingsAsync()).AdmissionItems);
+        Assert.Equal(3, (await svc.SettingsAsync()).MinDaysBefore);
 
         // Under 16 and signed for themselves is flagged.
         var under = new ConsentRecord { Signer = SignerKind.Patient, SignedAt = h.Clock.GetUtcNow(), Status = ConsentStatus.Signed };
@@ -216,5 +272,14 @@ public class ConsentTests
         Assert.Equal("closed", await svc.PublicStatusAsync(token2) ?? "closed");
         h.Clock.Advance(TimeSpan.FromDays(20));
         Assert.Contains("expired", ConsentService.Flags(new ConsentRecord { Status = ConsentStatus.Sent, LinkExpiresAt = h.Clock.GetUtcNow().AddDays(-1) }, default, null, BrightPAS.Core.NzTime.Today(h.Clock))[0], StringComparison.Ordinal);
+    }
+
+    private static ConfirmInput Admit(string signer, string? png) =>
+        new("Went through the procedure, options, risks and recovery; the patient agreed.", signer, png, false, "Dr Ben Hall", [.. AdmissionItems.All.Select(a => a.Key)], true);
+
+    private sealed class TheatreGate(ConsentDbContext db) : BrightPAS.Core.Modules.IBookingConfirmGate
+    {
+        public Task<string?> CheckAsync(Guid bookingId, Guid patientId, string procedure, CancellationToken ct) => ConsentService.GateAsync(db, bookingId, ct);
+        public Task<string?> CheckBeforeTheatreAsync(Guid bookingId, Guid patientId, CancellationToken ct) => ConsentService.TheatreGateAsync(db, bookingId, ct);
     }
 }

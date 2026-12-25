@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { addDays, api, errText, formatDate, Perm, todayIso } from '../api';
 import { useSession } from '../App';
+import { tx } from '../i18n';
 
 interface Card { bookingId: string; patientId: string; patient: string; nhi: string | null; procedure: string; anaesthetic: string; start: string; column: string; status: string;
-  triage: string | null; precautions: string | null; alert: string | null; episodeId: string | null }
+  triage: string | null; precautions: string | null; alert: string | null; episodeId: string | null; consentNotConfirmed?: boolean }
 
 // Next move for each column, through the theatre booking status (the clinical record keeps its own detail).
 const MOVE: Record<string, { to: string; label: string } | undefined> = {
@@ -33,16 +34,16 @@ export default function DayBoard() {
   return (
     <div className="stack-lg">
       <div className="page-head row-between">
-        <div><h1>Theatre day</h1><p className="muted">{formatDate(date)} · updates every 30 seconds</p></div>
+        <div><h1>{tx('Theatre day')}</h1><p className="muted">{formatDate(date)}{' '}{tx('· updates every 30 seconds')}</p></div>
         <div className="row">
-          <button className="btn btn-light" onClick={() => go(addDays(date, -1))}>‹ Previous day</button>
-          {date !== todayIso() && <button className="btn btn-light" onClick={() => go(todayIso())}>Today</button>}
-          <button className="btn btn-light" onClick={() => go(addDays(date, 1))}>Next day ›</button>
-          <Link className="btn btn-light" to={`/theatre?date=${date}`}>Theatre lists</Link>
+          <button className="btn btn-light" onClick={() => go(addDays(date, -1))}>{tx('‹ Previous day')}</button>
+          {date !== todayIso() && <button className="btn btn-light" onClick={() => go(todayIso())}>{tx('Today')}</button>}
+          <button className="btn btn-light" onClick={() => go(addDays(date, 1))}>{tx('Next day ›')}</button>
+          <Link className="btn btn-light" to={`/theatre?date=${date}`}>{tx('Theatre lists')}</Link>
         </div>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
-      {!cards ? <p>Loading…</p> : cards.length === 0 ? <section className="card"><p className="muted">No patients booked on this day.</p></section> : (
+      {!cards ? <p>{tx('Loading…')}</p> : cards.length === 0 ? <section className="card"><p className="muted">{tx('No patients booked on this day.')}</p></section> : (
         <div className="board" role="list">
           {cols.map((col) => {
             const mine = cards.filter((c) => c.column === col);
@@ -57,12 +58,13 @@ export default function DayBoard() {
                       <div className="row-between"><strong><Link to={`/patients/${c.patientId}`}>{c.patient}</Link></strong><span className="muted small">{c.start.slice(0, 5)}</span></div>
                       <div className="small">{c.procedure} · {c.anaesthetic}</div>
                       {c.alert && <div className="small alert-text">⚠ {c.alert}</div>}
-                      {c.triage && <div className="small muted">Triage: {c.triage}</div>}
+                      {c.consentNotConfirmed && <div className="small alert-text">⚠ {tx('Consent not confirmed on admission')}</div>}
+                      {c.triage && <div className="small muted">{tx('Triage:')}{' '}{c.triage}</div>}
                       {c.precautions && <div className="small muted">{c.precautions.split('\n').join('; ')}</div>}
                       <div className="row wrap">
-                        {emr && <Link className="btn btn-light btn-small" to={`/emr/${c.bookingId}`}>Clinical record</Link>}
+                        {emr && <Link className="btn btn-light btn-small" to={`/emr/${c.bookingId}`}>{tx('Clinical record')}</Link>}
                         {m && canMove && !discharge && <button className="btn btn-primary btn-small" onClick={() => void move(c, m.to)}>{m.label} ›</button>}
-                        {discharge && <Link className="btn btn-primary btn-small" to={`/emr/${c.bookingId}`}>Discharge ›</Link>}
+                        {discharge && <Link className="btn btn-primary btn-small" to={`/emr/${c.bookingId}`}>{tx('Discharge ›')}</Link>}
                       </div>
                     </article>
                   );
