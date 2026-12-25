@@ -69,7 +69,7 @@ public class AccessWebTests(PasWebFactory factory) : IClassFixture<PasWebFactory
     [SqlServerFact]
     public async Task Smart_cards_are_checked_against_the_card_authority_and_must_be_registered()
     {
-        var admin = await SignInAsync("acardadmin", DefaultRoles.SystemAdministrator);
+        // Through the service (the sign-in limit is shared by this class's tests); the web check is called once at the end.
         await EnsureUserAsync("accardnurse", DefaultRoles.Nurse);
         using var ca = Ca("TDS staff card authority");
         using var other = Ca("Someone else's authority");
@@ -77,48 +77,56 @@ public class AccessWebTests(PasWebFactory factory) : IClassFixture<PasWebFactory
         using var stranger = Card(other, "Stranger");
         using var expired = Card(ca, "Old card", fromDays: -400, toDays: -10);
         using var tls = Card(ca, "Web server", eku: "1.3.6.1.5.5.7.3.1");
+        static BrightPAS.Web.Security.AccessSettingsDto On(bool revocation) => new(false, true, revocation, false, 12, 0, 90);
+        BrightPAS.Web.Security.AccessService Svc(AsyncServiceScope sc) => sc.ServiceProvider.GetRequiredService<BrightPAS.Web.Security.AccessService>();
 
-        // Card authority: must be CA certificates; a card's own certificate is refused.
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/access/card-roots", new { pem = "not a certificate" })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/access/card-roots", new { pem = card.ExportCertificatePem() })).StatusCode);
-        var roots = await Ok(await admin.PutAsJsonAsync("/api/access/card-roots", new { pem = ca.ExportCertificatePem() }));
-        Assert.StartsWith("TDS staff card authority", roots.GetProperty("names")[0].GetString());
-        await Ok(await admin.PutAsJsonAsync("/api/access/settings", new { passkeys = false, smartCard = true, cardRevocationCheck = false, badge = false, badgeShiftHours = 12, autoLockDays = 0, keyRotationDays = 90 }));
+        await using (var sc = factory.Services.CreateAsyncScope())
+        {
+            var svc = Svc(sc);
+            // Card authority: must be CA certificates; a card's own certificate is refused.
+            Assert.NotEmpty((await svc.SaveCardRootsAsync("not a certificate", "acardadmin")).Errors);
+            Assert.NotEmpty((await svc.SaveCardRootsAsync(card.ExportCertificatePem(), "acardadmin")).Errors);
+            var (e, names) = await svc.SaveCardRootsAsync(ca.ExportCertificatePem(), "acardadmin");
+            Assert.Empty(e);
+            Assert.StartsWith("TDS staff card authority", names[0]);
+            Assert.Empty(await svc.SaveSettingsAsync(On(false), "acardadmin"));
+        }
         try
         {
-            await using var scope = factory.Services.CreateAsyncScope();
-            var svc = scope.ServiceProvider.GetRequiredService<BrightPAS.Web.Security.AccessService>();
-            var none = await svc.CheckCardAsync(null);
-            Assert.False(none.Read);
-            var c = await svc.CheckCardAsync(card);
-            Assert.True(c.Trusted && c.InDate && c.ForSignIn && c.CardAuthoritySet);
-            Assert.Equal(["This card is not registered to anyone."], c.Problems);
-            await Ok(await admin.PostAsJsonAsync("/api/access/credentials", new { kind = "card", userName = "accardnurse", value = card.Thumbprint, label = "Test card" }));
-            await using (var s2 = factory.Services.CreateAsyncScope())
+            await using (var sc = factory.Services.CreateAsyncScope())
             {
-                var svc2 = s2.ServiceProvider.GetRequiredService<BrightPAS.Web.Security.AccessService>();
-                Assert.True((await svc2.CheckCardAsync(card)).WouldSignIn);
-                Assert.Equal("accardnurse", (await svc2.CardUserAsync(card)).User?.UserName);
-                Assert.Contains((await svc2.CheckCardAsync(stranger)).Problems, p => p.Contains("not issued by the card authority", StringComparison.Ordinal));
-                Assert.Contains("The card's certificate is out of date.", (await svc2.CheckCardAsync(expired)).Problems);
-                Assert.Contains((await svc2.CheckCardAsync(tls)).Problems, p => p.Contains("not meant for signing in", StringComparison.Ordinal));
-                Assert.Null((await svc2.CardUserAsync(stranger)).User);
+                var svc = Svc(sc);
+                Assert.False((await svc.CheckCardAsync(null)).Read);
+                var c = await svc.CheckCardAsync(card);
+                Assert.True(c.Trusted && c.InDate && c.ForSignIn && c.CardAuthoritySet);
+                Assert.Equal(["This card is not registered to anyone."], c.Problems);
+                Assert.Empty((await svc.AddCredentialAsync(new("card", "accardnurse", card.Thumbprint, null, "Test card"), "acardadmin")).Errors);
             }
-            // Revocation on: a generated card authority has no revocation list, so the card can't be checked and is refused.
-            await Ok(await admin.PutAsJsonAsync("/api/access/settings", new { passkeys = false, smartCard = true, cardRevocationCheck = true, badge = false, badgeShiftHours = 12, autoLockDays = 0, keyRotationDays = 90 }));
-            await using (var s3 = factory.Services.CreateAsyncScope())
-                Assert.False((await s3.ServiceProvider.GetRequiredService<BrightPAS.Web.Security.AccessService>().CheckCardAsync(card)).WouldSignIn);
+            await using (var sc = factory.Services.CreateAsyncScope())
+            {
+                var svc = Svc(sc);
+                Assert.True((await svc.CheckCardAsync(card)).WouldSignIn);
+                Assert.Equal("accardnurse", (await svc.CardUserAsync(card)).User?.UserName);
+                Assert.Contains((await svc.CheckCardAsync(stranger)).Problems, p => p.Contains("not issued by the card authority", StringComparison.Ordinal));
+                Assert.Contains("The card's certificate is out of date.", (await svc.CheckCardAsync(expired)).Problems);
+                Assert.Contains((await svc.CheckCardAsync(tls)).Problems, p => p.Contains("not meant for signing in", StringComparison.Ordinal));
+                Assert.Null((await svc.CardUserAsync(stranger)).User);
+                // Revocation on: a generated card authority has no revocation list, so the card can't be checked and is refused.
+                Assert.Empty(await svc.SaveSettingsAsync(On(true), "acardadmin"));
+            }
+            await using (var sc = factory.Services.CreateAsyncScope())
+                Assert.False((await Svc(sc).CheckCardAsync(card)).WouldSignIn);
 
             // Over the web (no card in the test browser): the check answers what it could read, with no account name.
-            var anon = factory.NewClient();
-            var web = await Ok(await anon.PostAsJsonAsync("/api/auth/card/check", new { }));
+            var web = await Ok(await factory.NewClient().PostAsJsonAsync("/api/auth/card/check", new { }));
             Assert.False(web.GetProperty("read").GetBoolean());
             Assert.False(web.GetProperty("wouldSignIn").GetBoolean());
         }
         finally
         {
-            await Ok(await admin.PutAsJsonAsync("/api/access/settings", Settings()));
-            await Ok(await admin.PutAsJsonAsync("/api/access/card-roots", new { pem = "" }));
+            await using var sc = factory.Services.CreateAsyncScope();
+            Assert.Empty(await Svc(sc).SaveSettingsAsync(new(false, false, true, false, 12, 0, 90), "acardadmin"));
+            Assert.Empty((await Svc(sc).SaveCardRootsAsync("", "acardadmin")).Errors);
         }
     }
 
