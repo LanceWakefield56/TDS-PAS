@@ -114,6 +114,8 @@ public static class ModuleTables
         new("safeguarding", ["84-safeguarding.sql"], ["sg"], ["theatre"]),
         new("clinicalphotos", ["84-clinicalphotos.sql"], ["cph"], []),
         new("theatreutil", ["84-theatreutil.sql"], ["tu"], ["theatre"]),
+        new("agedcare", ["91-agedcare.sql"], ["age"], []),
+        new("rehab", ["91-rehab.sql"], ["reh"], []),
         new("studies", ["88-studies.sql"], ["std"], ["theatre"]),
         new("studyvisits", ["88-studyvisits.sql"], ["stv"], ["studies"]),
         new("trialsafety", ["89-trialsafety.sql"], ["tsaf"], ["studies"]),

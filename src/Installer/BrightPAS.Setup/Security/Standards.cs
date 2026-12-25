@@ -292,6 +292,8 @@ public static class ModuleSuites
         new("theatreutil", "Theatre utilisation", ["api/theatreutil/settings", "api/theatreutil/summary?from=2026-01-01&to=2026-01-31"], [("POST", "api/theatreutil/delays", "{}")]),
         new("studies", "Research studies", ["api/studies", "api/studies/reminders", $"api/studies/banner/{Guid.Empty}"], [("POST", "api/studies", "{}"), ("POST", "api/studies/enrol", "{}")]),
         new("studyvisits", "Study visits", ["api/studyvisits?from=2026-01-01&to=2026-01-31", "api/studyvisits/split?from=2026-01-01&to=2026-01-31"], [("POST", "api/studyvisits/schedule", "{}")]),
+        new("agedcare", "Aged care", ["api/agedcare", "api/agedcare/summary", "api/agedcare/settings"], [("POST", "api/agedcare", "{}"), ("POST", "api/agedcare/plans", "{}")]),
+        new("rehab", "Rehabilitation", ["api/rehab", "api/rehab/outcomes?from=2026-01-01&to=2026-01-31"], [("POST", "api/rehab", "{}"), ("POST", "api/rehab/goals", "{}")]),
         new("trialsafety", "Trial adverse events", ["api/trialsafety", "api/trialsafety/studies"], [("POST", "api/trialsafety", "{}")]),
         new("trialmeds", "Trial medicines", ["api/trialmeds/studies", $"api/trialmeds/kits?studyId={Guid.Empty}"], [("POST", "api/trialmeds/receive", "{}"), ("POST", $"api/trialmeds/kits/{Guid.Empty}/unblind", "{}")]),
         new("biobank", "Samples and biobank", ["api/biobank", "api/biobank/studies"], [("POST", "api/biobank", "{}"), ("POST", "api/biobank/consent-check", "{}")]),

@@ -24,6 +24,7 @@ The rest of sections A–F, grouped by theme. Each release still gets full tests
 - **0.88 Research 1 (done 0.88.0, ADR 0105):** study register (E1), ethics and governance (E2), research consent (E3), eligible patient finding (E4), participant banner (E5), study visits and billing split (E6), data sovereignty (E13), publications (E14).
 - **0.89 Research 2 (done 0.89.0, ADR 0106):** adverse events (E7), trial medicines (E8), biobank (E9), research finance (E10), sponsor exports (E11), trusted research environment (E12), OMOP exports (D10).
 - **0.90 Loose ends (done 0.90.0, ADR 0107; Lance 25 Dec "yes please"):** HealthLink lab order checks and acknowledgements, CIOMS safety reports for Medsafe, automatic failover (patient gateway standby, Always On listener, readiness check), smart card authority and "check my card", robot sign-in pacing.
+- **0.91 Aged care and rehab (done 0.91.0, ADR 0108; Lance 25 Dec "yes please"):** residents and level of care, interRAI due dates and results (typed or from a file), signed care plans and reviews; rehab episodes, goals with goal attainment scoring, therapy, measures, team meetings and outcomes.
 
 ## A. Global plan modules already approved (6 Dec 2026)
 ED (done 0.54.0, ADR 0071); bed management / ADT (done 0.55.0, ADR 0072); outpatients and telehealth (done 0.56.0, ADR 0073); pharmacy (done 0.57.0, ADR 0074); radiology (RIS) (done 0.58.0, ADR 0075); laboratory (LIS) (done 0.59.0, ADR 0076); revenue cycle per country (done 0.60.0, ADR 0077); DRG
@@ -114,7 +115,7 @@ cardiology, then smaller; surgical packs: gynae, general surgery, endoscopy, uro
 6. Family violence and child protection screening; restraint and seclusion register (0.84)
 7. Wound and clinical photos from the staff app into the record (0.84)
 8. Ward audits on a tablet: hand hygiene, chart and ward checks (0.82)
-9. Aged care and rehab: interRAI assessments, rehab goals – later, own module
+9. Aged care and rehab: interRAI assessments, rehab goals – own module (done 0.91.0, ADR 0108; interRAI due dates and results only, no licensed questions)
 10. Theatre utilisation: start/finish, overruns, unused time, suggested list order (0.84)
 11. Third-party record requests (lawyers, police, insurers, ACC) with redaction and fees (0.81)
 12. Medical certificates and sick notes (0.81)

@@ -24,7 +24,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["trialsafety", "trialmeds", "biobank", "researchfinance", "researchdata", "studies", "studyvisits", "theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth", "aiassist", "pumps", "alarms", "cabinets", "medrec", "safeguarding", "clinicalphotos", "theatreutil"];
+    public static readonly string[] WithWizard = ["agedcare", "rehab", "trialsafety", "trialmeds", "biobank", "researchfinance", "researchdata", "studies", "studyvisits", "theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth", "aiassist", "pumps", "alarms", "cabinets", "medrec", "safeguarding", "clinicalphotos", "theatreutil"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -144,6 +144,8 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "safeguarding" => await SafeguardingChecksAsync(ct),
         "clinicalphotos" => ClinicalPhotoChecks(),
         "theatreutil" => await TheatreUtilChecksAsync(ct),
+        "agedcare" => await AgedCareChecksAsync(ct),
+        "rehab" => await RehabChecksAsync(ct),
         "studies" => await StudiesChecksAsync(ct),
         "studyvisits" => await StudyVisitChecksAsync(ct),
         "trialsafety" => TrialSafetyChecks(),
@@ -892,6 +894,29 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
 
     private static IReadOnlyList<SetupCheck> ClinicalPhotoChecks() =>
         [new("phones", "Take photos on a phone", "Open BrightPAS on a hospital phone or tablet; photos go straight into the record and are not kept on the device.", true, "Ready.", true, "Open clinical photos", "/photos", Permissions.CphTake)];
+
+    private async Task<IReadOnlyList<SetupCheck>> AgedCareChecksAsync(CancellationToken ct)
+    {
+        var svc = Svc<BrightPAS.Modules.AgedCare.AgedCareService>();
+        var residents = (await svc.ListAsync(false, ct)).Count;
+        var s = await svc.SettingsAsync(ct);
+        return
+        [
+            new("residents", "Add your residents", "Add each resident with their level of care, funding and admission date. Due dates are worked out from there.", residents > 0, $"{residents} resident(s).", false, "Open aged care", "/agedcare", Permissions.AgeWrite),
+            new("times", "Check how often things are due", "Set from the age-related residential care agreement: change them if your contract differs.", true, $"First assessment {s.FirstAssessmentDays} days, then every {s.RoutineMonths} months; care plan {s.PlanDays} days, reviewed every {s.PlanReviewMonths} months.", true, "Open aged care", "/agedcare", Permissions.AgeManage),
+            new("interrai", "Keep using your interRAI system", "interRAI assessments are licensed, so they are done in the approved interRAI software. BrightPAS keeps the date, the assessor and the results; type them in or bring in a results file.", true, "Ready.", true, "Open aged care", "/agedcare", Permissions.AgeManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> RehabChecksAsync(CancellationToken ct)
+    {
+        var n = (await Svc<BrightPAS.Modules.AgedCare.RehabService>().ListAsync(true, ct)).Count;
+        return
+        [
+            new("episodes", "Start your first rehab episode", "Add the patient, why they need rehab, the lead clinician and the weekly therapy target, then agree the goals.", n > 0, $"{n} rehab episode(s).", false, "Open rehab", "/rehab", Permissions.RehWrite),
+            new("fim", "FIM scores need accredited assessors", "The FIM is licensed. BrightPAS keeps only the two totals, typed in from an accredited assessor's own score sheet.", true, "Ready.", true, "Open rehab", "/rehab", Permissions.RehWrite),
+        ];
+    }
 
     private async Task<IReadOnlyList<SetupCheck>> StudiesChecksAsync(CancellationToken ct)
     {

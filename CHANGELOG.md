@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 0.91.0 – (not yet released) – **Aged care and rehab**
+- **Aged care (ADR 0108, guide H108, licence "agedcare"):** residents with room, level of care, funding, agreement and attorney; a due list for interRAI assessments (21 days, then 6 months, sooner after a change in condition), care plans and reviews – all periods can be changed.
+- **interRAI results:** typed in, or brought in from a file that is checked before anything is saved. BrightPAS holds no interRAI questions or scoring, because those need a licence from interRAI; assessments stay in the approved interRAI system.
+- **Care plans:** initial and long-term plans with versions, signed by a nurse; flagged areas the plan doesn't cover are listed.
+- **Rehabilitation (licence "rehab"):** episodes, the patient's goals in their own words with goal attainment scoring, therapy time against a weekly target, outcome measures (FIM totals only), team and family meetings, and an outcomes report with CSV.
+- Demo residents and rehab patients, banner on the patient record, tests (AgedCareTests, AgedCareWebTests) and robot area "Aged care and rehab" (6 steps).
+
 ## 0.90.0 – (not yet released) – **Loose ends**
 - **HealthLink lab orders (ADR 0107, guide H107):** orders are checked against HISO 10008.2 before they are sent (NHI, requester, laboratory's HealthLink account, coded tests) – "Check the order message" shows the order and any problems. The laboratory's acknowledgements are read from its HealthLink inbox folder and mark each order accepted or rejected with the reason; a rejected order can be sent again.
 - **Safety reports for Medsafe:** the CIOMS form (the international adverse reaction report) as a PDF for any trial adverse event, with the suspect medicine details; email it to Medsafe CARM (carmreport@health.govt.nz), the sponsor or ethics, or make an Outlook draft – it is recorded as sent. Reports sent by the CARM web form, Ethics RM or EFT record how.

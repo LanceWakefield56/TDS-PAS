@@ -7,6 +7,7 @@ import JourneyPanel from '../components/Journey';
 import PatientRecords from '../components/PatientRecords';
 import { NhiCheck } from './Claims';
 import Modal from '../components/Modal';
+import { AgedCareBanner } from './AgedCarePages';
 import { StudyBanner } from './StudiesPages';
 import { LANGUAGES, regionalInfo, tx, uiLocale } from '../i18n';
 
@@ -73,6 +74,7 @@ export default function PatientView() {
         </div>
       )}
 
+      {(mod('agedcare') || mod('rehab')) && <AgedCareBanner patientId={p.id} />}
       {mod('studies') && <StudyBanner patientId={p.id} />}
 
       <JourneyPanel patientId={p.id} />

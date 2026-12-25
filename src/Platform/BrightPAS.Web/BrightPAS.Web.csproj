@@ -59,6 +59,7 @@
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Smart\BrightPAS.Modules.Smart.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Safety\BrightPAS.Modules.Safety.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Studies\BrightPAS.Modules.Studies.csproj" />
+    <ProjectReference Include="..\..\Modules\BrightPAS.Modules.AgedCare\BrightPAS.Modules.AgedCare.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Orders\BrightPAS.Modules.Orders.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.Prescribing\BrightPAS.Modules.Prescribing.csproj" />
     <ProjectReference Include="..\..\Modules\BrightPAS.Modules.FollowUp\BrightPAS.Modules.FollowUp.csproj" />

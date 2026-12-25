@@ -198,6 +198,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await SmartAsync(ct);
         await SafetyAsync(ct);
         await StudiesAsync(ct);
+        await AgedCareAsync(ct);
         await ResilienceAsync(ct);
         await AccessAsync(ct);
         await DeploymentAsync(ct);
@@ -2396,6 +2397,80 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await metrics.EvaluateAsync(ct);
     }
 
+    private async Task AgedCareAsync(CancellationToken ct)
+    {
+        // Aged care (0.91.0): four residents – up to date with one flagged area not yet in the plan, overdue for the six-month assessment, changed
+        // condition, and just admitted. The result names are made up for the demo: no interRAI wording is shipped.
+        var old = _patients.OrderBy(p => p.DateOfBirth).ThenBy(p => p.Mrn, StringComparer.Ordinal).Take(8).ToList();
+        var ac = S<BrightPAS.Modules.AgedCare.AgedCareService>();
+        async Task<Guid> Resident(int pi, string room, BrightPAS.Modules.AgedCare.CareLevel level, BrightPAS.Modules.AgedCare.ResidentFunding funding, int daysAgo, bool agreement, string? attorney)
+        {
+            var (id, errors) = await ac.SaveAsync(new(null, old[pi].Id, room, level, funding, $"NASC-DEMO-{pi}", _today.AddDays(-daysAgo), agreement ? _today.AddDays(-daysAgo) : null, "Dr Priya Nair (DEMO)", attorney, attorney is not null), "nurse", ct);
+            Ok(errors, "resident");
+            return id!.Value;
+        }
+        async Task Assess(Guid r, BrightPAS.Modules.AgedCare.InterRaiKind kind, BrightPAS.Modules.AgedCare.AssessmentReason reason, int daysAgo, params BrightPAS.Modules.AgedCare.ResultEdit[] results) =>
+            Ok((await ac.RecordAssessmentAsync(new(r, kind, reason, _today.AddDays(-daysAgo), "Marama Hohepa RN (DEMO)", $"DEMO-{daysAgo}", null, results), "nurse", ct)).Errors, "assessment");
+        async Task Plan(Guid r, BrightPAS.Modules.AgedCare.PlanKind kind, bool sign, params BrightPAS.Modules.AgedCare.PlanItemEdit[] items)
+        {
+            var (id, errors) = await ac.SavePlanAsync(new(null, r, kind, "Likes the garden and the radio in the morning. Karakia before meals.", "Daughter, by phone", items), "nurse", ct);
+            Ok(errors, "care plan");
+            if (sign) Ok(await ac.SignPlanAsync(id!.Value, "nurse", ct), "sign care plan");
+        }
+        var settled = await Resident(0, "A1", BrightPAS.Modules.AgedCare.CareLevel.RestHome, BrightPAS.Modules.AgedCare.ResidentFunding.Subsidised, 60, true, null);
+        await Assess(settled, BrightPAS.Modules.AgedCare.InterRaiKind.HomeCare, BrightPAS.Modules.AgedCare.AssessmentReason.BeforeAdmission, 90);
+        await Assess(settled, BrightPAS.Modules.AgedCare.InterRaiKind.LongTermCare, BrightPAS.Modules.AgedCare.AssessmentReason.Admission, 45,
+            new("Demo area: falls", "2", true), new("Demo area: eating", "1", true), new("Demo scale: mood", "0", false));
+        await Plan(settled, BrightPAS.Modules.AgedCare.PlanKind.LongTerm, true,
+            new BrightPAS.Modules.AgedCare.PlanItemEdit("Unsteady when getting up", "Walk to meals safely every day", "Walking frame within reach. One person beside for the first steps. Strength class twice a week.", "Demo area: falls"));
+        var late = await Resident(1, "A2", BrightPAS.Modules.AgedCare.CareLevel.Hospital, BrightPAS.Modules.AgedCare.ResidentFunding.Subsidised, 260, true, "Ruth Tamihana (daughter)");
+        await Assess(late, BrightPAS.Modules.AgedCare.InterRaiKind.LongTermCare, BrightPAS.Modules.AgedCare.AssessmentReason.Admission, 245, new BrightPAS.Modules.AgedCare.ResultEdit("Demo scale: daily living", "4", false));
+        await Plan(late, BrightPAS.Modules.AgedCare.PlanKind.LongTerm, true, new BrightPAS.Modules.AgedCare.PlanItemEdit("Needs two people to move", "No skin damage", "Turn every four hours. Hoist for transfers.", null));
+        var changed = await Resident(2, "B1", BrightPAS.Modules.AgedCare.CareLevel.Dementia, BrightPAS.Modules.AgedCare.ResidentFunding.Private, 120, true, "Hemi Walker (son)");
+        await Assess(changed, BrightPAS.Modules.AgedCare.InterRaiKind.LongTermCare, BrightPAS.Modules.AgedCare.AssessmentReason.Admission, 105, new BrightPAS.Modules.AgedCare.ResultEdit("Demo area: sleep", "1", true));
+        await Plan(changed, BrightPAS.Modules.AgedCare.PlanKind.LongTerm, false, new BrightPAS.Modules.AgedCare.PlanItemEdit("Awake at night", "Sleep six hours", "Quiet routine from 7 pm. No caffeine after lunch.", "Demo area: sleep"));
+        Ok(await ac.RecordChangeAsync(changed, new(_today.AddDays(-3), "Not eating, more confused since the weekend"), "nurse", ct), "change in condition");
+        await Resident(3, "B2", BrightPAS.Modules.AgedCare.CareLevel.RestHome, BrightPAS.Modules.AgedCare.ResidentFunding.Subsidised, 2, false, null);
+
+        // Rehab (0.91.0): a stroke episode under way, a hip fracture just started with no goals, and two finished ones for the outcomes report.
+        var rh = S<BrightPAS.Modules.AgedCare.RehabService>();
+        async Task<Guid> Episode(int pi, BrightPAS.Modules.AgedCare.RehabCondition condition, string details, int daysAgo, BrightPAS.Modules.AgedCare.RehabFunder funder, int weekly)
+        {
+            var (id, errors) = await rh.SaveAsync(new(null, old[pi].Id, BrightPAS.Modules.AgedCare.RehabSetting.Inpatient, condition, details, _today.AddDays(-daysAgo - 9), _today.AddDays(-daysAgo - 3), _today.AddDays(-daysAgo),
+                _today.AddDays(28 - daysAgo), "Dr Tom Fraser (DEMO)", funder, funder == BrightPAS.Modules.AgedCare.RehabFunder.Acc ? "ACC-DEMO-1" : null, BrightPAS.Modules.AgedCare.LivingPlace.OwnHome, weekly), "physio", ct);
+            Ok(errors, "rehab episode");
+            return id!.Value;
+        }
+        async Task<Guid> Goal(Guid ep, BrightPAS.Modules.AgedCare.GoalArea area, string own, string goal, BrightPAS.Modules.AgedCare.Discipline lead, int inDays)
+        {
+            var (id, errors) = await rh.SaveGoalAsync(new(null, ep, area, own, goal, _today.AddDays(inDays), lead, 2, 2, -1), "physio", ct);
+            Ok(errors, "goal");
+            return id!.Value;
+        }
+        async Task Measure(Guid ep, BrightPAS.Modules.AgedCare.MeasureKind kind, BrightPAS.Modules.AgedCare.MeasurePoint point, int daysAgo, decimal value) =>
+            Ok(await rh.RecordMeasureAsync(new(ep, kind, point, _today.AddDays(-daysAgo), value, "Sam Tane (DEMO)"), "physio", ct), "measure");
+
+        var stroke = await Episode(4, BrightPAS.Modules.AgedCare.RehabCondition.Stroke, "Left side weakness", 12, BrightPAS.Modules.AgedCare.RehabFunder.HealthNz, 300);
+        var walk = await Goal(stroke, BrightPAS.Modules.AgedCare.GoalArea.Moving, "I want to walk to the letterbox", "Walk 50 metres outside with a stick and nobody helping", BrightPAS.Modules.AgedCare.Discipline.Physiotherapy, 10);
+        await Goal(stroke, BrightPAS.Modules.AgedCare.GoalArea.SelfCare, "I want to make my own cup of tea", "Make a hot drink safely in the therapy kitchen, three days in a row", BrightPAS.Modules.AgedCare.Discipline.OccupationalTherapy, 14);
+        Ok(await rh.ScoreGoalAsync(walk, new(_today.AddDays(-1), 0, "50 metres today with a stick"), "physio", ct), "goal score");
+        await Measure(stroke, BrightPAS.Modules.AgedCare.MeasureKind.TimedUpAndGo, BrightPAS.Modules.AgedCare.MeasurePoint.Start, 12, 38m);
+        await Measure(stroke, BrightPAS.Modules.AgedCare.MeasureKind.TimedUpAndGo, BrightPAS.Modules.AgedCare.MeasurePoint.Progress, 2, 24m);
+        foreach (var back in new[] { 1, 2, 4, 5 })
+            Ok(await rh.RecordSessionAsync(new(stroke, _today.AddDays(-back), back % 2 == 0 ? BrightPAS.Modules.AgedCare.Discipline.Physiotherapy : BrightPAS.Modules.AgedCare.Discipline.OccupationalTherapy, 45, BrightPAS.Modules.AgedCare.SessionOutcome.Done, null), "physio", ct), "therapy");
+        Ok(await rh.RecordMeetingAsync(new(stroke, _today.AddDays(-5), true, "Dr Fraser, Sam Tane, patient and family", "Home visit next week. Aim for home with a rail in the shower.", _today.AddDays(5)), "physio", ct), "team meeting");
+        await Episode(5, BrightPAS.Modules.AgedCare.RehabCondition.Fracture, "Hip fracture, pinned", 3, BrightPAS.Modules.AgedCare.RehabFunder.Acc, 200);
+        foreach (var (pi, score, end) in new[] { (6, 1, 84m), (7, 0, 78m) })
+        {
+            var ended = await Episode(pi, BrightPAS.Modules.AgedCare.RehabCondition.Fracture, "Hip fracture", 60, BrightPAS.Modules.AgedCare.RehabFunder.Acc, 200);
+            var g = await Goal(ended, BrightPAS.Modules.AgedCare.GoalArea.HomeAndCommunity, "I want to go home", "Manage the front steps with a rail", BrightPAS.Modules.AgedCare.Discipline.Physiotherapy, -40);
+            await Measure(ended, BrightPAS.Modules.AgedCare.MeasureKind.FimMotorTotal, BrightPAS.Modules.AgedCare.MeasurePoint.Start, 59, 55m);
+            await Measure(ended, BrightPAS.Modules.AgedCare.MeasureKind.FimMotorTotal, BrightPAS.Modules.AgedCare.MeasurePoint.End, 36, end);
+            Ok(await rh.ScoreGoalAsync(g, new(_today.AddDays(-36), score, null), "physio", ct), "goal score");
+            Ok(await rh.EndAsync(ended, new(_today.AddDays(-35), BrightPAS.Modules.AgedCare.LivingPlace.OwnHome, "Home with a walking frame and district nurse visits."), "physio", ct), "end rehab");
+        }
+    }
+
     private async Task StudiesAsync(CancellationToken ct)
     {
         // Research (0.88.0): a recruiting colonoscopy study that uses Māori data (ethics ends in 40 days, so a reminder shows), two participants
@@ -2532,7 +2607,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         var ph = S<BrightPAS.Modules.Safety.ClinicalPhotoService>();
         var (w, we) = await ph.SaveWoundAsync(new(null, P(76).Id, BrightPAS.Modules.Safety.PhotoKind.PressureInjury, "Sacrum", "Stage 2", _today.AddDays(-7), null), "nurse", ct);
         Ok(we, "wound");
-        Ok((await ph.UploadAsync(new(P(76).Id, w, BrightPAS.Modules.Safety.PhotoKind.PressureInjury, "Sacrum", BrightPAS.Modules.Safety.PhotoConsent.Verbal, 32, 24, 3, "First photo"), DemoPng(96, 72), "nurse", ct)).Errors, "photo");
+        Ok((await ph.UploadAsync(new(P(76).Id, w, BrightPAS.Modules.Safety.PhotoKind.PressureInjury, "Sacrum", BrightPAS.Modules.Safety.PhotoConsent.Verbal, 32, 24, 3, "First photo"), DemoPng(6, 72), "nurse", ct)).Errors, "photo");
         Ok((await ph.UploadAsync(new(P(76).Id, w, BrightPAS.Modules.Safety.PhotoKind.PressureInjury, "Sacrum", BrightPAS.Modules.Safety.PhotoConsent.Verbal, 22, 16, 2, "Healing well"), DemoPng(72, 56), "nurse", ct)).Errors, "photo");
 
         // Theatre utilisation: two delay reasons on the most recent past list (times come from the theatre list itself).

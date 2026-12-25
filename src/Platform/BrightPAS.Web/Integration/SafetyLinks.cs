@@ -43,6 +43,18 @@ public sealed class ClinicalPhotosMerge(CphDbContext db) : IPatientMergeParticip
 }
 
 // ------------------------------------------------------------------ research (0.88.0)
+public sealed class AgedCareMerge(BrightPAS.Modules.AgedCare.AgedCareService svc) : IPatientMergeParticipant
+{
+    public string Name => "Aged care residents";
+    public Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => svc.MoveAsync(from, to, ct);
+}
+
+public sealed class RehabMerge(BrightPAS.Modules.AgedCare.RehabService svc) : IPatientMergeParticipant
+{
+    public string Name => "Rehab episodes";
+    public Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => svc.MoveAsync(from, to, ct);
+}
+
 public sealed class StudiesMerge(BrightPAS.Modules.Studies.StudyService svc) : IPatientMergeParticipant
 {
     public string Name => "Research participants and contact preference";
