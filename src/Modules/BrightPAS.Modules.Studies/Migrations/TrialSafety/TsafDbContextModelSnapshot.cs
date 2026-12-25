@@ -41,12 +41,33 @@ namespace BrightPAS.Modules.Studies.Migrations.TrialSafety
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<string>("Concomitant")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Dechallenge")
+                        .IsRequired()
+                        .HasMaxLength(14)
+                        .HasColumnType("nvarchar(14)");
+
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<string>("Dose")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<bool>("Expected")
                         .HasColumnType("bit");
+
+                    b.Property<string>("History")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Indication")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("Number")
                         .IsRequired()
@@ -67,6 +88,11 @@ namespace BrightPAS.Modules.Studies.Migrations.TrialSafety
                     b.Property<Guid>("PatientId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Rechallenge")
+                        .IsRequired()
+                        .HasMaxLength(14)
+                        .HasColumnType("nvarchar(14)");
+
                     b.Property<DateTimeOffset>("RecordedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -81,6 +107,10 @@ namespace BrightPAS.Modules.Studies.Migrations.TrialSafety
 
                     b.Property<DateOnly?>("ResolvedOn")
                         .HasColumnType("date");
+
+                    b.Property<string>("Route")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
 
                     b.Property<bool>("Serious")
                         .HasColumnType("bit");
@@ -97,10 +127,20 @@ namespace BrightPAS.Modules.Studies.Migrations.TrialSafety
                     b.Property<Guid>("StudyId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("SuspectDrug")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<string>("Term")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateOnly?>("TherapyFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("TherapyTo")
+                        .HasColumnType("date");
 
                     b.HasKey("Id");
 
@@ -125,6 +165,14 @@ namespace BrightPAS.Modules.Studies.Migrations.TrialSafety
 
                     b.Property<bool>("FollowUp")
                         .HasColumnType("bit");
+
+                    b.Property<string>("Method")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Recipient")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("Reference")
                         .HasMaxLength(100)

@@ -28,6 +28,9 @@ public static class Research2Endpoints
     public sealed record ExportBody(Guid StudyId, bool WithVisits, ExportOptions? Export);
     public sealed record OmopBody(DateOnly From, DateOnly To, ExportOptions? Export);
     public sealed record DecideBody(bool Approve, DateOnly? Until);
+    public sealed record CiomsBody(bool FollowUp, ExportOptions? Export);
+    /// <summary>Email the CIOMS form (0.90): to Medsafe CARM, the sponsor or ethics; Draft = an Outlook draft to check and send yourself.</summary>
+    public sealed record CiomsMailBody(string To, ReportTo ReportTo, bool FollowUp, bool Draft, string? Note);
 
     static async Task<IResult> StudiesAsync(StdDbContext std) =>
         Results.Ok(await std.Studies.AsNoTracking().Where(s => s.Status != StudyStatus.Completed && s.Status != StudyStatus.Stopped).OrderBy(s => s.Number).Select(s => new StudyPick(s.Id, s.Number, s.ShortTitle)).ToListAsync());
@@ -35,6 +38,21 @@ public static class Research2Endpoints
     static async Task<IResult> ParticipantsAsync(Guid studyId, StdDbContext std) =>
         Results.Ok(await std.Participants.AsNoTracking().Where(p => p.StudyId == studyId && p.Status != ParticipantStatus.Screening && p.Status != ParticipantStatus.ScreenFailed)
             .OrderBy(p => p.StudyNumber).Select(p => new ParticipantPick(p.Id, p.StudyNumber, p.Status.ToString(), p.SamplesForFutureUse)).ToListAsync());
+
+    /// <summary>The CIOMS I content for an event: participant by study number, age at onset and sex only.</summary>
+    static async Task<BrightPAS.Web.Pdf.CiomsModel?> CiomsModelAsync(Guid id, bool followUp, IServiceProvider sp)
+    {
+        var e = await sp.GetRequiredService<AdverseEventService>().FindAsync(id);
+        if (e is null) return null;
+        var std = sp.GetRequiredService<StdDbContext>();
+        var study = await std.Studies.AsNoTracking().FirstAsync(x => x.Id == e.StudyId);
+        var part = await std.Participants.AsNoTracking().FirstAsync(x => x.Id == e.ParticipantId);
+        var p = await sp.GetRequiredService<BrightPAS.Modules.Patients.PatientsDbContext>().Patients.AsNoTracking().FirstOrDefaultAsync(x => x.Id == e.PatientId);
+        var site = await sp.GetRequiredService<BrightPAS.Core.Organisation.OrganisationService>().MainSiteAsync();
+        var sex = p?.Sex switch { BrightPAS.Modules.Patients.BirthSex.Female => "Female", BrightPAS.Modules.Patients.BirthSex.Male => "Male", BrightPAS.Modules.Patients.BirthSex.Indeterminate => "Indeterminate", _ => "Not known" };
+        int? age = p is null ? null : BrightPAS.Core.NzTime.Age(p.DateOfBirth, e.Onset);
+        return new(e, study, part.StudyNumber, age, sex, site?.Org.Name ?? "BrightPAS site", null, sp.GetRequiredService<TimeProvider>().GetUtcNow(), followUp);
+    }
 
     public static void MapResearch2Endpoints(this IEndpointRouteBuilder app)
     {
@@ -53,6 +71,37 @@ public static class Research2Endpoints
             !Enum.IsDefined(e.Outcome) ? Done("Choose the outcome.") : Done(await svc.OutcomeAsync(id, e, Me(u)))).RequireAuthorization(Permissions.TsafWrite);
         ae.MapPost("/{id:guid}/reports", async (Guid id, AeReportEdit e, ClaimsPrincipal u, AdverseEventService svc) =>
             !Enum.IsDefined(e.To) ? Done("Choose who it was sent to.") : Done(await svc.ReportAsync(id, e, Me(u)))).RequireAuthorization(Permissions.TsafReport);
+        // 0.90: CIOMS I form – details, PDF download, email (or Outlook draft) to Medsafe CARM / sponsor / ethics, recorded as sent.
+        ae.MapGet("/{id:guid}", async (Guid id, AdverseEventService svc) => await svc.FindAsync(id) is { } x ? Results.Ok(x) : Results.NotFound()).RequireAuthorization(Permissions.TsafAny);
+        ae.MapPost("/{id:guid}/drug", async (Guid id, AeDrugEdit e, ClaimsPrincipal u, AdverseEventService svc) => Done(await svc.DrugAsync(id, e, Me(u)))).RequireAuthorization(Permissions.TsafWrite);
+        ae.MapPost("/{id:guid}/cioms", async (Guid id, CiomsBody b, ClaimsPrincipal u, IServiceProvider sp, SecureExportService export) =>
+        {
+            if (await CiomsModelAsync(id, b.FollowUp, sp) is not { } m) return Results.NotFound();
+            return await export.ExportPdfAsync((b.Export ?? new(true, null)) with { Format = "pdf" }, $"CIOMS-{m.Event.Number}", pw => BrightPAS.Web.Pdf.CiomsPdf.Render(m, pw), Me(u), "CiomsForm", m.Event.PatientId.ToString());
+        }).RequireAuthorization(Permissions.TsafReport);
+        ae.MapPost("/{id:guid}/cioms/email", async (Guid id, CiomsMailBody b, ClaimsPrincipal u, IServiceProvider sp, AdverseEventService svc,
+            BrightPAS.Modules.Estimates.IEstimateMailer mailer, BrightPAS.Modules.Reminders.ReminderService reminders) =>
+        {
+            if (!Enum.IsDefined(b.ReportTo)) return Done("Choose who it goes to.");
+            if (string.IsNullOrWhiteSpace(b.To) || !System.Net.Mail.MailAddress.TryCreate(b.To.Trim(), out var to) || to.Address.Length > 200) return Done("Give a valid email address.");
+            if (await CiomsModelAsync(id, b.FollowUp, sp) is not { } m) return Results.NotFound();
+            var pdf = BrightPAS.Web.Pdf.CiomsPdf.Render(m, null); // de-identified (study number, age, sex) – the regulator must be able to open it
+            var e = m.Event;
+            var subject = $"{(b.FollowUp ? "Follow-up" : "Initial")} CIOMS report {e.Number} – study {m.Study.Number}{(m.Study.RegistryId is { } rid ? " " + rid : "")}{(AdverseEventService.IsSusar(e) ? " – SUSAR" : "")}";
+            var body = $"Please find attached the CIOMS I suspect adverse reaction report {e.Number} for study {m.Study.Number} ({m.Study.ShortTitle}), sponsor {m.Study.Sponsor}.\n\n" +
+                $"Participant {m.StudyNumber}. Event: {e.Term}, onset {e.Onset:dd/MM/yyyy}.\n{(string.IsNullOrWhiteSpace(b.Note) ? "" : "\n" + b.Note.Trim() + "\n")}\nSent from BrightPAS by {Me(u)}, {m.Site}.";
+            var settings = await reminders.SettingsAsync();
+            var mail = new BrightPAS.Modules.Estimates.OutgoingEmail(settings.FromAddress ?? "brightpas@localhost", settings.FromName, to.Address, null, subject, body, $"CIOMS-{e.Number}.pdf", pdf);
+            if (b.Draft)
+            {
+                var eml = mailer.Draft(mail);
+                await svc.ReportAsync(id, new(b.ReportTo, b.FollowUp, null, null, "Outlook draft", to.Address), Me(u));
+                return Results.File(eml, "message/rfc822", $"CIOMS-{e.Number}.eml");
+            }
+            var sent = await mailer.SendAsync(mail, default);
+            if (!sent.Ok) return Done(sent.Error ?? "The email could not be sent.");
+            return Done(await svc.ReportAsync(id, new(b.ReportTo, b.FollowUp, null, null, "Email", to.Address), Me(u)));
+        }).RequireAuthorization(Permissions.TsafReport);
         ae.MapGet("/{id:guid}/text", async (Guid id, AdverseEventService svc) =>
             await svc.ReportTextAsync(id) is { } t ? Results.Ok(new { text = t }) : Results.NotFound()).RequireAuthorization(Permissions.TsafAny);
 

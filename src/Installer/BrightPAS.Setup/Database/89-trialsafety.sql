@@ -135,3 +135,112 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [tsaf].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053927_Cioms090'
+)
+BEGIN
+    ALTER TABLE [tsaf].[Reports] ADD [Method] nvarchar(30) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [tsaf].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053927_Cioms090'
+)
+BEGIN
+    ALTER TABLE [tsaf].[Reports] ADD [Recipient] nvarchar(200) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [tsaf].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053927_Cioms090'
+)
+BEGIN
+    ALTER TABLE [tsaf].[Events] ADD [Concomitant] nvarchar(1000) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [tsaf].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053927_Cioms090'
+)
+BEGIN
+    ALTER TABLE [tsaf].[Events] ADD [Dechallenge] nvarchar(14) NOT NULL DEFAULT N'';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [tsaf].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053927_Cioms090'
+)
+BEGIN
+    ALTER TABLE [tsaf].[Events] ADD [Dose] nvarchar(100) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [tsaf].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053927_Cioms090'
+)
+BEGIN
+    ALTER TABLE [tsaf].[Events] ADD [History] nvarchar(1000) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [tsaf].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053927_Cioms090'
+)
+BEGIN
+    ALTER TABLE [tsaf].[Events] ADD [Indication] nvarchar(200) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [tsaf].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053927_Cioms090'
+)
+BEGIN
+    ALTER TABLE [tsaf].[Events] ADD [Rechallenge] nvarchar(14) NOT NULL DEFAULT N'';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [tsaf].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053927_Cioms090'
+)
+BEGIN
+    ALTER TABLE [tsaf].[Events] ADD [Route] nvarchar(60) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [tsaf].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053927_Cioms090'
+)
+BEGIN
+    ALTER TABLE [tsaf].[Events] ADD [SuspectDrug] nvarchar(200) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [tsaf].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053927_Cioms090'
+)
+BEGIN
+    ALTER TABLE [tsaf].[Events] ADD [TherapyFrom] date NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [tsaf].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053927_Cioms090'
+)
+BEGIN
+    ALTER TABLE [tsaf].[Events] ADD [TherapyTo] date NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [tsaf].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225053927_Cioms090'
+)
+BEGIN
+    INSERT INTO [tsaf].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261225053927_Cioms090', N'10.0.16');
+END;
+
+COMMIT;
+GO
+

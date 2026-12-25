@@ -76,6 +76,8 @@ public enum Causality { NotRelated = 1, Unlikely = 2, Possible = 3, Probable = 4
 public enum AeOutcome { Ongoing = 1, Recovered = 2, RecoveredWithSequelae = 3, Fatal = 4, Unknown = 5 }
 public enum Regulator { Medsafe = 1, Tga = 2, Mhra = 3, Fda = 4, Ema = 5 }
 public enum ReportTo { Sponsor = 1, Regulator = 2, Ethics = 3 }
+/// <summary>CIOMS I questions 20–21: did the reaction stop when the medicine stopped / come back when it restarted.</summary>
+public enum YesNoNa { Unknown = 0, Yes = 1, No = 2, NotApplicable = 3 }
 
 public sealed class AdverseEvent
 {
@@ -101,6 +103,17 @@ public sealed class AdverseEvent
     public DateTimeOffset RecordedAt { get; set; }
     public required string RecordedBy { get; set; }
     public List<AeReport> Reports { get; set; } = [];
+    // CIOMS I details (0.90): the suspect medicine, therapy dates, dechallenge/rechallenge, other medicines and history.
+    public string? SuspectDrug { get; set; }
+    public string? Dose { get; set; }
+    public string? Route { get; set; }
+    public string? Indication { get; set; }
+    public DateOnly? TherapyFrom { get; set; }
+    public DateOnly? TherapyTo { get; set; }
+    public YesNoNa Dechallenge { get; set; }
+    public YesNoNa Rechallenge { get; set; }
+    public string? Concomitant { get; set; }
+    public string? History { get; set; }
 }
 
 public sealed class AeReport
@@ -112,6 +125,9 @@ public sealed class AeReport
     public DateTimeOffset SentAt { get; set; }
     public string? Reference { get; set; }
     public required string SentBy { get; set; }
+    /// <summary>How it went (0.90): Email, Outlook draft, CARM web form, Ethics RM, EFT, sponsor portal, other.</summary>
+    public string? Method { get; set; }
+    public string? Recipient { get; set; }
 }
 
 public sealed class TsafCounter { public int Id { get; set; } = 1; public int Next { get; set; } = 1; }
@@ -130,9 +146,12 @@ public sealed class TsafDbContext(DbContextOptions<TsafDbContext> options) : DbC
         {
             e.ToTable("Events"); e.HasIndex(x => x.Number).IsUnique(); e.HasIndex(x => new { x.StudyId, x.Onset }); e.HasIndex(x => x.PatientId);
             e.Property(x => x.Number).HasMaxLength(20); e.Property(x => x.Description).HasMaxLength(2000); e.Property(x => x.ActionTaken).HasMaxLength(500);
+            e.Property(x => x.SuspectDrug).HasMaxLength(200); e.Property(x => x.Dose).HasMaxLength(100); e.Property(x => x.Route).HasMaxLength(60); e.Property(x => x.Indication).HasMaxLength(200);
+            e.Property(x => x.Dechallenge).HasConversion<string>().HasMaxLength(14); e.Property(x => x.Rechallenge).HasConversion<string>().HasMaxLength(14);
+            e.Property(x => x.Concomitant).HasMaxLength(1000); e.Property(x => x.History).HasMaxLength(1000);
             e.HasMany(x => x.Reports).WithOne().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
         });
-        b.Entity<AeReport>(e => { e.ToTable("Reports"); e.Property(x => x.Reference).HasMaxLength(100); });
+        b.Entity<AeReport>(e => { e.ToTable("Reports"); e.Property(x => x.Reference).HasMaxLength(100); e.Property(x => x.Method).HasMaxLength(30); e.Property(x => x.Recipient).HasMaxLength(200); });
         b.Entity<TsafCounter>(e => { e.ToTable("Counter"); e.Property(x => x.Id).ValueGeneratedNever(); e.HasData(new TsafCounter { Id = 1, Next = 1 }); });
     }
 }

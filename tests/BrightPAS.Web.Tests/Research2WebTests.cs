@@ -85,6 +85,25 @@ public class Research2WebTests(PasWebFactory factory) : IClassFixture<PasWebFact
         Assert.Equal(HttpStatusCode.OK, (await research.PostAsJsonAsync($"/api/trialsafety/{aeId}/reports", new { to = "Sponsor" })).StatusCode);
         Assert.True((await (await research.GetAsync($"/api/trialsafety?studyId={sid}")).Json())[0].GetProperty("susar").GetBoolean());
 
+        // 0.90 CIOMS form: medicine details, PDF (protected by policy), Outlook draft to Medsafe CARM recorded as sent; email needs the mail server
+        Assert.Equal(HttpStatusCode.BadRequest, (await research.PostAsJsonAsync($"/api/trialsafety/{aeId}/drug", new { therapyFrom = "2026-01-10", therapyTo = "2026-01-09", dechallenge = "Yes", rechallenge = "Unknown" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await research.PostAsJsonAsync($"/api/trialsafety/{aeId}/drug", new { suspectDrug = "Drug X", dose = "10 mg", route = "Oral", therapyFrom = "2026-01-10", dechallenge = "Yes", rechallenge = "NotApplicable" })).StatusCode);
+        Assert.Equal("Drug X", (await (await research.GetAsync($"/api/trialsafety/{aeId}")).Json()).GetProperty("suspectDrug").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await nurse.PostAsJsonAsync($"/api/trialsafety/{aeId}/cioms", new { followUp = false, export = new { protect = true, password = "Cioms-Test-2026!" } })).StatusCode);
+        var cioms = await research.PostAsJsonAsync($"/api/trialsafety/{aeId}/cioms", new { followUp = false, export = new { protect = true, password = "Cioms-Test-2026!" } });
+        Assert.Equal(HttpStatusCode.OK, cioms.StatusCode);
+        Assert.Equal("application/pdf", cioms.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(HttpStatusCode.BadRequest, (await research.PostAsJsonAsync($"/api/trialsafety/{aeId}/cioms/email", new { to = "not an address", reportTo = "Regulator", followUp = false, draft = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await research.PostAsJsonAsync($"/api/trialsafety/{aeId}/cioms/email", new { to = "carmreport@health.govt.nz", reportTo = "Regulator", followUp = false, draft = false })).StatusCode); // email off
+        var draft = await research.PostAsJsonAsync($"/api/trialsafety/{aeId}/cioms/email", new { to = "carmreport@health.govt.nz", reportTo = "Regulator", followUp = false, draft = true });
+        Assert.Equal(HttpStatusCode.OK, draft.StatusCode);
+        var eml = await draft.Content.ReadAsStringAsync();
+        Assert.Contains("carmreport@health.govt.nz", eml);
+        Assert.Contains("X-Unsent: 1", eml);
+        var row = (await (await research.GetAsync($"/api/trialsafety?studyId={sid}")).Json())[0];
+        Assert.True(row.GetProperty("regulatorSent").GetBoolean());
+        Assert.Contains(row.GetProperty("reports").EnumerateArray(), r => r.GetProperty("method").GetString() == "Outlook draft" && r.GetProperty("recipient").GetString() == "carmreport@health.govt.nz");
+
         // Trial medicines: nurses can't see kits; only pharmacists and doctors unblind
         Assert.Equal(HttpStatusCode.Forbidden, (await nurse.GetAsync($"/api/trialmeds/kits?studyId={sid}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await pharm.PostAsJsonAsync("/api/trialmeds/receive", new { studyId = sid, kitNumbers = new[] { "W1", "W2" }, treatment = "Drug X", units = 1, location = "Fridge" })).StatusCode);

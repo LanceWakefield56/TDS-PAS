@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { api, errText, formatDate, nzDateTime, Perm, todayIso } from '../api';
+import { api, downloadPost, errText, formatDate, nzDateTime, Perm, todayIso } from '../api';
 import { useSession } from '../App';
 import ExportButton from '../components/ExportButton';
 import Modal from '../components/Modal';
@@ -71,6 +71,7 @@ export function TrialSafety() {
   const [outcome, setOutcome] = useState<any>(null);
   const [report, setReport] = useState<any>(null);
   const [text, setText] = useState<string | null>(null);
+  const [cioms, setCioms] = useState<any>(null);
   const load = useCallback(() => {
     api<any[]>(`/api/trialsafety?open=${openOnly}${study ? `&studyId=${study}` : ''}`).then(setList).catch((e) => setError(errText(e)));
   }, [study, openOnly]);
@@ -98,12 +99,14 @@ export function TrialSafety() {
               <button className="btn btn-light btn-small" onClick={() => api<any>(`/api/trialsafety/${e.id}/text`).then((r) => setText(r.text)).catch((x) => setError(errText(x)))}>{tx('Report text')}</button>
               {write && <button className="btn btn-light btn-small" onClick={() => setOutcome(e)}>{tx('Outcome')}</button>}
               {can(Perm.TsafReport) && e.serious && <button className="btn btn-light btn-small" onClick={() => setReport(e)}>{tx('Record report sent')}</button>}
+              {can(Perm.TsafReport) && <button className="btn btn-light btn-small" onClick={() => setCioms(e)}>{tx('CIOMS form')}</button>}
             </div></td></tr>)}
         </Table>
       </section>
       {add && <AeEditor studies={studies} onClose={() => setAdd(false)} onSaved={() => { setAdd(false); load(); }} />}
       {outcome && <AeOutcomeEditor ev={outcome} onClose={() => setOutcome(null)} onSaved={() => { setOutcome(null); load(); }} />}
       {report && <AeReportEditor ev={report} onClose={() => setReport(null)} onSaved={() => { setReport(null); load(); }} />}
+      {cioms && <CiomsPanel ev={cioms} canWrite={write} onClose={() => { setCioms(null); load(); }} />}
       {text && <Modal title={tx('Adverse event report')} onClose={() => setText(null)} wide><pre className="report-text" tabIndex={0}>{text}</pre></Modal>}
     </div>
   );
@@ -144,6 +147,77 @@ function AeEditor({ studies, onClose, onSaved }: { studies: Pick[]; onClose: () 
   );
 }
 
+const yesNo: [string, string][] = [['Unknown', 'Not known'], ['Yes', 'Yes'], ['No', 'No'], ['NotApplicable', 'Not applicable']];
+
+/** CIOMS I form (0.90): suspect medicine details, PDF download, and email or Outlook draft to Medsafe CARM, the sponsor or ethics. */
+function CiomsPanel({ ev, canWrite, onClose }: { ev: any; canWrite: boolean; onClose: () => void }) {
+  const [f, setF] = useState<any>(null);
+  const [mail, setMail] = useState<any>({ to: 'carmreport@health.govt.nz', reportTo: 'Regulator', followUp: false, note: '' });
+  const [error, setError] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    api<any>(`/api/trialsafety/${ev.id}`).then((x) => setF({ suspectDrug: x.suspectDrug ?? '', dose: x.dose ?? '', route: x.route ?? '', indication: x.indication ?? '', therapyFrom: x.therapyFrom ?? '', therapyTo: x.therapyTo ?? '',
+      dechallenge: x.dechallenge ?? 'Unknown', rechallenge: x.rechallenge ?? 'Unknown', concomitant: x.concomitant ?? '', history: x.history ?? '' })).catch((e) => setError(errText(e)));
+  }, [ev.id]);
+  const set = (k: string, v: unknown) => setF((x: any) => ({ ...x, [k]: v }));
+  const blank = (v: string) => (v ? v : null);
+  const saveDetails = async () => {
+    setError(null); setMsg(null);
+    try {
+      await api(`/api/trialsafety/${ev.id}/drug`, { body: { suspectDrug: blank(f.suspectDrug), dose: blank(f.dose), route: blank(f.route), indication: blank(f.indication), therapyFrom: blank(f.therapyFrom), therapyTo: blank(f.therapyTo),
+        dechallenge: f.dechallenge, rechallenge: f.rechallenge, concomitant: blank(f.concomitant), history: blank(f.history) } });
+      setMsg(tx('Medicine details saved.'));
+    } catch (e) { setError(errText(e)); }
+  };
+  const send = async (draft: boolean) => {
+    setError(null); setMsg(null);
+    const body = { to: mail.to, reportTo: mail.reportTo, followUp: mail.followUp, draft, note: blank(mail.note) };
+    try {
+      if (draft) { const name = await downloadPost(`/api/trialsafety/${ev.id}/cioms/email`, body); setMsg(tx('Outlook draft saved ({0}) – open it, check it and send it from Outlook. It is recorded as sent.', name)); }
+      else { await api(`/api/trialsafety/${ev.id}/cioms/email`, { body }); setMsg(tx('CIOMS form emailed to {0} and recorded as sent.', mail.to)); }
+    } catch (e) { setError(errText(e)); }
+  };
+  return (
+    <Modal title={`${tx('CIOMS form')} ${ev.number}`} onClose={onClose} wide>
+      <p className="small muted">{tx('The CIOMS I form is the international suspect adverse reaction report that Medsafe (CARM), sponsors and most regulators accept. The participant is shown by study number, age and sex only. In New Zealand the sponsor normally reports SUSARs to Medsafe – check the study\'s safety plan.')}</p>
+      {f && <section className="stack">
+        <h2>{tx('Suspect medicine')}</h2>
+        <div className="row">
+          <label>{tx('Suspect medicine (generic name)')}<input value={f.suspectDrug} onChange={(e) => set('suspectDrug', e.target.value)} maxLength={200} placeholder={tx('Blank = the study\'s investigational product (blinded)')} /></label>
+          <label>{tx('Daily dose')}<input value={f.dose} onChange={(e) => set('dose', e.target.value)} maxLength={100} /></label>
+          <label>{tx('Route')}<input value={f.route} onChange={(e) => set('route', e.target.value)} maxLength={60} /></label>
+        </div>
+        <div className="row">
+          <label>{tx('Indication')}<input value={f.indication} onChange={(e) => set('indication', e.target.value)} maxLength={200} /></label>
+          <label>{tx('Therapy from')}<input type="date" value={f.therapyFrom} onChange={(e) => set('therapyFrom', e.target.value)} /></label>
+          <label>{tx('Therapy to (blank = continuing)')}<input type="date" value={f.therapyTo} onChange={(e) => set('therapyTo', e.target.value)} /></label>
+        </div>
+        <div className="row">
+          <label>{tx('Did it stop when the medicine stopped?')}<select value={f.dechallenge} onChange={(e) => set('dechallenge', e.target.value)}>{yesNo.map(([k, t]) => <option key={k} value={k}>{tx(t)}</option>)}</select></label>
+          <label>{tx('Did it come back when restarted?')}<select value={f.rechallenge} onChange={(e) => set('rechallenge', e.target.value)}>{yesNo.map(([k, t]) => <option key={k} value={k}>{tx(t)}</option>)}</select></label>
+        </div>
+        <label>{tx('Other medicines and dates')}<textarea value={f.concomitant} onChange={(e) => set('concomitant', e.target.value)} maxLength={1000} /></label>
+        <label>{tx('Other relevant history')}<textarea value={f.history} onChange={(e) => set('history', e.target.value)} maxLength={1000} /></label>
+        {canWrite && <div className="row"><button className="btn" onClick={saveDetails}>{tx('Save medicine details')}</button></div>}
+      </section>}
+      <section className="stack">
+        <h2>{tx('Send the form')}</h2>
+        <label className="check"><input type="checkbox" checked={mail.followUp} onChange={(e) => setMail({ ...mail, followUp: e.target.checked })} />{tx('Follow-up report')}</label>
+        <ExportButton label={tx('Download CIOMS form (PDF)')} path={`/api/trialsafety/${ev.id}/cioms`} body={{ followUp: mail.followUp }} formats={['pdf']} />
+        <div className="row">
+          <label>{tx('Email to')}<input type="email" value={mail.to} onChange={(e) => setMail({ ...mail, to: e.target.value })} maxLength={200} /></label>
+          <label>{tx('Counts as the report to')}<select value={mail.reportTo} onChange={(e) => setMail({ ...mail, reportTo: e.target.value })}>{['Regulator', 'Sponsor', 'Ethics'].map((s) => <option key={s} value={s}>{tx(s)}</option>)}</select></label>
+        </div>
+        <label>{tx('Note in the email (optional)')}<input value={mail.note} onChange={(e) => setMail({ ...mail, note: e.target.value })} maxLength={500} /></label>
+        <p className="small muted">{tx('Medsafe also takes the form through the NZ adverse reaction web form (attach the PDF), Ethics RM with the protocol number, or EFT – download the PDF and record the report as sent.')}</p>
+        <div className="row"><button className="btn btn-primary" onClick={() => send(false)}>{tx('Email the CIOMS form')}</button><button className="btn btn-light" onClick={() => send(true)}>{tx('Make an Outlook draft')}</button></div>
+      </section>
+      <Note error={error} msg={msg} />
+      <div className="row"><button className="btn btn-light" onClick={onClose}>{tx('Close')}</button></div>
+    </Modal>
+  );
+}
+
 function AeOutcomeEditor({ ev, onClose, onSaved }: { ev: any; onClose: () => void; onSaved: () => void }) {
   const [f, setF] = useState<any>({ outcome: ev.outcome, resolvedOn: todayIso(), actionTaken: '' });
   const [error, setError] = useState<string | null>(null);
@@ -163,9 +237,9 @@ function AeOutcomeEditor({ ev, onClose, onSaved }: { ev: any; onClose: () => voi
 }
 
 function AeReportEditor({ ev, onClose, onSaved }: { ev: any; onClose: () => void; onSaved: () => void }) {
-  const [f, setF] = useState<any>({ to: ev.sponsorSent ? 'Regulator' : 'Sponsor', followUp: false, sentAt: '', reference: '' });
+  const [f, setF] = useState<any>({ to: ev.sponsorSent ? 'Regulator' : 'Sponsor', followUp: false, sentAt: '', reference: '', method: '' });
   const [error, setError] = useState<string | null>(null);
-  const save = () => api(`/api/trialsafety/${ev.id}/reports`, { method: 'POST', body: { to: f.to, followUp: f.followUp, sentAt: iso(f.sentAt), reference: f.reference || null } })
+  const save = () => api(`/api/trialsafety/${ev.id}/reports`, { method: 'POST', body: { to: f.to, followUp: f.followUp, sentAt: iso(f.sentAt), reference: f.reference || null, method: f.method || null } })
     .then(onSaved).catch((e) => setError(errText(e)));
   return (
     <Modal title={`${tx('Record report sent')} ${ev.number}`} onClose={onClose}>
@@ -175,6 +249,7 @@ function AeReportEditor({ ev, onClose, onSaved }: { ev: any; onClose: () => void
       </div>
       <div className="row">
         <label>{tx('Their reference')}<input value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} /></label>
+        <label>{tx('How it was sent')}<select value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}><option value="">—</option>{['CARM web form', 'Ethics RM', 'EFT', 'Sponsor portal', 'Email', 'Other'].map((m) => <option key={m} value={m}>{tx(m)}</option>)}</select></label>
         <label className="check"><input type="checkbox" checked={f.followUp} onChange={(e) => setF({ ...f, followUp: e.target.checked })} />{tx('Follow-up report')}</label>
       </div>
       <Note error={error} />

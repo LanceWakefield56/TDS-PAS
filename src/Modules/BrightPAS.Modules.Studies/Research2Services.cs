@@ -27,7 +27,10 @@ internal static class R2
 public sealed record AeEdit(Guid ParticipantId, string Term, string? Description, DateOnly Onset, DateTimeOffset? AwareAt, AeSeverity Severity, bool Serious, string? SeriousReason,
     Causality Causality, bool Expected, string? ActionTaken, Regulator? Regulator);
 public sealed record AeOutcomeEdit(AeOutcome Outcome, DateOnly? ResolvedOn, string? ActionTaken);
-public sealed record AeReportEdit(ReportTo To, bool FollowUp, DateTimeOffset? SentAt, string? Reference);
+public sealed record AeReportEdit(ReportTo To, bool FollowUp, DateTimeOffset? SentAt, string? Reference, string? Method = null, string? Recipient = null);
+/// <summary>CIOMS I suspect-medicine details for an adverse event (0.90).</summary>
+public sealed record AeDrugEdit(string? SuspectDrug, string? Dose, string? Route, string? Indication, DateOnly? TherapyFrom, DateOnly? TherapyTo, YesNoNa Dechallenge, YesNoNa Rechallenge,
+    string? Concomitant, string? History);
 public sealed record AeRow(Guid Id, string Number, Guid StudyId, string Study, string StudyNumber, string Term, DateOnly Onset, DateTimeOffset AwareAt, string Severity, bool Serious,
     string Causality, bool Expected, bool Susar, string Outcome, string? Regulator, DateTimeOffset? SponsorDue, DateTimeOffset? RegulatorDue, bool SponsorSent, bool RegulatorSent,
     bool EthicsSent, IReadOnlyList<string> Overdue, IReadOnlyList<AeReport> Reports);
@@ -105,11 +108,33 @@ public sealed class AdverseEventService(TsafDbContext db, StdDbContext std, Audi
         if (sent > clock.GetUtcNow().AddMinutes(5)) return ["The sent time can't be in the future."];
         if (sent < ae.AwareAt.AddDays(-1)) return ["It can't have been sent before the team knew of it."];
         if (e.To == ReportTo.Regulator && ae.Regulator is null) return ["Choose the regulator on the event first."];
-        db.Reports.Add(new AeReport { EventId = ae.Id, To = e.To, FollowUp = e.FollowUp, SentAt = sent, Reference = St.Trim(e.Reference, 100), SentBy = user });
+        db.Reports.Add(new AeReport { EventId = ae.Id, To = e.To, FollowUp = e.FollowUp, SentAt = sent, Reference = St.Trim(e.Reference, 100), SentBy = user, Method = St.Trim(e.Method, 30), Recipient = St.Trim(e.Recipient, 200) });
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(user, "Report", "AdverseEvent", ae.Id.ToString(), ae.PatientId.ToString(), $"{ae.Number} to {e.To}{(e.FollowUp ? " (follow-up)" : "")}", ct: ct);
         return [];
     }
+
+    /// <summary>Medsafe's address for CIOMS forms and other adverse reaction reports (CARM, Dunedin).</summary>
+    public const string MedsafeCarmEmail = "carmreport@health.govt.nz";
+
+    /// <summary>Saves the CIOMS I suspect-medicine details. The therapy may not start after the reaction ends or end before it starts.</summary>
+    public async Task<IReadOnlyList<string>> DrugAsync(Guid id, AeDrugEdit e, string user, CancellationToken ct = default)
+    {
+        var ae = await db.Events.FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (ae is null) return ["That event no longer exists."];
+        if (!Enum.IsDefined(e.Dechallenge) || !Enum.IsDefined(e.Rechallenge)) return ["Answer the stop and restart questions."];
+        var today = NzTime.Today(clock);
+        if (e.TherapyFrom > today || e.TherapyTo > today) return ["Therapy dates can't be in the future."];
+        if (e.TherapyFrom is { } f && e.TherapyTo is { } t && t < f) return ["The therapy can't end before it started."];
+        (ae.SuspectDrug, ae.Dose, ae.Route, ae.Indication, ae.TherapyFrom, ae.TherapyTo, ae.Dechallenge, ae.Rechallenge, ae.Concomitant, ae.History) =
+            (St.Trim(e.SuspectDrug, 200), St.Trim(e.Dose, 100), St.Trim(e.Route, 60), St.Trim(e.Indication, 200), e.TherapyFrom, e.TherapyTo, e.Dechallenge, e.Rechallenge, St.Trim(e.Concomitant, 1000), St.Trim(e.History, 1000));
+        await db.SaveChangesAsync(ct);
+        await audit.WriteAsync(user, "Update", "AdverseEvent", ae.Id.ToString(), ae.PatientId.ToString(), $"{ae.Number} CIOMS medicine details", ct: ct);
+        return [];
+    }
+
+    public async Task<AdverseEvent?> FindAsync(Guid id, CancellationToken ct = default) =>
+        await db.Events.AsNoTracking().Include(x => x.Reports).FirstOrDefaultAsync(x => x.Id == id, ct);
 
     public async Task<IReadOnlyList<AeRow>> ListAsync(Guid? studyId, bool openOnly, CancellationToken ct = default)
     {
