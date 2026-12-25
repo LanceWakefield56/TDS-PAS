@@ -361,6 +361,7 @@ public sealed class EmrService(EmrDbContext db, AuditWriter audit, TimeProvider 
         _ => null,
     };
 
+    /// <summary>Records vital signs after checking they are possible values, and works out the early warning score.</summary>
     public async Task<(Observation? Obs, IReadOnlyList<string> Errors)> ObserveAsync(Guid episodeId, ObservationRequest r, string user, CancellationToken ct = default)
     {
         var e = await OpenAsync(episodeId, ct);

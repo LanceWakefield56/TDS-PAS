@@ -9,6 +9,7 @@ public sealed class ServerProbes(SecurityTestOptions o, SecurityReport r, IProce
     private const string Iis = "Web server (IIS)";
     private const string Files = "Files and permissions";
 
+    /// <summary>The PowerShell that collects security facts from Windows and IIS. It only reads.</summary>
     public static string Script(string site, string pool, string installDir, string dataDir) => """
         $out = [ordered]@{}
         function Put($k, $v) { $out[$k] = "$v" }
@@ -58,6 +59,7 @@ public sealed class ServerProbes(SecurityTestOptions o, SecurityReport r, IProce
 
     private static string Q(string v) => "'" + v.Replace("'", "''") + "'";
 
+    /// <summary>Security checks of Windows and IIS: runs the script and judges each fact.</summary>
     public async Task RunAsync(CancellationToken ct)
     {
         if (!OperatingSystem.IsWindows())

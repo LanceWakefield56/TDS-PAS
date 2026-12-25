@@ -122,6 +122,7 @@ public sealed class WarehouseService(DwDbContext db, TimeProvider clock)
         return [.. facts.Values];
     }
 
+    /// <summary>Loads the reporting warehouse for a period, replacing what was there, so it can be run again safely.</summary>
     public async Task<LoadResult> LoadAsync(IReportData data, DateOnly fromDay, DateOnly toDay, string user, CancellationToken ct = default)
     {
         if (toDay < fromDay || toDay.DayNumber - fromDay.DayNumber > 3660) return new(0, 0, ["Pick a range of up to 10 years, start before end."]);

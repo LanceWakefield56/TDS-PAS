@@ -68,6 +68,7 @@ public sealed class HealthLinkService(LettersDbContext db, PatientsDbContext pat
 
     public async Task<(bool Ok, string Message)> SendAsync(Guid letterId, string user, CancellationToken ct = default) => await SendAsync(letterId, user, null, ct);
 
+    /// <summary>Sends a final letter to a GP through HealthLink. Stops when it is not the patient's own practice, unless a reason is given, or when an attachment names another patient.</summary>
     public async Task<(bool Ok, string Message)> SendAsync(Guid letterId, string user, string? overrideReason, CancellationToken ct = default)
     {
         var l = await db.Letters.SingleOrDefaultAsync(x => x.Id == letterId, ct);

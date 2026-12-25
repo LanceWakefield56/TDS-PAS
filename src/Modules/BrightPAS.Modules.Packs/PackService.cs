@@ -31,6 +31,7 @@ public sealed class PackService(PackDbContext db, PatientsDbContext patients, Au
         return [];
     }
 
+    /// <summary>Saves a specialty pack form and works out its score and warnings.</summary>
     public async Task<(PackRecord? Record, IReadOnlyList<string> Errors)> SaveAsync(PackInput r, string user, CancellationToken ct = default)
     {
         var pack = PackCatalogue.Find(r.Pack ?? "");

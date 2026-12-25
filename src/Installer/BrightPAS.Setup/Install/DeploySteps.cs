@@ -120,6 +120,7 @@ public sealed class HostingBundleStep : IInstallStep
         "Repair it: run 'dotnet-hosting-10.x.x-win.exe' and choose Repair (or Settings → Apps → 'Microsoft .NET … Windows Server Hosting' → Modify → Repair), " +
         "then open an administrator command prompt and run 'iisreset'. Or put the installer next to Setup.exe and run Setup again – it repairs automatically.";
 
+    /// <summary>Installs the .NET hosting bundle that IIS needs, from the file next to Setup or from the internet, unless it is there already.</summary>
     public async Task<StepResult> RunAsync(InstallContext c, CancellationToken ct)
     {
         if (!c.Probe.IsWindows) return StepResult.Skip("Not running on Windows.");
@@ -177,6 +178,7 @@ public sealed class VcRedistStep : IInstallStep
     public string Name => "Install the Visual C++ Redistributable";
     public string Description => "Needed only for reading the text in scanned documents. The rest of BrightPAS works without it.";
 
+    /// <summary>Installs the Visual C++ runtime that OCR needs, unless it is there already.</summary>
     public async Task<StepResult> RunAsync(InstallContext c, CancellationToken ct)
     {
         if (!c.Probe.IsWindows) return StepResult.Skip("Not running on Windows.");
@@ -215,6 +217,7 @@ public sealed class AppDatabaseLoginStep : IInstallStep
     public string Name => "Create the application's database login";
     public string Description => "The web application gets its own login that can read and write data but cannot change or drop tables.";
 
+    /// <summary>Creates or refreshes the database login the web site uses, with only the rights it needs. On one server it is the site's own Windows account, with no password; otherwise a SQL login with a new random password.</summary>
     public async Task<StepResult> RunAsync(InstallContext c, CancellationToken ct)
     {
         if (c.Options.SkipWeb) return StepResult.Skip("Skipped by option --skip-web.");
@@ -321,6 +324,7 @@ public sealed class AppDatabaseLoginStep : IInstallStep
 /// <summary>Extracts the web package file by file, retrying files that are briefly locked or read-only.</summary>
 public static class WebFiles
 {
+    /// <summary>Unpacks a zip over the web folder. Retries files that are still in use and refuses paths that point outside the folder.</summary>
     public static async Task<int> ExtractWithRetryAsync(string zipPath, string targetDir, IInstallLog log, CancellationToken ct, int attempts = 6)
     {
         var root = Path.GetFullPath(targetDir) + Path.DirectorySeparatorChar;
@@ -362,6 +366,7 @@ public sealed class DeployWebFilesStep : IInstallStep
     public string Name => "Install the PAS web application files";
     public string Description => "Copies the web application, writes its protected settings file and restricts folder access.";
 
+    /// <summary>Puts the new web site files in place, keeping the old ones so the upgrade can be rolled back.</summary>
     public async Task<StepResult> RunAsync(InstallContext c, CancellationToken ct)
     {
         if (!c.Probe.IsWindows) return StepResult.Skip("Not running on Windows.");

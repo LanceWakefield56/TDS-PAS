@@ -62,6 +62,7 @@ public sealed class DowntimePack(IServiceProvider sp, LicenceCache licence, Time
     private bool Has(string module) => licence.Status.AccessTo(module) != ModuleAccess.None;
     private static string C(string? s) => s is null ? "" : s.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? $"\"{s.Replace("\"", "\"\"", StringComparison.Ordinal)}\"" : s;
 
+    /// <summary>Makes the lists staff need on paper when BrightPAS is not available.</summary>
     public async Task<IReadOnlyList<SecureExportService.ExportFile>> FilesAsync(CancellationToken ct = default)
     {
         var now = clock.GetUtcNow();

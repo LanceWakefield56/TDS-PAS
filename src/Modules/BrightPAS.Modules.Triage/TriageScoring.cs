@@ -99,6 +99,7 @@ public static class TriageScoring
         ["questionnaire"] = "Pre-admission questionnaire completed",
     };
 
+    /// <summary>Works out the triage scores, matching rules, medicine advice and suggested outcome from the known facts. Pure: change scoring here only, with a test and clinical sign-off.</summary>
     public static TriageResult Calculate(TriageFacts input, RuleSet? rules, string procedure, string? anaesthetic, int? durationMinutes)
     {
         var r = new TriageResult();

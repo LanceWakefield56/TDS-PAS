@@ -66,6 +66,7 @@ public static class DicomScu
     /// <summary>Returned by DicomScu.QueryAsync.</summary>
     public sealed record RemoteStudy(string StudyUid, string PatientId, string PatientName, string? BirthDate, string? StudyDate, string? Accession, string? Description, string? Modalities, int? Images);
 
+    /// <summary>Asks another imaging system which studies it has for a patient (C-FIND).</summary>
     public static async Task<(IReadOnlyList<RemoteStudy> Studies, string? Error)> QueryAsync(DcmNode node, string ourAe, string? patientId, string? patientName, string? dates, string? accession, CancellationToken ct = default)
     {
         var found = new List<RemoteStudy>();

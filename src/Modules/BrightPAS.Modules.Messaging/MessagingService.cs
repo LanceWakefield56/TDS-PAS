@@ -127,6 +127,7 @@ public sealed partial class MessagingService(MsgDbContext db, PatientsDbContext 
 
     public string? SecretOf(Interface i) => i.Secret is { Length: > 0 } s ? Encoding.UTF8.GetString(cipher.Unprotect(s)) : null;
 
+    /// <summary>Saves an interface after checking that its connection, format and handler fit together. Secrets are encrypted and never sent back to the screen.</summary>
     public async Task<(Interface? Interface, IReadOnlyList<string> Errors)> SaveInterfaceAsync(InterfaceEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

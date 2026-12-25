@@ -1,3 +1,4 @@
+// Messaging › Mappings: link the fields of one message format to another and test it.
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, nzDateTime, Perm } from '../api';

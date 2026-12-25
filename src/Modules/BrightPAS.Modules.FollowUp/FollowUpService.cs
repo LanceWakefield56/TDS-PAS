@@ -84,6 +84,7 @@ public sealed class FollowUpService(FollowUpDbContext db, TheatreDbContext theat
         return 2;
     }
 
+    /// <summary>Saves a follow-up plan: which operations it is for and when patients are contacted.</summary>
     public async Task<(Plan? Plan, IReadOnlyList<string> Errors)> SavePlanAsync(Guid? id, PlanEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

@@ -64,6 +64,7 @@ public sealed class RenalService(RenDbContext db, PatientsDbContext patients, Au
         return (p, []);
     }
 
+    /// <summary>Records a dialysis session and works out how well it cleaned the blood, with warnings.</summary>
     public async Task<(RenSession? Session, IReadOnlyList<string> Errors)> SessionAsync(Guid renalId, SessionInput r, string user, CancellationToken ct = default)
     {
         var p = await db.Patients.SingleOrDefaultAsync(x => x.Id == renalId, ct);
@@ -387,6 +388,7 @@ public sealed class MedicineScoreService(MedDbContext db, PatientsDbContext pati
 {
     public static readonly string[] Kinds = ["Curb65", "Abcd2", "ChildPugh", "Egfr", "WellsPe"];
 
+    /// <summary>Works out a clinical score and stores the answers with it, so it can be checked later.</summary>
     public async Task<(MedScore? Score, IReadOnlyList<string> Errors)> ScoreAsync(ScoreInput r, string user, CancellationToken ct = default)
     {
         var p = await patients.Patients.AsNoTracking().SingleOrDefaultAsync(x => x.Id == r.PatientId, ct);

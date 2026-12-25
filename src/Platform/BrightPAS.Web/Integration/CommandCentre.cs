@@ -26,6 +26,7 @@ public sealed class CommandCentre(LicenceCache licence, IServiceProvider sp, Tim
 {
     private bool Has(string id) => licence.Status.AccessTo(id) == ModuleAccess.Full;
 
+    /// <summary>The live picture of the hospital: beds, emergency, theatre and discharges, for the hospitals the user may see.</summary>
     public async Task<CommandView> ViewAsync(Guid? siteId, IReadOnlyCollection<Guid>? allowedSites, CancellationToken ct = default)
     {
         var flow = sp.GetRequiredService<FlowService>();

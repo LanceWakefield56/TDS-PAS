@@ -153,6 +153,7 @@ public sealed class OrderService(OrdDbContext db, PatientsDbContext patients, Au
     public async Task<IReadOnlyList<OrdPathway>> PathwaysAsync(bool activeOnly, CancellationToken ct = default) =>
         await db.Pathways.AsNoTracking().Include(p => p.Steps.OrderBy(s => s.Day).ThenBy(s => s.Sort)).Where(p => !activeOnly || p.IsActive).OrderBy(p => p.Name).ToListAsync(ct);
 
+    /// <summary>Saves a care pathway template with its steps.</summary>
     public async Task<(OrdPathway? Pathway, IReadOnlyList<string> Errors)> SavePathwayAsync(PathwayInput r, string user, CancellationToken ct = default)
     {
         var e = new List<string>();

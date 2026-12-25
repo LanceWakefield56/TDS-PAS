@@ -170,6 +170,7 @@ public sealed class MedRecService(MrecDbContext db, PatientsDbContext patients, 
     private static RecSummary Summary(Reconciliation r) => new(r.Id, r.Stage.ToString(), r.SourcesChecked, r.Notes, r.CompletedAt, r.CompletedBy,
         r.Items.OrderBy(i => i.Decision).ThenBy(i => i.Medicine).Select(i => new RecItemView(i.Medicine, i.Dose, i.Decision.ToString(), i.Reason)).ToList());
 
+    /// <summary>Finishes a medicines reconciliation. At least the needed sources must be checked and every home medicine must have a decision.</summary>
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> CompleteAsync(RecSubmit s, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -297,6 +298,7 @@ public sealed class SafeguardingService(SgDbContext db, PatientsDbContext patien
         return errors;
     }
 
+    /// <summary>Records a family violence or child protection screen. Notes are encrypted and only safeguarding staff can read them.</summary>
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> RecordAsync(ScreenSubmit s, string user, CancellationToken ct = default)
     {
         var errors = Validate(s).ToList();
@@ -389,6 +391,7 @@ public sealed record RestraintReport(int Events, int Patients, int TotalMinutes,
 /// </summary>
 public sealed class RestraintService(SgDbContext db, PatientsDbContext patients, SafeguardingService settings, AuditWriter audit, TimeProvider clock)
 {
+    /// <summary>Records the start of a restraint or seclusion, who authorised it and what was tried first.</summary>
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> StartAsync(RestraintStart s, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -580,6 +583,7 @@ public sealed class ClinicalPhotoService(CphDbContext db, PatientsDbContext pati
         return null;
     }
 
+    /// <summary>Stores a clinical photo: removes hidden data such as location, encrypts it and files it by body site.</summary>
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> UploadAsync(PhotoUpload u, byte[] data, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

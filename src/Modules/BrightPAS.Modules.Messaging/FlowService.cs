@@ -156,6 +156,7 @@ public sealed class FlowService(MsgDbContext db, MappingService mappings, Messag
 
     private static string Name(NodeEdit n) => string.IsNullOrWhiteSpace(n.Label) ? n.Kind.ToString() : $"\"{n.Label}\"";
 
+    /// <summary>Saves a workflow drawing after checking that every step is connected and complete.</summary>
     public async Task<(Flow? Flow, IReadOnlyList<string> Errors)> SaveAsync(FlowEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

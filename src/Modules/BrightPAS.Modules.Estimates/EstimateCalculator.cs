@@ -115,6 +115,7 @@ public static class EstimateCalculator
 
     private static decimal R(decimal v) => Math.Round(v, 2, MidpointRounding.ToEven);
 
+    /// <summary>Works out every charge on an estimate. All pricing rules are here; the totals are checked against signed-off estimates in EstimatesTests, so change a rule only with its test.</summary>
     public static CalcResult Calculate(Estimate e, EstimateInputs inp, CalcContext ctx, EstSettings s)
     {
         var r = new CalcResult();

@@ -925,6 +925,7 @@ internal sealed record Cli(string? Command, InstallOptions Install, WebDeployOpt
 /// <summary>Reads the command line of Setup. Add every new command here.</summary>
 internal static class CliParser
 {
+    /// <summary>Turns the command line into options. The SQL password can come from an environment variable so it is not seen in the process list.</summary>
     public static Cli Parse(string[] args)
     {
         var gw = new GatewayOptions();
@@ -1085,6 +1086,7 @@ internal static class GuidedQuestions
     private static IReadOnlyList<string> List(string? text) =>
         [.. (text ?? "").Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
 
+    /// <summary>Asks a few plain questions about the site and works out which steps this server needs.</summary>
     public static SetupAnswers Ask(BrightPAS.Setup.Checks.ISystemProbe probe, Cli cli)
     {
         Ui.Colour(ConsoleColor.White, "A few questions about your site first. Setup then runs only what this server needs. Press Enter to accept the suggestion.");

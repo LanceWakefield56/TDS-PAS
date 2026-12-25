@@ -22,6 +22,7 @@ public sealed record RefundRow(Guid Id, string Number, Guid OnlinePaymentId, str
 public sealed class RefundService(PaymentsDbContext db, BillingService billing, PatientsDbContext patients, PaymentLinkService links, ISecretProtector protector,
     IWindcaveApi windcave, AuditWriter audit, TimeProvider clock)
 {
+    /// <summary>Refunds all or part of an online payment through the payment company, then records it on the invoices.</summary>
     public async Task<(Refund? Refund, string? Error)> RefundAsync(Guid paymentId, decimal amount, string? reason, string user, CancellationToken ct = default)
     {
         var pay = await db.Payments.Include(p => p.Allocations).SingleOrDefaultAsync(p => p.Id == paymentId, ct);

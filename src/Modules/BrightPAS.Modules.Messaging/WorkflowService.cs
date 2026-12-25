@@ -41,6 +41,7 @@ public sealed class WorkflowService(MsgDbContext db, MessagingService messages, 
 
     public Task<WorkTask?> GetAsync(Guid id, CancellationToken ct = default) => db.Tasks.AsNoTracking().SingleOrDefaultAsync(t => t.Id == id, ct);
 
+    /// <summary>Creates a task for a person or role, with a due time and who is told when it is late.</summary>
     public async Task<(WorkTask? Task, IReadOnlyList<string> Errors)> CreateAsync(TaskEdit e, IReadOnlyCollection<string> knownRoles, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

@@ -41,6 +41,7 @@ public sealed class ScribeService(ScribeDbContext db, PatientsDbContext patients
             s.Provider == ScribeProvider.BrightPas && s.Speech != SpeechMode.Off && s.SpeechUrl is not null);
     }
 
+    /// <summary>Saves the scribe settings. A cloud engine needs a privacy assessment reference, an https address and a key.</summary>
     public async Task<IReadOnlyList<string>> SaveSettingsAsync(SettingsEdit e, string user, CancellationToken ct = default)
     {
         var s = await RowAsync(ct);

@@ -44,6 +44,7 @@ public sealed class MessagingPipeline(MessagingService messages, FlowService flo
         return await ProcessAsync(i, m, content, ct);
     }
 
+    /// <summary>Handles one message: map it, then file it, send it on or start a workflow. Works out the answer to send back and records what happened.</summary>
     public async Task<InboundResult> ProcessAsync(Interface i, Message m, string content, CancellationToken ct = default)
     {
         MsgStatus status;
@@ -535,6 +536,7 @@ public sealed class MessagingHost(IServiceScopeFactory scopes, MessagingRuntime 
 /// <summary>The SQL connector: read rows as JSON (with a watermark) and write a JSON message with parameters only.</summary>
 public static class SqlConnector
 {
+    /// <summary>Reads new rows from another system's database, from where it stopped last time.</summary>
     public static async Task<(int Rows, string? Watermark)> ReadAsync(string connectionString, string sql, string? watermark, string? watermarkColumn, int max,
         Func<string, Task> onRow, CancellationToken ct)
     {

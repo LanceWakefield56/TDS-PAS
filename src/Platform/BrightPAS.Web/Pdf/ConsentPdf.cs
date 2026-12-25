@@ -11,6 +11,7 @@ namespace BrightPAS.Web.Pdf;
 public sealed class ConsentPdf : IConsentPdf
 {
 
+    /// <summary>Draws the signed consent in the patient's language, from the copy of the sheet they saw.</summary>
     public byte[] Render(ConsentPdfModel m)
     {
         // 0.46.0: in the patient's language when switched on (Regional settings) and printable; English otherwise.

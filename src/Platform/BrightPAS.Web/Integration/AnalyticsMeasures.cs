@@ -62,6 +62,7 @@ public sealed class AnalyticsMeasures(IServiceProvider sp, LicenceCache licence,
         return Math.Round((decimal)m, 1);
     }
 
+    /// <summary>Works out one measure for one day, or nothing when its module is not licensed.</summary>
     public async Task<decimal?> ValueAsync(string key, DateOnly day, CancellationToken ct)
     {
         var def = All.FirstOrDefault(d => string.Equals(d.Info.Key, key, StringComparison.Ordinal));

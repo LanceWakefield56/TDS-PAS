@@ -103,6 +103,7 @@ public sealed class AccessService(PasDbContext db, UserManager<PasUser> users, U
         return rows.Select(c => new CredentialRow(c.Id, c.Kind, c.UserName, display.GetValueOrDefault(c.UserName) ?? c.UserName, c.Hint, c.Label, c.IsActive, c.CreatedAt, c.LastUsedAt)).ToList();
     }
 
+    /// <summary>Registers a smart card or badge for a staff member. A badge PIN is stored only as a hash.</summary>
     public async Task<(IReadOnlyList<string> Errors, CredentialRow? Row)> AddCredentialAsync(CredentialAdd a, string actor)
     {
         var errors = new List<string>();

@@ -38,6 +38,7 @@ public sealed class JobService(SvcDbContext db, PatientsDbContext patients, Audi
         return [];
     }
 
+    /// <summary>Asks for a porter or cleaning job and works out its target time.</summary>
     public async Task<(SvcJob? Job, IReadOnlyList<string> Errors)> RequestAsync(JobInput r, string user, Guid? bedId = null, CancellationToken ct = default)
     {
         var errors = new List<string>();

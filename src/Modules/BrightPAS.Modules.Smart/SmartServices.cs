@@ -111,6 +111,7 @@ public sealed partial class AiAssistantService(AiaDbContext db, PatientsDbContex
         return new(mode, V("url"), V("model"), V("key") is { Length: > 0 }, V("privacy"), On("kind.summary"), On("kind.questions"), On("kind.notes"), On("kind.orders"));
     }
 
+    /// <summary>Saves where the AI runs. A cloud model needs a privacy reference and an https address.</summary>
     public async Task<IReadOnlyList<string>> SaveSettingsAsync(AssistSettingsEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -242,6 +243,7 @@ public sealed partial class AiAssistantService(AiaDbContext db, PatientsDbContex
         return (cleaned.Trim(), used.Select(n => byN[n]).ToList(), unsupported);
     }
 
+    /// <summary>Answers one request about a patient from facts already collected, and checks which statements the facts support. Kinds of help can be switched off.</summary>
     public async Task<(AssistRequest? Request, IReadOnlyList<string> Errors)> AskAsync(AssistAsk a, IReadOnlyList<RecordFact> facts, IReadOnlyList<CatalogueItem> catalogue, string user, CancellationToken ct = default)
     {
         var s = await SettingsAsync(ct);
@@ -457,6 +459,7 @@ public sealed class PumpService(PumpDbContext db, PatientsDbContext patients, IA
         return [];
     }
 
+    /// <summary>Orders an infusion and checks the rate against the drug library. A hard limit stops it; past a soft limit it needs a reason and a second person's check.</summary>
     public async Task<(PumpOrder? Order, IReadOnlyList<string> Errors)> OrderAsync(PumpOrderEdit e, string user, CancellationToken ct = default)
     {
         var d = await db.Library.AsNoTracking().FirstOrDefaultAsync(x => x.Id == e.DrugId && x.IsActive, ct);
@@ -644,6 +647,7 @@ public sealed class AlarmService(AlmDbContext db, AuditWriter audit, TimeProvide
         return [];
     }
 
+    /// <summary>Receives an alarm, finds the rule that fits best and tells the first person on it. An alarm that no rule fits is kept with the status NoRoute.</summary>
     public async Task<(Alarm? Alarm, IReadOnlyList<string> Errors)> RaiseAsync(AlarmIn a, string by, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(a.Type) || string.IsNullOrWhiteSpace(a.Ward)) return (null, ["An alarm needs a type and a ward."]);
@@ -828,6 +832,7 @@ public sealed class CabinetService(AdcDbContext db, PatientsDbContext patients, 
         return [];
     }
 
+    /// <summary>Records a movement at a dispensing cabinet and updates the pocket. A removal needs a patient, and wasting a controlled drug needs a witness.</summary>
     public async Task<(CabinetTransaction? Tx, IReadOnlyList<string> Errors)> RecordAsync(CabinetUse u, string user, string? externalRef = null, DateTimeOffset? at = null, CancellationToken ct = default)
     {
         var p = await db.Pockets.FirstOrDefaultAsync(x => x.Id == u.PocketId, ct);

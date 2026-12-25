@@ -1,3 +1,4 @@
+// First sign-up after installation: the one-time code from Setup makes the first administrator.
 import { useState } from 'react';
 import { api, ApiError } from '../api';
 import TotpSetup, { RecoveryCodes } from '../components/TotpSetup';

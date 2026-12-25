@@ -55,6 +55,7 @@ public sealed class JourneyService(
 
     private static readonly BookingStatus[] Gone = [BookingStatus.Cancelled, BookingStatus.DidNotAttend];
 
+    /// <summary>The patient's journey: each episode, its stages and the next step. It only reads.</summary>
     public async Task<JourneyView?> ForPatientAsync(Guid patientId, CancellationToken ct = default)
     {
         var p = await patients.Patients.AsNoTracking().Where(x => x.Id == patientId).Select(x => new { x.Id, x.FamilyName, x.GivenNames, x.Nhi }).FirstOrDefaultAsync(ct);
@@ -549,6 +550,7 @@ public sealed class JourneyService(
     // ------------------------------------------------------------------ day board
     public static readonly string[] Columns = ["Coming in", "Admitted", "In theatre", "Recovery", "Gone home"];
 
+    /// <summary>The day board: every theatre patient of a day and where they are.</summary>
     public async Task<IReadOnlyList<DayCard>> DayAsync(DateOnly date, CancellationToken ct = default)
     {
         if (!On("theatre")) return [];

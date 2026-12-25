@@ -345,6 +345,7 @@ public sealed class BillingService(BillingDbContext db, PatientsDbContext patien
         return lines;
     }
 
+    /// <summary>Creates a draft estimate or invoice. Prices are copied from the price list so later changes do not alter it.</summary>
     public async Task<(BillingDocument? Doc, IReadOnlyList<string> Errors)> CreateAsync(DocumentKind kind, NewDocument r, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -377,6 +378,7 @@ public sealed class BillingService(BillingDbContext db, PatientsDbContext patien
         return (d, []);
     }
 
+    /// <summary>Makes a draft invoice from an accepted estimate, once only, with the same lines and prices.</summary>
     public async Task<(BillingDocument? Doc, string? Error)> InvoiceFromEstimateAsync(Guid estimateId, string user, CancellationToken ct = default)
     {
         var e = await db.Documents.Include(x => x.Lines).SingleOrDefaultAsync(x => x.Id == estimateId && x.Kind == DocumentKind.Estimate, ct);

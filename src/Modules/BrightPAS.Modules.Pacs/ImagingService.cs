@@ -256,6 +256,7 @@ public sealed class ImagingService(ImagingDbContext db, PatientsDbContext patien
 
     public async Task<int> UnmatchedCountAsync(CancellationToken ct = default) => await db.Studies.CountAsync(s => s.Status == StudyStatus.Unmatched, ct);
 
+    /// <summary>One study with its series, images and report for the viewer. Opening it is written to the audit trail.</summary>
     public async Task<object?> StudyAsync(Guid id, string user, CancellationToken ct = default)
     {
         var s = await db.Studies.AsNoTracking().Include(x => x.Series).ThenInclude(x => x.Images).AsSplitQuery().SingleOrDefaultAsync(x => x.Id == id, ct);

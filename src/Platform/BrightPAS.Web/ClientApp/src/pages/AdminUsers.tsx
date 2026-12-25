@@ -1,3 +1,4 @@
+// Admin › Users: add staff, set roles, reset sign-in, lock accounts.
 import { Link } from 'react-router';
 import { useEffect, useState } from 'react';
 import { api, ApiError, errText, formatDate, todayIso } from '../api';

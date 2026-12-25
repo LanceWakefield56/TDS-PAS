@@ -18,6 +18,7 @@ public sealed class RecordDigest(IServiceProvider sp, LicenceCache licence, Pati
 {
     private bool On(string module) => licence.Status.AccessTo(module) != ModuleAccess.None;
 
+    /// <summary>Collects dated facts from a patient's record for the AI assistant.</summary>
     public async Task<IReadOnlyList<RecordFact>> FactsAsync(Guid patientId, CancellationToken ct = default)
     {
         var raw = new List<(string Kind, DateOnly? Date, string Text)>();

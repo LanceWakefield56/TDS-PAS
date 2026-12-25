@@ -372,6 +372,7 @@ public sealed class FormService(FormsDbContext db, PatientsDbContext patients, P
         return (true, null, r, p.PreferredName ?? p.GivenNames.Split(' ')[0]);
     }
 
+    /// <summary>Saves a patient's answers, as a draft or final. Final answers are checked, flagged and sent to nurse triage.</summary>
     public async Task<(bool Ok, IReadOnlyList<string> Errors)> SubmitAsync(string token, DateOnly dob, Dictionary<string, string> answers, bool final, CancellationToken ct = default)
     {
         var (ok, error, r, _) = await VerifyAsync(token, dob, ct);

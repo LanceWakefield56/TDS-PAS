@@ -30,6 +30,7 @@ public sealed class PerformanceLinks(IServiceProvider sp, LicenceCache licence, 
         return den.Count == 0 ? (null, 0) : (Math.Round(100m * den.Sum(c => c.NumeratorCount) / den.Count, 2), den.Count);
     }
 
+    /// <summary>Collects the activity that costing prices, from each licensed module.</summary>
     public async Task<IReadOnlyList<CostEvent>> CostEventsAsync(DateOnly fromDay, DateOnly toDay, CancellationToken ct = default)
     {
         await using var scope = sp.CreateAsyncScope();

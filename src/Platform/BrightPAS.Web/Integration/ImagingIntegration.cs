@@ -33,6 +33,7 @@ public sealed class ImagingFolderWorker(IServiceScopeFactory scopes, ILogger<Ima
         }
     }
 
+    /// <summary>Imports the image files waiting in the imaging folder and moves each to done or failed.</summary>
     public async Task RunOnceAsync(CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();

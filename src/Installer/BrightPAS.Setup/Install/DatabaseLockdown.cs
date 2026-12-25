@@ -37,6 +37,7 @@ public sealed class DatabaseLockdown(InstallOptions o, IInstallLog log)
 
     private static string Q(string name) => "[" + name.Replace("]", "]]", StringComparison.Ordinal) + "]";
 
+    /// <summary>Removes rights and features the web login does not need in SQL Server. A step that cannot be done is reported and skipped, never fatal.</summary>
     public async Task<StepResult> LockdownAsync(string? webLogin, CancellationToken ct = default)
     {
         var done = new List<string>();

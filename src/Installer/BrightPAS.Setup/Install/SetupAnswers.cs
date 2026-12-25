@@ -169,6 +169,7 @@ public static class SizingChecks
         _ => new(4, 8, 100),
     };
 
+    /// <summary>Checks that the server is big enough for the size of the site and the role it has.</summary>
     public static IReadOnlyList<IPrerequisiteCheck> All(SetupAnswers a)
     {
         var min = For(a.Size, a.Role);

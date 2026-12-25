@@ -21,6 +21,7 @@ public sealed class AnaesthesiaService(DevicesDbContext db, EmrDbContext emr, Pa
     private static readonly TimeZoneInfo Nz = TryZone("Pacific/Auckland");
     private static TimeZoneInfo TryZone(string id) { try { return TimeZoneInfo.FindSystemTimeZoneById(id); } catch (TimeZoneNotFoundException) { return TimeZoneInfo.Utc; } }
 
+    /// <summary>Files an anaesthetic record from SaferSleep on the right patient. A corrected record becomes a new version; the same one is not filed twice.</summary>
     public async Task<RecordResult> IngestAsync(string raw, Guid? messageId, string receivedBy, CancellationToken ct = default)
     {
         SaferSleepRecord r;

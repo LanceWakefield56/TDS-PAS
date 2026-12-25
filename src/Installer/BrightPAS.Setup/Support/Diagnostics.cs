@@ -18,6 +18,7 @@ public static partial class Diagnostics
 
     public static string Mask(string text) => PasswordPattern().Replace(text, "$1=********");
 
+    /// <summary>Collects logs and facts for support into one zip file. Passwords are masked and nothing is changed.</summary>
     public static async Task<string?> CollectAsync(IProcessRunner runner, IInstallLog log, WebDeployOptions web, CancellationToken ct = default)
     {
         var dataDir = OperatingSystem.IsWindows() ? web.DataDir : Path.Combine(Path.GetTempPath(), "BrightPAS");
@@ -93,6 +94,7 @@ public static partial class Diagnostics
         return zipPath;
     }
 
+    /// <summary>The PowerShell scripts that collect facts for support.</summary>
     public static IEnumerable<(string Name, string Script)> Scripts(WebDeployOptions web)
     {
         const string events = """

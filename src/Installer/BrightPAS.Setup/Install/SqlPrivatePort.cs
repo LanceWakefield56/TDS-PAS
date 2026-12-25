@@ -41,6 +41,7 @@ public static class SqlPrivatePort
         return $"{(host.Length == 0 ? "localhost" : host)},{port}";
     }
 
+    /// <summary>The PowerShell that moves SQL Server to a private port, forces encryption and opens the firewall to the app servers only.</summary>
     public static string Script(string instance, int port, IReadOnlyList<string> appServers)
     {
         var allow = appServers.Count == 0 ? "" : string.Join(",", appServers.Select(a => "'" + a.Replace("'", "''", StringComparison.Ordinal) + "'"));

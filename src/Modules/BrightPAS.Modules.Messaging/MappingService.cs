@@ -224,6 +224,7 @@ public sealed class MappingService(MsgDbContext db, AuditWriter audit, TimeProvi
         return errors;
     }
 
+    /// <summary>Saves changes to a draft mapping. Approved versions are never changed.</summary>
     public async Task<IReadOnlyList<string>> SaveDraftAsync(Guid versionId, VersionEdit e, string user, CancellationToken ct = default)
     {
         var v = await db.Versions.SingleOrDefaultAsync(x => x.Id == versionId, ct);
@@ -259,6 +260,7 @@ public sealed class MappingService(MsgDbContext db, AuditWriter audit, TimeProvi
         return [];
     }
 
+    /// <summary>Starts a new draft from an earlier version. Only one draft may exist at a time.</summary>
     public async Task<(MappingVersion? Version, string? Error)> NewDraftAsync(Guid mappingId, Guid fromVersionId, string user, CancellationToken ct = default)
     {
         if (await db.Versions.AnyAsync(v => v.MappingId == mappingId && (v.Status == VersionStatus.Draft || v.Status == VersionStatus.AwaitingApproval), ct))

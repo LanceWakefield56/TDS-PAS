@@ -402,6 +402,7 @@ public sealed record MappingResult(string? Output, bool FilteredOut, IReadOnlyLi
 /// <summary>Runs filters and rules against a message (used for live messages and the designer preview).</summary>
 public static class MappingEngine
 {
+    /// <summary>Turns one message into another by the filters, rules and code tables. Pure: no database, so it is easy to test.</summary>
     public static MappingResult Run(MessageFormat sourceFormat, MessageFormat targetFormat, string input, StartFrom start, string? template,
         IReadOnlyList<FilterRule> filters, IReadOnlyList<MappingRule> rules, IReadOnlyDictionary<Guid, Translation> tables)
     {

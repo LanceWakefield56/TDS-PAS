@@ -28,6 +28,7 @@ public sealed class ReviewService(TriageDbContext db, PasDbContext core, Patient
     public async Task<List<Clinician>> AnaesthetistsAsync(CancellationToken ct = default) =>
         await core.Clinicians.AsNoTracking().Where(c => c.Type == ClinicianType.Anaesthetist).OrderBy(c => c.Name).ToListAsync(ct);
 
+    /// <summary>Books an anaesthetist to review a patient, in person, by phone or by video.</summary>
     public async Task<(Review? Review, IReadOnlyList<string> Errors)> BookAsync(ReviewEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

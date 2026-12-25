@@ -1,3 +1,4 @@
+// Theatre lists: sessions of a day or week and the bookings in them.
 import { Fragment, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { addDays, api, errText, formatDate, PatientSummary, Perm, todayIso } from '../api';

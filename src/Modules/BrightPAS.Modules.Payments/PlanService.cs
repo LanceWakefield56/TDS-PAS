@@ -79,6 +79,7 @@ public sealed class PlanService(PaymentsDbContext db, BillingDbContext billingDb
         return [.. (await links.DueAsync(ids, ct)).Where(d => d.Balance > 0)];
     }
 
+    /// <summary>Starts a payment plan over one or more invoices, with equal instalments.</summary>
     public async Task<(PaymentPlan? Plan, IReadOnlyList<string> Errors)> CreateAsync(PlanInput r, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

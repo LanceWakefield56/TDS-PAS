@@ -107,6 +107,7 @@ public sealed class DocumentService(PatientsDbContext db, IDocumentCipher cipher
         return s.Length > 120 ? s[^120..] : s;
     }
 
+    /// <summary>Files a document on a patient: checks its type and size, encrypts it and stores it with its hash.</summary>
     public async Task<(PatientDocument? Document, IReadOnlyList<string> Errors)> AddAsync(NewPatientDocument d, string user, int maxMegabytes = DefaultMaxMegabytes, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -322,6 +323,7 @@ public sealed class IdentityService(PatientsDbContext db, AuditWriter audit, Tim
 {
     private static string Describe(Patient p) => $"{p.FamilyName.ToUpperInvariant()}, {p.GivenNames}; DOB {p.DateOfBirth:yyyy-MM-dd}; {p.Sex}; NHI {p.Nhi ?? "none"}; MRN {p.Mrn}";
 
+    /// <summary>Asks for a correction of a patient's identity details; another person must approve it.</summary>
     public async Task<(IdentityCorrection? Correction, IReadOnlyList<string> Errors)> RequestCorrectionAsync(CorrectionRequest r, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -638,6 +640,7 @@ public sealed class LabelService(PatientsDbContext db, AuditWriter audit, IPrint
     public async Task<IReadOnlyList<LabelPrinter>> PrintersAsync(bool activeOnly, CancellationToken ct = default) =>
         (await db.Printers.AsNoTracking().Where(p => !activeOnly || p.IsActive).ToListAsync(ct)).OrderBy(p => p.Kind).ThenBy(p => p.Name).ToList();
 
+    /// <summary>Saves a label printer after checking its address and label size.</summary>
     public async Task<IReadOnlyList<string>> SavePrinterAsync(PrinterEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

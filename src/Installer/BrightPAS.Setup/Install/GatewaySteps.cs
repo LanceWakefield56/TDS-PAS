@@ -58,6 +58,7 @@ public sealed class ImportGatewayCertificatesStep : IInstallStep
 
     public string? OriginThumbprint { get; private set; }
 
+    /// <summary>Reads the package from the main server and puts its certificates in the Windows store of the gateway server.</summary>
     public async Task<StepResult> RunAsync(InstallContext c, CancellationToken ct)
     {
         var g = c.Gateway;
@@ -193,6 +194,7 @@ public sealed class GatewayLinkTestStep : IInstallStep
     public string Name => "Test the link to the main server";
     public string Description => "Connects to the main server's gateway port with the client certificate, then checks the gateway forwards a patient address and refuses a staff address.";
 
+    /// <summary>Calls the main server through the new gateway link and explains what is wrong when it does not answer.</summary>
     public async Task<StepResult> RunAsync(InstallContext c, CancellationToken ct)
     {
         if (c.Options.WhatIf) return StepResult.Planned("Would test the gateway link.");

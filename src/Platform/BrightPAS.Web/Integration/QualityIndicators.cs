@@ -35,6 +35,7 @@ public sealed class QualityIndicatorCalculators(IServiceProvider sp, LicenceCach
 
     private bool Has(string module) => licence.Status.AccessTo(module) != ModuleAccess.None;
 
+    /// <summary>The cases counted in one quality indicator, with those in the numerator marked, so a figure can be traced back to patients.</summary>
     public async Task<IReadOnlyList<IndicatorCase>?> CasesAsync(string key, DateOnly from, DateOnly to, CancellationToken ct)
     {
         await using var scope = sp.CreateAsyncScope();

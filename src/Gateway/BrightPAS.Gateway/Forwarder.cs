@@ -85,6 +85,7 @@ public sealed class Forwarder(HttpMessageInvoker http, GatewayConfig config, ILo
         return IPAddress.TryParse(cfConnectingIp?.Split(',')[0].Trim(), out var ip) ? (ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip) : r;
     }
 
+    /// <summary>Checks one request from the internet and, when it is a patient page, passes it to the main server; everything else is refused. Tries the standby servers when the main one does not answer.</summary>
     public async Task HandleAsync(HttpContext ctx)
     {
         var watch = Stopwatch.StartNew();

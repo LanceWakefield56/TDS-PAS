@@ -5,9 +5,9 @@ using System.Text.Json.Serialization;
 
 namespace BrightPAS.Licensing;
 
+/// <summary>The JSON settings used to sign and read licences. Changing them would break licences already issued.</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, WriteIndented = false,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
-/// <summary>The JSON settings used to sign and read licences. Changing them would break licences already issued.</summary>
 [JsonSerializable(typeof(LicenceDocument))]
 [JsonSerializable(typeof(ActivationToken))]
 [JsonSerializable(typeof(IntegrityManifest))]

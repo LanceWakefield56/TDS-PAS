@@ -10,6 +10,7 @@ namespace BrightPAS.Gateway;
 /// </summary>
 public static class GatewayProgram
 {
+    /// <summary>Starts the patient gateway: reads its settings file, then listens and hands every request to the Forwarder.</summary>
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);

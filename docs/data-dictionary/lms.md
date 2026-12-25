@@ -1,0 +1,115 @@
+# Schema `lms`
+
+<!-- Made by scripts/generate-docs.sh from the source code. Do not edit: change the note in the code instead. -->
+
+[All tables](../data-dictionary.md)
+
+## lms.AbilityAttempts
+
+One try at an ability test on the training copy.
+
+Patient information: **No link**. Class `AbilityAttempt` in [TrainingSuite.cs](../../src/Modules/BrightPAS.Modules.Adoption/TrainingSuite.cs).
+
+| Column | Type | Empty? | Description |
+|---|---|---|---|
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| UserName | nvarchar(100) | No | Sign-in name of the staff member. |
+| DisplayName | nvarchar(200) | No | Name of the staff member. |
+| TestKey | nvarchar(40) | No | Which test. |
+| TestTitle | nvarchar(200) | No | Title of the test. |
+| StartedAt | datetimeoffset | No | When it started. |
+| FinishedAt | datetimeoffset | Yes | When it finished. |
+| QuizScore | int | No | Quiz questions right. |
+| QuizTotal | int | No | Quiz questions asked. |
+| TasksDone | int | No | Tasks finished on the screens. |
+| TasksTotal | int | No | Tasks set. |
+| Percent | int | No | Overall mark, in percent. |
+| Passed | bit | No | True when the check was passed. |
+| CertificateNo | nvarchar(20) | Yes | CERT-000001 when passed. |
+| ValidUntil | datetimeoffset | Yes | Last date it is valid. |
+
+- Index: UserName, TestKey
+- Unique: CertificateNo (only rows where [CertificateNo] IS NOT NULL)
+
+**Rules and history.** UserName, DisplayName, TestKey, TestTitle, StartedAt, FinishedAt, QuizScore/Total, TasksDone/Total, Percent, Passed, CertificateNo CERT-000001 unique, ValidUntil
+
+## lms.Completions
+
+A course finished by a staff member.
+
+Patient information: **No link**. Class `CourseCompletion` in [AdoptionModel.cs](../../src/Modules/BrightPAS.Modules.Adoption/AdoptionModel.cs).
+
+| Column | Type | Empty? | Description |
+|---|---|---|---|
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| CourseId | uniqueidentifier | No | The course. |
+| UserName | nvarchar(100) | No | Sign-in name of the staff member. |
+| Score | int | No | Quiz score. |
+| Total | int | No | Total amount. |
+| Passed | bit | No | True when the check was passed. |
+| At | datetimeoffset | No | When it happened. |
+
+- Index: UserName, CourseId, At
+
+**Rules and history.** CourseId, UserName, Score, Total, Passed, At
+
+## lms.Courses
+
+A training course with its quiz.
+
+Patient information: **No link**. Class `Course` in [AdoptionModel.cs](../../src/Modules/BrightPAS.Modules.Adoption/AdoptionModel.cs).
+
+| Column | Type | Empty? | Description |
+|---|---|---|---|
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Code | nvarchar(20) | No | Short code that identifies the row to users. |
+| Title | nvarchar(200) | No | Title shown on screen. |
+| Summary | nvarchar(500) | No | What the course covers. |
+| Body | nvarchar(max) | No | Plain text; a blank line starts a new paragraph. |
+| QuestionsJson | nvarchar(max) | No | The quiz questions (JSON). |
+| Roles | nvarchar(1000) | No | Roles that must do it (comma-separated); empty = everyone. |
+| RefreshMonths | int | No | 0 = once; otherwise due again after this many months. |
+| Active | bit | No | False when no longer used; kept for history and hidden from new work. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
+
+- Unique: Code
+
+**Rules and history.** Code unique, Title, Summary, Body, QuestionsJson, Roles comma list – blank = everyone, RefreshMonths – 0 = once, Active, UpdatedBy/At
+
+## lms.Settings
+
+Settings for training (one row).
+
+Patient information: **No link**. Class `LmsSettings` in [TrainingSuite.cs](../../src/Modules/BrightPAS.Modules.Adoption/TrainingSuite.cs).
+
+| Column | Type | Empty? | Description |
+|---|---|---|---|
+| **Id** (key) | int | No | Primary key. |
+| RetakeWaitHours | int | No | Hours to wait before a failed ability test can be taken again (0 = straight away). |
+| CertificateMonths | int | No | How long a certificate lasts; 0 = no expiry. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
+
+**Rules and history.** one row: RetakeWaitHours, CertificateMonths, UpdatedBy/At
+
+## lms.TutorialRuns
+
+One run of a guided tutorial by a staff member.
+
+Patient information: **No link**. Class `TutorialRun` in [TrainingSuite.cs](../../src/Modules/BrightPAS.Modules.Adoption/TrainingSuite.cs).
+
+| Column | Type | Empty? | Description |
+|---|---|---|---|
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| UserName | nvarchar(100) | No | Sign-in name of the staff member. |
+| TutorialKey | nvarchar(40) | No | Which tutorial. |
+| Mode | nvarchar(20) | No | Guided, practice or test; see the values. Values: Watch, Guided, Practice, Test. |
+| StepsDone | int | No | Steps finished. |
+| StepsTotal | int | No | Steps in the tutorial. |
+| Completed | bit | No | True when all steps were finished. |
+| AttemptId | uniqueidentifier | Yes | The ability test it was part of. |
+| At | datetimeoffset | No | When it happened. |
+
+- Index: AttemptId
+- Index: UserName, TutorialKey

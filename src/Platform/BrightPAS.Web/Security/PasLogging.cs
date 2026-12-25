@@ -27,6 +27,7 @@ public static partial class PasLogging
 
     private const string Template = "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext}{Ref}: {Message:lj}{NewLine}{Exception}";
 
+    /// <summary>Sets up log files. If the log folder cannot be used, BrightPAS still starts and says so.</summary>
     public static void Configure(WebApplicationBuilder builder)
     {
         var folder = LogFolder(builder.Configuration);

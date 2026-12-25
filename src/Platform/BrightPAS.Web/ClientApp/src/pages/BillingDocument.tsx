@@ -1,3 +1,4 @@
+// One estimate or invoice: lines, payments, printing and status.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, errText, formatDate, money, PatientDetail, Perm, todayIso } from '../api';

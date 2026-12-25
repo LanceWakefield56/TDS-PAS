@@ -115,6 +115,7 @@ public sealed class MedicineRulesService(MedicinesDbContext db, AuditWriter audi
         rs.Interactions.AddRange(e.Interactions.Select(x => new InteractionRule { RuleSetId = rs.Id, Code = Clip(x.Code, 20)!.ToUpperInvariant(), TermA = Term(x.TermA), TermB = Term(x.TermB), Severity = x.Severity, Effect = Clip(x.Effect, 300)!, Advice = Clip(x.Advice, 500), Reference = Clip(x.Reference, 300) }));
     }
 
+    /// <summary>Checks a set of medicine rules before it is saved. Returns what must be fixed.</summary>
     public static List<string> Validate(MedRuleSetEdit e)
     {
         var errors = new List<string>();

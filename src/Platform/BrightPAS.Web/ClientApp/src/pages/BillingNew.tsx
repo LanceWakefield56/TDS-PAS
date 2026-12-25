@@ -1,3 +1,4 @@
+// New estimate or invoice: choose the patient, payer and price list items.
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { api, errText, money, PatientSummary } from '../api';

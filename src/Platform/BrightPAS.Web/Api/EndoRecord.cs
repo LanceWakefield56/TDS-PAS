@@ -40,6 +40,7 @@ public static class EndoRecord
         m.ArchivedAt,
     };
 
+    /// <summary>Collects everything the endoscopy record needs from the booking, patient and earlier procedures.</summary>
     public static async Task<object> BuildAsync(IServiceProvider sp, TheatreBooking booking, TheatreSession session, Procedure? p)
     {
         var core = sp.GetRequiredService<BrightPAS.Core.Data.PasDbContext>();
@@ -145,6 +146,7 @@ public static class EndoRecord
         return warnings;
     }
 
+    /// <summary>Collects everything the endoscopy report prints.</summary>
     public static async Task<EndoReportData?> ReportDataAsync(IServiceProvider sp, Guid procedureId)
     {
         var svc = sp.GetRequiredService<EndoService>();

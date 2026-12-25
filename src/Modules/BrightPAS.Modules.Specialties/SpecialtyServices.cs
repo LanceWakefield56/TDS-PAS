@@ -77,6 +77,7 @@ public sealed class MaternityService(MatDbContext db, PatientsDbContext patients
         return (p, []);
     }
 
+    /// <summary>Records an antenatal visit and warns about findings that need a doctor.</summary>
     public async Task<(MatVisit? Visit, IReadOnlyList<string> Errors)> VisitAsync(Guid pregnancyId, VisitInput r, string user, CancellationToken ct = default)
     {
         var p = await db.Pregnancies.SingleOrDefaultAsync(x => x.Id == pregnancyId, ct);
@@ -113,6 +114,7 @@ public sealed class MaternityService(MatDbContext db, PatientsDbContext patients
         return (v, []);
     }
 
+    /// <summary>Records a birth, marks the pregnancy as delivered and keeps warnings about the baby and the blood loss.</summary>
     public async Task<(MatBirth? Birth, IReadOnlyList<string> Errors)> BirthAsync(Guid pregnancyId, BirthInput r, string user, CancellationToken ct = default)
     {
         var p = await db.Pregnancies.SingleOrDefaultAsync(x => x.Id == pregnancyId, ct);
@@ -197,6 +199,7 @@ public sealed class IcuService(IcuDbContext db, PatientsDbContext patients, Audi
         return (s, []);
     }
 
+    /// <summary>Works out the SOFA score from the day's worst values.</summary>
     public async Task<(IcuScore? Score, IReadOnlyList<string> Errors)> ScoreAsync(Guid stayId, SofaInput r, string user, CancellationToken ct = default)
     {
         var s = await db.Stays.SingleOrDefaultAsync(x => x.Id == stayId, ct);
@@ -313,6 +316,7 @@ public sealed class OncologyService(OncDbContext db, PatientsDbContext patients,
         return (reg, []);
     }
 
+    /// <summary>Makes a chemotherapy plan from a regimen, with doses worked out from the patient's size.</summary>
     public async Task<(OncPlan? Plan, IReadOnlyList<string> Errors)> PlanAsync(PlanInput r, string user, CancellationToken ct = default)
     {
         var e = new List<string>();

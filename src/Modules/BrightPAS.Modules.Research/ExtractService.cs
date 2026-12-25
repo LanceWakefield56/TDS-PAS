@@ -27,6 +27,7 @@ public sealed class ExtractService(ResearchDbContext db, PatientsDbContext patie
     public IReadOnlyList<IDatasetSource> Datasets => [.. sources.OrderBy(s => s.Label, StringComparer.Ordinal)];
     private IDatasetSource? Source(string key) => sources.FirstOrDefault(s => s.Key == key);
 
+    /// <summary>Asks for a de-identified extract after checking what is needed, such as the ethics reference. Totals-only extracts are approved at once; the others wait for approval.</summary>
     public async Task<(Extract? Extract, IReadOnlyList<string> Errors)> CreateAsync(ExtractEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

@@ -101,6 +101,7 @@ public sealed class EstimateService(EstDbContext db, PatientsDbContext patients,
         if (f.EstimateDate is not null) e.EstimateDate = f.EstimateDate.Value;
     }
 
+    /// <summary>Turns a saved estimate back into the form it was made with.</summary>
     public static EstimateForm FormOf(Estimate e) => new()
     {
         PatientId = e.PatientId,

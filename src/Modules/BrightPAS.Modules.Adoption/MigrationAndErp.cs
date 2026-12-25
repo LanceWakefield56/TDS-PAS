@@ -10,6 +10,7 @@ namespace BrightPAS.Modules.Adoption;
 /// <summary>Small RFC 4180 CSV reader (quoted fields, doubled quotes, commas and line breaks inside quotes).</summary>
 public static class CsvText
 {
+    /// <summary>Splits CSV text into rows and cells, with quotes and line breaks inside quotes.</summary>
     public static List<string[]> Parse(string text)
     {
         var rows = new List<string[]>();

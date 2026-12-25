@@ -240,6 +240,7 @@ public sealed class TriageService(TriageDbContext db, PatientsDbContext patients
 
     private static string? Cut(string? s, int n) => s is null ? null : s.Length > n ? s[..n] : s;
 
+    /// <summary>Records the clinician's decision on a triage. Choosing something other than the suggestion needs a reason.</summary>
     public async Task<string?> SignOffAsync(Guid id, SignOffRequest r, bool canReview, string user, string role, CancellationToken ct = default)
     {
         var a = await db.Assessments.SingleOrDefaultAsync(x => x.Id == id, ct);

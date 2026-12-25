@@ -333,6 +333,7 @@ public sealed class ReferralService(ReferralsDbContext db, PatientsDbContext pat
         return changed;
     }
 
+    /// <summary>The waitlist for one view, specialist, priority or patient, in the order patients should be treated.</summary>
     public async Task<IReadOnlyList<WaitlistRow>> WaitlistAsync(string view, Guid? specialistId, Priority? priority, Guid? patientId, CancellationToken ct = default)
     {
         var q = db.Waitlist.AsNoTracking().AsQueryable();

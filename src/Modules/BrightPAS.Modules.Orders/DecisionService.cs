@@ -26,6 +26,7 @@ public sealed class DecisionService(OrdDbContext db, PatientsDbContext patients,
         return a;
     }
 
+    /// <summary>Scores and stores a risk assessment, and raises an alert when the score is high.</summary>
     public async Task<(OrdAssessment? Assessment, OrdAlert? Alert, IReadOnlyList<string> Errors)> AssessAsync(AssessInput r, string user, CancellationToken ct = default)
     {
         if (!Enum.IsDefined(r.Kind)) return (null, null, ["Choose an assessment."]);

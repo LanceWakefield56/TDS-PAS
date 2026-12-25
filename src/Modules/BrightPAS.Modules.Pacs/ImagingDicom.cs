@@ -196,6 +196,7 @@ public static class Png
         return c ^ 0xFFFFFFFFu;
     }
 
+    /// <summary>Writes pixels as a PNG picture without any other library.</summary>
     public static byte[] Encode(int width, int height, byte[] pixels, int channels)
     {
         if (channels is not (1 or 3) || pixels.Length < width * height * channels) throw new ArgumentException("Pixel data does not match the size.");
@@ -237,6 +238,7 @@ public static class DemoDicom
     /// <summary>Input to DemoDicom.Xray.</summary>
     public sealed record Patient(string PatientId, string Name, DateOnly BirthDate, string Sex);
 
+    /// <summary>Draws an invented X-ray for demonstration data. No real patient image is used.</summary>
     public static byte[] Xray(Patient p, string studyUid, string seriesUid, string? accession, DateOnly studyDate, string modality, string bodyPart, string description,
         int instance = 1, int seed = 1, int width = 512, int height = 512)
     {

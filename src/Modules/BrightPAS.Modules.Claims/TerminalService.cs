@@ -66,6 +66,7 @@ public sealed class TerminalService(ClaimsDbContext db, BillingDbContext billing
         return null;
     }
 
+    /// <summary>Starts an EFTPOS payment on the terminal for an invoice. The result is read from the provider later, never assumed.</summary>
     public async Task<(TerminalTransaction? Txn, string? Error)> StartAsync(Guid invoiceId, decimal amount, string user, CancellationToken ct = default)
     {
         var d = await billingDb.Documents.AsNoTracking().Include(x => x.Lines).Include(x => x.Payments).SingleOrDefaultAsync(x => x.Id == invoiceId && x.Kind == DocumentKind.Invoice, ct);

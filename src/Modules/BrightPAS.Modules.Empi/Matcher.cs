@@ -21,6 +21,7 @@ public static class Matcher
     public static Person From(Patient p) => new(p.FamilyName, p.GivenNames, p.DateOfBirth,
         p.Sex switch { BirthSex.Female => "F", BirthSex.Male => "M", _ => "U" }, p.Nhi ?? p.NationalId, p.Postcode, p.MobilePhone ?? p.HomePhone);
 
+    /// <summary>Compares two people and gives points for and against them being the same person. Every point has a reason so a person can check it. Change weights only with a test: they decide what is linked.</summary>
     public static MatchScore Score(Person a, Person b)
     {
         var score = 0;

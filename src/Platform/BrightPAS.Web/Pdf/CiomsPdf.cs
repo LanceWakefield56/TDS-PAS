@@ -21,6 +21,7 @@ public static class CiomsPdf
 
     private static string YesNo(YesNoNa v) => v switch { YesNoNa.Yes => "[X] Yes  [  ] No  [  ] N/A", YesNoNa.No => "[  ] Yes  [X] No  [  ] N/A", YesNoNa.NotApplicable => "[  ] Yes  [  ] No  [X] N/A", _ => "[  ] Yes  [  ] No  [  ] N/A  (not known)" };
 
+    /// <summary>Draws the CIOMS I form. It shows study number, age and sex only, never the name.</summary>
     public static byte[] Render(CiomsModel m, string? password)
     {
         var e = m.Event;

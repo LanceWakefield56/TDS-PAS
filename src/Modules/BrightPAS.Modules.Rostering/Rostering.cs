@@ -379,6 +379,7 @@ public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimePro
         return Math.Max(0, Math.Round((decimal)((to - from).TotalMinutes - breakMinutes) / 60m, 2));
     }
 
+    /// <summary>Saves a shift. Overlaps are refused. Approved leave and too many hours for the contract are warnings the user can accept.</summary>
     public async Task<ShiftResult> SaveShiftAsync(ShiftEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -594,6 +595,7 @@ public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimePro
         return null;
     }
 
+    /// <summary>Asks to swap or give away a shift. Staff can only offer their own.</summary>
     public async Task<(SwapRequest? Swap, IReadOnlyList<string> Errors)> RequestSwapAsync(SwapCreate r, Guid? actingStaffId, string user, CancellationToken ct = default)
     {
         var shift = await db.Shifts.AsNoTracking().SingleOrDefaultAsync(s => s.Id == r.ShiftId, ct);
@@ -716,6 +718,7 @@ public sealed class RosterService(RosterDbContext db, AuditWriter audit, TimePro
             .Where(x => x.Hours > 0).OrderBy(x => x.Name, StringComparer.Ordinal).ThenBy(x => x.Date).ToList();
     }
 
+    /// <summary>The hours worked in a period as a payroll file.</summary>
     public async Task<(string Timesheet, string Detail, int People, decimal Hours)> PayrollAsync(DateOnly from, DateOnly to, string user, CancellationToken ct = default)
     {
         var staff = await db.Staff.AsNoTracking().ToDictionaryAsync(s => s.Id, ct);

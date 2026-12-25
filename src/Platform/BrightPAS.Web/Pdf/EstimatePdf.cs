@@ -33,6 +33,7 @@ public sealed class EstimatePdf : IEstimatePdf
     private static string Money(decimal v) => v.ToString("C", Nz) /* 0.46.0: organisation currency */;
     private static string Dt(DateOnly? d) => d?.ToString("dd.MM.yyyy", Nz) ?? "";
 
+    /// <summary>Draws the printed estimate.</summary>
     public byte[] Render(Estimate e, EstSettings s, string? password)
     {
         PdfReports.EnsureFontsReady();

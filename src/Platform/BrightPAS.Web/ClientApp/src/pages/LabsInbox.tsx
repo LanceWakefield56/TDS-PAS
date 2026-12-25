@@ -1,3 +1,4 @@
+// Laboratory inbox: new results waiting for someone to look at them.
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api, errText, nzDateTime, Perm } from '../api';

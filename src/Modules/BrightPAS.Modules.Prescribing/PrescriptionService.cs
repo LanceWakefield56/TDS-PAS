@@ -128,6 +128,7 @@ public sealed class PrescriptionService(RxDbContext db, BcmaService bcma, Patien
 
     private static ItemRow ItemView(PrescriptionItem i) => new(i.Id, i.MedicineId, i.Medicine, i.NzmtId, i.Directions, i.Quantity, i.Unit, i.Repeats, i.Controlled);
 
+    /// <summary>Writes a prescription for a registered prescriber after checking the items.</summary>
     public async Task<(Prescription? Row, IReadOnlyList<string> Errors)> CreateAsync(PrescriptionInput r, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

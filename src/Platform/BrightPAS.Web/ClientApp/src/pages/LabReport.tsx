@@ -1,3 +1,4 @@
+// One laboratory report: results, history and sign-off.
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api, errText, formatDate, nzDateTime, PatientSummary, Perm } from '../api';

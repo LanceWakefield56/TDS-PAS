@@ -62,7 +62,8 @@ public sealed partial class HandNotes
         foreach (var schema in schemas)
         {
             foreach (var cells in lines.Where(l => l.StartsWith('|') && !l.StartsWith("|-", StringComparison.Ordinal)).Select(l => l.Split('|', StringSplitOptions.TrimEntries)).Where(c => c.Length >= 5 && c[1] != "Table"))
-                Add(schema + "." + cells[1].Trim('*', '`'), cells[2] + ". " + cells[3]);
+                foreach (var table in cells[1].Trim('*', '`').Split(" / ").Where(t => !t.StartsWith('('))) // one row may describe two tables: "Pathways / Entries"
+                    Add(schema + "." + table, cells[2] + ". " + cells[3]);
             foreach (var line in lines.Skip(1).Where(l => !l.StartsWith('|') && !l.StartsWith('-')))
                 foreach (Match table in ProseTable().Matches(line)) Add(schema + "." + table.Groups[1].Value, table.Groups[2].Value);
         }

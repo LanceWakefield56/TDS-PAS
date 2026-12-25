@@ -293,6 +293,7 @@ public static class GatewayScripts
 /// <summary>The main server's side: make the package and open the gateway port, or go back to a single server.</summary>
 public static class GatewayMainServer
 {
+    /// <summary>Prepares the main server for a patient gateway: makes both certificates, opens the port to the gateway only, saves the settings and writes the package file for the gateway server.</summary>
     public static async Task<StepResult> MakePackageAsync(InstallOptions db, WebDeployOptions web, GatewayOptions g, string password, IInstallLog log, IProcessRunner ps, ISystemProbe probe, TimeProvider clock, CancellationToken ct = default)
     {
         var now = clock.GetUtcNow();

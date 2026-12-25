@@ -18,6 +18,7 @@ public static class PasAuthentication
     /// <summary>Per-sign-in session id, so signing out revokes that cookie even if a copy was kept (security test 0.26.0).</summary>
     public const string SessionClaim = "pas:sid";
 
+    /// <summary>Sets up the sign-in cookie, time-outs and what happens when a session ends.</summary>
     public static IServiceCollection AddPasAuthentication(this IServiceCollection services, IWebHostEnvironment env)
     {
         var secure = env.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;

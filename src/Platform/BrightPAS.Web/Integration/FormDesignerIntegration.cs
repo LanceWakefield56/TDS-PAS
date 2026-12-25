@@ -32,6 +32,7 @@ public sealed class FormDataSink(LicenceCache licence, PatientService patients, 
 /// <summary>Fillable PDF import (spec 7.23.2): reads the AcroForm fields (name, type, options) into a draft form.</summary>
 public static class PdfFormImport
 {
+    /// <summary>Reads the fields of a fillable PDF so it can become a designed form.</summary>
     public static (List<FieldEdit> Fields, List<string> Errors) Read(byte[] pdf)
     {
         var fields = new List<FieldEdit>();

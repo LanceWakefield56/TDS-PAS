@@ -18,6 +18,7 @@ public sealed record SsiOpen(Guid BookingId, Guid? ContactId, DateOnly OnsetOn, 
 public sealed class SsiService(FollowUpDbContext db, TheatreDbContext theatre, QualityService quality, IEnumerable<IOperationFacts> facts, AuditWriter audit, TimeProvider clock)
 {
 
+    /// <summary>Opens a surgical site infection case for an operation and fills in the known risk factors.</summary>
     public async Task<(SsiCase? Case, IReadOnlyList<string> Errors)> OpenAsync(SsiOpen r, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

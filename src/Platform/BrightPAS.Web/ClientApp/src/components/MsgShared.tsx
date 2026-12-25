@@ -1,3 +1,4 @@
+// Small parts shared by the messaging screens: the tabs, format names, status badges, the field tree and the rule editor.
 import { useState } from 'react';
 import { NavLink } from 'react-router';
 import { tx } from '../i18n';

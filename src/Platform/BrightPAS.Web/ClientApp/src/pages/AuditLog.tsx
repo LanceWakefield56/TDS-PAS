@@ -1,3 +1,4 @@
+// Admin › Audit log: search who saw or changed what.
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { tx, uiLocale } from '../i18n';

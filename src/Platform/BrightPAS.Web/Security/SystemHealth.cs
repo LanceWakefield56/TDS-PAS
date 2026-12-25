@@ -111,6 +111,7 @@ public sealed class SystemHealthService(SettingsService settings, PasDbContext d
         return span.TotalHours < 1 ? $"{at} ({(int)span.TotalMinutes} min ago)" : span.TotalDays < 2 ? $"{at} ({(int)span.TotalHours} h ago)" : $"{at} ({(int)span.TotalDays} days ago)";
     }
 
+    /// <summary>Runs all health checks: database, backups, disk, certificates, workers, licence. Each problem says what to do.</summary>
     public async Task<IReadOnlyList<HealthItem>> CheckAsync(CancellationToken ct = default)
     {
         var items = new List<HealthItem>();

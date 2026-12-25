@@ -40,6 +40,7 @@ public sealed class PatientService(PatientsDbContext db, AuditWriter audit, Time
 {
     public const int MaxEthnicities = 6;
 
+    /// <summary>Registers a new patient with the next hospital number. Refuses a known NHI and shows possible duplicates first.</summary>
     public async Task<RegistrationResult> RegisterAsync(PatientRegistration r, string userId, CancellationToken ct = default)
     {
         var errors = Validate(r, out var nhi, out var nationalId);

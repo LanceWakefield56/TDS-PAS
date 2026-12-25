@@ -171,6 +171,7 @@ public sealed class StudyService(StdDbContext db, PatientsDbContext patients, Th
         _ => "Other",
     };
 
+    /// <summary>Adds or changes a study in the register after checking its registry number, ages and dates.</summary>
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> SaveAsync(StudyEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

@@ -88,6 +88,7 @@ public sealed class BatchJobService(MsgDbContext db, MessagingService messages, 
         return null;
     }
 
+    /// <summary>Saves a scheduled job after checking its query is read-only and its folder and times make sense.</summary>
     public async Task<(BatchJob? Job, IReadOnlyList<string> Errors)> SaveAsync(BatchJobEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -139,6 +140,7 @@ public sealed class BatchJobService(MsgDbContext db, MessagingService messages, 
         return await db.BatchJobs.AsNoTracking().Where(j => j.IsActive && j.NextRunAt != null && j.NextRunAt <= now).OrderBy(j => j.NextRunAt).Select(j => j.Id).ToListAsync(ct);
     }
 
+    /// <summary>Runs one batch job: reads the rows and writes a file or sends messages. The result is always recorded, also when it fails.</summary>
     public async Task<BatchRun?> RunAsync(Guid jobId, string user, CancellationToken ct = default)
     {
         var j = await db.BatchJobs.SingleOrDefaultAsync(x => x.Id == jobId, ct);

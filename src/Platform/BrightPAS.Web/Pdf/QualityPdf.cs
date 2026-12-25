@@ -42,6 +42,7 @@ public static class QualityPdf
 
     private static Color? RagColour(string rag) => rag switch { "green" => new Color(0xD5, 0xF0, 0xD8), "amber" => new Color(0xFF, 0xEB, 0xB3), "red" => new Color(0xF8, 0xC9, 0xC4), _ => null };
 
+    /// <summary>Draws the monthly quality pack.</summary>
     public static byte[] Pack(QualityPackData d, string? password)
     {
         var doc = PdfReports.NewDocument($"Quality pack {d.Month:MMMM yyyy}", landscape: true);

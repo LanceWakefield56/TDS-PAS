@@ -1,3 +1,4 @@
+// List of patient forms sent, submitted and triaged.
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api, errText, nzDateTime, Perm } from '../api';

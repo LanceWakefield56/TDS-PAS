@@ -1,3 +1,4 @@
+// Home page: today at a glance and short cuts for the user's rights.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api, Location, Perm, todayIso } from '../api';

@@ -133,6 +133,7 @@ public sealed class MedicineSafetyService(MedicinesDbContext db, MedicineCatalog
         return list;
     }
 
+    /// <summary>Checks a medicine against allergies, dose limits, interactions and the last 24 hours, using the approved rules. The result is logged. It warns; the clinician decides.</summary>
     public async Task<SafetyResult> CheckAsync(SafetyRequest r, PatientFacts facts, CancellationToken ct = default)
     {
         var settings = await SettingsAsync(ct);

@@ -1,3 +1,4 @@
+// The whole web app: signs the user in, keeps the session (who, rights, licensed modules) and holds every page address. Add the route of a new page here.
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { api, Me, Perm } from './api';

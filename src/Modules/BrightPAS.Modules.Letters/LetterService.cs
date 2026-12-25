@@ -235,6 +235,7 @@ public sealed partial class LetterService(LettersDbContext db, PatientsDbContext
 
     private static string Side(Laterality l) => l switch { Laterality.Left => " (left)", Laterality.Right => " (right)", Laterality.Bilateral => " (both sides)", _ => "" };
 
+    /// <summary>Starts a letter from a template, filling in the patient, clinician and recipient.</summary>
     public async Task<(Letter? Letter, IReadOnlyList<string> Errors)> CreateDraftAsync(NewLetter n, string user, string? author, CancellationToken ct = default)
     {
         var p = await patients.Patients.AsNoTracking().SingleOrDefaultAsync(x => x.Id == n.PatientId, ct);

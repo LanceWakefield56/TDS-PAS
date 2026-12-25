@@ -85,6 +85,7 @@ public static class CodingChecks
     /// <summary>ACHI anaesthesia codes (blocks [1909] conduction anaesthesia and [1910] cerebral anaesthesia): 92505–92519.</summary>
     public static bool IsAnaesthesia(string c) => c.Length == 7 && c.All(char.IsDigit) && string.CompareOrdinal(c, "9250500") >= 0 && string.CompareOrdinal(c, "9251999") <= 0;
 
+    /// <summary>Checks a coded episode against the coding rules. Errors must be fixed before it is reported; warnings are for the coder to judge.</summary>
     public static IReadOnlyList<CodingCheck> Check(EventFacts f, IReadOnlyList<CodedItem> items, IReadOnlyDictionary<string, ClinicalCode> table, IReadOnlyList<CodingAdvice> advice, DateOnly today)
     {
         var r = new List<CodingCheck>();

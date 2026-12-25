@@ -1,3 +1,4 @@
+// One patient's record: details, alerts and a section for each licensed module. The server decides what the user may see.
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { age, api, ApiError, ethnicityName, formatDate, PatientDetail, Perm } from '../api';

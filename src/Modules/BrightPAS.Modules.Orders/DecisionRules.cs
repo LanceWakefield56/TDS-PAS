@@ -61,6 +61,7 @@ public static class DecisionRules
         return e;
     }
 
+    /// <summary>Scores a risk assessment from its answers. The scoring rules are here: change them only with a test and clinical sign-off.</summary>
     public static RuleResult Score(AssessmentKind kind, IReadOnlyDictionary<string, string> answers)
     {
         bool Yes(string k) => answers.TryGetValue(k, out var v) && (v == "true" || v == "yes");

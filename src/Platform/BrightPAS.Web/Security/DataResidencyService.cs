@@ -26,6 +26,7 @@ public sealed class DataResidencyService(IServiceProvider services, SettingsServ
         DataResidency.Strict = strict;
     }
 
+    /// <summary>Lists every outside service in use and the country it is in.</summary>
     public async Task<IReadOnlyList<OutsideConnection>> ConnectionsAsync(CancellationToken ct = default)
     {
         var list = new List<OutsideConnection>();

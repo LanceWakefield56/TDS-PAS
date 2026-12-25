@@ -49,6 +49,7 @@ public static class ReportEngine
     public static readonly string[] Ops = ["eq", "ne", "contains", "gt", "lt", "empty", "notempty"];
     private static readonly CultureInfo Nz = CultureInfo.GetCultureInfo("en-NZ");
 
+    /// <summary>Checks a report before it runs: known columns, sensible filters, and no patient details for people who may not see them.</summary>
     public static IReadOnlyList<string> Check(DatasetInfo ds, ReportDefinition d, bool identifiable)
     {
         var errors = new List<string>();
@@ -94,6 +95,7 @@ public static class ReportEngine
         return i < 0 ? (g, null) : (g[..i], g[(i + 1)..]);
     }
 
+    /// <summary>Filters, groups, totals and sorts the rows of a report. Runs in memory on rows already loaded, never on SQL the user typed.</summary>
     public static ReportResult Run(DatasetInfo ds, IEnumerable<object?[]> rows, ReportDefinition d, bool identifiable)
     {
         var errors = Check(ds, d, identifiable);

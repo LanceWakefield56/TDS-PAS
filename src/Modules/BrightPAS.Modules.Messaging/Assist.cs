@@ -130,6 +130,7 @@ public sealed record Finding(string Severity, string Title, string Advice);
 /// <summary>Plain-English explanations of common interface failures. Runs entirely inside BrightPAS (nothing is sent anywhere).</summary>
 public static class Explainer
 {
+    /// <summary>Says in plain words why a message failed and what to do about it.</summary>
     public static IReadOnlyList<Finding> Explain(MessageRow m, Interface i, IReadOnlyList<MessageEvent> events)
     {
         var f = new List<Finding>();

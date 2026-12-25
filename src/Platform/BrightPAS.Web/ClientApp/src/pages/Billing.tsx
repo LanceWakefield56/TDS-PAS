@@ -1,3 +1,4 @@
+// Billing list: estimates and invoices, with filters.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { api, errText, formatDate, money, Perm } from '../api';

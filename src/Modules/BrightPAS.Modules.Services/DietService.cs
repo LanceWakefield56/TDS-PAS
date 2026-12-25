@@ -45,6 +45,7 @@ public sealed class DietService(SvcDbContext db, PatientsDbContext patients, Aud
         _ => "?",
     };
 
+    /// <summary>Orders a patient's diet, with texture levels, allergies and notes. The earlier order is ended.</summary>
     public async Task<(SvcDiet? Diet, IReadOnlyList<string> Errors)> OrderAsync(DietInput r, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

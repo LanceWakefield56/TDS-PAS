@@ -1,3 +1,4 @@
+// Reminders to patients: what was sent, what failed and the replies.
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api, errText, formatDate, nzDateTime, Perm } from '../api';

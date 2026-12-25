@@ -18,6 +18,7 @@ public static class LabRequestPdf
 {
     private static CultureInfo Nz => BrightPAS.Core.Regional.Culture;
 
+    /// <summary>Draws a laboratory request form.</summary>
     public static byte[] Render(LabRequestPdfModel m, string? password)
     {
         var r = m.Request;

@@ -43,6 +43,7 @@ public sealed class EstimateFollowUpService(EstDbContext db, AuditWriter audit, 
         _ => "Expired",
     };
 
+    /// <summary>Records what the patient decided about an issued estimate, and any deposit paid.</summary>
     public async Task<string?> SetAsync(Guid id, FollowUpInput r, string user, CancellationToken ct = default)
     {
         var e = await db.Estimates.SingleOrDefaultAsync(x => x.Id == id, ct);

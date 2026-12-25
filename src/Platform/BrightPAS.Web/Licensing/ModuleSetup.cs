@@ -53,6 +53,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         return list;
     }
 
+    /// <summary>The live set-up checks of a module. Add each new module here.</summary>
     public async Task<IReadOnlyList<SetupCheck>> ChecksAsync(string moduleId, CancellationToken ct = default) => moduleId switch
     {
         "theatre" => await TheatreChecksAsync(ct),

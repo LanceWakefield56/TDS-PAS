@@ -87,6 +87,7 @@ public sealed class XeroService(ClaimsDbContext db, BillingDbContext billingDb, 
         return [.. list.Where(d => !sentIds.Contains(d.Id))];
     }
 
+    /// <summary>Sends the invoices, credit notes and payments of a period to Xero, or writes them to a file. Each is linked once it is sent, so nothing goes twice; one failure does not stop the rest.</summary>
     public async Task<XeroRun> ExportAsync(DateOnly @from, DateOnly to, string user, CancellationToken ct = default)
     {
         var s = await SettingsAsync(ct);

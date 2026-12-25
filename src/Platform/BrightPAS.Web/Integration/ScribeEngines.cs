@@ -16,6 +16,7 @@ public sealed class ScribeEngines(IHttpClientFactory http)
 
     private static string Endpoint(string url, string path) => url.TrimEnd('/').EndsWith(path, StringComparison.OrdinalIgnoreCase) ? url : url.TrimEnd('/') + path;
 
+    /// <summary>Sends audio to the speech service and returns the text with times.</summary>
     public async Task<(List<Segment> Segments, string Engine)> TranscribeAsync(Engine e, byte[] audio, string type, IEnumerable<string> terms, CancellationToken ct = default)
     {
         using var form = new MultipartFormDataContent();

@@ -21,6 +21,7 @@ public sealed class OperationFactsProvider(LicenceCache licence, TheatreDbContex
     private static readonly string[] Antibiotics = ["cefazolin", "cephazolin", "cefuroxime", "gentamicin", "metronidazole", "clindamycin", "vancomycin", "amoxicillin", "augmentin", "flucloxacillin", "ceftriaxone", "teicoplanin"];
     private bool On(string m) => licence.Status.AccessTo(m) != ModuleAccess.None;
 
+    /// <summary>Collects what follow-up needs to know about an operation from theatre, stock, the clinical record and triage.</summary>
     public async Task<OperationFacts> ForBookingAsync(Guid bookingId, CancellationToken ct)
     {
         var risk = new Dictionary<string, string>(StringComparer.Ordinal);

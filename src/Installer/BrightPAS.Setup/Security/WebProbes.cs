@@ -21,6 +21,7 @@ public sealed class WebProbes(SecurityTestOptions o, SecurityReport r, IInstallL
 
     public void Dispose() => _cert?.Dispose();
 
+    /// <summary>Security checks from outside, against the running web site: headers, cookies, TLS, and addresses that must refuse a stranger.</summary>
     public async Task RunAsync(CancellationToken ct)
     {
         var baseUri = new Uri(o.Url.EndsWith('/') ? o.Url : o.Url + "/");

@@ -35,6 +35,7 @@ public sealed class PrintLocationService(PatientsDbContext db, AuditWriter audit
         return match is null ? (null, null) : (match, "address");
     }
 
+    /// <summary>Saves a print desk with its printers.</summary>
     public async Task<IReadOnlyList<string>> SaveAsync(PrintLocationEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

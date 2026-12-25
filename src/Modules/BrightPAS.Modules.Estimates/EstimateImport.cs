@@ -288,6 +288,7 @@ public sealed class EstimateImport(EstDbContext db, EstimateService estimates, A
         return pv;
     }
 
+    /// <summary>Applies a checked price spreadsheet: adds and changes procedures, fees and add-ons, and can retire those that are missing.</summary>
     public async Task<string> ApplyPricingAsync(PricingPreview pv, bool importFees, bool importAddOns, bool retireMissing, string user, CancellationToken ct = default)
     {
         if (pv.Errors.Count > 0) throw new InvalidOperationException("Fix the errors before importing.");
@@ -519,6 +520,7 @@ public sealed class EstimateImport(EstDbContext db, EstimateService estimates, A
         return Save(wb);
     }
 
+    /// <summary>Writes the price list as a spreadsheet in the same layout that can be imported.</summary>
     public async Task<byte[]> ExportPricingAsync(CancellationToken ct = default)
     {
         var specs = await db.Specialties.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Name, ct);

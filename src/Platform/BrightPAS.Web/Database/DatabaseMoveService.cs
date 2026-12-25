@@ -551,6 +551,7 @@ public sealed partial class DatabaseMoveService(IServiceScopeFactory scopes, Pas
         return [];
     }
 
+    /// <summary>Switches BrightPAS to the copied database. Only possible after a complete copy and a typed confirmation; the old database is left as it is.</summary>
     public async Task<IReadOnlyList<string>> SwitchAsync(string user, string? confirm, bool restart, CancellationToken ct = default)
     {
         string cs; DatabaseProvider p;

@@ -70,6 +70,7 @@ public sealed class PaymentLinkService(PaymentsDbContext db, BillingDbContext bi
         return s;
     }
 
+    /// <summary>Saves the online payment settings. Keys are encrypted.</summary>
     public async Task<IReadOnlyList<string>> SaveSettingsAsync(SettingsInput r, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

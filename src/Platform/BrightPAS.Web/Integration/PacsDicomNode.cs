@@ -147,6 +147,7 @@ public sealed class PacsDicomScp(INetworkStream stream, Encoding fallbackEncodin
         Ctx.Host?.Update(x => x with { LastActivity = DateTimeOffset.UtcNow });
     }
 
+    /// <summary>Decides whether an imaging device may connect, by its name and address.</summary>
     public async Task OnReceiveAssociationRequestAsync(DicomAssociation association)
     {
         var ctx = Ctx;

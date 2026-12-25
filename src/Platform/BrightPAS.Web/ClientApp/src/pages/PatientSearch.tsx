@@ -1,3 +1,4 @@
+// Find a patient by name, NHI, hospital number or date of birth.
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { age, api, formatDate, PatientSummary, Perm } from '../api';

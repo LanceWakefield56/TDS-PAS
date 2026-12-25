@@ -38,6 +38,7 @@ public sealed class ESignService(EsgDbContext db, PatientsDbContext patients, Au
     public const int MaxSignatureBytes = 200_000;
     public const int LinkDays = 14;
 
+    /// <summary>Asks one or more people to sign a filed PDF, in order. The document's hash is kept so a change would be noticed.</summary>
     public async Task<(SignRequest? Request, IReadOnlyList<(Guid SignerId, string Token)> Links, IReadOnlyList<string> Errors)> CreateAsync(SignRequestEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -185,6 +186,7 @@ public sealed class ContactCentreService(CcDbContext db, PatientsDbContext patie
 {
     public const int MaxChatText = 2000;
 
+    /// <summary>Records a phone call and, when needed, a call back with a time and a person.</summary>
     public async Task<(Call? Call, IReadOnlyList<string> Errors)> LogCallAsync(CallEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -397,6 +399,7 @@ public sealed class ProxyService(PrxDbContext db, PatientsDbContext patients, Au
 {
     public const int MaxFailedAttempts = 5;
 
+    /// <summary>Lets another person use a patient's portal, for named parts and a limited time. The secret link is shown once and stored only as a hash.</summary>
     public async Task<(ProxyGrant? Grant, string? Token, IReadOnlyList<string> Errors)> GrantAsync(ProxyEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -510,6 +513,7 @@ public sealed class MedCertService(McDbContext db, PatientsDbContext patients, A
         _ => k.ToString(),
     };
 
+    /// <summary>Issues a medical certificate after checking its dates. An issued certificate is never edited, only made void.</summary>
     public async Task<(MedCertificate? Cert, IReadOnlyList<string> Errors)> IssueAsync(CertEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -590,6 +594,7 @@ public sealed record RecordDecision(RecordRequestStatus Status, string? RefusalR
 /// </summary>
 public sealed class RecordRequestService(RrDbContext db, PatientsDbContext patients, AuditWriter audit, TimeProvider clock)
 {
+    /// <summary>Records a request for a patient's records and works out when the answer is due.</summary>
     public async Task<(RecordRequest? Request, IReadOnlyList<string> Errors)> CreateAsync(RecordRequestEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

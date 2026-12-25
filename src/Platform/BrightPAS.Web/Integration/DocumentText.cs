@@ -40,6 +40,7 @@ public sealed class OutOfProcessOcrEngine(IConfiguration config, ILogger<OutOfPr
 
     public void Resume() { lock (_gate) { _pausedUntil = default; Problem = null; } }
 
+    /// <summary>Reads the text in a picture in a separate process, so a crash in the OCR library cannot stop BrightPAS. Pauses for a while after a failure.</summary>
     public string Recognise(byte[] image)
     {
         lock (_gate)

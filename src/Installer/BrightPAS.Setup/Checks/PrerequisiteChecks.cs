@@ -8,6 +8,7 @@ public static class PrerequisiteChecks
     public const int RequiredAspNetCoreMajor = 10;
     public const string SqlReachableName = "SQL Server reachable";
 
+    /// <summary>All the checks made before an installation. Add a new check here; each says how to fix what it finds.</summary>
     public static IReadOnlyList<IPrerequisiteCheck> All() =>
     [
         new Check("Server", "Windows Server version", (_, p) =>

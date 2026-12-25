@@ -103,6 +103,7 @@ public sealed class EligibilityService(EligDbContext db, PatientsDbContext patie
     // ------------------------------------------------------------------ non-resident accounts
     public static bool Cleared(NonResidentAccount a) => a.AccCovered || a.Status is NonResidentStatus.Guaranteed or NonResidentStatus.Invoiced or NonResidentStatus.Paid || a.DepositPaid >= a.Deposit && a.Status != NonResidentStatus.Cancelled;
 
+    /// <summary>Opens an account for a patient who is not eligible for public funding, with estimate and deposit.</summary>
     public async Task<(NonResidentAccount? Account, IReadOnlyList<string> Errors)> OpenAccountAsync(NonResidentEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -469,6 +470,7 @@ public sealed class AuBillingService(AubDbContext db, PatientsDbContext patients
         return q.OrderByDescending(u => u.At).Take(300).ToListAsync(ct);
     }
 
+    /// <summary>Records a health fund claim to be sent on the terminal.</summary>
     public async Task<(TerminalClaim? Claim, IReadOnlyList<string> Errors)> NewClaimAsync(TerminalClaimEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -570,6 +572,7 @@ public sealed class AuBillingService(AubDbContext db, PatientsDbContext patients
         return Math.Min(dpmq, copay);
     }
 
+    /// <summary>Records a PBS item and splits the price between patient and government.</summary>
     public async Task<(PbsDispense? Dispense, IReadOnlyList<string> Errors)> DispenseAsync(PbsEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -840,6 +843,7 @@ public sealed class VisitorService(VisDbContext db, IActiveOutbreaks outbreaks, 
         }).ToList();
     }
 
+    /// <summary>Signs a visitor in. Unwell visitors and close contacts are refused; a visit outside hours or over the limit needs a reason.</summary>
     public async Task<(Visit? Visit, string? Refused, IReadOnlyList<string> Errors)> SignInAsync(SignInEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -931,6 +935,7 @@ public sealed record DueItem(string Kind, string StaffKey, string StaffName, str
 /// </summary>
 public sealed class StaffHealthService(ShDbContext db, AuditWriter audit, TimeProvider clock)
 {
+    /// <summary>Records a staff vaccination, proof of immunity or refusal.</summary>
     public async Task<(StaffVaccination? Row, IReadOnlyList<string> Errors)> AddVaccinationAsync(VaccinationEdit e, string user, CancellationToken ct = default)
     {
         var errors = Staff(e.StaffKey, e.StaffName);
@@ -962,6 +967,7 @@ public sealed class StaffHealthService(ShDbContext db, AuditWriter audit, TimePr
         return (v, []);
     }
 
+    /// <summary>Records a needlestick or other exposure and lists the follow-up steps with their dates.</summary>
     public async Task<(Exposure? Row, IReadOnlyList<string> Errors)> ReportExposureAsync(ExposureEdit e, string user, CancellationToken ct = default)
     {
         var errors = Staff(e.StaffKey, e.StaffName);

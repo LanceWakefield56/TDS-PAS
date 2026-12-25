@@ -51,6 +51,7 @@ public sealed class AdverseEventService(TsafDbContext db, StdDbContext std, Audi
     public static DateTimeOffset? SponsorDue(AdverseEvent e) => e.Serious ? e.AwareAt.AddHours(24) : null;
     public static DateTimeOffset? RegulatorDue(AdverseEvent e) => IsSusar(e) ? e.AwareAt.AddDays(e.Severity >= AeSeverity.LifeThreatening ? 7 : 15) : null;
 
+    /// <summary>Records an adverse event in a trial and starts the reporting clocks for sponsor and regulator.</summary>
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> RecordAsync(AeEdit e, string user, CancellationToken ct = default)
     {
         var p = await std.Participants.AsNoTracking().FirstOrDefaultAsync(x => x.Id == e.ParticipantId, ct);
@@ -211,6 +212,7 @@ public sealed record Accountability(int Received, int InStock, int Quarantined, 
 /// </summary>
 public sealed class TrialMedService(TmedDbContext db, StdDbContext std, AuditWriter audit, TimeProvider clock)
 {
+    /// <summary>Receives numbered kits of trial medicine into trial stock.</summary>
     public async Task<(int Added, IReadOnlyList<string> Errors)> ReceiveAsync(KitReceive r, string user, CancellationToken ct = default)
     {
         var s = await std.Studies.AsNoTracking().FirstOrDefaultAsync(x => x.Id == r.StudyId, ct);
@@ -370,6 +372,7 @@ public sealed class BiobankService(BioDbContext db, StdDbContext std, AuditWrite
         freezer is not null && position is not null &&
         await db.Samples.AnyAsync(s => s.Freezer == freezer && s.Rack == rack && s.Box == box && s.Position == position && s.Status == SampleStatus.Stored && s.Id != except, ct);
 
+    /// <summary>Records a sample, only for an enrolled participant whose consent covers it.</summary>
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> CollectAsync(SampleEdit e, string user, CancellationToken ct = default)
     {
         var p = await std.Participants.AsNoTracking().FirstOrDefaultAsync(x => x.Id == e.ParticipantId, ct);

@@ -71,6 +71,7 @@ public sealed class NmdsService(CodingDbContext db, CodingService coding, Patien
         return r;
     }
 
+    /// <summary>Writes the NMDS file. The column order is set by Health NZ: do not change it.</summary>
     public static string BuildCsv(IReadOnlyList<NmdsRecord> records)
     {
         var groups = Math.Max(1, records.Max(r => r.Items.Count));
@@ -140,6 +141,7 @@ public sealed class NmdsService(CodingDbContext db, CodingService coding, Patien
             ready.Count > 0 && s.FileAcronym is not null ? FileName(s.FileAcronym, latest) : null);
     }
 
+    /// <summary>Creates the NMDS file for all complete episodes up to a date and records what was included.</summary>
     public async Task<(NmdsSubmission? File, IReadOnlyList<string> Errors)> CreateAsync(DateOnly periodTo, string user, CancellationToken ct = default)
     {
         var s = await coding.SettingsAsync(ct);

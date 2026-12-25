@@ -172,6 +172,7 @@ public sealed class ConsentService(ConsentDbContext db, TheatreDbContext theatre
         return await patients.Patients.AsNoTracking().Where(p => list.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => ($"{p.FamilyName.ToUpperInvariant()}, {p.GivenNames}", p.Nhi), ct);
     }
 
+    /// <summary>Lists consents for one of the work lists, or for one patient.</summary>
     public async Task<IReadOnlyList<ConsentRow>> ListAsync(string view, Guid? patientId = null, CancellationToken ct = default)
     {
         var q = db.Consents.AsNoTracking().Include(c => c.Questions).AsQueryable();
@@ -264,6 +265,7 @@ public sealed class ConsentService(ConsentDbContext db, TheatreDbContext theatre
         return n;
     }
 
+    /// <summary>Prepares a consent for a booking. It keeps a copy of the information sheet, so later changes to the sheet do not alter what the patient saw.</summary>
     public async Task<(ConsentRecord? Consent, IReadOnlyList<string> Errors)> PrepareAsync(Guid bookingId, Guid sheetId, string? extraRisks, string? noteToPatient, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -434,6 +436,7 @@ public sealed class ConsentService(ConsentDbContext db, TheatreDbContext theatre
         return null;
     }
 
+    /// <summary>Records the patient's signature from the secret link, after checking the date of birth again.</summary>
     public async Task<IReadOnlyList<string>> SignAsync(string token, DateOnly dob, SignInput s, CancellationToken ct = default)
     {
         var (c, error, p) = await VerifyAsync(token, dob, ct: ct);

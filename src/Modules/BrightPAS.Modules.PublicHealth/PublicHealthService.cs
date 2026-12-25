@@ -161,6 +161,7 @@ public sealed class PublicHealthService(PhDbContext db, PatientsDbContext patien
     // ------------------------------------------------------------------ notifications
     public static TimeSpan Allowed(Urgency u) => u switch { Urgency.Immediate => TimeSpan.FromHours(1), Urgency.Within24Hours => TimeSpan.FromHours(24), _ => TimeSpan.FromDays(7) };
 
+    /// <summary>Records a disease that the law says must be reported, and when it is due.</summary>
     public async Task<(PhNotification? Notification, IReadOnlyList<string> Errors)> NotifyAsync(NotificationInput r, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

@@ -86,7 +86,7 @@ public static partial class DatabaseModel
         columns = [.. columns.OrderByDescending(c => c.Key).ThenBy(c => order.GetValueOrDefault(c.Name, int.MaxValue))];
         var indexes = table.Indexes.Select(i => (i.IsUnique ? "Unique: " : "Index: ") + string.Join(", ", i.Columns.Select(c => c.Name)) + (i.Filter is { } f ? $" (only rows where {f})" : ""))
             .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
-        return new Table(schema, table.Name, entity.ClrType.Name, source?.File, source?.Line ?? 0, source?.Note, columns, indexes, "Other", hand?.Text);
+        return new Table(schema, table.Name, entity.ClrType.Name, source?.File, source?.Line ?? 0, source?.Note ?? (source is null ? hand?.Text : null), columns, indexes, "Other", hand?.Text);
     }
 
     private static (string, string) ColumnNote(string column, IProperty? property, Dictionary<string, TypeNote> types, HandNote? hand, string? link)
@@ -133,9 +133,12 @@ public static partial class DatabaseModel
         {
             grew = false;
             foreach (var t in tables.Where(t => !patient.Contains(t.FullName)))
-                if (t.Columns.Any(c => c.Links is { } l && patient.Contains(l))) grew |= patient.Add(t.FullName);
+                if (t.Columns.Any(c => c.Links is { } l && patient.Contains(l) || PointsByName(t, c))) grew |= patient.Add(t.FullName);
         }
         return [.. tables.Select(t => patient.Contains(t.FullName) ? t with { Holds = "Patient" } : t)];
+        // Some tables have no foreign key but a column named after the class it points to, such as "PregnancyId" to MatPregnancy.
+        bool PointsByName(Table t, Column c) => c.Name.Length > 4 && c.Name.EndsWith("Id", StringComparison.Ordinal) && c.Type == "uniqueidentifier"
+            && tables.Any(o => o.Schema == t.Schema && o.FullName != t.FullName && patient.Contains(o.FullName) && o.Entity?.EndsWith(c.Name[..^2], StringComparison.Ordinal) == true);
     }
 
     [GeneratedRegex(@"usp_EnsureForeignKey\]?\s+N'[^']+',\s*N'([^']+)',\s*N'([^']+)',\s*N'([^']+)'")] private static partial Regex EnsureKey();

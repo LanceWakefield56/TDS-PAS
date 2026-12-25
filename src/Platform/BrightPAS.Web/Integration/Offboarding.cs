@@ -41,6 +41,7 @@ public sealed class OffboardingService(UserManager<PasUser> users, UserAdminServ
         };
     }
 
+    /// <summary>Closes the account of someone who leaves: switches off sign-in, removes later shifts, and sets their roster and clinician entries inactive, as chosen. You cannot do it to yourself.</summary>
     public async Task<(IReadOnlyList<string> Errors, IReadOnlyList<string> Done)> OffboardAsync(Guid id, PatientRecordsEndpoints.OffboardRequest r, string actor)
     {
         var u = await users.FindByIdAsync(id.ToString());

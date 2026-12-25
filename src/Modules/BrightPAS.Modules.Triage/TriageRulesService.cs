@@ -71,6 +71,7 @@ public sealed class TriageRulesService(TriageDbContext db, AuditWriter audit, Ti
         return (rs.Id, null);
     }
 
+    /// <summary>Saves changes to a draft rule set. Approved rule sets are never changed.</summary>
     public async Task<IReadOnlyList<string>> SaveDraftAsync(Guid id, RuleSetEdit e, string user, CancellationToken ct = default)
     {
         var rs = await db.RuleSets.Include(x => x.Rules).Include(x => x.Medicines).SingleOrDefaultAsync(x => x.Id == id, ct);

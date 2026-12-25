@@ -108,6 +108,7 @@ public sealed class InstallSqlServerStep : IInstallStep
         return c.Probe.CanConnectTcp(host.Split('\\')[0], port, timeout);
     }
 
+    /// <summary>Installs SQL Server Express when this server should have SQL Server and none is found.</summary>
     public async Task<StepResult> RunAsync(InstallContext c, CancellationToken ct)
     {
         if (!c.Probe.IsWindows) return StepResult.Skip("Not running on Windows.");
@@ -192,6 +193,7 @@ public sealed class CreateDatabaseStep : IInstallStep
     public string Name => "Create the PAS database";
     public string Description => "Creates the database if it does not exist (full recovery model for the standby copy, snapshot isolation for responsiveness).";
 
+    /// <summary>Creates the BrightPAS database when it does not exist.</summary>
     public async Task<StepResult> RunAsync(InstallContext c, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(c.Options.SqlServer)) return StepResult.Fail("No SQL Server specified (use --sql-server).");
@@ -246,6 +248,7 @@ public sealed class ApplySchemaStep : IInstallStep
     public string Name => "Create or upgrade the database tables";
     public string Description => "Applies the schema scripts for the core platform and the licensed modules. Safe to run again: only missing changes are applied.";
 
+    /// <summary>Runs the embedded database scripts for the core system and the licensed modules. The scripts can be run again safely; tables are never removed.</summary>
     public async Task<StepResult> RunAsync(InstallContext c, CancellationToken ct)
     {
         var scripts = SqlScripts.Embedded();
@@ -353,6 +356,7 @@ public sealed class BootstrapCodeStep : IInstallStep
     public string Name => "Prepare first administrator set-up";
     public string Description => "Creates a one-time code (valid 7 days) for setting up the first administrator account with MFA.";
 
+    /// <summary>Makes the one-time code that lets the first administrator sign up. Only its hash is stored, and nothing is done once an administrator exists.</summary>
     public async Task<StepResult> RunAsync(InstallContext c, CancellationToken ct)
     {
         if (c.Options.WhatIf) return StepResult.Planned("Would create a one-time first-administrator code (if no administrator has been set up yet).");

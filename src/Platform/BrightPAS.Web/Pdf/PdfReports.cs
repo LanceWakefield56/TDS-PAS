@@ -124,6 +124,7 @@ public static class PdfReports
         pdf.SecurityHandler.SetEncryption(PdfDefaultEncryption.V5); // AES-256
     }
 
+    /// <summary>Draws a letter on the hospital's letterhead.</summary>
     public static byte[] Letter(LetterheadData lh, LetterData l, string? password)
     {
         var d = NewDocument($"Letter {l.Number}");

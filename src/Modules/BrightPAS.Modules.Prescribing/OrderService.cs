@@ -26,6 +26,7 @@ public sealed class OrderService(RxDbContext db, EmrDbContext emr, MedicinesDbCo
         [.. (await db.Orders.AsNoTracking().Where(o => o.EpisodeId == episodeId).ToListAsync(ct))
             .OrderBy(o => o.Status == OrderStatus.Active ? 0 : 1).ThenByDescending(o => o.PrescribedAt).Select(Row)];
 
+    /// <summary>Adds a medicine order to the patient's chart. Only a registered prescriber may do it.</summary>
     public async Task<(MedOrder? Order, IReadOnlyList<string> Errors)> PrescribeAsync(Guid episodeId, OrderInput r, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -162,6 +163,7 @@ public sealed class BcmaService(RxDbContext db, PatientsDbContext patients, Medi
         return (same, same);
     }
 
+    /// <summary>The barcode check before a medicine is given: right patient, right medicine, in date, and an active order. The wrong wristband can never be overridden; other stops need a reason when the check is enforced. Every check is stored.</summary>
     public async Task<BcmaOutcome> CheckAsync(MedicineGiveCheck c, CancellationToken ct = default)
     {
         var s = await SettingsAsync(ct);

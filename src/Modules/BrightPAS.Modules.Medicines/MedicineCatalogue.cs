@@ -127,6 +127,7 @@ public sealed partial class MedicineCatalogue(MedicinesDbContext db, AuditWriter
         return ing;
     }
 
+    /// <summary>Adds or changes a medicine with its ingredients and pack barcodes.</summary>
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> SaveAsync(Guid? id, MedicineEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -307,6 +308,7 @@ public sealed partial class MedicineCatalogue(MedicinesDbContext db, AuditWriter
         return (a, unit, per);
     }
 
+    /// <summary>Imports a medicines file using the chosen columns. Rows with problems are listed and left out; medicines missing from the file can be made inactive.</summary>
     public async Task<(ImportRun? Run, IReadOnlyList<string> Errors)> ImportAsync(string fileName, string text, ImportMapping map, string user, CancellationToken ct = default)
     {
         var source = map.Source is "NZULM" or "TDS" ? map.Source : "TDS";

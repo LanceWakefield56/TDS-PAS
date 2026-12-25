@@ -23,6 +23,7 @@ public static class Tiff
         catch (Exception ex) when (ex is IndexOutOfRangeException or ArgumentException or InvalidDataException) { return (null, "The TIFF file is damaged or not a baseline TIFF."); }
     }
 
+    /// <summary>Reads the simple TIFF images that scanners make.</summary>
     public static (int Width, int Height, int Channels, byte[] Pixels) Decode(byte[] d)
     {
         if (!IsTiff(d)) throw new InvalidDataException("Not a TIFF.");

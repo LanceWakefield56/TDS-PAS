@@ -6,6 +6,7 @@ namespace BrightPAS.Core.Audit;
 /// <summary>Appends sealed audit events. Callers never edit or delete audit records.</summary>
 public sealed class AuditWriter(PasDbContext db, TimeProvider clock)
 {
+    /// <summary>Adds one line to the audit trail. Lines are numbered without gaps and each carries the hash of the one before, so a change or a missing line shows. A database lock keeps the order when several servers write at once.</summary>
     public async Task<AuditEvent> WriteAsync(string userId, string action, string entityType, string entityId,
         string? patientId = null, string? reason = null, string? workstation = null, CancellationToken ct = default)
     {

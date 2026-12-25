@@ -85,6 +85,7 @@ public sealed class ExchangeService(XchgDbContext db, PatientsDbContext patients
         return (s, []);
     }
 
+    /// <summary>Builds the FHIR document that is shared with another provider.</summary>
     public static JsonObject Document(Guid patientId, ShareKind kind, JsonObject patientResource, IReadOnlyList<PatientAlert> allergies, IReadOnlyList<SummarySection> sections, DateTimeOffset now, string author)
     {
         string Ref(string type, Guid id) => $"urn:uuid:{id}";
@@ -333,6 +334,7 @@ public sealed class OpenEhrService(EhrDbContext db, PatientsDbContext patients, 
         return (await SaveAsync(patientId, AllergyTemplate, flat, user, ct), []);
     }
 
+    /// <summary>Writes vital signs to the patient's openEHR record as a composition.</summary>
     public async Task<(Composition? Composition, IReadOnlyList<string> Errors)> VitalsAsync(Guid patientId, IReadOnlyList<VitalReading> readings, string user, CancellationToken ct = default)
     {
         if (readings.Count == 0) return (null, ["There are no readings to send."]);

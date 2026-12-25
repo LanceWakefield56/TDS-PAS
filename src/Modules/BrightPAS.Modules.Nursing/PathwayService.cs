@@ -201,6 +201,7 @@ public sealed class PathwayService(NursingDbContext db, TheatreDbContext theatre
         return (p.Id, null);
     }
 
+    /// <summary>Marks a step of a patient's pathway as met or not met; a step not done needs a cause.</summary>
     public async Task<IReadOnlyList<string>> MarkAsync(Guid pathwayId, MarkInput r, string user, CancellationToken ct = default)
     {
         var p = await db.Pathways.AsNoTracking().SingleOrDefaultAsync(x => x.Id == pathwayId, ct);

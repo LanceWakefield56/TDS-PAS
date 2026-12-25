@@ -123,6 +123,7 @@ public sealed class EntryValue
 /// <summary>How the form designer's tables are stored (keys, lengths, indexes); called from the Forms database context.</summary>
 public static class FormDesignerModel
 {
+    /// <summary>Table names, lengths, indexes and links of the form designer.</summary>
     public static void Configure(ModelBuilder b)
     {
         b.Entity<FormDesign>(e =>

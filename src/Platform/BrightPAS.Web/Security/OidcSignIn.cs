@@ -108,6 +108,7 @@ public sealed class OidcSignInService(SettingsService settings, ISecretProtector
     /// <summary>Returned by OidcSignInService.CompleteAsync.</summary>
     public sealed record OidcIdentity(string Key, string? Email, string? Name, bool MfaDone);
 
+    /// <summary>Finishes a single sign-on: checks the returned code once only and finds the matching account.</summary>
     public async Task<(OidcIdentity? Who, string? Error)> CompleteAsync(string? code, string? state, CancellationToken ct = default)
     {
         if (string.IsNullOrEmpty(code) || string.IsNullOrEmpty(state)) return (null, "The provider did not return a sign-in code.");

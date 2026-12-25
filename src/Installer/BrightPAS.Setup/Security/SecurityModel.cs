@@ -91,6 +91,7 @@ public sealed class SecurityReport
     public const string Disclaimer = "This automated self-test checks common security settings and attacks. It does not replace the independent " +
         "penetration test and security review required before live patient data is used (specification section 11.1).";
 
+    /// <summary>The security self-test report as a web page.</summary>
     public string ToHtml()
     {
         static string E(string? s) => WebUtility.HtmlEncode(s ?? string.Empty);

@@ -26,6 +26,7 @@ public sealed class TransportService(SvcDbContext db, PatientsDbContext patients
 {
     public static readonly string[] NeedsList = ["Stretcher", "Wheelchair", "Oxygen", "Escort", "Bariatric", "Infection precautions", "Interpreter"];
 
+    /// <summary>Books patient transport.</summary>
     public async Task<(SvcTransport? Transport, IReadOnlyList<string> Errors)> RequestAsync(TransportInput r, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

@@ -1,3 +1,4 @@
+// Messaging › Workflows: draw the steps a message goes through.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, nzDateTime, Perm } from '../api';

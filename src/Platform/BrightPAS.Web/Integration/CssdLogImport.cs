@@ -19,6 +19,7 @@ public static class CssdLogImport
 {
     public const string FolderKey = "cssd.logFolder";
 
+    /// <summary>Reads washer and steriliser logs from a file or zip, for sites where the machines are not on the network.</summary>
     public static async Task<ImportSummary> ImportAsync(IServiceProvider sp, string fileName, byte[] bytes, string user, Guid? machineId, CancellationToken ct = default)
     {
         var name = FileImportService.Clean(fileName);

@@ -1,3 +1,4 @@
+// One submitted health questionnaire: answers, warnings and the nurse's triage decision.
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api, errText, nzDateTime } from '../api';

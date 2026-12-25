@@ -13,6 +13,7 @@ public sealed record OncCriterion(string Id, string Title, string Status, string
 /// </summary>
 public static class OncReadiness
 {
+    /// <summary>Checks this system against the US ONC certification criteria and says what is missing.</summary>
     public static async Task<IReadOnlyList<OncCriterion>> CheckAsync(IServiceProvider sp)
     {
         var fhirOn = await sp.GetRequiredService<BrightPAS.Web.Fhir.FhirServer>().EnabledAsync();

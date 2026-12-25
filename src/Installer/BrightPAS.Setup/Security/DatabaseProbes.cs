@@ -11,6 +11,7 @@ public sealed class DatabaseProbes(SecurityTestOptions o, SecurityReport r, IIns
     private const string Audit = "Audit log";
     private const string App = "Application accounts and data";
 
+    /// <summary>Security checks inside SQL Server: rights, encryption, risky features and backups. Changes nothing.</summary>
     public async Task RunAsync(CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(o.Database.SqlServer)) { r.Add(Db, "Database checks", FindingStatus.Skip, "No SQL Server specified (use --sql-server)."); return; }

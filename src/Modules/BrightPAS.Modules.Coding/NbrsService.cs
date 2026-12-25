@@ -210,6 +210,7 @@ public sealed class NbrsService(CodingDbContext db, CodingService coding, Patien
         return (n, []);
     }
 
+    /// <summary>Adds a booking event to be reported to the national booking system. Only one event may wait for an answer at a time.</summary>
     public async Task<(NbrsEvent? Row, IReadOnlyList<string> Errors)> AddEventAsync(Guid entryId, NbrsEventEdit e, string user, CancellationToken ct = default)
     {
         if (!Kinds.TryGetValue(e.Kind ?? "", out var kind)) return (null, ["Choose what happened (book, certainty, defer, rebook, exit, change, delete or erase)."]);

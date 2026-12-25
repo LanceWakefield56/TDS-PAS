@@ -13,6 +13,7 @@ public sealed class RequestDemoDataStep : IInstallStep
     public string Name => "Request demonstration data";
     public string Description => "Marks this new database to be filled with invented demonstration data when the website starts (test and training systems only).";
 
+    /// <summary>Marks a new database as wanting demonstration data; the web site then loads it once.</summary>
     public async Task<StepResult> RunAsync(InstallContext c, CancellationToken ct)
     {
         if (!c.Options.DemoData) return StepResult.Skip("Not a demonstration system (no --demo-data).");

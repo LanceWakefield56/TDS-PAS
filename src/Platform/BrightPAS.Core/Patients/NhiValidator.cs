@@ -21,6 +21,7 @@ public static class NhiValidator
     private const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ";
     private static readonly int[] Weights = [7, 6, 5, 4, 3, 2];
 
+    /// <summary>Checks an NHI number in the old (AAA1111) or new (AAA11AA) format, including its check character.</summary>
     public static NhiValidationResult Validate(string? input)
     {
         if (string.IsNullOrWhiteSpace(input))

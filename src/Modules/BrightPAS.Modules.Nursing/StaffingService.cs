@@ -58,6 +58,7 @@ public sealed class StaffingService(NursingDbContext db, TheatreDbContext theatr
     public async Task<IReadOnlyList<(Guid Id, string Name)>> SitesAsync(CancellationToken ct = default) =>
         (await core.Sites.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Name).Select(x => new { x.Id, x.Name }).ToListAsync(ct)).Select(x => (x.Id, x.Name)).ToList();
 
+    /// <summary>Saves the nursing numbers used to plan staff, for all hospitals or for one.</summary>
     public async Task<IReadOnlyList<string>> SaveSettingsAsync(SettingsInput r, string user, Guid? siteId = null, CancellationToken ct = default)
     {
         var errors = new List<string>();

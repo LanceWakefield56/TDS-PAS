@@ -23,6 +23,7 @@ public static class LicenceEvaluator
     public const int ExpiryWarningDays = 30;
     private static readonly TimeZoneInfo Nz = FindNz();
 
+    /// <summary>Decides which modules may be used from the signed licence and activation. When a licence lapses, data stays readable.</summary>
     public static LicenceStatus Evaluate(Input input, IReadOnlyList<TrustedKey> keys)
     {
         var msgs = new List<string>();

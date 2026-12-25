@@ -360,6 +360,7 @@ public sealed partial class CssdService(AssetsDbContext db, EquipmentService equ
         return [];
     }
 
+    /// <summary>Releases or fails a load. A load is released only when machine, indicators, contents and temperature are in order, by a second person when the setting asks for it. A failed load quarantines its trays and raises a nonconformance.</summary>
     public async Task<(bool Ok, string Message)> ReleaseAsync(Guid id, bool release, string? note, string user, CancellationToken ct = default)
     {
         var c = await db.Cycles.Include(x => x.Items).SingleOrDefaultAsync(x => x.Id == id, ct);

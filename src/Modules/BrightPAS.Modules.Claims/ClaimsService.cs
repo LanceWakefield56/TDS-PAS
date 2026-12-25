@@ -80,6 +80,7 @@ public sealed partial class ClaimsService(ClaimsDbContext db, BillingDbContext b
             .Where(a => !openOnly || a.Status == ApprovalStatus.Draft || a.Status == ApprovalStatus.Requested)
             .OrderByDescending(a => a.CreatedAt).Take(500).ToListAsync(ct);
 
+    /// <summary>Asks a funder for approval before treatment.</summary>
     public async Task<(PriorApproval? Approval, IReadOnlyList<string> Errors)> CreateApprovalAsync(ApprovalEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

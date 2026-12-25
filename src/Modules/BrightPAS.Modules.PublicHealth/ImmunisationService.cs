@@ -67,6 +67,7 @@ public sealed class ImmunisationService(PhDbContext db, PatientsDbContext patien
         return added;
     }
 
+    /// <summary>Records a vaccine given or declined, with batch and dose number.</summary>
     public async Task<(ImmRecord? Record, IReadOnlyList<string> Errors)> RecordAsync(ImmunisationInput r, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

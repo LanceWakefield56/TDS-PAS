@@ -142,6 +142,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
         return new((await RowsAsync([e], ct))[0], e, goals, scores, Start(goals), Now(goals), measures.Select(m => m.Kind).Distinct().Order().Select(k => Summary(k, measures)).ToList(), measures, sessions, meetings);
     }
 
+    /// <summary>Starts or changes a rehabilitation episode after checking dates and names. Returns the reasons when it is refused.</summary>
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> SaveAsync(EpisodeEdit e, string user, CancellationToken ct = default)
     {
         var today = NzTime.Today(clock);

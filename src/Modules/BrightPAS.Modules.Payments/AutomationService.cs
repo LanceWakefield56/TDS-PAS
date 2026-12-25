@@ -23,6 +23,7 @@ public sealed class AutomationService(PaymentsDbContext db, BillingDbContext bil
     public const string SystemUser = "system";
     public const int StartHour = 9;
 
+    /// <summary>The daily accounts round: finishes paid plans, reminds about instalments, makes monthly statements and sends overdue reminders. Runs once a day after 9 am NZ time unless forced.</summary>
     public async Task<AutomationResult> RunAsync(bool force, string user = SystemUser, CancellationToken ct = default)
     {
         var s = await links.SettingsAsync(ct);

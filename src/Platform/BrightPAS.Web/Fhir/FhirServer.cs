@@ -389,6 +389,7 @@ public sealed class FhirServer(PasDbContext core, PatientsDbContext patients, IS
         _ => "urn:brightpas:national-id",
     };
 
+    /// <summary>One patient as a FHIR R4 Patient resource.</summary>
     public static JsonObject PatientResource(Patient p)
     {
         var ids = new JsonArray(new JsonObject

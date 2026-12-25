@@ -47,6 +47,7 @@ public static partial class NzfParser
     [GeneratedRegex(@"^[a-z0-9][a-z0-9 ,+\-()'/.\[\]]{1,120}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
     private static partial Regex NameRx();
 
+    /// <summary>Reads the formulary's PDF text into monographs and doses, using the size and weight of the print to find headings.</summary>
     public static NzfDocumentParsed Parse(IReadOnlyList<NzfLine> input)
     {
         var problems = new List<string>();

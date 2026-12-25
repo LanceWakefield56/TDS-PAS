@@ -1,3 +1,4 @@
+// Register a new patient, with NHI check and possible duplicates.
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api, ApiError, ETHNICITY_QUICK, formatDate } from '../api';

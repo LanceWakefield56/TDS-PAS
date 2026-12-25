@@ -178,6 +178,7 @@ public sealed class QualityService(QualityDbContext db, AuditWriter audit, TimeP
     // ------------------------------------------------------------------ complaints (Right 10)
     public async Task<IReadOnlySet<DateOnly>> ExtraDaysAsync(CancellationToken ct) => WorkingDays.ParseExtra((await SettingsAsync(ct)).ExtraNonWorkingDays);
 
+    /// <summary>Records a complaint and works out the date by which it must be acknowledged (5 working days).</summary>
     public async Task<(Complaint? Complaint, IReadOnlyList<string> Errors)> NewComplaintAsync(ComplaintEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

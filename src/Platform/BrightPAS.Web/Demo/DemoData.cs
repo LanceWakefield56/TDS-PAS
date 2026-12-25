@@ -121,6 +121,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
     /// <summary>What the demonstration data contains, written to the log.</summary>
     public sealed record Summary(int Users, int Patients, int Sessions, int Bookings, int Referrals, int Invoices, int Letters, int LabReports, int Messages);
 
+    /// <summary>Fills a new system with invented patients and activity, using the same services as the screens. Refuses when any account exists.</summary>
     public async Task<Summary> RunAsync(CancellationToken ct = default)
     {
         var users = S<UserManager<PasUser>>();

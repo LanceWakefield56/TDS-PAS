@@ -89,6 +89,7 @@ public sealed class PatientGatewayService(IServiceScopeFactory scopes, ILogger<P
     public static IPAddress? ClientFromHeader(string? header) =>
         IPAddress.TryParse(header?.Split(',')[0].Trim(), out var ip) ? Normal(ip) : null;
 
+    /// <summary>Middleware for the gateway port: checks that the request really comes from the gateway and is a patient page, and refuses the rest.</summary>
     public async Task InvokeAsync(HttpContext ctx, Func<Task> next)
     {
         await RefreshIfStaleAsync();

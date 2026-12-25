@@ -96,6 +96,7 @@ public static class EndoPdf
         }
     }
 
+    /// <summary>Draws the endoscopy report for clinicians.</summary>
     public static byte[] ClinicalReport(EndoReportData d, string? password)
     {
         var p = d.P;
@@ -177,6 +178,7 @@ public static class EndoPdf
         return PdfReports.Render(doc, password);
     }
 
+    /// <summary>Draws the plain-language endoscopy report for the patient.</summary>
     public static byte[] PatientReport(EndoReportData d, string? password)
     {
         var p = d.P;

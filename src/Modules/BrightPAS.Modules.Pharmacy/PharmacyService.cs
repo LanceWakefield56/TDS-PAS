@@ -192,6 +192,7 @@ public sealed class PharmacyService(PharmDbContext db, PatientsDbContext patient
         return [];
     }
 
+    /// <summary>Records stock thrown away. A controlled drug needs a witness.</summary>
     public async Task<IReadOnlyList<string>> WasteAsync(WasteInput r, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();

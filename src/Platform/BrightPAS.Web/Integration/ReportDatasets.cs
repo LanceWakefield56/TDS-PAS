@@ -52,6 +52,7 @@ public sealed class ReportDatasets(IServiceProvider sp, LicenceCache licence, Ti
     private static string Name(Patient p) => $"{p.FamilyName.ToUpperInvariant()}, {p.GivenNames}";
     private static decimal? Minutes(DateTimeOffset? a, DateTimeOffset? b) => a is { } x && b is { } y ? Math.Round((decimal)(y - x).TotalMinutes) : null;
 
+    /// <summary>Loads the rows of one report data set for a period.</summary>
     public async Task<List<object?[]>> LoadAsync(string dataset, DateOnly fromDay, DateOnly toDay, CancellationToken ct)
     {
         var ds = Find(dataset);
