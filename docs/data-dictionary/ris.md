@@ -12,14 +12,14 @@ Patient information: **No link**. Class `RisExam` in [RadiologyModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Code | nvarchar(20) | No link | Unique. |
-| Name | nvarchar(150) | No link | Name shown on screen. |
-| Modality | nvarchar(4) | No link | X-ray, CT and so on. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Code | nvarchar(20) | No | Unique. |
+| Name | nvarchar(150) | No | Name shown on screen. |
+| Modality | nvarchar(4) | No | X-ray, CT and so on. |
 | BodyPart | nvarchar(64) | Yes | Part of the body. |
-| Minutes | int | No link | Room time. |
-| UsesContrast | bit | No link | True when contrast may be used. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
+| Minutes | int | No | Room time. |
+| UsesContrast | bit | No | True when contrast may be used. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
 
 - Unique: Code
 
@@ -33,17 +33,17 @@ Patient information: **Yes**. Class `RisOrder` in [RadiologyModel.cs](../../src/
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Number | nvarchar(20) | No link | Accession number (RA000001…). |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| ExamId | uniqueidentifier | No link | Link to ris.Exams. |
-| Priority | nvarchar(20) | No link | Routine/Urgent/Stat. Values: Routine, Urgent, Stat. |
-| Source | nvarchar(20) | No link | Inpatient/Outpatient/Emergency/Theatre/External. Values: Inpatient, Outpatient, Emergency, Theatre, External. |
-| ClinicalQuestion | nvarchar(1000) | No link | Question for the radiologist. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Number | nvarchar(20) | No | Accession number (RA000001…). |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| ExamId | uniqueidentifier | No | Link to ris.Exams. |
+| Priority | nvarchar(20) | No | Routine/Urgent/Stat. Values: Routine, Urgent, Stat. |
+| Source | nvarchar(20) | No | Inpatient/Outpatient/Emergency/Theatre/External. Values: Inpatient, Outpatient, Emergency, Theatre, External. |
+| ClinicalQuestion | nvarchar(1000) | No | Question for the radiologist. |
 | Referrer | nvarchar(150) | Yes | Clinician who asked. |
-| Status | nvarchar(20) | No link | Requested/Vetted/Booked/Arrived/Performed/Reported/Rejected/Cancelled. Values: Requested, Vetted, Booked, Arrived, Performed, Reported, Rejected, Cancelled. |
-| RequestedAt | datetimeoffset | No link | When it was requested. |
-| RequestedBy | nvarchar(100) | No link | User who requested it. |
+| Status | nvarchar(20) | No | Requested/Vetted/Booked/Arrived/Performed/Reported/Rejected/Cancelled. Values: Requested, Vetted, Booked, Arrived, Performed, Reported, Rejected, Cancelled. |
+| RequestedAt | datetimeoffset | No | When it was requested. |
+| RequestedBy | nvarchar(100) | No | User who requested it. |
 | VettedAt | datetimeoffset | Yes | When it was vetted. |
 | VettedBy | nvarchar(100) | Yes | User who vetted it. |
 | Protocol | nvarchar(500) | Yes | How the exam is to be done. |
@@ -56,12 +56,12 @@ Patient information: **Yes**. Class `RisOrder` in [RadiologyModel.cs](../../src/
 | PerformedBy | nvarchar(100) | Yes | User who performed it. |
 | Dose | decimal(12,2) | Yes | Dose as written, with its unit. |
 | DoseUnit | nvarchar(20) | Yes | Unit of the radiation dose. |
-| ContrastGiven | bit | No link | True when contrast was given. |
-| Pregnancy | nvarchar(20) | No link | NotNeeded/NotPregnant/PregnantAgreed. Values: NotNeeded, NotPregnant, PregnantAgreed. |
+| ContrastGiven | bit | No | True when contrast was given. |
+| Pregnancy | nvarchar(20) | No | NotNeeded/NotPregnant/PregnantAgreed. Values: NotNeeded, NotPregnant, PregnantAgreed. |
 | PerformNote | nvarchar(500) | Yes | Note from the person who did the exam. |
 | Findings | nvarchar(max) | Yes | Findings in the report. |
 | Conclusion | nvarchar(2000) | Yes | Conclusion of the report. |
-| Critical | bit | No link | True when the finding is urgent and must be phoned. |
+| Critical | bit | No | True when the finding is urgent and must be phoned. |
 | CriticalToldTo | nvarchar(150) | Yes | Who was told. |
 | CriticalToldAt | datetimeoffset | Yes | When they were told. |
 | ReportedAt | datetimeoffset | Yes | When it was reported. |
@@ -88,12 +88,12 @@ Patient information: **No link**. Class `RisRoom` in [RadiologyModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Code | nvarchar(20) | No link | Unique. |
-| Name | nvarchar(100) | No link | Name shown on screen. |
-| Modality | nvarchar(4) | No link | DICOM code. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Code | nvarchar(20) | No | Unique. |
+| Name | nvarchar(100) | No | Name shown on screen. |
+| Modality | nvarchar(4) | No | DICOM code. |
 | SiteId | uniqueidentifier | Yes | Optional. → core.Sites. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
 
 - Index: SiteId
 - Unique: Code
@@ -108,13 +108,13 @@ Patient information: **No link**. Class `RisSettings` in [RadiologyModel.cs](../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No link | Primary key. |
-| NextNumber | int | No link | The next reference number to hand out. |
-| RequireVetting | bit | No link | A radiologist vets each order before it can be booked. |
-| RequirePregnancyCheck | bit | No link | Ask for a pregnancy check before ionising examinations for people of birth sex female aged 12–55. |
-| RoutineReportHours | int | No link | Target hours to report routine exams. |
-| UrgentReportHours | int | No link | Target hours to report urgent exams. |
-| StatReportHours | int | No link | Target hours to report stat exams. |
+| **Id** (key) | int | No | Primary key. |
+| NextNumber | int | No | The next reference number to hand out. |
+| RequireVetting | bit | No | A radiologist vets each order before it can be booked. |
+| RequirePregnancyCheck | bit | No | Ask for a pregnancy check before ionising examinations for people of birth sex female aged 12–55. |
+| RoutineReportHours | int | No | Target hours to report routine exams. |
+| UrgentReportHours | int | No | Target hours to report urgent exams. |
+| StatReportHours | int | No | Target hours to report stat exams. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 

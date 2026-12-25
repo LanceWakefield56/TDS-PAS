@@ -12,11 +12,11 @@ Patient information: **Yes**. Class `AssessmentResult` in [AgedCareModel.cs](../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| AssessmentId | uniqueidentifier | No link | Link to age.Assessments. |
-| Name | nvarchar(120) | No link | Name shown on screen. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| AssessmentId | uniqueidentifier | No | Link to age.Assessments. |
+| Name | nvarchar(120) | No | Name shown on screen. |
 | Score | nvarchar(40) | Yes | Score exactly as the licensed system reported it. |
-| Flagged | bit | No link | The licensed system flagged this area, so the care plan should cover it. |
+| Flagged | bit | No | The licensed system flagged this area, so the care plan should cover it. |
 
 - Index: AssessmentId
 
@@ -30,17 +30,17 @@ Patient information: **Yes**. Class `Assessment` in [AgedCareModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| ResidentId | uniqueidentifier | No link | Link to age.Residents. |
-| Kind | nvarchar(30) | No link | Instrument name only. Values: LongTermCare, HomeCare, ContactAssessment, CommunityHealth, PalliativeCare. |
-| Reason | nvarchar(30) | No link | Reason given by the user. Values: Admission, Routine, ChangeInCondition, Leaving, BeforeAdmission. |
-| AssessedOn | date | No link | Date it was assessed. |
-| Assessor | nvarchar(200) | No link | Person who did the assessment. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| ResidentId | uniqueidentifier | No | Link to age.Residents. |
+| Kind | nvarchar(30) | No | Instrument name only. Values: LongTermCare, HomeCare, ContactAssessment, CommunityHealth, PalliativeCare. |
+| Reason | nvarchar(30) | No | Reason given by the user. Values: Admission, Routine, ChangeInCondition, Leaving, BeforeAdmission. |
+| AssessedOn | date | No | Date it was assessed. |
+| Assessor | nvarchar(200) | No | Person who did the assessment. |
 | Reference | nvarchar(60) | Yes | The assessment's own reference in the licensed interRAI system. |
 | Summary | nvarchar(2000) | Yes | Short summary written by the assessor. |
-| Imported | bit | No link | True when it came from a file, false when typed. |
-| RecordedAt | datetimeoffset | No link | When this was recorded in BrightPAS. |
-| RecordedBy | nvarchar(200) | No link | User who recorded this. |
+| Imported | bit | No | True when it came from a file, false when typed. |
+| RecordedAt | datetimeoffset | No | When this was recorded in BrightPAS. |
+| RecordedBy | nvarchar(200) | No | User who recorded this. |
 
 - Index: ResidentId, AssessedOn
 
@@ -54,12 +54,12 @@ Patient information: **Yes**. Class `CarePlanItem` in [AgedCareModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PlanId | uniqueidentifier | No link | Link to age.CarePlans. |
-| Order | int | No link | Position in the list, lowest first. |
-| Need | nvarchar(500) | No link | What the resident needs. |
-| Goal | nvarchar(500) | No link | What the plan aims for. |
-| Support | nvarchar(2000) | No link | What staff do to help. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PlanId | uniqueidentifier | No | Link to age.CarePlans. |
+| Order | int | No | Position in the list, lowest first. |
+| Need | nvarchar(500) | No | What the resident needs. |
+| Goal | nvarchar(500) | No | What the plan aims for. |
+| Support | nvarchar(2000) | No | What staff do to help. |
 | FromResult | nvarchar(120) | Yes | The flagged assessment result this answers, if any. |
 
 - Index: PlanId
@@ -74,19 +74,19 @@ Patient information: **Yes**. Class `CarePlan` in [AgedCareModel.cs](../../src/M
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| ResidentId | uniqueidentifier | No link | Link to age.Residents. |
-| Kind | nvarchar(30) | No link | Which kind it is; see the values. Values: Initial, LongTerm. |
-| Version | int | No link | Version number, starting at 1. |
-| Status | nvarchar(30) | No link | Where the record is in its life; see the values. Values: Draft, Active, Replaced. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| ResidentId | uniqueidentifier | No | Link to age.Residents. |
+| Kind | nvarchar(30) | No | Which kind it is; see the values. Values: Initial, LongTerm. |
+| Version | int | No | Version number, starting at 1. |
+| Status | nvarchar(30) | No | Where the record is in its life; see the values. Values: Draft, Active, Replaced. |
 | AssessmentId | uniqueidentifier | Yes | The assessment the plan is based on. |
 | AboutMe | nvarchar(2000) | Yes | What matters to the resident, in their words. |
 | FamilyInvolved | nvarchar(500) | Yes | Family or whānau who took part. |
 | SignedOn | date | Yes | Date it was signed. |
 | SignedBy | nvarchar(200) | Yes | User who signed it. |
 | ReviewDue | date | Yes | Date the next review is due. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
-| UpdatedBy | nvarchar(200) | No link | User who last changed the row. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(200) | No | User who last changed the row. |
 
 - Unique: ResidentId, Version
 
@@ -100,8 +100,8 @@ Patient information: **No link**. Class `AgeCounter` in [AgedCareModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No link | Primary key. |
-| Next | int | No link | The next reference number to hand out. |
+| **Id** (key) | int | No | Primary key. |
+| Next | int | No | The next reference number to hand out. |
 
 ## age.LevelChanges
 
@@ -111,15 +111,15 @@ Patient information: **Yes**. Class `LevelChange` in [AgedCareModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| ResidentId | uniqueidentifier | No link | Link to age.Residents. |
-| From | nvarchar(30) | No link | Start of the period, or the value before the change. Values: RestHome, Hospital, Dementia, Psychogeriatric, ShortStay. |
-| To | nvarchar(30) | No link | End of the period, or the value after the change. Values: RestHome, Hospital, Dementia, Psychogeriatric, ShortStay. |
-| On | date | No link | The date it happened. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| ResidentId | uniqueidentifier | No | Link to age.Residents. |
+| From | nvarchar(30) | No | Start of the period, or the value before the change. Values: RestHome, Hospital, Dementia, Psychogeriatric, ShortStay. |
+| To | nvarchar(30) | No | End of the period, or the value after the change. Values: RestHome, Hospital, Dementia, Psychogeriatric, ShortStay. |
+| On | date | No | The date it happened. |
 | NascReference | nvarchar(60) | Yes | Reference from the needs assessment service (NASC). |
-| Reason | nvarchar(500) | No link | Reason given by the user. |
-| RecordedAt | datetimeoffset | No link | When this was recorded in BrightPAS. |
-| RecordedBy | nvarchar(200) | No link | User who recorded this. |
+| Reason | nvarchar(500) | No | Reason given by the user. |
+| RecordedAt | datetimeoffset | No | When this was recorded in BrightPAS. |
+| RecordedBy | nvarchar(200) | No | User who recorded this. |
 
 - Index: ResidentId
 
@@ -133,14 +133,14 @@ Patient information: **Yes**. Class `PlanReview` in [AgedCareModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PlanId | uniqueidentifier | No link | Link to age.CarePlans. |
-| On | date | No link | The date it happened. |
-| Outcome | nvarchar(2000) | No link | What the result was. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PlanId | uniqueidentifier | No | Link to age.CarePlans. |
+| On | date | No | The date it happened. |
+| Outcome | nvarchar(2000) | No | What the result was. |
 | FamilyInvolved | nvarchar(500) | Yes | Family or whānau who took part. |
-| NextDue | date | No link | Next date it is due. |
-| RecordedAt | datetimeoffset | No link | When this was recorded in BrightPAS. |
-| RecordedBy | nvarchar(200) | No link | User who recorded this. |
+| NextDue | date | No | Next date it is due. |
+| RecordedAt | datetimeoffset | No | When this was recorded in BrightPAS. |
+| RecordedBy | nvarchar(200) | No | User who recorded this. |
 
 - Index: PlanId
 
@@ -154,25 +154,25 @@ Patient information: **Yes**. Class `Resident` in [AgedCareModel.cs](../../src/M
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Number | nvarchar(20) | No link | Reference number shown to users. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Number | nvarchar(20) | No | Reference number shown to users. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
 | Room | nvarchar(40) | Yes | Room name or number. |
-| Level | nvarchar(30) | No link | Level of care; see the values. Values: RestHome, Hospital, Dementia, Psychogeriatric, ShortStay. |
-| Funding | nvarchar(30) | No link | Who pays; see the values. Values: Subsidised, Private, Acc, YoungerDisabled, Respite, Other. |
+| Level | nvarchar(30) | No | Level of care; see the values. Values: RestHome, Hospital, Dementia, Psychogeriatric, ShortStay. |
+| Funding | nvarchar(30) | No | Who pays; see the values. Values: Subsidised, Private, Acc, YoungerDisabled, Respite, Other. |
 | NascReference | nvarchar(60) | Yes | Reference from the needs assessment service (NASC). |
-| AdmittedOn | date | No link | Date it was admitted. |
+| AdmittedOn | date | No | Date it was admitted. |
 | AgreementSignedOn | date | Yes | Date the admission agreement was signed. |
 | Doctor | nvarchar(200) | Yes | Usual doctor. |
 | Attorney | nvarchar(200) | Yes | Enduring power of attorney or welfare guardian, and whether it is in force. |
-| AttorneyActive | bit | No link | True when the enduring power of attorney is in force. |
-| Status | nvarchar(30) | No link | Where the record is in its life; see the values. Values: Current, Left. |
+| AttorneyActive | bit | No | True when the enduring power of attorney is in force. |
+| Status | nvarchar(30) | No | Where the record is in its life; see the values. Values: Current, Left. |
 | LeftOn | date | Yes | Date the patient left. |
 | LeftReason | nvarchar(30) | Yes | Why the resident left. Values: Home, OtherFacility, PublicHospital, Died, Other. |
 | ChangeOn | date | Yes | A significant change in condition, waiting for a new assessment. |
 | ChangeNote | nvarchar(500) | Yes | A change in condition waiting for an assessment. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
-| UpdatedBy | nvarchar(200) | No link | User who last changed the row. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(200) | No | User who last changed the row. |
 
 - Index: PatientId
 - Index: Status
@@ -188,9 +188,9 @@ Patient information: **No link**. Class `AgeSetting` in [AgedCareModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Key** (key) | nvarchar(60) | No link | Name of the setting. |
-| Value | nvarchar(500) | No link | The value. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
+| **Key** (key) | nvarchar(60) | No | Name of the setting. |
+| Value | nvarchar(500) | No | The value. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
 | UpdatedBy | nvarchar(200) | Yes | User who last changed the row. |
 
 **Rules and history.** firstDays, routineMonths, changeDays, planDays, planReviewMonths, preAdmissionMonths, warnDays

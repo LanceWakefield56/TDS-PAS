@@ -12,18 +12,18 @@ Patient information: **Yes**. Class `RegistrySubmission` in [PerformanceModel.cs
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Registry | nvarchar(20) | No link | JOINT/HERNIA/ENDO. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Registry | nvarchar(20) | No | JOINT/HERNIA/ENDO. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
 | BookingId | uniqueidentifier | Yes | The theatre booking this belongs to (theatre.Bookings). |
-| Procedure | nvarchar(200) | No link | Procedure name. |
-| OperationDate | date | No link | Date of the operation. |
-| Answers | nvarchar(2000) | No link | The registry questions' answers as JSON (key → value). |
-| Status | nvarchar(10) | No link | Draft/Ready/Sent/Excluded. Values: Draft, Ready, Sent, Excluded. |
+| Procedure | nvarchar(200) | No | Procedure name. |
+| OperationDate | date | No | Date of the operation. |
+| Answers | nvarchar(2000) | No | The registry questions' answers as JSON (key → value). |
+| Status | nvarchar(10) | No | Draft/Ready/Sent/Excluded. Values: Draft, Ready, Sent, Excluded. |
 | Problems | nvarchar(1000) | Yes | Missing or wrong data. |
 | ExcludedReason | nvarchar(300) | Yes | Why the case is not reported. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 | SentAt | datetimeoffset | Yes | When it was sent. |

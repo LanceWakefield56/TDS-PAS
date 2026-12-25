@@ -78,7 +78,7 @@ public static partial class Pages
                 foreach (var c in t.Columns)
                 {
                     var link = c.Links is not null && !c.Note.Contains(c.Links, StringComparison.Ordinal) ? $" → {c.Links}." : "";
-                    page.Append(CultureInfo.InvariantCulture, $"| {(c.Key ? "**" + c.Name + "** (key)" : c.Name)} | {c.Type} | {(c.Nullable ? "Yes" : "No link")} | {Cell(c.Note)}{link}{(c.Values is null ? "" : " Values: " + c.Values + ".")} |\n");
+                    page.Append(CultureInfo.InvariantCulture, $"| {(c.Key ? "**" + c.Name + "** (key)" : c.Name)} | {c.Type} | {(c.Nullable ? "Yes" : "No")} | {Cell(c.Note)}{link}{(c.Values is null ? "" : " Values: " + c.Values + ".")} |\n");
                 }
                 if (t.Indexes.Count > 0) page.Append('\n').Append(string.Join("\n", t.Indexes.Select(i => "- " + i))).Append('\n');
                 if (t.ExtraNotes is { Length: > 0 } extra) page.Append("\n**Rules and history.** ").Append(extra).Append('\n');

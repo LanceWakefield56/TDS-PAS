@@ -12,12 +12,12 @@ Patient information: **Yes**. Class `Conversation` in [AppsModel.cs](../../src/M
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Subject | nvarchar(200) | No link | Subject line. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Subject | nvarchar(200) | No | Subject line. |
 | PatientId | uniqueidentifier | Yes | The patient this row is about (patients.Patients). |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
-| LastAt | datetimeoffset | No link | When the last message was sent. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
+| LastAt | datetimeoffset | No | When the last message was sent. |
 
 - Index: LastAt
 - Index: PatientId
@@ -32,9 +32,9 @@ Patient information: **Yes**. Class `ConversationMember` in [AppsModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| ConversationId | uniqueidentifier | No link | Link to sapp.Conversations. |
-| UserName | nvarchar(100) | No link | Unique per conversation. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| ConversationId | uniqueidentifier | No | Link to sapp.Conversations. |
+| UserName | nvarchar(100) | No | Unique per conversation. |
 | LastReadAt | datetimeoffset | Yes | When they last read it. |
 
 - Index: UserName
@@ -50,11 +50,11 @@ Patient information: **Yes**. Class `StaffMessage` in [AppsModel.cs](../../src/M
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| ConversationId | uniqueidentifier | No link | Link to sapp.Conversations. |
-| At | datetimeoffset | No link | When it happened. |
-| By | nvarchar(100) | No link | User who did it. |
-| Text | nvarchar(2000) | No link | The wording. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| ConversationId | uniqueidentifier | No | Link to sapp.Conversations. |
+| At | datetimeoffset | No | When it happened. |
+| By | nvarchar(100) | No | User who did it. |
+| Text | nvarchar(2000) | No | The wording. |
 
 - Index: ConversationId, At
 
@@ -68,13 +68,13 @@ Patient information: **No link**. Class `OnCall` in [AppsModel.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Team | nvarchar(60) | No link | Team on call. |
-| Date | date | No link | Unique per team. |
-| UserName | nvarchar(100) | No link | Sign-in name of the staff member. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Team | nvarchar(60) | No | Team on call. |
+| Date | date | No | Unique per team. |
+| UserName | nvarchar(100) | No | Sign-in name of the staff member. |
 | Backup | nvarchar(100) | Yes | Second person to call. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
 
 - Index: Date
 - Unique: Team, Date
@@ -89,16 +89,16 @@ Patient information: **Yes**. Class `Page` in [AppsModel.cs](../../src/Modules/B
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Team | nvarchar(60) | No link | Team paged. |
-| To | nvarchar(100) | No link | End of the period, or the value after the change. |
-| Priority | nvarchar(12) | No link | Routine/Urgent/Emergency. Values: Routine, Urgent, Emergency. |
-| Message | nvarchar(500) | No link | Message text. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Team | nvarchar(60) | No | Team paged. |
+| To | nvarchar(100) | No | End of the period, or the value after the change. |
+| Priority | nvarchar(12) | No | Routine/Urgent/Emergency. Values: Routine, Urgent, Emergency. |
+| Message | nvarchar(500) | No | Message text. |
 | PatientId | uniqueidentifier | Yes | The patient this row is about (patients.Patients). |
 | CallBack | nvarchar(40) | Yes | Number to ring. |
-| Status | nvarchar(14) | No link | Sent/Acknowledged/Escalated/Cancelled. Values: Sent, Acknowledged, Escalated, Cancelled. |
-| SentAt | datetimeoffset | No link | When it was sent. |
-| SentBy | nvarchar(100) | No link | User who sent it. |
+| Status | nvarchar(14) | No | Sent/Acknowledged/Escalated/Cancelled. Values: Sent, Acknowledged, Escalated, Cancelled. |
+| SentAt | datetimeoffset | No | When it was sent. |
+| SentBy | nvarchar(100) | No | User who sent it. |
 | AckAt | datetimeoffset | Yes | When it was accepted. |
 | AckBy | nvarchar(100) | Yes | User who accepted it. |
 | EscalatedTo | nvarchar(100) | Yes | Who was paged next. |

@@ -12,16 +12,16 @@ Patient information: **No link**. Class `DqResult` in [PerformanceModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| RunId | uniqueidentifier | No link | The run. |
-| Dataset | nvarchar(40) | No link | Data checked. |
-| Rule | nvarchar(40) | No link | Key of the rule. |
-| Name | nvarchar(200) | No link | Name shown on screen. |
-| Kind | nvarchar(20) | No link | Complete/Valid/Consistent. |
-| Checked | int | No link | Rows checked. |
-| Failed | int | No link | Rows that failed. |
-| Score | decimal(5,1) | No link | Percentage that passed. |
-| Examples | nvarchar(1000) | No link | Up to 10 record references (admission, attendance or invoice number, or patient number) to fix. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| RunId | uniqueidentifier | No | The run. |
+| Dataset | nvarchar(40) | No | Data checked. |
+| Rule | nvarchar(40) | No | Key of the rule. |
+| Name | nvarchar(200) | No | Name shown on screen. |
+| Kind | nvarchar(20) | No | Complete/Valid/Consistent. |
+| Checked | int | No | Rows checked. |
+| Failed | int | No | Rows that failed. |
+| Score | decimal(5,1) | No | Percentage that passed. |
+| Examples | nvarchar(1000) | No | Up to 10 record references (admission, attendance or invoice number, or patient number) to fix. |
 
 - Index: RunId, Dataset
 
@@ -35,14 +35,14 @@ Patient information: **No link**. Class `DqRun` in [PerformanceModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| FromDay | date | No link | First day covered. |
-| ToDay | date | No link | Last day covered. |
-| Score | decimal(5,1) | No link | Overall percentage that passed. |
-| Checked | int | No link | Rows checked. |
-| Failed | int | No link | Rows that failed. |
-| At | datetimeoffset | No link | When it happened. |
-| By | nvarchar(100) | No link | User who did it. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| FromDay | date | No | First day covered. |
+| ToDay | date | No | Last day covered. |
+| Score | decimal(5,1) | No | Overall percentage that passed. |
+| Checked | int | No | Rows checked. |
+| Failed | int | No | Rows that failed. |
+| At | datetimeoffset | No | When it happened. |
+| By | nvarchar(100) | No | User who did it. |
 
 - Index: At
 

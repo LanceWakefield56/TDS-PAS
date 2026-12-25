@@ -12,9 +12,9 @@ Patient information: **Yes**. Class `AssessmentAnswer` in [EmrModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **AssessmentId** (key) | uniqueidentifier | No link | Link to emr.Assessments. |
-| **Key** (key) | nvarchar(40) | No link | Name of the setting. |
-| Value | nvarchar(300) | No link | The value. |
+| **AssessmentId** (key) | uniqueidentifier | No | Link to emr.Assessments. |
+| **Key** (key) | nvarchar(40) | No | Name of the setting. |
+| Value | nvarchar(300) | No | The value. |
 
 **Rules and history.** **emr.Assessments** / **emr.AssessmentAnswers**: Kind (NursingAdmission, Vte, Falls, PressureInjury, Frailty, Delirium), Score, Risk (Low/Moderate/High), Actions, RecordedBy/At; answers as Key/Value.
 
@@ -26,14 +26,14 @@ Patient information: **Yes**. Class `Assessment` in [EmrModel.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| EpisodeId | uniqueidentifier | No link | The episode of care this belongs to. → emr.Episodes. |
-| Kind | nvarchar(20) | No link | NursingAdmission, Vte, Falls, PressureInjury, Frailty, Delirium. Values: NursingAdmission, Vte, Falls, PressureInjury, Frailty, Delirium. |
-| Score | int | No link | Total score. |
-| Risk | nvarchar(20) | No link | Low, Moderate or High (plain words shown to staff). |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| EpisodeId | uniqueidentifier | No | The episode of care this belongs to. → emr.Episodes. |
+| Kind | nvarchar(20) | No | NursingAdmission, Vte, Falls, PressureInjury, Frailty, Delirium. Values: NursingAdmission, Vte, Falls, PressureInjury, Frailty, Delirium. |
+| Score | int | No | Total score. |
+| Risk | nvarchar(20) | No | Low, Moderate or High (plain words shown to staff). |
 | Actions | nvarchar(500) | Yes | Actions chosen for the risk found. |
-| RecordedBy | nvarchar(100) | No link | User who recorded this. |
-| RecordedAt | datetimeoffset | No link | When this was recorded in BrightPAS. |
+| RecordedBy | nvarchar(100) | No | User who recorded this. |
+| RecordedAt | datetimeoffset | No | When this was recorded in BrightPAS. |
 
 - Index: EpisodeId, Kind
 
@@ -47,20 +47,20 @@ Patient information: **Yes**. Class `BloodUnit` in [EmrModel.cs](../../src/Modul
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| EpisodeId | uniqueidentifier | No link | The episode of care this belongs to. → emr.Episodes. |
-| UnitNumber | nvarchar(40) | No link | Donation number on the bag. |
-| Product | nvarchar(60) | No link | Blood product. |
-| ReceivedAt | datetimeoffset | No link | When BrightPAS received it. |
-| ColdChainOk | bit | No link | True when the storage temperature was kept. |
-| CheckedBy1 | nvarchar(100) | No link | First person who checked the unit. |
-| CheckedBy2 | nvarchar(100) | No link | Second person who checked the unit. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| EpisodeId | uniqueidentifier | No | The episode of care this belongs to. → emr.Episodes. |
+| UnitNumber | nvarchar(40) | No | Donation number on the bag. |
+| Product | nvarchar(60) | No | Blood product. |
+| ReceivedAt | datetimeoffset | No | When BrightPAS received it. |
+| ColdChainOk | bit | No | True when the storage temperature was kept. |
+| CheckedBy1 | nvarchar(100) | No | First person who checked the unit. |
+| CheckedBy2 | nvarchar(100) | No | Second person who checked the unit. |
 | StartedAt | datetimeoffset | Yes | When it started. |
 | StoppedAt | datetimeoffset | Yes | When it was stopped. |
-| Reaction | bit | No link | True when the patient reacted. |
+| Reaction | bit | No | True when the patient reacted. |
 | ReactionDetails | nvarchar(500) | Yes | What happened. |
-| Returned | bit | No link | True when the unit went back unused. |
-| RecordedBy | nvarchar(100) | No link | User who recorded this. |
+| Returned | bit | No | True when the unit went back unused. |
+| RecordedBy | nvarchar(100) | No | User who recorded this. |
 
 - Index: EpisodeId
 - Index: UnitNumber
@@ -75,17 +75,17 @@ Patient information: **Yes**. Class `ControlledDrugEntry` in [EmrModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| ControlledDrugId | uniqueidentifier | No link | Link to emr.ControlledDrugs. |
-| Movement | nvarchar(20) | No link | What happened; see the values. Values: Received, Administered, Wasted, Returned, Correction. |
-| Quantity | int | No link | How many. |
-| BalanceAfter | int | No link | Balance after this line. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| ControlledDrugId | uniqueidentifier | No | Link to emr.ControlledDrugs. |
+| Movement | nvarchar(20) | No | What happened; see the values. Values: Received, Administered, Wasted, Returned, Correction. |
+| Quantity | int | No | How many. |
+| BalanceAfter | int | No | Balance after this line. |
 | PatientId | uniqueidentifier | Yes | The patient this row is about (patients.Patients). |
 | EpisodeId | uniqueidentifier | Yes | The episode of care this belongs to. → emr.Episodes. |
 | Reference | nvarchar(100) | Yes | Reference given by the other party. |
-| By | nvarchar(100) | No link | User who did it. |
-| WitnessedBy | nvarchar(100) | No link | User who witnessed it. |
-| At | datetimeoffset | No link | When it happened. |
+| By | nvarchar(100) | No | User who did it. |
+| WitnessedBy | nvarchar(100) | No | User who witnessed it. |
+| At | datetimeoffset | No | When it happened. |
 
 - Index: ControlledDrugId, At
 - Index: EpisodeId
@@ -101,12 +101,12 @@ Patient information: **No link**. Class `ControlledDrug` in [EmrModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Name | nvarchar(100) | No link | Name shown on screen. |
-| Strength | nvarchar(40) | No link | Strength, with its unit. |
-| Form | nvarchar(30) | No link | Ampoule, tablet and so on. |
-| Balance | int | No link | Balance that should be in the cupboard. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Name | nvarchar(100) | No | Name shown on screen. |
+| Strength | nvarchar(40) | No | Strength, with its unit. |
+| Form | nvarchar(30) | No | Ampoule, tablet and so on. |
+| Balance | int | No | Balance that should be in the cupboard. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
 
 - Unique: Name, Strength, Form
 
@@ -120,16 +120,16 @@ Patient information: **Yes**. Class `SurgicalCount` in [EmrModel.cs](../../src/M
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| EpisodeId | uniqueidentifier | No link | The episode of care this belongs to. → emr.Episodes. |
-| Stage | nvarchar(20) | No link | Initial, Additional, Closing, Final. Values: Initial, Additional, Closing, Final. |
-| Item | nvarchar(40) | No link | Swabs, Sharps, Instruments, Other. |
-| Expected | int | No link | Number there should be. |
-| Counted | int | No link | Number counted. |
-| CountedBy | nvarchar(100) | No link | User who counted it. |
-| CheckedBy | nvarchar(100) | No link | User who checked it. |
-| At | datetimeoffset | No link | When it happened. |
-| Resolved | bit | No link | True when a wrong count was put right. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| EpisodeId | uniqueidentifier | No | The episode of care this belongs to. → emr.Episodes. |
+| Stage | nvarchar(20) | No | Initial, Additional, Closing, Final. Values: Initial, Additional, Closing, Final. |
+| Item | nvarchar(40) | No | Swabs, Sharps, Instruments, Other. |
+| Expected | int | No | Number there should be. |
+| Counted | int | No | Number counted. |
+| CountedBy | nvarchar(100) | No | User who counted it. |
+| CheckedBy | nvarchar(100) | No | User who checked it. |
+| At | datetimeoffset | No | When it happened. |
+| Resolved | bit | No | True when a wrong count was put right. |
 | ResolutionNote | nvarchar(500) | Yes | How it was resolved. |
 
 - Index: EpisodeId, Stage
@@ -144,23 +144,23 @@ Patient information: **Yes**. Class `Episode` in [EmrModel.cs](../../src/Modules
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| BookingId | uniqueidentifier | No link | Unique. → theatre.Bookings. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| Stage | nvarchar(20) | No link | Where the patient is in the day; see the values. Values: PreAdmission, Admitted, InTheatre, Recovery, ReadyForDischarge, Discharged, Transferred. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| BookingId | uniqueidentifier | No | Unique. → theatre.Bookings. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Stage | nvarchar(20) | No | Where the patient is in the day; see the values. Values: PreAdmission, Admitted, InTheatre, Recovery, ReadyForDischarge, Discharged, Transferred. |
 | AdmittedAt | datetimeoffset | Yes | When it was admitted. |
 | AdmittedBy | nvarchar(100) | Yes | User who admitted it. |
-| SedationOrAnaesthesia | bit | No link | Sedation or anaesthesia given – the discharge escort hard stop applies. |
+| SedationOrAnaesthesia | bit | No | Sedation or anaesthesia given – the discharge escort hard stop applies. |
 | EscortName | nvarchar(100) | Yes | Person taking the patient home. |
 | EscortPhone | nvarchar(40) | Yes | Phone number of the escort. |
 | OvernightCarer | nvarchar(100) | Yes | Person staying the first night. |
-| EscortConfirmed | bit | No link | True when the escort was confirmed. |
+| EscortConfirmed | bit | No | True when the escort was confirmed. |
 | EscortOverrideReason | nvarchar(300) | Yes | Why the patient left without an escort. |
 | DischargedAt | datetimeoffset | Yes | When it was discharged. |
 | DischargedBy | nvarchar(100) | Yes | User who discharged it. |
 | DischargeDestination | nvarchar(100) | Yes | Where the patient went. |
 | FollowUpCallOn | date | Yes | Date of the follow-up call. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
 
 - Index: PatientId
 - Index: Stage
@@ -176,13 +176,13 @@ Patient information: **Yes**. Class `FluidEntry` in [EmrModel.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| EpisodeId | uniqueidentifier | No link | The episode of care this belongs to. → emr.Episodes. |
-| At | datetimeoffset | No link | When it happened. |
-| IsInput | bit | No link | True for fluid in, false for fluid out. |
-| Kind | nvarchar(20) | No link | IV, Oral, Urine, Drain, BloodLoss, Vomit, Other. |
-| Millilitres | int | No link | Volume in mL. |
-| By | nvarchar(100) | No link | User who did it. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| EpisodeId | uniqueidentifier | No | The episode of care this belongs to. → emr.Episodes. |
+| At | datetimeoffset | No | When it happened. |
+| IsInput | bit | No | True for fluid in, false for fluid out. |
+| Kind | nvarchar(20) | No | IV, Oral, Urine, Drain, BloodLoss, Vomit, Other. |
+| Millilitres | int | No | Volume in mL. |
+| By | nvarchar(100) | No | User who did it. |
 
 - Index: EpisodeId, At
 
@@ -196,7 +196,7 @@ Patient information: **Yes**. Class `IntraopRecord` in [EmrModel.cs](../../src/M
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **EpisodeId** (key) | uniqueidentifier | No link | The episode of care this belongs to. → emr.Episodes. |
+| **EpisodeId** (key) | uniqueidentifier | No | The episode of care this belongs to. → emr.Episodes. |
 | InTheatreAt | datetimeoffset | Yes | Patient entered theatre. |
 | AnaestheticStartAt | datetimeoffset | Yes | Anaesthetic started. |
 | KnifeToSkinAt | datetimeoffset | Yes | Surgery started. |
@@ -212,13 +212,13 @@ Patient information: **Yes**. Class `IntraopRecord` in [EmrModel.cs](../../src/M
 | TourniquetPressure | int | Yes | Tourniquet pressure in mmHg. |
 | TourniquetOnAt | datetimeoffset | Yes | Tourniquet inflated. |
 | TourniquetOffAt | datetimeoffset | Yes | Tourniquet released. |
-| SmokeEvacuation | bit | No link | True when surgical smoke was removed. |
+| SmokeEvacuation | bit | No | True when surgical smoke was removed. |
 | WoundClass | nvarchar(30) | Yes | Clean, CleanContaminated, Contaminated, Dirty. |
 | Drains | nvarchar(200) | Yes | Drains left in. |
 | Dressings | nvarchar(200) | Yes | Dressings used. |
 | Notes | nvarchar(2000) | Yes | Free-text notes. |
-| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
 
 **Rules and history.** **emr.IntraopRecords**: one per episode – theatre times, position, positioning aids, skin prep, diathermy unit/pad site/skin after, tourniquet site/pressure/on/off, smoke evacuation, wound class, drains, dressings, notes, UpdatedBy/At.
 
@@ -230,18 +230,18 @@ Patient information: **Yes**. Class `MedicationGiven` in [EmrModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| EpisodeId | uniqueidentifier | No link | The episode of care this belongs to. → emr.Episodes. |
-| Medicine | nvarchar(150) | No link | Medicine name. |
-| Dose | nvarchar(60) | No link | Dose as written, with its unit. |
-| Route | nvarchar(30) | No link | How the medicine is given, for example oral or IV. |
-| GivenAt | datetimeoffset | No link | When it was given. |
-| GivenBy | nvarchar(100) | No link | User who given it. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| EpisodeId | uniqueidentifier | No | The episode of care this belongs to. → emr.Episodes. |
+| Medicine | nvarchar(150) | No | Medicine name. |
+| Dose | nvarchar(60) | No | Dose as written, with its unit. |
+| Route | nvarchar(30) | No | How the medicine is given, for example oral or IV. |
+| GivenAt | datetimeoffset | No | When it was given. |
+| GivenBy | nvarchar(100) | No | User who given it. |
 | WitnessedBy | nvarchar(100) | Yes | User who witnessed it. |
 | Barcode | nvarchar(60) | Yes | Barcode scanned from the medicine pack (GTIN), if scanned. |
 | ControlledDrugId | uniqueidentifier | Yes | Link to emr.ControlledDrugs. |
 | Notes | nvarchar(300) | Yes | Free-text notes. |
-| Source | nvarchar(20) | No link | "Manual" (charted in BrightPAS) or the system it was filed from, e.g. "SaferSleep" (0.17.0 – the anaesthetic record). |
+| Source | nvarchar(20) | No | "Manual" (charted in BrightPAS) or the system it was filed from, e.g. "SaferSleep" (0.17.0 – the anaesthetic record). |
 | ExternalRef | nvarchar(64) | Yes | For filed medicines: the external record they came from (replaced together when the record is corrected). |
 
 - Index: ControlledDrugId
@@ -260,13 +260,13 @@ Patient information: **Yes**. Class `ClinicalNote` in [EmrModel.cs](../../src/Mo
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| EpisodeId | uniqueidentifier | No link | The episode of care this belongs to. → emr.Episodes. |
-| Kind | nvarchar(30) | No link | Nursing, Medical, OperationNote, Anaesthetic, Discharge, PatientInstructions. Values: Nursing, Medical, OperationNote, Anaesthetic, Discharge, PatientInstructions. |
-| Text | nvarchar(max) | No link | The wording. |
-| Author | nvarchar(100) | No link | Person who wrote it. |
-| At | datetimeoffset | No link | When it happened. |
-| Signed | bit | No link | Signed notes cannot be changed – an amendment is a new note that points to the one it corrects. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| EpisodeId | uniqueidentifier | No | The episode of care this belongs to. → emr.Episodes. |
+| Kind | nvarchar(30) | No | Nursing, Medical, OperationNote, Anaesthetic, Discharge, PatientInstructions. Values: Nursing, Medical, OperationNote, Anaesthetic, Discharge, PatientInstructions. |
+| Text | nvarchar(max) | No | The wording. |
+| Author | nvarchar(100) | No | Person who wrote it. |
+| At | datetimeoffset | No | When it happened. |
+| Signed | bit | No | Signed notes cannot be changed – an amendment is a new note that points to the one it corrects. |
 | AmendsNoteId | uniqueidentifier | Yes | Link to emr.Notes. |
 
 - Index: AmendsNoteId
@@ -282,12 +282,12 @@ Patient information: **Yes**. Class `Observation` in [EmrModel.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| EpisodeId | uniqueidentifier | No link | The episode of care this belongs to. → emr.Episodes. |
-| At | datetimeoffset | No link | When it happened. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| EpisodeId | uniqueidentifier | No | The episode of care this belongs to. → emr.Episodes. |
+| At | datetimeoffset | No | When it happened. |
 | RespiratoryRate | int | Yes | Breaths per minute. |
 | SpO2 | int | Yes | Oxygen saturation in %. |
-| OnOxygen | bit | No link | True when on oxygen. |
+| OnOxygen | bit | No | True when on oxygen. |
 | OxygenLitres | decimal(4,1) | Yes | Oxygen flow in litres per minute. |
 | SystolicBp | int | Yes | Systolic blood pressure in mmHg. |
 | DiastolicBp | int | Yes | Diastolic blood pressure in mmHg. |
@@ -298,9 +298,9 @@ Patient information: **Yes**. Class `Observation` in [EmrModel.cs](../../src/Mod
 | Sedation | int | Yes | Sedation score. |
 | Ews | int | Yes | Early warning score worked out from the vital signs. |
 | Escalation | nvarchar(300) | Yes | What the score asks staff to do. |
-| Source | nvarchar(10) | No link | "Manual" or "Device" (bedside monitor via the integration). |
+| Source | nvarchar(10) | No | "Manual" or "Device" (bedside monitor via the integration). |
 | DeviceId | uniqueidentifier | Yes | The monitor (assets.Equipment) the values came from, when Source = Device. |
-| RecordedBy | nvarchar(100) | No link | User who recorded this. |
+| RecordedBy | nvarchar(100) | No | User who recorded this. |
 
 - Index: DeviceId
 - Index: EpisodeId, At
@@ -315,9 +315,9 @@ Patient information: **Yes**. Class `SafetyCheckItem` in [EmrModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **SafetyCheckId** (key) | uniqueidentifier | No link | Link to emr.SafetyChecks. |
-| **Key** (key) | nvarchar(40) | No link | Name of the setting. |
-| Confirmed | bit | No link | True when confirmed aloud. |
+| **SafetyCheckId** (key) | uniqueidentifier | No | Link to emr.SafetyChecks. |
+| **Key** (key) | nvarchar(40) | No | Name of the setting. |
+| Confirmed | bit | No | True when confirmed aloud. |
 
 ## emr.SafetyCheckTeam
 
@@ -327,9 +327,9 @@ Patient information: **Yes**. Class `SafetyCheckMember` in [EmrModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **SafetyCheckId** (key) | uniqueidentifier | No link | Link to emr.SafetyChecks. |
-| **Role** (key) | nvarchar(40) | No link | Role of the person. |
-| Name | nvarchar(100) | No link | Name shown on screen. |
+| **SafetyCheckId** (key) | uniqueidentifier | No | Link to emr.SafetyChecks. |
+| **Role** (key) | nvarchar(40) | No | Role of the person. |
+| Name | nvarchar(100) | No | Name shown on screen. |
 
 ## emr.SafetyChecks
 
@@ -339,11 +339,11 @@ Patient information: **Yes**. Class `SafetyCheck` in [EmrModel.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| EpisodeId | uniqueidentifier | No link | The episode of care this belongs to. → emr.Episodes. |
-| Phase | nvarchar(10) | No link | SignIn, TimeOut, SignOut. Values: SignIn, TimeOut, SignOut. |
-| CompletedAt | datetimeoffset | No link | When it was finished. |
-| LedBy | nvarchar(100) | No link | User who led it. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| EpisodeId | uniqueidentifier | No | The episode of care this belongs to. → emr.Episodes. |
+| Phase | nvarchar(10) | No | SignIn, TimeOut, SignOut. Values: SignIn, TimeOut, SignOut. |
+| CompletedAt | datetimeoffset | No | When it was finished. |
+| LedBy | nvarchar(100) | No | User who led it. |
 | Notes | nvarchar(500) | Yes | Free-text notes. |
 
 - Unique: EpisodeId, Phase
@@ -358,15 +358,15 @@ Patient information: **Yes**. Class `Specimen` in [EmrModel.cs](../../src/Module
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| EpisodeId | uniqueidentifier | No link | The episode of care this belongs to. → emr.Episodes. |
-| Number | int | No link | Per episode. |
-| Site | nvarchar(200) | No link | Where it was taken from. |
-| Test | nvarchar(60) | No link | Test asked for. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| EpisodeId | uniqueidentifier | No | The episode of care this belongs to. → emr.Episodes. |
+| Number | int | No | Per episode. |
+| Site | nvarchar(200) | No | Where it was taken from. |
+| Test | nvarchar(60) | No | Test asked for. |
 | Container | nvarchar(60) | Yes | Container and fixative. |
-| CollectedAt | datetimeoffset | No link | When it was collected. |
-| CollectedBy | nvarchar(100) | No link | User who collected it. |
-| Status | nvarchar(20) | No link | Collected, Sent, ReceivedByLab. Values: Collected, Sent, ReceivedByLab. |
+| CollectedAt | datetimeoffset | No | When it was collected. |
+| CollectedBy | nvarchar(100) | No | User who collected it. |
+| Status | nvarchar(20) | No | Collected, Sent, ReceivedByLab. Values: Collected, Sent, ReceivedByLab. |
 | SentAt | datetimeoffset | Yes | When it was sent. |
 | SentBy | nvarchar(100) | Yes | User who sent it. |
 | Courier | nvarchar(100) | Yes | Who took it to the laboratory. |
@@ -385,11 +385,11 @@ Patient information: **No link**. Class `NoteTemplate` in [EmrModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Name | nvarchar(100) | No link | Name shown on screen. |
-| Kind | nvarchar(30) | No link | Which kind it is; see the values. Values: Nursing, Medical, OperationNote, Anaesthetic, Discharge, PatientInstructions. |
-| Body | nvarchar(max) | No link | Placeholders {procedure}, {surgeon}, {anaesthetist}, {date}, {clinic_phone}. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Name | nvarchar(100) | No | Name shown on screen. |
+| Kind | nvarchar(30) | No | Which kind it is; see the values. Values: Nursing, Medical, OperationNote, Anaesthetic, Discharge, PatientInstructions. |
+| Body | nvarchar(max) | No | Placeholders {procedure}, {surgeon}, {anaesthetist}, {date}, {clinic_phone}. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
 
 - Unique: Name
 

@@ -12,13 +12,13 @@ Patient information: **Yes**. Class `RecCoverSheet` in [RecordsModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Code | nvarchar(12) | No link | "BP-" and 8 letters/digits without look-alikes, e.g. BP-7K3QX9MD. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| Category | nvarchar(20) | No link | Patients.DocumentCategory name. |
-| Title | nvarchar(200) | No link | Title shown on screen. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Code | nvarchar(12) | No | "BP-" and 8 letters/digits without look-alikes, e.g. BP-7K3QX9MD. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Category | nvarchar(20) | No | Patients.DocumentCategory name. |
+| Title | nvarchar(200) | No | Title shown on screen. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
 | UsedByItemId | uniqueidentifier | Yes | The scanned item it was used for. |
 
 - Index: PatientId
@@ -34,12 +34,12 @@ Patient information: **No link**. Class `RecDowntime` in [RecordsModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Kind | nvarchar(10) | No link | Planned/Unplanned. Values: Planned, Unplanned. |
-| Reason | nvarchar(300) | No link | Reason given by the user. |
-| ReadOnly | bit | No link | While on, BrightPAS refuses changes (except signing in and downtime itself). |
-| StartedAt | datetimeoffset | No link | When it started. |
-| StartedBy | nvarchar(100) | No link | User who started it. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Kind | nvarchar(10) | No | Planned/Unplanned. Values: Planned, Unplanned. |
+| Reason | nvarchar(300) | No | Reason given by the user. |
+| ReadOnly | bit | No | While on, BrightPAS refuses changes (except signing in and downtime itself). |
+| StartedAt | datetimeoffset | No | When it started. |
+| StartedBy | nvarchar(100) | No | User who started it. |
 | EndedAt | datetimeoffset | Yes | When it ended. |
 | EndedBy | nvarchar(100) | Yes | User who ended it. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
@@ -56,12 +56,12 @@ Patient information: **Yes**. Class `RecRecoveryItem` in [RecordsModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| DowntimeId | uniqueidentifier | No link | Link to rec.Downtimes. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| DowntimeId | uniqueidentifier | No | Link to rec.Downtimes. |
 | PatientId | uniqueidentifier | Yes | The patient this row is about (patients.Patients). |
-| What | nvarchar(300) | No link | Kind of paper record to enter. |
-| AddedAt | datetimeoffset | No link | When it was added. |
-| AddedBy | nvarchar(100) | No link | User who added it. |
+| What | nvarchar(300) | No | Kind of paper record to enter. |
+| AddedAt | datetimeoffset | No | When it was added. |
+| AddedBy | nvarchar(100) | No | User who added it. |
 | DoneAt | datetimeoffset | Yes | When it was done. |
 | DoneBy | nvarchar(100) | Yes | User who done it. |
 
@@ -78,12 +78,12 @@ Patient information: **Yes**. Class `RecReview` in [RecordsModel.cs](../../src/M
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | Unique. → patients.Patients. |
-| LastContact | date | No link | Date of the patient's last contact. |
-| DueOn | date | No link | Date it is due. |
-| Rule | nvarchar(100) | No link | Retention rule that applies. |
-| Status | nvarchar(16) | No link | Due/Keep/Archived/DestroyRequested/Destroyed. Values: Due, Keep, Archived, DestroyRequested, Destroyed. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | Unique. → patients.Patients. |
+| LastContact | date | No | Date of the patient's last contact. |
+| DueOn | date | No | Date it is due. |
+| Rule | nvarchar(100) | No | Retention rule that applies. |
+| Status | nvarchar(16) | No | Due/Keep/Archived/DestroyRequested/Destroyed. Values: Due, Keep, Archived, DestroyRequested, Destroyed. |
 | Reason | nvarchar(300) | Yes | Reason given by the user. |
 | KeepUntil | date | Yes | Date the record must be kept until. |
 | ArchiveSha256 | nvarchar(64) | Yes | SHA-256 of the archive file. |
@@ -95,8 +95,8 @@ Patient information: **Yes**. Class `RecReview` in [RecordsModel.cs](../../src/M
 | ApprovedBy | nvarchar(100) | Yes | User who approved it. |
 | DestroyedAt | datetimeoffset | Yes | When it was destroyed. |
 | Register | nvarchar(100) | Yes | MRN and initials kept for the destruction register after the record is de-identified. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
 
 - Index: Status
 - Unique: PatientId
@@ -111,13 +111,13 @@ Patient information: **No link**. Class `RecRetentionRule` in [RecordsModel.cs](
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Country | nvarchar(2) | No link | Country. |
-| Name | nvarchar(100) | No link | Name shown on screen. |
-| Basis | nvarchar(12) | No link | Law or standard it comes from. Values: LastContact, UntilAge. |
-| Years | int | No link | Years after the last contact (LastContact) or the age the person must reach (UntilAge). |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Country | nvarchar(2) | No | Country. |
+| Name | nvarchar(100) | No | Name shown on screen. |
+| Basis | nvarchar(12) | No | Law or standard it comes from. Values: LastContact, UntilAge. |
+| Years | int | No | Years after the last contact (LastContact) or the age the person must reach (UntilAge). |
 | Source | nvarchar(200) | Yes | Where it came from. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
 
 - Index: Country
 
@@ -131,20 +131,20 @@ Patient information: **Yes**. Class `RecScanItem` in [RecordsModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| FileName | nvarchar(255) | No link | Name of the file as it was given. |
-| ContentType | nvarchar(100) | No link | File type, for example application/pdf. |
-| SizeBytes | bigint | No link | Size in bytes. |
-| Sha256 | nvarchar(64) | No link | Unique. |
-| Content | varbinary(max) | No link | Encrypted contents (IDocumentCipher); cleared once filed or rejected. |
-| Source | nvarchar(20) | No link | Upload/folder. |
-| Status | nvarchar(10) | No link | Waiting/Filed/Rejected. Values: Waiting, Filed, Rejected. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| FileName | nvarchar(255) | No | Name of the file as it was given. |
+| ContentType | nvarchar(100) | No | File type, for example application/pdf. |
+| SizeBytes | bigint | No | Size in bytes. |
+| Sha256 | nvarchar(64) | No | Unique. |
+| Content | varbinary(max) | No | Encrypted contents (IDocumentCipher); cleared once filed or rejected. |
+| Source | nvarchar(20) | No | Upload/folder. |
+| Status | nvarchar(10) | No | Waiting/Filed/Rejected. Values: Waiting, Filed, Rejected. |
 | CoverCode | nvarchar(12) | Yes | Code of the cover sheet found on the scan. |
 | PatientId | uniqueidentifier | Yes | The patient this row is about (patients.Patients). |
 | DocumentId | uniqueidentifier | Yes | Documents. |
 | Note | nvarchar(300) | Yes | Free-text note. |
-| ReceivedAt | datetimeoffset | No link | When BrightPAS received it. |
-| ReceivedBy | nvarchar(100) | No link | User who received it. |
+| ReceivedAt | datetimeoffset | No | When BrightPAS received it. |
+| ReceivedBy | nvarchar(100) | No | User who received it. |
 | DoneAt | datetimeoffset | Yes | When it was done. |
 | DoneBy | nvarchar(100) | Yes | User who done it. |
 
@@ -162,16 +162,16 @@ Patient information: **No link**. Class `RecSettings` in [RecordsModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No link | Primary key. |
+| **Id** (key) | int | No | Primary key. |
 | ScanFolder | nvarchar(400) | Yes | Folder the scanner saves to (read every minute; files moved to "done" or "rejected" subfolders). Empty = upload only. |
-| PackMinutes | int | No link | Minutes between downtime packs (0 = off). |
+| PackMinutes | int | No | Minutes between downtime packs (0 = off). |
 | PackFolder | nvarchar(400) | Yes | Folder for the downtime pack. |
-| PackKeep | int | No link | How many downtime packs to keep. |
+| PackKeep | int | No | How many downtime packs to keep. |
 | PackPassword | varbinary(max) | Yes | Downtime pack password, encrypted with IDocumentCipher. |
 | LastPackAt | datetimeoffset | Yes | When the last downtime pack was made. |
 | LastPackFile | nvarchar(255) | Yes | Name of the last downtime pack. |
 | LastPackError | nvarchar(500) | Yes | Error from the last downtime pack. |
-| DestructionAllowed | bit | No link | Gate (default off): records past retention may be destroyed after archive and a second person's approval. |
+| DestructionAllowed | bit | No | Gate (default off): records past retention may be destroyed after archive and a second person's approval. |
 | LastReviewAt | datetimeoffset | Yes | When retention was last reviewed. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |

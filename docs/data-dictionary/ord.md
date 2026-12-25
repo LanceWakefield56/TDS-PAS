@@ -12,13 +12,13 @@ Patient information: **Yes**. Class `OrdAlert` in [OrdersModel.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| Kind | nvarchar(12) | No link | Which kind it is; see the values. Values: Vte, Falls, Sepsis, Readmission. |
-| Level | nvarchar(8) | No link | How serious; see the values. Values: Low, Medium, High. |
-| Message | nvarchar(500) | No link | Message text. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Kind | nvarchar(12) | No | Which kind it is; see the values. Values: Vte, Falls, Sepsis, Readmission. |
+| Level | nvarchar(8) | No | How serious; see the values. Values: Low, Medium, High. |
+| Message | nvarchar(500) | No | Message text. |
 | AssessmentId | uniqueidentifier | Yes | The assessment that raised it. |
-| RaisedAt | datetimeoffset | No link | When it was raised. |
+| RaisedAt | datetimeoffset | No | When it was raised. |
 | AckAt | datetimeoffset | Yes | When someone accepted it. |
 | AckBy | nvarchar(100) | Yes | User who accepted it. |
 | AckNote | nvarchar(300) | Yes | What they did. |
@@ -36,15 +36,15 @@ Patient information: **Yes**. Class `OrdAssessment` in [OrdersModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| Kind | nvarchar(12) | No link | Vte/Falls/Sepsis/Readmission. Values: Vte, Falls, Sepsis, Readmission. |
-| At | datetimeoffset | No link | When it happened. |
-| By | nvarchar(100) | No link | User who did it. |
-| Answers | nvarchar(4000) | No link | The answers as JSON (question key → value). |
-| Score | int | No link | The score. |
-| Level | nvarchar(8) | No link | Low/Medium/High. Values: Low, Medium, High. |
-| Advice | nvarchar(1000) | No link | Suggested action; the clinician decides. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Kind | nvarchar(12) | No | Vte/Falls/Sepsis/Readmission. Values: Vte, Falls, Sepsis, Readmission. |
+| At | datetimeoffset | No | When it happened. |
+| By | nvarchar(100) | No | User who did it. |
+| Answers | nvarchar(4000) | No | The answers as JSON (question key → value). |
+| Score | int | No | The score. |
+| Level | nvarchar(8) | No | Low/Medium/High. Values: Low, Medium, High. |
+| Advice | nvarchar(1000) | No | Suggested action; the clinician decides. |
 
 - Index: PatientId, Kind, At
 
@@ -58,18 +58,18 @@ Patient information: **Yes**. Class `OrdOrder` in [OrdersModel.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Number | nvarchar(12) | No link | OR000001… |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| Kind | nvarchar(12) | No link | Which kind it is; see the values. Values: Lab, Imaging, Medicine, Nursing, Referral, Diet, Other. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Number | nvarchar(12) | No | OR000001… |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Kind | nvarchar(12) | No | Which kind it is; see the values. Values: Lab, Imaging, Medicine, Nursing, Referral, Diet, Other. |
 | Code | nvarchar(30) | Yes | Short code that identifies the row to users. |
-| Text | nvarchar(200) | No link | The wording. |
+| Text | nvarchar(200) | No | The wording. |
 | Detail | nvarchar(500) | Yes | More detail. |
-| Priority | nvarchar(10) | No link | Routine/Urgent/Stat. Values: Routine, Urgent, Stat. |
-| Status | nvarchar(10) | No link | Requested/Sent/Done/Cancelled. Values: Requested, Sent, Done, Cancelled. |
+| Priority | nvarchar(10) | No | Routine/Urgent/Stat. Values: Routine, Urgent, Stat. |
+| Status | nvarchar(10) | No | Requested/Sent/Done/Cancelled. Values: Requested, Sent, Done, Cancelled. |
 | SetId | uniqueidentifier | Yes | The order set it came from. |
-| OrderedAt | datetimeoffset | No link | When it was ordered. |
-| OrderedBy | nvarchar(100) | No link | User who ordered it. |
+| OrderedAt | datetimeoffset | No | When it was ordered. |
+| OrderedBy | nvarchar(100) | No | User who ordered it. |
 | SentTo | nvarchar(20) | Yes | Where it went (lis, radiology, pharmacy) and that module's number. |
 | SentId | uniqueidentifier | Yes | Id of the record made in the receiving module. |
 | SentNumber | nvarchar(20) | Yes | Number of the record made in the receiving module. |
@@ -92,11 +92,11 @@ Patient information: **Yes**. Class `OrdPathwayStep` in [OrdersModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PathwayId | uniqueidentifier | No link | Link to ord.Pathways. |
-| Day | int | No link | Day from the start (0 = start day). |
-| Text | nvarchar(200) | No link | The wording. |
-| Sort | int | No link | Position in lists, lowest first. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PathwayId | uniqueidentifier | No | Link to ord.Pathways. |
+| Day | int | No | Day from the start (0 = start day). |
+| Text | nvarchar(200) | No | The wording. |
+| Sort | int | No | Position in lists, lowest first. |
 
 - Index: PathwayId
 
@@ -108,12 +108,12 @@ Patient information: **No link**. Class `OrdPathway` in [OrdersModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Name | nvarchar(150) | No link | Name shown on screen. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Name | nvarchar(150) | No | Name shown on screen. |
 | Description | nvarchar(500) | Yes | Longer description shown to users. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
 
 - Unique: Name
 
@@ -125,13 +125,13 @@ Patient information: **Yes**. Class `OrdPatientPathway` in [OrdersModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| PathwayId | uniqueidentifier | No link | Link to ord.Pathways. |
-| StartedOn | date | No link | Date it was started. |
-| Status | nvarchar(10) | No link | Where the record is in its life; see the values. Values: Active, Completed, Stopped. |
-| StartedAt | datetimeoffset | No link | When it started. |
-| StartedBy | nvarchar(100) | No link | User who started it. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| PathwayId | uniqueidentifier | No | Link to ord.Pathways. |
+| StartedOn | date | No | Date it was started. |
+| Status | nvarchar(10) | No | Where the record is in its life; see the values. Values: Active, Completed, Stopped. |
+| StartedAt | datetimeoffset | No | When it started. |
+| StartedBy | nvarchar(100) | No | User who started it. |
 | EndedAt | datetimeoffset | Yes | When it ended. |
 | EndedBy | nvarchar(100) | Yes | User who ended it. |
 | EndReason | nvarchar(300) | Yes | Why it ended. |
@@ -148,14 +148,14 @@ Patient information: **No link**. Class `OrdSetItem` in [OrdersModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| SetId | uniqueidentifier | No link | Link to ord.Sets. |
-| Kind | nvarchar(12) | No link | Which kind it is; see the values. Values: Lab, Imaging, Medicine, Nursing, Referral, Diet, Other. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| SetId | uniqueidentifier | No | Link to ord.Sets. |
+| Kind | nvarchar(12) | No | Which kind it is; see the values. Values: Lab, Imaging, Medicine, Nursing, Referral, Diet, Other. |
 | Code | nvarchar(30) | Yes | Catalogue code in the receiving module (LIS test, RIS exam, pharmacy item); empty for care orders. |
-| Text | nvarchar(200) | No link | The wording. |
+| Text | nvarchar(200) | No | The wording. |
 | Detail | nvarchar(500) | Yes | More detail. |
-| Selected | bit | No link | Ticked when the set is opened (staff can untick). |
-| Sort | int | No link | Position in lists, lowest first. |
+| Selected | bit | No | Ticked when the set is opened (staff can untick). |
+| Sort | int | No | Position in lists, lowest first. |
 
 - Index: SetId
 
@@ -167,13 +167,13 @@ Patient information: **No link**. Class `OrdSet` in [OrdersModel.cs](../../src/M
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Name | nvarchar(150) | No link | Name shown on screen. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Name | nvarchar(150) | No | Name shown on screen. |
 | Description | nvarchar(500) | Yes | Longer description shown to users. |
 | Specialty | nvarchar(100) | Yes | Clinical specialty. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
 
 - Unique: Name
 
@@ -185,11 +185,11 @@ Patient information: **No link**. Class `OrdSettings` in [OrdersModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No link | Primary key. |
-| AlertsOn | bit | No link | Raise alerts from high-risk assessments (and amber sepsis screens). |
-| AssessmentHours | int | No link | How long an assessment counts as current for the "due" list. |
-| SendToModules | bit | No link | Send lab, imaging and medicine orders on to the LIS, radiology and pharmacy modules when they are licensed. |
-| NextNumber | int | No link | The next reference number to hand out. |
+| **Id** (key) | int | No | Primary key. |
+| AlertsOn | bit | No | Raise alerts from high-risk assessments (and amber sepsis screens). |
+| AssessmentHours | int | No | How long an assessment counts as current for the "due" list. |
+| SendToModules | bit | No | Send lab, imaging and medicine orders on to the LIS, radiology and pharmacy modules when they are licensed. |
+| NextNumber | int | No | The next reference number to hand out. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 
@@ -203,13 +203,13 @@ Patient information: **Yes**. Class `OrdStepRecord` in [OrdersModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientPathwayId | uniqueidentifier | No link | Link to ord.PatientPathways. |
-| StepId | uniqueidentifier | No link | Link to ord.PathwaySteps. |
-| Variance | bit | No link | True when the step was not done as planned. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientPathwayId | uniqueidentifier | No | Link to ord.PatientPathways. |
+| StepId | uniqueidentifier | No | Link to ord.PathwaySteps. |
+| Variance | bit | No | True when the step was not done as planned. |
 | Note | nvarchar(500) | Yes | Free-text note. |
-| At | datetimeoffset | No link | When it happened. |
-| By | nvarchar(100) | No link | User who did it. |
+| At | datetimeoffset | No | When it happened. |
+| By | nvarchar(100) | No | User who did it. |
 
 - Index: StepId
 - Unique: PatientPathwayId, StepId

@@ -12,15 +12,15 @@ Patient information: **Yes**. Class `CarePlan` in [CareModel.cs](../../src/Modul
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | Unique. → patients.Patients. |
-| Wishes | nvarchar(2000) | No link | What matters to the patient. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | Unique. → patients.Patients. |
+| Wishes | nvarchar(2000) | No | What matters to the patient. |
 | PreferredPlace | nvarchar(100) | Yes | Where they want to be cared for. |
 | Spokesperson | nvarchar(200) | Yes | Person who speaks for the patient. |
 | DocumentRef | nvarchar(200) | Yes | Where the advance care plan document is. |
-| ReviewedOn | date | No link | Date it was reviewed. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
+| ReviewedOn | date | No | Date it was reviewed. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
 
 - Unique: PatientId
 
@@ -34,21 +34,21 @@ Patient information: **Yes**. Class `Death` in [CareModel.cs](../../src/Modules/
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | Unique. → patients.Patients. |
-| DiedAt | datetimeoffset | No link | When it was died. |
-| Place | nvarchar(100) | No link | Where the patient died. |
-| Expected | bit | No link | True when the death was expected. |
-| VerifiedBy | nvarchar(100) | No link | User who verified it. |
-| VerifiedAt | datetimeoffset | No link | When it was verified. |
-| CoronerReferred | bit | No link | True when reported to the coroner. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | Unique. → patients.Patients. |
+| DiedAt | datetimeoffset | No | When it was died. |
+| Place | nvarchar(100) | No | Where the patient died. |
+| Expected | bit | No | True when the death was expected. |
+| VerifiedBy | nvarchar(100) | No | User who verified it. |
+| VerifiedAt | datetimeoffset | No | When it was verified. |
+| CoronerReferred | bit | No | True when reported to the coroner. |
 | CertifiedBy | nvarchar(100) | Yes | User who certified it. |
 | MortuaryIn | datetimeoffset | Yes | When taken to the mortuary. |
 | MortuaryPlace | nvarchar(40) | Yes | Place in the mortuary. |
 | ReleasedAt | datetimeoffset | Yes | When it was released. |
 | ReleasedTo | nvarchar(200) | Yes | Who the body was released to. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
-| RecordedBy | nvarchar(100) | No link | User who recorded this. |
+| RecordedBy | nvarchar(100) | No | User who recorded this. |
 
 - Index: DiedAt
 - Unique: PatientId
@@ -63,15 +63,15 @@ Patient information: **Yes**. Class `DonationReferral` in [CareModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | Unique. → patients.Patients. |
-| Kind | nvarchar(8) | No link | Organ/Tissue/Eye. Values: Organ, Tissue, Eye. |
-| ReferredAt | datetimeoffset | No link | When it was referred. |
-| ReferredBy | nvarchar(100) | No link | User who referred it. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | Unique. → patients.Patients. |
+| Kind | nvarchar(8) | No | Organ/Tissue/Eye. Values: Organ, Tissue, Eye. |
+| ReferredAt | datetimeoffset | No | When it was referred. |
+| ReferredBy | nvarchar(100) | No | User who referred it. |
 | Coordinator | nvarchar(100) | Yes | Donation coordinator spoken to. |
-| Outcome | nvarchar(12) | No link | Pending/Proceeded/NotSuitable/Declined. Values: Pending, Proceeded, NotSuitable, Declined. |
+| Outcome | nvarchar(12) | No | Pending/Proceeded/NotSuitable/Declined. Values: Pending, Proceeded, NotSuitable, Declined. |
 | Note | nvarchar(1000) | Yes | Free-text note. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
 
 - Index: Outcome, ReferredAt
 - Index: PatientId
@@ -86,16 +86,16 @@ Patient information: **Yes**. Class `ResusOrder` in [CareModel.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | Unique. → patients.Patients. |
-| Decision | nvarchar(10) | No link | ForCpr/NotForCpr. Values: ForCpr, NotForCpr. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | Unique. → patients.Patients. |
+| Decision | nvarchar(10) | No | ForCpr/NotForCpr. Values: ForCpr, NotForCpr. |
 | Limits | nvarchar(500) | Yes | Treatments that will not be given. |
-| Reason | nvarchar(1000) | No link | Reason given by the user. |
-| DiscussedWith | nvarchar(300) | No link | Who the decision was discussed with. |
-| MadeBy | nvarchar(100) | No link | Clinician who made the decision. |
-| MadeAt | datetimeoffset | No link | When the decision was made. |
+| Reason | nvarchar(1000) | No | Reason given by the user. |
+| DiscussedWith | nvarchar(300) | No | Who the decision was discussed with. |
+| MadeBy | nvarchar(100) | No | Clinician who made the decision. |
+| MadeAt | datetimeoffset | No | When the decision was made. |
 | ReviewOn | date | Yes | Date to review the decision. |
-| Status | nvarchar(8) | No link | Active/Ended. Values: Active, Ended. |
+| Status | nvarchar(8) | No | Active/Ended. Values: Active, Ended. |
 | EndedBy | nvarchar(100) | Yes | User who ended it. |
 | EndedAt | datetimeoffset | Yes | When it ended. |
 | EndReason | nvarchar(300) | Yes | Why it ended. |

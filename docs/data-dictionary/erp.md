@@ -12,16 +12,16 @@ Patient information: **No link**. Class `ErpExport` in [AdoptionModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Kind | nvarchar(20) | No link | Which kind it is; see the values. |
-| System | nvarchar(10) | No link | System the file is for. Values: Oracle, Sap, Workday, Generic. |
-| FromDay | date | No link | First day covered. |
-| ToDay | date | No link | Last day covered. |
-| Lines | int | No link | Number of lines. |
-| Total | decimal(14,2) | No link | Total amount. |
-| FileName | nvarchar(200) | No link | Name of the file as it was given. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Kind | nvarchar(20) | No | Which kind it is; see the values. |
+| System | nvarchar(10) | No | System the file is for. Values: Oracle, Sap, Workday, Generic. |
+| FromDay | date | No | First day covered. |
+| ToDay | date | No | Last day covered. |
+| Lines | int | No | Number of lines. |
+| Total | decimal(14,2) | No | Total amount. |
+| FileName | nvarchar(200) | No | Name of the file as it was given. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
 
 - Index: CreatedAt
 
@@ -35,17 +35,17 @@ Patient information: **No link**. Class `ErpSettings` in [AdoptionModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No link | Primary key. |
-| System | nvarchar(10) | No link | Which system; see the values. Values: Oracle, Sap, Workday, Generic. |
-| Company | nvarchar(60) | No link | Oracle ledger name, SAP company code or Workday company reference. |
-| Currency | nvarchar(3) | No link | Currency code, for example NZD. |
-| ReceivablesAccount | nvarchar(60) | No link | Account for money owed to us. |
-| SalesAccount | nvarchar(60) | No link | Account for sales. |
-| TaxAccount | nvarchar(60) | No link | Account for GST. |
-| BankAccount | nvarchar(60) | No link | Bank account code. |
-| CostCentre | nvarchar(60) | No link | Default cost centre. |
-| JournalSource | nvarchar(60) | No link | Source name put on journals. |
-| TimeCode | nvarchar(60) | No link | Pay code for worked time. |
+| **Id** (key) | int | No | Primary key. |
+| System | nvarchar(10) | No | Which system; see the values. Values: Oracle, Sap, Workday, Generic. |
+| Company | nvarchar(60) | No | Oracle ledger name, SAP company code or Workday company reference. |
+| Currency | nvarchar(3) | No | Currency code, for example NZD. |
+| ReceivablesAccount | nvarchar(60) | No | Account for money owed to us. |
+| SalesAccount | nvarchar(60) | No | Account for sales. |
+| TaxAccount | nvarchar(60) | No | Account for GST. |
+| BankAccount | nvarchar(60) | No | Bank account code. |
+| CostCentre | nvarchar(60) | No | Default cost centre. |
+| JournalSource | nvarchar(60) | No | Source name put on journals. |
+| TimeCode | nvarchar(60) | No | Pay code for worked time. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 

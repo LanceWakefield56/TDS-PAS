@@ -12,14 +12,14 @@ Patient information: **No link**. Class `TheatreDelay` in [SafetyModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| SessionId | uniqueidentifier | No link | The theatre list. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| SessionId | uniqueidentifier | No | The theatre list. |
 | BookingId | uniqueidentifier | Yes | The theatre booking this belongs to (theatre.Bookings). |
-| Minutes | int | No link | How many minutes. |
-| Reason | nvarchar(30) | No link | Reason given by the user. Values: PatientNotReady, SurgeonLate, AnaesthetistLate, EquipmentOrTrays, BedOrWard, Staffing, PreviousCaseOverran, Other. |
+| Minutes | int | No | How many minutes. |
+| Reason | nvarchar(30) | No | Reason given by the user. Values: PatientNotReady, SurgeonLate, AnaesthetistLate, EquipmentOrTrays, BedOrWard, Staffing, PreviousCaseOverran, Other. |
 | Note | nvarchar(500) | Yes | Free-text note. |
-| At | datetimeoffset | No link | When it happened. |
-| By | nvarchar(200) | No link | User who did it. |
+| At | datetimeoffset | No | When it happened. |
+| By | nvarchar(200) | No | User who did it. |
 
 - Index: SessionId
 
@@ -33,9 +33,9 @@ Patient information: **No link**. Class `TuSetting` in [SafetyModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Key** (key) | nvarchar(60) | No link | Name of the setting. |
-| Value | nvarchar(500) | No link | The value. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
+| **Key** (key) | nvarchar(60) | No | Name of the setting. |
+| Value | nvarchar(500) | No | The value. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
 | UpdatedBy | nvarchar(200) | Yes | User who last changed the row. |
 
 **Rules and history.** targetPercent, turnaroundMinutes, lateGraceMinutes

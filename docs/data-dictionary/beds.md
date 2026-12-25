@@ -12,18 +12,18 @@ Patient information: **Yes**. Class `Admission` in [BedsModel.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Number | nvarchar(20) | No link | AD000001…, unique. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| Source | nvarchar(20) | No link | Emergency/Elective/Theatre/Clinic/Transfer/Direct. Values: Emergency, Elective, Theatre, Clinic, Transfer, Direct. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Number | nvarchar(20) | No | AD000001…, unique. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Source | nvarchar(20) | No | Emergency/Elective/Theatre/Clinic/Transfer/Direct. Values: Emergency, Elective, Theatre, Clinic, Transfer, Direct. |
 | EdAttendanceId | uniqueidentifier | Yes | ED visit the request came from (Emergency department module), if any. → ed.Attendances. |
-| Specialty | nvarchar(100) | No link | Clinical specialty. |
+| Specialty | nvarchar(100) | No | Clinical specialty. |
 | Consultant | nvarchar(150) | Yes | Specialist in charge. |
 | Reason | nvarchar(300) | Yes | Reason given by the user. |
 | Needs | nvarchar(200) | Yes | Special needs that affect which bed suits. |
-| Status | nvarchar(20) | No link | Requested/Admitted/Discharged/Cancelled. Values: Requested, Admitted, Discharged, Cancelled. |
-| RequestedAt | datetimeoffset | No link | When it was requested. |
-| RequestedBy | nvarchar(100) | No link | User who requested it. |
+| Status | nvarchar(20) | No | Requested/Admitted/Discharged/Cancelled. Values: Requested, Admitted, Discharged, Cancelled. |
+| RequestedAt | datetimeoffset | No | When it was requested. |
+| RequestedBy | nvarchar(100) | No | User who requested it. |
 | WardId | uniqueidentifier | Yes | Link to beds.Wards. |
 | BedId | uniqueidentifier | Yes | Link to beds.Beds. |
 | AdmittedAt | datetimeoffset | Yes | When it was admitted. |
@@ -54,15 +54,15 @@ Patient information: **No link**. Class `Bed` in [BedsModel.cs](../../src/Module
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| WardId | uniqueidentifier | No link | Link to beds.Wards. |
-| Code | nvarchar(20) | No link | Unique per ward. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| WardId | uniqueidentifier | No | Link to beds.Wards. |
+| Code | nvarchar(20) | No | Unique per ward. |
 | Features | nvarchar(200) | Yes | e.g. "Single room, Isolation, Bariatric". |
-| State | nvarchar(20) | No link | Available/Occupied/Cleaning/Closed. Values: Available, Occupied, Cleaning, Closed. |
+| State | nvarchar(20) | No | Available/Occupied/Cleaning/Closed. Values: Available, Occupied, Cleaning, Closed. |
 | ClosedReason | nvarchar(200) | Yes | Why the bed is closed. |
 | StateSince | datetimeoffset | Yes | When it entered this state. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
-| SortOrder | int | No link | Position in lists, lowest first. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| SortOrder | int | No | Position in lists, lowest first. |
 
 - Unique: WardId, Code
 
@@ -76,12 +76,12 @@ Patient information: **Yes**. Class `BedMove` in [BedsModel.cs](../../src/Module
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| AdmissionId | uniqueidentifier | No link | Link to beds.Admissions. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| AdmissionId | uniqueidentifier | No | Link to beds.Admissions. |
 | FromBedId | uniqueidentifier | Yes | Null on admission. → beds.Beds. |
-| ToBedId | uniqueidentifier | No link | Link to beds.Beds. |
-| At | datetimeoffset | No link | When it happened. |
-| By | nvarchar(100) | No link | User who did it. |
+| ToBedId | uniqueidentifier | No | Link to beds.Beds. |
+| At | datetimeoffset | No | When it happened. |
+| By | nvarchar(100) | No | User who did it. |
 | Reason | nvarchar(300) | Yes | The ADT history. |
 
 - Index: AdmissionId
@@ -98,10 +98,10 @@ Patient information: **No link**. Class `BedsSettings` in [BedsModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No link | Primary key. |
-| NextNumber | int | No link | The next reference number to hand out. |
-| RequestWaitHours | int | No link | A bed request waiting longer than this is flagged on the board. |
-| OccupancyWarnPercent | int | No link | Occupancy at or above this percent is shown as a warning (85 % is the usual safe level). |
+| **Id** (key) | int | No | Primary key. |
+| NextNumber | int | No | The next reference number to hand out. |
+| RequestWaitHours | int | No | A bed request waiting longer than this is flagged on the board. |
+| OccupancyWarnPercent | int | No | Occupancy at or above this percent is shown as a warning (85 % is the usual safe level). |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 
@@ -115,13 +115,13 @@ Patient information: **No link**. Class `Ward` in [BedsModel.cs](../../src/Modul
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Code | nvarchar(20) | No link | Unique, upper case. |
-| Name | nvarchar(100) | No link | Name shown on screen. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Code | nvarchar(20) | No | Unique, upper case. |
+| Name | nvarchar(100) | No | Name shown on screen. |
 | SiteId | uniqueidentifier | Yes | Optional. → core.Sites. |
 | Specialty | nvarchar(100) | Yes | Clinical specialty. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
-| SortOrder | int | No link | Position in lists, lowest first. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| SortOrder | int | No | Position in lists, lowest first. |
 
 - Index: SiteId
 - Unique: Code

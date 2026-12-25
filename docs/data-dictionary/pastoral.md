@@ -12,16 +12,16 @@ Patient information: **Yes**. Class `Feedback` in [CareModel.cs](../../src/Modul
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Kind | nvarchar(12) | No link | Compliment/Survey. Values: Compliment, Survey. |
-| Area | nvarchar(60) | No link | Ward or area. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Kind | nvarchar(12) | No | Compliment/Survey. Values: Compliment, Survey. |
+| Area | nvarchar(60) | No | Ward or area. |
 | Rating | int | Yes | 1 (very poor) to 5 (very good). |
 | WouldRecommend | bit | Yes | True when they would recommend the hospital. |
 | Comment | nvarchar(2000) | Yes | Free-text comment. |
 | StaffNamed | nvarchar(200) | Yes | Staff they mentioned. |
 | PatientId | uniqueidentifier | Yes | Optional. → patients.Patients. |
-| At | datetimeoffset | No link | When it happened. |
-| By | nvarchar(100) | No link | User who did it. |
+| At | datetimeoffset | No | When it happened. |
+| By | nvarchar(100) | No | User who did it. |
 
 - Index: At
 - Index: PatientId
@@ -36,14 +36,14 @@ Patient information: **Yes**. Class `ChaplainRequest` in [CareModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | Optional. → patients.Patients. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | Optional. → patients.Patients. |
 | Faith | nvarchar(60) | Yes | Faith or culture. |
-| Request | nvarchar(500) | No link | What they asked for. |
-| Urgent | bit | No link | True when urgent. |
-| Status | nvarchar(8) | No link | Open/Visited/Closed. Values: Open, Visited, Closed. |
-| RequestedAt | datetimeoffset | No link | When it was requested. |
-| RequestedBy | nvarchar(100) | No link | User who requested it. |
+| Request | nvarchar(500) | No | What they asked for. |
+| Urgent | bit | No | True when urgent. |
+| Status | nvarchar(8) | No | Open/Visited/Closed. Values: Open, Visited, Closed. |
+| RequestedAt | datetimeoffset | No | When it was requested. |
+| RequestedBy | nvarchar(100) | No | User who requested it. |
 | VisitedBy | nvarchar(100) | Yes | User who visited it. |
 | VisitedAt | datetimeoffset | Yes | When it was visited. |
 | Note | nvarchar(1000) | Yes | Free-text note. |
@@ -61,12 +61,12 @@ Patient information: **No link**. Class `VolunteerShift` in [CareModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| VolunteerId | uniqueidentifier | No link | Link to pastoral.Volunteers. |
-| Date | date | No link | The date. |
-| Hours | decimal(4,1) | No link | Hours worked. |
-| Area | nvarchar(60) | No link | Where they helped. |
-| By | nvarchar(100) | No link | User who did it. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| VolunteerId | uniqueidentifier | No | Link to pastoral.Volunteers. |
+| Date | date | No | The date. |
+| Hours | decimal(4,1) | No | Hours worked. |
+| Area | nvarchar(60) | No | Where they helped. |
+| By | nvarchar(100) | No | User who did it. |
 
 - Index: Date
 - Index: VolunteerId, Date
@@ -81,15 +81,15 @@ Patient information: **No link**. Class `Volunteer` in [CareModel.cs](../../src/
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Name | nvarchar(100) | No link | Name shown on screen. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Name | nvarchar(100) | No | Name shown on screen. |
 | Phone | nvarchar(30) | Yes | Phone number. |
-| Roles | nvarchar(200) | No link | What they can help with. |
+| Roles | nvarchar(200) | No | What they can help with. |
 | CheckedOn | date | Yes | Date it was checked. |
 | CheckExpires | date | Yes | Date the police check runs out. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
 
 - Index: Name
 

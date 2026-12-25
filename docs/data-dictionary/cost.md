@@ -12,15 +12,15 @@ Patient information: **No link**. Class `CostRate` in [PerformanceModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Code | nvarchar(20) | No link | Unique. |
-| Name | nvarchar(100) | No link | Name shown on screen. |
-| Driver | nvarchar(20) | No link | TheatreMinute/TheatreCase/BedDay/Admission/EdAttendance/EdHour. Values: TheatreMinute, TheatreCase, BedDay, Admission, EdAttendance, EdHour. |
-| Rate | decimal(12,2) | No link | Cost of one unit. |
-| Pool | nvarchar(100) | No link | Cost pool the rate comes from (e.g. "Theatre staff", "Theatre overheads"). |
-| Active | bit | No link | False when no longer used; kept for history and hidden from new work. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Code | nvarchar(20) | No | Unique. |
+| Name | nvarchar(100) | No | Name shown on screen. |
+| Driver | nvarchar(20) | No | TheatreMinute/TheatreCase/BedDay/Admission/EdAttendance/EdHour. Values: TheatreMinute, TheatreCase, BedDay, Admission, EdAttendance, EdHour. |
+| Rate | decimal(12,2) | No | Cost of one unit. |
+| Pool | nvarchar(100) | No | Cost pool the rate comes from (e.g. "Theatre staff", "Theatre overheads"). |
+| Active | bit | No | False when no longer used; kept for history and hidden from new work. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
 
 - Unique: Code
 
@@ -34,15 +34,15 @@ Patient information: **Yes**. Class `CostResult` in [PerformanceModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| RunId | uniqueidentifier | No link | The costing run. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| Kind | nvarchar(12) | No link | Theatre/Admission/Emergency. Values: Theatre, Admission, Emergency. |
-| Reference | nvarchar(40) | No link | Reference given by the other party. |
-| Day | date | No link | The day. |
-| Label | nvarchar(200) | No link | Procedure, specialty or "ED triage 3". |
-| Lines | nvarchar(1000) | No link | How the cost is made up (JSON). |
-| Cost | decimal(12,2) | No link | Total cost. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| RunId | uniqueidentifier | No | The costing run. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Kind | nvarchar(12) | No | Theatre/Admission/Emergency. Values: Theatre, Admission, Emergency. |
+| Reference | nvarchar(40) | No | Reference given by the other party. |
+| Day | date | No | The day. |
+| Label | nvarchar(200) | No | Procedure, specialty or "ED triage 3". |
+| Lines | nvarchar(1000) | No | How the cost is made up (JSON). |
+| Cost | decimal(12,2) | No | Total cost. |
 | Revenue | decimal(12,2) | Yes | Total income. |
 
 - Index: PatientId
@@ -58,14 +58,14 @@ Patient information: **No link**. Class `CostRun` in [PerformanceModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| FromDay | date | No link | First day covered. |
-| ToDay | date | No link | Last day covered. |
-| Events | int | No link | Number of patient events costed. |
-| Cost | decimal(14,2) | No link | Total cost. |
-| Revenue | decimal(14,2) | No link | Total income. |
-| At | datetimeoffset | No link | When it happened. |
-| By | nvarchar(100) | No link | User who did it. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| FromDay | date | No | First day covered. |
+| ToDay | date | No | Last day covered. |
+| Events | int | No | Number of patient events costed. |
+| Cost | decimal(14,2) | No | Total cost. |
+| Revenue | decimal(14,2) | No | Total income. |
+| At | datetimeoffset | No | When it happened. |
+| By | nvarchar(100) | No | User who did it. |
 
 - Index: At
 

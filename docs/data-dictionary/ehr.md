@@ -12,13 +12,13 @@ Patient information: **Yes**. Class `Composition` in [InteropModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | Unique. → patients.Patients. |
-| Template | nvarchar(100) | No link | openEHR template used. |
-| Json | nvarchar(max) | No link | FLAT. |
-| Status | nvarchar(10) | No link | Ready/Sent/Failed. Values: Ready, Sent, Failed. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | Unique. → patients.Patients. |
+| Template | nvarchar(100) | No | openEHR template used. |
+| Json | nvarchar(max) | No | FLAT. |
+| Status | nvarchar(10) | No | Ready/Sent/Failed. Values: Ready, Sent, Failed. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
 | SentAt | datetimeoffset | Yes | When it was sent. |
 | Uid | nvarchar(200) | Yes | openEHR version id. |
 | Error | nvarchar(500) | Yes | Error message, if it failed. |
@@ -36,10 +36,10 @@ Patient information: **Yes**. Class `EhrRecord` in [InteropModel.cs](../../src/M
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | Unique. → patients.Patients. |
-| EhrId | uniqueidentifier | No link | Unique. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | Unique. → patients.Patients. |
+| EhrId | uniqueidentifier | No | Unique. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
 
 - Unique: EhrId
 - Unique: PatientId
@@ -54,11 +54,11 @@ Patient information: **No link**. Class `EhrSettings` in [InteropModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No link | Primary key. |
+| **Id** (key) | int | No | Primary key. |
 | CdrUrl | nvarchar(400) | Yes | Https. |
-| Enabled | bit | No link | Default off. |
-| SystemId | nvarchar(60) | No link | Name of this system inside openEHR ids. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
+| Enabled | bit | No | Default off. |
+| SystemId | nvarchar(60) | No | Name of this system inside openEHR ids. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
 
 **Rules and history.** **ehr.Settings** (one row): CdrUrl (https), Enabled (default off), SystemId. **C** · **ehr.Ehrs:** PatientId (unique), EhrId (unique). **R** · **ehr.Compositions:** PatientId, Template, Json (FLAT), Status (Ready/Sent/Failed), CreatedAt/By, SentAt, Uid, Error. **R**

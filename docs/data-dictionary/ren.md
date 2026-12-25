@@ -12,18 +12,18 @@ Patient information: **Yes**. Class `RenPatient` in [MedicineModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | Unique. → patients.Patients. |
-| Modality | nvarchar(20) | No link | Haemodialysis/Haemodiafiltration/Peritoneal. Values: Haemodialysis, Haemodiafiltration, Peritoneal. |
-| Access | nvarchar(100) | No link | Fistula, graft, tunnelled line or PD catheter, with side. |
-| DryWeightKg | decimal(5,1) | No link | Target weight after dialysis, in kg. |
-| Days | nvarchar(30) | No link | Days as Mon,Wed,Fri. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | Unique. → patients.Patients. |
+| Modality | nvarchar(20) | No | Haemodialysis/Haemodiafiltration/Peritoneal. Values: Haemodialysis, Haemodiafiltration, Peritoneal. |
+| Access | nvarchar(100) | No | Fistula, graft, tunnelled line or PD catheter, with side. |
+| DryWeightKg | decimal(5,1) | No | Target weight after dialysis, in kg. |
+| Days | nvarchar(30) | No | Days as Mon,Wed,Fri. |
 | Shift | nvarchar(20) | Yes | Usual shift. |
 | Chair | nvarchar(20) | Yes | Usual chair. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
-| Status | nvarchar(12) | No link | Active/Transplanted/Stopped/Died. Values: Active, Transplanted, Stopped, Died. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
+| Status | nvarchar(12) | No | Active/Transplanted/Stopped/Died. Values: Active, Transplanted, Stopped, Died. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
 
 - Index: Status
 - Unique: PatientId
@@ -38,13 +38,13 @@ Patient information: **Yes**. Class `RenSession` in [MedicineModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| RenalPatientId | uniqueidentifier | No link | Link to ren.Patients. |
-| Date | date | No link | Unique per patient. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| RenalPatientId | uniqueidentifier | No | Link to ren.Patients. |
+| Date | date | No | Unique per patient. |
 | Chair | nvarchar(20) | Yes | Chair used. |
-| PreWeightKg | decimal(5,1) | No link | Weight before, in kg. |
-| PostWeightKg | decimal(5,1) | No link | Weight after, in kg. |
-| Minutes | int | No link | How many minutes. |
+| PreWeightKg | decimal(5,1) | No | Weight before, in kg. |
+| PostWeightKg | decimal(5,1) | No | Weight after, in kg. |
+| Minutes | int | No | How many minutes. |
 | PreSystolic | int | Yes | Systolic blood pressure before, in mmHg. |
 | PostSystolic | int | Yes | Systolic blood pressure after, in mmHg. |
 | PreUrea | decimal(5,1) | Yes | Urea before, in mmol/L. |
@@ -53,8 +53,8 @@ Patient information: **Yes**. Class `RenSession` in [MedicineModel.cs](../../src
 | KtV | decimal(4,2) | Yes | Single-pool Kt/V (Daugirdas second generation). |
 | Complications | nvarchar(500) | Yes | Problems during the session. |
 | Warnings | nvarchar(500) | Yes | Findings that need attention. |
-| At | datetimeoffset | No link | When it happened. |
-| By | nvarchar(100) | No link | User who did it. |
+| At | datetimeoffset | No | When it happened. |
+| By | nvarchar(100) | No | User who did it. |
 
 - Index: Date
 - Unique: RenalPatientId, Date

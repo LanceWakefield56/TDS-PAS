@@ -12,10 +12,10 @@ Patient information: **Yes**. Class `CareContact` in [CareModel.cs](../../src/Mo
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| EnrolmentId | uniqueidentifier | No link | Link to comm.Enrolments. |
-| Kind | nvarchar(10) | No link | VirtualWard/HomeCare. Values: HomeVisit, Phone, Video. |
-| DueAt | datetimeoffset | No link | When it is due. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| EnrolmentId | uniqueidentifier | No | Link to comm.Enrolments. |
+| Kind | nvarchar(10) | No | VirtualWard/HomeCare. Values: HomeVisit, Phone, Video. |
+| DueAt | datetimeoffset | No | When it is due. |
 | DoneAt | datetimeoffset | Yes | When it was done. |
 | DoneBy | nvarchar(100) | Yes | User who done it. |
 | Note | nvarchar(1000) | Yes | Free-text note. |
@@ -33,18 +33,18 @@ Patient information: **Yes**. Class `Enrolment` in [CareModel.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| Kind | nvarchar(12) | No link | VirtualWard/HomeCare. Values: VirtualWard, HomeCare. |
-| Programme | nvarchar(100) | No link | Which programme. |
-| StartedOn | date | No link | Date it was started. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Kind | nvarchar(12) | No | VirtualWard/HomeCare. Values: VirtualWard, HomeCare. |
+| Programme | nvarchar(100) | No | Which programme. |
+| StartedOn | date | No | Date it was started. |
 | EndedOn | date | Yes | Date it was ended. |
-| Status | nvarchar(12) | No link | Active/Escalated/Discharged; one not discharged per patient. Values: Active, Escalated, Discharged. |
-| Plan | nvarchar(2000) | No link | The care plan. |
+| Status | nvarchar(12) | No | Active/Escalated/Discharged; one not discharged per patient. Values: Active, Escalated, Discharged. |
+| Plan | nvarchar(2000) | No | The care plan. |
 | EscalationPlan | nvarchar(1000) | Yes | What to do if the patient gets worse. |
 | Lead | nvarchar(100) | Yes | Clinician in charge. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
 
 - Index: PatientId, Status
 - Index: Status
@@ -59,13 +59,13 @@ Patient information: **Yes**. Class `HomeReading` in [CareModel.cs](../../src/Mo
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| EnrolmentId | uniqueidentifier | No link | Link to comm.Enrolments. |
-| Kind | nvarchar(20) | No link | VirtualWard/HomeCare. |
-| Value | decimal(6,1) | No link | The value. |
-| At | datetimeoffset | No link | When it happened. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| EnrolmentId | uniqueidentifier | No | Link to comm.Enrolments. |
+| Kind | nvarchar(20) | No | VirtualWard/HomeCare. |
+| Value | decimal(6,1) | No | The value. |
+| At | datetimeoffset | No | When it happened. |
 | Warning | nvarchar(200) | Yes | Set when the reading is outside the patient's limits. |
-| By | nvarchar(100) | No link | User who did it. |
+| By | nvarchar(100) | No | User who did it. |
 
 - Index: At
 - Index: EnrolmentId, At

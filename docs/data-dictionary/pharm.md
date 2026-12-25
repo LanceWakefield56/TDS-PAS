@@ -12,10 +12,10 @@ Patient information: **No link**. Class `PharmBatch` in [PharmacyModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| ItemId | uniqueidentifier | No link | Link to pharm.Items. |
-| BatchNumber | nvarchar(50) | No link | Unique per item, upper case. |
-| Expiry | date | No link | Expiry date. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| ItemId | uniqueidentifier | No | Link to pharm.Items. |
+| BatchNumber | nvarchar(50) | No | Unique per item, upper case. |
+| Expiry | date | No | Expiry date. |
 
 - Index: Expiry
 - Unique: ItemId, BatchNumber
@@ -30,17 +30,17 @@ Patient information: **No link**. Class `PharmItem` in [PharmacyModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Code | nvarchar(30) | No link | Unique, upper case. |
-| Name | nvarchar(150) | No link | Name shown on screen. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Code | nvarchar(30) | No | Unique, upper case. |
+| Name | nvarchar(150) | No | Name shown on screen. |
 | Form | nvarchar(50) | Yes | Tablet, injection and so on. |
 | Strength | nvarchar(50) | Yes | Strength, with its unit. |
-| Unit | nvarchar(30) | No link | What one unit is, e.g. tablet, ampoule, mL, patch. |
-| PackSize | int | No link | Units in a pack. |
-| IsControlled | bit | No link | True for a controlled drug, which needs a witness. |
-| ReorderLevel | int | No link | Flag when the pharmacy store total falls to or below this many units (0 = no flag). |
+| Unit | nvarchar(30) | No | What one unit is, e.g. tablet, ampoule, mL, patch. |
+| PackSize | int | No | Units in a pack. |
+| IsControlled | bit | No | True for a controlled drug, which needs a witness. |
+| ReorderLevel | int | No | Flag when the pharmacy store total falls to or below this many units (0 = no flag). |
 | MedicineId | uniqueidentifier | Yes | Optional link to the medicines catalogue (meds.Medicines) for safety checks; no database link so the module stands alone. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
 
 - Index: MedicineId
 - Unique: Code
@@ -55,12 +55,12 @@ Patient information: **No link**. Class `PharmLocation` in [PharmacyModel.cs](..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Code | nvarchar(20) | No link | Unique. |
-| Name | nvarchar(100) | No link | Name shown on screen. |
-| Kind | nvarchar(20) | No link | Pharmacy/Ward/Theatre/Clinic/Other. Values: Pharmacy, Ward, Theatre, Clinic, Other. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Code | nvarchar(20) | No | Unique. |
+| Name | nvarchar(100) | No | Name shown on screen. |
+| Kind | nvarchar(20) | No | Pharmacy/Ward/Theatre/Clinic/Other. Values: Pharmacy, Ward, Theatre, Clinic, Other. |
 | SiteId | uniqueidentifier | Yes | Optional. → core.Sites. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
 
 - Index: SiteId
 - Unique: Code
@@ -75,16 +75,16 @@ Patient information: **Yes**. Class `PharmMovement` in [PharmacyModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| At | datetimeoffset | No link | When it happened. |
-| By | nvarchar(100) | No link | User who did it. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| At | datetimeoffset | No | When it happened. |
+| By | nvarchar(100) | No | User who did it. |
 | Witness | nvarchar(100) | Yes | Second person (controlled drugs). |
-| Kind | nvarchar(20) | No link | Receive/Transfer/Dispense/Waste/AdjustUp/AdjustDown. Values: Receive, Transfer, Dispense, Waste, AdjustUp, AdjustDown. |
-| ItemId | uniqueidentifier | No link | Link to pharm.Items. |
-| BatchId | uniqueidentifier | No link | Link to pharm.Batches. |
+| Kind | nvarchar(20) | No | Receive/Transfer/Dispense/Waste/AdjustUp/AdjustDown. Values: Receive, Transfer, Dispense, Waste, AdjustUp, AdjustDown. |
+| ItemId | uniqueidentifier | No | Link to pharm.Items. |
+| BatchId | uniqueidentifier | No | Link to pharm.Batches. |
 | FromLocationId | uniqueidentifier | Yes | Link to pharm.Locations. |
 | ToLocationId | uniqueidentifier | Yes | Link to pharm.Locations. |
-| Quantity | int | No link | Always positive; direction comes from From/To. |
+| Quantity | int | No | Always positive; direction comes from From/To. |
 | FromBalance | int | Yes | Item total at the From location after this movement (controlled drug register). |
 | ToBalance | int | Yes | Item total at the To location after this movement. |
 | PatientId | uniqueidentifier | Yes | The patient this row is about (patients.Patients). |
@@ -110,18 +110,18 @@ Patient information: **Yes**. Class `DispenseRequest` in [PharmacyModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Number | nvarchar(20) | No link | PH000001…, unique. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| ItemId | uniqueidentifier | No link | Link to pharm.Items. |
-| Quantity | int | No link | How many. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Number | nvarchar(20) | No | PH000001…, unique. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| ItemId | uniqueidentifier | No | Link to pharm.Items. |
+| Quantity | int | No | How many. |
 | Directions | nvarchar(300) | Yes | How the patient takes it. |
-| Source | nvarchar(20) | No link | Ward/Discharge/Outpatient/Emergency/Theatre/Other. Values: Ward, Discharge, Outpatient, Emergency, Theatre, Other. |
-| Urgent | bit | No link | True when urgent. |
-| LocationId | uniqueidentifier | No link | Location the stock comes from (usually the pharmacy store). → pharm.Locations. |
-| Status | nvarchar(20) | No link | Requested/Checked/Dispensed/Collected/Rejected/Cancelled. Values: Requested, Checked, Dispensed, Collected, Rejected, Cancelled. |
-| RequestedAt | datetimeoffset | No link | When it was requested. |
-| RequestedBy | nvarchar(100) | No link | User who requested it. |
+| Source | nvarchar(20) | No | Ward/Discharge/Outpatient/Emergency/Theatre/Other. Values: Ward, Discharge, Outpatient, Emergency, Theatre, Other. |
+| Urgent | bit | No | True when urgent. |
+| LocationId | uniqueidentifier | No | Location the stock comes from (usually the pharmacy store). → pharm.Locations. |
+| Status | nvarchar(20) | No | Requested/Checked/Dispensed/Collected/Rejected/Cancelled. Values: Requested, Checked, Dispensed, Collected, Rejected, Cancelled. |
+| RequestedAt | datetimeoffset | No | When it was requested. |
+| RequestedBy | nvarchar(100) | No | User who requested it. |
 | CheckedAt | datetimeoffset | Yes | When it was checked. |
 | CheckedBy | nvarchar(100) | Yes | User who checked it. |
 | CheckNote | nvarchar(300) | Yes | Note from the pharmacist's check. |
@@ -148,11 +148,11 @@ Patient information: **No link**. Class `PharmSettings` in [PharmacyModel.cs](..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No link | Primary key. |
-| NextNumber | int | No link | The next reference number to hand out. |
-| ExpiryWarnDays | int | No link | Batches expiring within this many days are flagged. |
-| RequireCheck | bit | No link | A pharmacist must check a request before it is dispensed. |
-| TurnaroundMinutes | int | No link | Requests not dispensed within this many minutes are flagged (urgent ones after a quarter of it). |
+| **Id** (key) | int | No | Primary key. |
+| NextNumber | int | No | The next reference number to hand out. |
+| ExpiryWarnDays | int | No | Batches expiring within this many days are flagged. |
+| RequireCheck | bit | No | A pharmacist must check a request before it is dispensed. |
+| TurnaroundMinutes | int | No | Requests not dispensed within this many minutes are flagged (urgent ones after a quarter of it). |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 
@@ -166,11 +166,11 @@ Patient information: **No link**. Class `PharmStock` in [PharmacyModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| LocationId | uniqueidentifier | No link | The room or location (core.Locations). → pharm.Locations. |
-| ItemId | uniqueidentifier | No link | Link to pharm.Items. |
-| BatchId | uniqueidentifier | No link | Unique per location. → pharm.Batches. |
-| Quantity | int | No link | How many. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| LocationId | uniqueidentifier | No | The room or location (core.Locations). → pharm.Locations. |
+| ItemId | uniqueidentifier | No | Link to pharm.Items. |
+| BatchId | uniqueidentifier | No | Unique per location. → pharm.Batches. |
+| Quantity | int | No | How many. |
 
 - Index: BatchId
 - Index: ItemId

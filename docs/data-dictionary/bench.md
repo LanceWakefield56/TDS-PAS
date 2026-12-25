@@ -12,17 +12,17 @@ Patient information: **No link**. Class `Benchmark` in [PerformanceModel.cs](../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Indicator | nvarchar(40) | No link | The measure compared. |
-| PeerGroup | nvarchar(100) | No link | Hospitals it is compared with. |
-| FromDay | date | No link | Unique together. |
-| ToDay | date | No link | Last day covered. |
-| Value | decimal(12,3) | No link | Per 100 (a percentage) unless the indicator says otherwise. |
-| Better | nvarchar(10) | No link | Lower/Higher. Values: Lower, Higher. |
-| Source | nvarchar(200) | No link | Where it came from. |
-| IsDemo | bit | No link | True for example figures, not real peers. |
-| ImportedAt | datetimeoffset | No link | When it was imported. |
-| ImportedBy | nvarchar(100) | No link | User who imported it. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Indicator | nvarchar(40) | No | The measure compared. |
+| PeerGroup | nvarchar(100) | No | Hospitals it is compared with. |
+| FromDay | date | No | Unique together. |
+| ToDay | date | No | Last day covered. |
+| Value | decimal(12,3) | No | Per 100 (a percentage) unless the indicator says otherwise. |
+| Better | nvarchar(10) | No | Lower/Higher. Values: Lower, Higher. |
+| Source | nvarchar(200) | No | Where it came from. |
+| IsDemo | bit | No | True for example figures, not real peers. |
+| ImportedAt | datetimeoffset | No | When it was imported. |
+| ImportedBy | nvarchar(100) | No | User who imported it. |
 
 - Unique: Indicator, PeerGroup, FromDay
 

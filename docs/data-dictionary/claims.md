@@ -12,13 +12,13 @@ Patient information: **No link**. Class `ClaimBatch` in [ClaimsModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| FunderId | uniqueidentifier | No link | Link to claims.Funders. |
-| FileName | nvarchar(200) | No link | Name of the file as it was given. |
-| Claims | int | No link | Number of claims in the batch. |
-| Total | decimal(12,2) | No link | Total amount. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| FunderId | uniqueidentifier | No | Link to claims.Funders. |
+| FileName | nvarchar(200) | No | Name of the file as it was given. |
+| Claims | int | No | Number of claims in the batch. |
+| Total | decimal(12,2) | No | Total amount. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
 
 - Index: FunderId
 
@@ -32,11 +32,11 @@ Patient information: **Yes**. Class `ClaimLine` in [ClaimsModel.cs](../../src/Mo
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **ClaimId** (key) | uniqueidentifier | No link | Link to claims.Claims. |
-| **Sequence** (key) | int | No link | Position in the list, lowest first. |
-| Code | nvarchar(30) | No link | Short code that identifies the row to users. |
-| Description | nvarchar(300) | No link | Longer description shown to users. |
-| Amount | decimal(12,2) | No link | Amount of money or quantity, in the unit the table uses. |
+| **ClaimId** (key) | uniqueidentifier | No | Link to claims.Claims. |
+| **Sequence** (key) | int | No | Position in the list, lowest first. |
+| Code | nvarchar(30) | No | Short code that identifies the row to users. |
+| Description | nvarchar(300) | No | Longer description shown to users. |
+| Amount | decimal(12,2) | No | Amount of money or quantity, in the unit the table uses. |
 
 **Rules and history.** **claims.Claims**: Number (unique CL-yyyy-nnnnn), InvoiceId (unique while not WrittenOff), PatientId, FunderId, PriorApprovalId, MemberNumber, AccClaimNumber, Status (Draft, Ready, Submitted, Accepted, Rejected, PartPaid, Paid, WrittenOff), Amount, Paid, BatchId (→ ClaimBatches), SubmittedAt/By, ResponseAt, ResponseText, CreatedAt/By, ExternalReference and LastCheckedAt (direct claiming, 0.34.0). **claims.ClaimLines** (ClaimId + Sequence; Code, Description, Amount incl GST – snapshot of the invoice).
 
@@ -48,24 +48,24 @@ Patient information: **Yes**. Class `Claim` in [ClaimsModel.cs](../../src/Module
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Number | nvarchar(20) | No link | Unique CL-yyyy-nnnnn. |
-| InvoiceId | uniqueidentifier | No link | Unique while not WrittenOff. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| FunderId | uniqueidentifier | No link | Link to claims.Funders. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Number | nvarchar(20) | No | Unique CL-yyyy-nnnnn. |
+| InvoiceId | uniqueidentifier | No | Unique while not WrittenOff. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| FunderId | uniqueidentifier | No | Link to claims.Funders. |
 | PriorApprovalId | uniqueidentifier | Yes | Link to claims.PriorApprovals. |
 | MemberNumber | nvarchar(50) | Yes | The patient's member or policy number. |
 | AccClaimNumber | nvarchar(20) | Yes | ACC45 claim number. |
-| Status | nvarchar(12) | No link | Draft, Ready, Submitted, Accepted, Rejected, PartPaid, Paid, WrittenOff. Values: Draft, Ready, Submitted, Accepted, Rejected, PartPaid, Paid, WrittenOff. |
-| Amount | decimal(12,2) | No link | Amount of money or quantity, in the unit the table uses. |
-| Paid | decimal(12,2) | No link | Amount the funder has paid. |
+| Status | nvarchar(12) | No | Draft, Ready, Submitted, Accepted, Rejected, PartPaid, Paid, WrittenOff. Values: Draft, Ready, Submitted, Accepted, Rejected, PartPaid, Paid, WrittenOff. |
+| Amount | decimal(12,2) | No | Amount of money or quantity, in the unit the table uses. |
+| Paid | decimal(12,2) | No | Amount the funder has paid. |
 | BatchId | uniqueidentifier | Yes | → ClaimBatches. → claims.ClaimBatches. |
 | SubmittedAt | datetimeoffset | Yes | When it was submitted. |
 | SubmittedBy | nvarchar(100) | Yes | User who submitted it. |
 | ResponseAt | datetimeoffset | Yes | When the funder answered. |
 | ResponseText | nvarchar(1000) | Yes | The funder's answer. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
 | ExternalReference | nvarchar(100) | Yes | The funder's claim reference when sent by API (0.34.0). |
 | LastCheckedAt | datetimeoffset | Yes | Direct claiming, 0.34.0. |
 
@@ -88,17 +88,17 @@ Patient information: **No link**. Class `Funder` in [ClaimsModel.cs](../../src/M
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Code | nvarchar(20) | No link | Unique. |
-| Name | nvarchar(150) | No link | Name shown on screen. |
-| Kind | nvarchar(10) | No link | Acc, Insurer, HealthNz. Values: Acc, Insurer, HealthNz. |
-| SubmitBy | nvarchar(10) | No link | File, Portal, Api. Values: File, Portal, Api. |
-| PriorApprovalRequired | bit | No link | True when approval is needed before treatment. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Code | nvarchar(20) | No | Unique. |
+| Name | nvarchar(150) | No | Name shown on screen. |
+| Kind | nvarchar(10) | No | Acc, Insurer, HealthNz. Values: Acc, Insurer, HealthNz. |
+| SubmitBy | nvarchar(10) | No | File, Portal, Api. Values: File, Portal, Api. |
+| PriorApprovalRequired | bit | No | True when approval is needed before treatment. |
 | ClaimsEmail | nvarchar(200) | Yes | Address claims are emailed to. |
 | ProviderNumber | nvarchar(50) | Yes | Our provider number with this funder. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
-| Api | nvarchar(10) | No link | Off, Simulator, Fhir. Values: Off, Simulator, Fhir. |
+| Api | nvarchar(10) | No | Off, Simulator, Fhir. Values: Off, Simulator, Fhir. |
 | ApiUrl | nvarchar(300) | Yes | Web address for direct claiming. |
 | ApiKeyProtected | nvarchar(1000) | Yes | Protected. |
 | LastApiAt | datetimeoffset | Yes | When the funder's service was last used. |
@@ -116,8 +116,8 @@ Patient information: **No link**. Class `IdentitySettings` in [ClaimsModel.cs](.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No link | Primary key. |
-| Mode | nvarchar(10) | No link | Off, Simulator, Live. Values: Off, Simulator, Live. |
+| **Id** (key) | int | No | Primary key. |
+| Mode | nvarchar(10) | No | Off, Simulator, Live. Values: Off, Simulator, Live. |
 | NhiBaseUrl | nvarchar(300) | Yes | Web address of the Health NZ NHI service. |
 | HpiBaseUrl | nvarchar(300) | Yes | Web address of the Health NZ HPI service. |
 | TokenUrl | nvarchar(300) | Yes | Https. |
@@ -136,22 +136,22 @@ Patient information: **Yes**. Class `PriorApproval` in [ClaimsModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Number | nvarchar(20) | No link | Unique PA-yyyy-nnnn. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Number | nvarchar(20) | No | Unique PA-yyyy-nnnn. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
 | BookingId | uniqueidentifier | Yes | The theatre booking this belongs to (theatre.Bookings). |
-| FunderId | uniqueidentifier | No link | → Funders. → claims.Funders. |
+| FunderId | uniqueidentifier | No | → Funders. → claims.Funders. |
 | MemberNumber | nvarchar(50) | Yes | The patient's member or policy number. |
 | AccClaimNumber | nvarchar(20) | Yes | ACC45 claim number. |
-| Procedure | nvarchar(200) | No link | Procedure name. |
-| AmountRequested | decimal(12,2) | No link | Amount asked for. |
-| Status | nvarchar(14) | No link | Draft, Requested, Approved, PartApproved, Declined, Expired. Values: Draft, Requested, Approved, PartApproved, Declined, Expired. |
+| Procedure | nvarchar(200) | No | Procedure name. |
+| AmountRequested | decimal(12,2) | No | Amount asked for. |
+| Status | nvarchar(14) | No | Draft, Requested, Approved, PartApproved, Declined, Expired. Values: Draft, Requested, Approved, PartApproved, Declined, Expired. |
 | ApprovalReference | nvarchar(50) | Yes | The funder's approval number. |
 | ApprovedAmount | decimal(12,2) | Yes | Amount the funder approved. |
 | ValidUntil | date | Yes | Last date it is valid. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
 | DecidedAt | datetimeoffset | Yes | When it was decided. |
 | DecidedBy | nvarchar(100) | Yes | User who decided it. |
 | ExternalReference | nvarchar(100) | Yes | The funder's reference when the request went by API (0.34.0). |
@@ -171,14 +171,14 @@ Patient information: **Yes**. Class `RemittanceLine` in [ClaimsModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **RemittanceId** (key) | uniqueidentifier | No link | Link to claims.Remittances. |
-| **Sequence** (key) | int | No link | Position in the list, lowest first. |
-| ClaimReference | nvarchar(50) | No link | Claim reference as the funder gave it. |
-| Amount | decimal(12,2) | No link | Amount of money or quantity, in the unit the table uses. |
-| Outcome | nvarchar(20) | No link | What the result was. |
+| **RemittanceId** (key) | uniqueidentifier | No | Link to claims.Remittances. |
+| **Sequence** (key) | int | No | Position in the list, lowest first. |
+| ClaimReference | nvarchar(50) | No | Claim reference as the funder gave it. |
+| Amount | decimal(12,2) | No | Amount of money or quantity, in the unit the table uses. |
+| Outcome | nvarchar(20) | No | What the result was. |
 | Reason | nvarchar(300) | Yes | Reason given by the user. |
 | ClaimId | uniqueidentifier | Yes | Link to claims.Claims. |
-| Result | nvarchar(200) | No link | What was done with the line; see the values. |
+| Result | nvarchar(200) | No | What was done with the line; see the values. |
 
 - Index: ClaimId
 
@@ -192,15 +192,15 @@ Patient information: **No link**. Class `Remittance` in [ClaimsModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| FunderId | uniqueidentifier | No link | Link to claims.Funders. |
-| FileName | nvarchar(200) | No link | Name of the file as it was given. |
-| FileHash | nvarchar(64) | No link | SHA-256, unique – no double import. |
-| LineCount | int | No link | Number of lines. |
-| Matched | int | No link | Number of lines matched to a claim. |
-| Total | decimal(12,2) | No link | Total amount. |
-| ImportedAt | datetimeoffset | No link | When it was imported. |
-| ImportedBy | nvarchar(100) | No link | User who imported it. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| FunderId | uniqueidentifier | No | Link to claims.Funders. |
+| FileName | nvarchar(200) | No | Name of the file as it was given. |
+| FileHash | nvarchar(64) | No | SHA-256, unique – no double import. |
+| LineCount | int | No | Number of lines. |
+| Matched | int | No | Number of lines matched to a claim. |
+| Total | decimal(12,2) | No | Total amount. |
+| ImportedAt | datetimeoffset | No | When it was imported. |
+| ImportedBy | nvarchar(100) | No | User who imported it. |
 
 - Index: FunderId
 - Unique: FileHash
@@ -215,10 +215,10 @@ Patient information: **No link**. Class `ClaimsSettings` in [ClaimsModel.cs](../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No link | Primary key. |
-| NextClaim | int | No link | Next claim number. |
-| NextApproval | int | No link | Next prior approval number. |
-| TerminalProvider | nvarchar(10) | No link | EFTPOS provider; see the values. Values: Manual, Simulator, Windcave. |
+| **Id** (key) | int | No | Primary key. |
+| NextClaim | int | No | Next claim number. |
+| NextApproval | int | No | Next prior approval number. |
+| TerminalProvider | nvarchar(10) | No | EFTPOS provider; see the values. Values: Manual, Simulator, Windcave. |
 | TerminalId | nvarchar(30) | Yes | Id of the EFTPOS terminal. |
 | WindcaveUrl | nvarchar(200) | Yes | Web address of the Windcave terminal service. |
 | WindcaveUser | nvarchar(100) | Yes | Windcave user name. |
@@ -234,25 +234,25 @@ Patient information: **No link**. Class `TerminalTransaction` in [ClaimsModel.cs
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| InvoiceId | uniqueidentifier | No link | The invoice being paid. |
-| Amount | decimal(12,2) | No link | Amount of money or quantity, in the unit the table uses. |
-| Provider | nvarchar(10) | No link | Manual, Simulator. Values: Manual, Simulator, Windcave. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| InvoiceId | uniqueidentifier | No | The invoice being paid. |
+| Amount | decimal(12,2) | No | Amount of money or quantity, in the unit the table uses. |
+| Provider | nvarchar(10) | No | Manual, Simulator. Values: Manual, Simulator, Windcave. |
 | TerminalId | nvarchar(30) | Yes | Id of the EFTPOS terminal. |
-| MerchantReference | nvarchar(40) | No link | Unique. |
-| Status | nvarchar(10) | No link | Pending, Approved, Declined, Cancelled, Failed. Values: Pending, Approved, Declined, Cancelled, Failed. |
+| MerchantReference | nvarchar(40) | No | Unique. |
+| Status | nvarchar(10) | No | Pending, Approved, Declined, Cancelled, Failed. Values: Pending, Approved, Declined, Cancelled, Failed. |
 | AuthCode | nvarchar(20) | Yes | Bank authorisation code. |
 | CardType | nvarchar(20) | Yes | Card brand, for example Visa. |
 | Last4 | nchar(4) | Yes | 4 digits only – never a card number. |
 | ResponseText | nvarchar(300) | Yes | Answer from the terminal. |
-| StartedAt | datetimeoffset | No link | When it started. |
-| StartedBy | nvarchar(100) | No link | User who started it. |
+| StartedAt | datetimeoffset | No | When it started. |
+| StartedBy | nvarchar(100) | No | User who started it. |
 | CompletedAt | datetimeoffset | Yes | When it was finished. |
-| PaymentRecorded | bit | No link | True once the payment has been put on the invoice. |
-| IsRefund | bit | No link | A refund back to the card (0.34.0); RefundOfId is the original purchase. |
+| PaymentRecorded | bit | No | True once the payment has been put on the invoice. |
+| IsRefund | bit | No | A refund back to the card (0.34.0); RefundOfId is the original purchase. |
 | RefundOfId | uniqueidentifier | Yes | → TerminalTransactions. → claims.TerminalTransactions. |
 | Reason | nvarchar(300) | Yes | Reason given by the user. |
-| Refunded | decimal(12,2) | No link | Amount refunded so far on this purchase. |
+| Refunded | decimal(12,2) | No | Amount refunded so far on this purchase. |
 
 - Index: InvoiceId
 - Index: RefundOfId
@@ -269,12 +269,12 @@ Patient information: **No link**. Class `XeroContact` in [ClaimsModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Key | nvarchar(200) | No link | "NAME IN CAPITALS\|EMAIL" – how BrightPAS knows it has already matched this contact. |
-| Name | nvarchar(200) | No link | Name shown on screen. |
-| XeroContactId | nvarchar(50) | No link | Contact id in Xero. |
-| How | nvarchar(10) | No link | Matched (an existing Xero contact with the same email or name) or Created by BrightPAS. |
-| At | datetimeoffset | No link | When it happened. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Key | nvarchar(200) | No | "NAME IN CAPITALS\|EMAIL" – how BrightPAS knows it has already matched this contact. |
+| Name | nvarchar(200) | No | Name shown on screen. |
+| XeroContactId | nvarchar(50) | No | Contact id in Xero. |
+| How | nvarchar(10) | No | Matched (an existing Xero contact with the same email or name) or Created by BrightPAS. |
+| At | datetimeoffset | No | When it happened. |
 
 - Unique: Key
 
@@ -286,14 +286,14 @@ Patient information: **No link**. Class `XeroExport` in [ClaimsModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Mode | nvarchar(6) | No link | Off, File, Api. Values: Off, File, Api. |
-| Invoices | int | No link | Number of invoices. |
-| Payments | int | No link | Number of payments. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Mode | nvarchar(6) | No | Off, File, Api. Values: Off, File, Api. |
+| Invoices | int | No | Number of invoices. |
+| Payments | int | No | Number of payments. |
 | FileName | nvarchar(200) | Yes | Name of the file as it was given. |
 | Errors | nvarchar(4000) | Yes | Number that failed. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
 
 **Rules and history.** **claims.XeroSettings** (single row): Mode (Off, File, Api), SalesAccountCode, GstTaxType, NoGstTaxType, PaymentAccountCode, TenantId, ClientId, ClientSecretProtected, RefreshTokenProtected (protected; rotated each use), LastSyncAt, LastError. **claims.XeroExports** (Mode, Invoices, Payments, FileName, Errors, CreatedAt/By). **claims.XeroLinks** (SourceType Invoice/Payment + SourceId key; ExportId, XeroId, ExportedAt).
 
@@ -305,11 +305,11 @@ Patient information: **No link**. Class `XeroLink` in [ClaimsModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **SourceId** (key) | uniqueidentifier | No link | Id of the BrightPAS record. |
-| **SourceType** (key) | nvarchar(10) | No link | Kind of BrightPAS record, for example invoice. |
-| ExportId | uniqueidentifier | No link | Link to claims.XeroExports. |
+| **SourceId** (key) | uniqueidentifier | No | Id of the BrightPAS record. |
+| **SourceType** (key) | nvarchar(10) | No | Kind of BrightPAS record, for example invoice. |
+| ExportId | uniqueidentifier | No | Link to claims.XeroExports. |
 | XeroId | nvarchar(50) | Yes | Id of the matching record in Xero. |
-| ExportedAt | datetimeoffset | No link | When it was exported. |
+| ExportedAt | datetimeoffset | No | When it was exported. |
 
 - Index: ExportId
 
@@ -323,11 +323,11 @@ Patient information: **No link**. Class `XeroSettings` in [ClaimsModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No link | Primary key. |
-| Mode | nvarchar(6) | No link | Off, File, Api. Values: Off, File, Api. |
-| SalesAccountCode | nvarchar(10) | No link | Xero account for sales. |
-| GstTaxType | nvarchar(20) | No link | Xero tax type when GST applies. |
-| NoGstTaxType | nvarchar(20) | No link | Xero tax type when GST does not apply. |
+| **Id** (key) | int | No | Primary key. |
+| Mode | nvarchar(6) | No | Off, File, Api. Values: Off, File, Api. |
+| SalesAccountCode | nvarchar(10) | No | Xero account for sales. |
+| GstTaxType | nvarchar(20) | No | Xero tax type when GST applies. |
+| NoGstTaxType | nvarchar(20) | No | Xero tax type when GST does not apply. |
 | PaymentAccountCode | nvarchar(10) | Yes | Xero bank or clearing account for payments. |
 | TenantId | nvarchar(50) | Yes | Xero organisation id. |
 | ClientId | nvarchar(100) | Yes | Xero app client id. |

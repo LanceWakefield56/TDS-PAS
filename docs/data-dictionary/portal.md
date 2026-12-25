@@ -12,18 +12,18 @@ Patient information: **Yes**. Class `PortalAccess` in [Portal.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| TokenHash | nvarchar(64) | No link | SHA-256; token never stored. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
-| ExpiresAt | datetimeoffset | No link | When it stops being valid. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| TokenHash | nvarchar(64) | No | SHA-256; token never stored. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
+| ExpiresAt | datetimeoffset | No | When it stops being valid. |
 | RevokedAt | datetimeoffset | Yes | When it was revoked. |
 | RevokedBy | nvarchar(100) | Yes | User who revoked it. |
-| FailedAttempts | int | No link | Wrong tries since the last success. |
+| FailedAttempts | int | No | Wrong tries since the last success. |
 | LockedUntil | datetimeoffset | Yes | Locked until this time after too many wrong tries. |
 | LastUsedAt | datetimeoffset | Yes | When it was last used. |
-| UploadsToday | int | No link | Files uploaded today. |
+| UploadsToday | int | No | Files uploaded today. |
 | UploadDay | date | Yes | The day the count is for. |
 
 - Index: PatientId
@@ -39,11 +39,11 @@ Patient information: **No link**. Class `Delegate` in [Portal.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| UserName | nvarchar(100) | No link | Sign-in name of the staff member. |
-| ClinicianId | uniqueidentifier | No link | The clinician (core.Clinicians). |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| UserName | nvarchar(100) | No | Sign-in name of the staff member. |
+| ClinicianId | uniqueidentifier | No | The clinician (core.Clinicians). |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
 
 - Index: ClinicianId
 - Unique: UserName, ClinicianId
@@ -56,14 +56,14 @@ Patient information: **Yes**. Class `PortalRequest` in [Portal.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| AccessId | uniqueidentifier | No link | Link to portal.Access. |
-| Kind | nvarchar(20) | No link | Which kind it is; see the values. Values: ChangeAppointment, Cancel, UpdateDetails, Question, EstimateAccepted. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| AccessId | uniqueidentifier | No | Link to portal.Access. |
+| Kind | nvarchar(20) | No | Which kind it is; see the values. Values: ChangeAppointment, Cancel, UpdateDetails, Question, EstimateAccepted. |
 | BookingId | uniqueidentifier | Yes | The theatre booking this belongs to (theatre.Bookings). |
-| Message | nvarchar(1000) | No link | Message text. |
-| Status | nvarchar(15) | No link | Where the record is in its life; see the values. Values: Open, Done, Declined. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
+| Message | nvarchar(1000) | No | Message text. |
+| Status | nvarchar(15) | No | Where the record is in its life; see the values. Values: Open, Done, Declined. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
 | HandledAt | datetimeoffset | Yes | When it was handled. |
 | HandledBy | nvarchar(100) | Yes | User who handled it. |
 | Response | nvarchar(1000) | Yes | Reply shown to the patient in the portal. |

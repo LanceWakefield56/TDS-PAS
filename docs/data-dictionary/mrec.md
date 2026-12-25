@@ -12,18 +12,18 @@ Patient information: **Yes**. Class `HomeMed` in [SafetyModel.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| Medicine | nvarchar(200) | No link | Medicine name. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Medicine | nvarchar(200) | No | Medicine name. |
 | Dose | nvarchar(200) | Yes | Dose as written, with its unit. |
 | Route | nvarchar(200) | Yes | How the medicine is given, for example oral or IV. |
 | Frequency | nvarchar(200) | Yes | How often. |
-| Source | nvarchar(30) | No link | Where it came from. Values: Patient, Whanau, GeneralPractice, Pharmacy, NationalRecord, Other. |
+| Source | nvarchar(30) | No | Where it came from. Values: Patient, Whanau, GeneralPractice, Pharmacy, NationalRecord, Other. |
 | LastTaken | date | Yes | When it was last taken. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
-| RecordedAt | datetimeoffset | No link | When this was recorded in BrightPAS. |
-| RecordedBy | nvarchar(200) | No link | User who recorded this. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| RecordedAt | datetimeoffset | No | When this was recorded in BrightPAS. |
+| RecordedBy | nvarchar(200) | No | User who recorded this. |
 
 - Index: PatientId
 
@@ -37,12 +37,12 @@ Patient information: **Yes**. Class `RecItem` in [SafetyModel.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| ReconciliationId | uniqueidentifier | No link | Link to mrec.Reconciliations. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| ReconciliationId | uniqueidentifier | No | Link to mrec.Reconciliations. |
 | HomeMedId | uniqueidentifier | Yes | The home medicine. |
-| Medicine | nvarchar(200) | No link | Medicine name. |
+| Medicine | nvarchar(200) | No | Medicine name. |
 | Dose | nvarchar(200) | Yes | Dose as written, with its unit. |
-| Decision | nvarchar(30) | No link | Continue, change, withhold, stop or new. Values: Continue, Change, Withhold, Stop, New. |
+| Decision | nvarchar(30) | No | Continue, change, withhold, stop or new. Values: Continue, Change, Withhold, Stop, New. |
 | Reason | nvarchar(500) | Yes | Reason given by the user. |
 
 - Index: ReconciliationId
@@ -57,13 +57,13 @@ Patient information: **Yes**. Class `Reconciliation` in [SafetyModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| Stage | nvarchar(30) | No link | Admission or discharge. Values: Admission, Discharge. |
-| SourcesChecked | nvarchar(200) | No link | Sources checked, comma separated (at least two is best practice). |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Stage | nvarchar(30) | No | Admission or discharge. Values: Admission, Discharge. |
+| SourcesChecked | nvarchar(200) | No | Sources checked, comma separated (at least two is best practice). |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
-| CompletedAt | datetimeoffset | No link | When it was finished. |
-| CompletedBy | nvarchar(200) | No link | User who finished it. |
+| CompletedAt | datetimeoffset | No | When it was finished. |
+| CompletedBy | nvarchar(200) | No | User who finished it. |
 
 - Index: PatientId, CompletedAt
 

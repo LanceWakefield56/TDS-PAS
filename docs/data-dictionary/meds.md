@@ -12,11 +12,11 @@ Patient information: **Yes**. Class `AllergyLink` in [MedicinesModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **AlertId** (key) | uniqueidentifier | No link | Link to patients.Alerts. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| Term | nvarchar(160) | No link | Ingredient or group the allergy was linked to. |
-| LinkedBy | nvarchar(100) | No link | User who linked it. |
-| LinkedAt | datetimeoffset | No link | When it was linked. |
+| **AlertId** (key) | uniqueidentifier | No | Link to patients.Alerts. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Term | nvarchar(160) | No | Ingredient or group the allergy was linked to. |
+| LinkedBy | nvarchar(100) | No | User who linked it. |
+| LinkedAt | datetimeoffset | No | When it was linked. |
 
 - Index: PatientId
 
@@ -30,11 +30,11 @@ Patient information: **Yes**. Class `MedicineCheckFinding` in [MedicinesModel.cs
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **CheckId** (key) | uniqueidentifier | No link | Link to meds.Checks. |
-| **Sequence** (key) | int | No link | Position in the list, lowest first. |
-| Kind | nvarchar(12) | No link | Which kind it is; see the values. Values: Allergy, Dose, Interaction, Duplicate, NotChecked. |
-| Severity | nvarchar(6) | No link | How serious; see the values. Values: Info, Warn, Stop. |
-| Text | nvarchar(500) | No link | The wording. |
+| **CheckId** (key) | uniqueidentifier | No | Link to meds.Checks. |
+| **Sequence** (key) | int | No | Position in the list, lowest first. |
+| Kind | nvarchar(12) | No | Which kind it is; see the values. Values: Allergy, Dose, Interaction, Duplicate, NotChecked. |
+| Severity | nvarchar(6) | No | How serious; see the values. Values: Info, Warn, Stop. |
+| Text | nvarchar(500) | No | The wording. |
 | RuleRef | nvarchar(60) | Yes | The rule that raised it. |
 
 **Rules and history.** What a check found. (CheckId, Sequence), Kind, Severity, Text, RuleRef
@@ -47,20 +47,20 @@ Patient information: **Yes**. Class `MedicineCheck` in [MedicinesModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
 | EpisodeId | uniqueidentifier | Yes | The episode of care this belongs to. → emr.Episodes. |
 | MedicationId | uniqueidentifier | Yes | The eMR medicine row it was recorded with. → emr.MedicationsGiven. |
 | MedicineId | uniqueidentifier | Yes | Link to meds.Medicines. |
-| MedicineText | nvarchar(150) | No link | Medicine as typed. |
-| Dose | nvarchar(60) | No link | Dose as written, with its unit. |
-| Route | nvarchar(30) | No link | How the medicine is given, for example oral or IV. |
-| Result | nvarchar(12) | No link | Result; see the values. Values: Clear, Warnings, Overridden, Stopped, NotChecked. |
+| MedicineText | nvarchar(150) | No | Medicine as typed. |
+| Dose | nvarchar(60) | No | Dose as written, with its unit. |
+| Route | nvarchar(30) | No | How the medicine is given, for example oral or IV. |
+| Result | nvarchar(12) | No | Result; see the values. Values: Clear, Warnings, Overridden, Stopped, NotChecked. |
 | OverrideReason | nvarchar(500) | Yes | Why a warning was overridden. |
 | RuleSetVersion | int | Yes | Version of the rules used. |
-| Mode | nvarchar(8) | No link | Advise or enforce at the time. Values: Off, Advise, Enforce. |
-| CheckedAt | datetimeoffset | No link | When it was checked. |
-| CheckedBy | nvarchar(100) | No link | User who checked it. |
+| Mode | nvarchar(8) | No | Advise or enforce at the time. Values: Off, Advise, Enforce. |
+| CheckedAt | datetimeoffset | No | When it was checked. |
+| CheckedBy | nvarchar(100) | No | User who checked it. |
 
 - Index: EpisodeId
 - Index: MedicationId
@@ -78,12 +78,12 @@ Patient information: **No link**. Class `CrossReaction` in [MedicinesModel.cs](.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| RuleSetId | uniqueidentifier | No link | Link to meds.RuleSets. |
-| FromGroup | nvarchar(20) | No link | Group the patient is allergic to. |
-| ToGroup | nvarchar(20) | No link | Group that may also cause a reaction. |
-| Severity | nvarchar(6) | No link | How serious; see the values. Values: Info, Warn, Stop. |
-| Message | nvarchar(500) | No link | Message text. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| RuleSetId | uniqueidentifier | No | Link to meds.RuleSets. |
+| FromGroup | nvarchar(20) | No | Group the patient is allergic to. |
+| ToGroup | nvarchar(20) | No | Group that may also cause a reaction. |
+| Severity | nvarchar(6) | No | How serious; see the values. Values: Info, Warn, Stop. |
+| Message | nvarchar(500) | No | Message text. |
 
 - Unique: RuleSetId, FromGroup, ToGroup
 
@@ -97,22 +97,22 @@ Patient information: **No link**. Class `DoseRule` in [MedicinesModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| RuleSetId | uniqueidentifier | No link | Link to meds.RuleSets. |
-| Code | nvarchar(20) | No link | Short code that identifies the row to users. |
-| Ingredient | nvarchar(150) | No link | Active ingredient. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| RuleSetId | uniqueidentifier | No | Link to meds.RuleSets. |
+| Code | nvarchar(20) | No | Short code that identifies the row to users. |
+| Ingredient | nvarchar(150) | No | Active ingredient. |
 | Route | nvarchar(30) | Yes | Blank = any route. Otherwise e.g. Oral, IV, IM, SC, PR, Topical, Infiltration. |
 | MinAgeYears | int | Yes | Youngest age. |
 | MaxAgeYears | int | Yes | Oldest age. |
 | MinWeightKg | decimal(6,2) | Yes | Weight band (0.27.0, from the NZ Formulary): MinWeightKg ≤ weight &lt; MaxWeightKg. A banded rule needs the weight to apply. |
 | MaxWeightKg | decimal(6,2) | Yes | Applies up to this weight in kg. |
-| Unit | nvarchar(12) | No link | Unit of measure. |
+| Unit | nvarchar(12) | No | Unit of measure. |
 | MaxSingle | decimal(12,4) | Yes | Largest single dose. |
 | MaxDaily | decimal(12,4) | Yes | Largest dose in 24 hours. |
 | MaxSinglePerKg | decimal(10,4) | Yes | Largest single dose per kg. |
 | MaxDailyPerKg | decimal(10,4) | Yes | Largest dose per kg in 24 hours. |
 | MinIntervalHours | decimal(6,2) | Yes | Shortest time between doses, in hours. |
-| Severity | nvarchar(6) | No link | How serious; see the values. Values: Info, Warn, Stop. |
+| Severity | nvarchar(6) | No | How serious; see the values. Values: Info, Warn, Stop. |
 | Reference | nvarchar(300) | Yes | Reference given by the other party. |
 | Note | nvarchar(500) | Yes | Free-text note. |
 
@@ -128,9 +128,9 @@ Patient information: **No link**. Class `MedicineGroupMember` in [MedicinesModel
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **GroupId** (key) | uniqueidentifier | No link | Link to meds.Groups. |
-| **Term** (key) | nvarchar(150) | No link | Ingredient name (lower case), or a keyword when IsKeyword. |
-| IsKeyword | bit | No link | True for a word to look for, false for an ingredient. |
+| **GroupId** (key) | uniqueidentifier | No | Link to meds.Groups. |
+| **Term** (key) | nvarchar(150) | No | Ingredient name (lower case), or a keyword when IsKeyword. |
+| IsKeyword | bit | No | True for a word to look for, false for an ingredient. |
 
 **Rules and history.** Ingredient members and keywords of a group. (GroupId, Term), IsKeyword
 
@@ -142,12 +142,12 @@ Patient information: **No link**. Class `MedicineGroup` in [MedicinesModel.cs](.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| RuleSetId | uniqueidentifier | No link | Link to meds.RuleSets. |
-| Code | nvarchar(20) | No link | Short code that identifies the row to users. |
-| Name | nvarchar(100) | No link | Name shown on screen. |
-| AllergyClass | bit | No link | An allergy to one member is checked against the other members. |
-| SameGroupSeverity | nvarchar(6) | No link | For allergy classes: how serious giving another member is (penicillins Stop; opioids, often intolerance, Warn). Values: Info, Warn, Stop. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| RuleSetId | uniqueidentifier | No | Link to meds.RuleSets. |
+| Code | nvarchar(20) | No | Short code that identifies the row to users. |
+| Name | nvarchar(100) | No | Name shown on screen. |
+| AllergyClass | bit | No | An allergy to one member is checked against the other members. |
+| SameGroupSeverity | nvarchar(6) | No | For allergy classes: how serious giving another member is (penicillins Stop; opioids, often intolerance, Warn). Values: Info, Warn, Stop. |
 
 - Unique: RuleSetId, Code
 
@@ -161,10 +161,10 @@ Patient information: **No link**. Class `ImportProfile` in [MedicinesModel.cs](.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Name | nvarchar(100) | No link | Unique. |
-| Source | nvarchar(10) | No link | Where it came from. |
-| NameColumn | nvarchar(100) | No link | Column with the medicine name. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Name | nvarchar(100) | No | Unique. |
+| Source | nvarchar(10) | No | Where it came from. |
+| NameColumn | nvarchar(100) | No | Column with the medicine name. |
 | NzmtColumn | nvarchar(100) | Yes | Column with the NZMT id. |
 | FormColumn | nvarchar(100) | Yes | Column with the form. |
 | RouteColumn | nvarchar(100) | Yes | Column with the route. |
@@ -173,9 +173,9 @@ Patient information: **No link**. Class `ImportProfile` in [MedicinesModel.cs](.
 | UnitColumn | nvarchar(100) | Yes | Column with the unit. |
 | PerMlColumn | nvarchar(100) | Yes | Column with the mL the strength is in. |
 | GtinColumn | nvarchar(100) | Yes | Column with the pack barcode. |
-| DeactivateMissing | bit | No link | Medicines from this source that are not in the new file are made inactive (monthly full files). |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
+| DeactivateMissing | bit | No | Medicines from this source that are not in the new file are made inactive (monthly full files). |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
 
 - Unique: Name
 
@@ -189,17 +189,17 @@ Patient information: **No link**. Class `ImportRun` in [MedicinesModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| FileName | nvarchar(260) | No link | Name of the file as it was given. |
-| Source | nvarchar(10) | No link | Where it came from. |
-| Rows | int | No link | Rows read. |
-| Added | int | No link | Medicines added. |
-| Updated | int | No link | Medicines changed. |
-| Deactivated | int | No link | Medicines made inactive. |
-| Skipped | int | No link | Rows left out. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| FileName | nvarchar(260) | No | Name of the file as it was given. |
+| Source | nvarchar(10) | No | Where it came from. |
+| Rows | int | No | Rows read. |
+| Added | int | No | Medicines added. |
+| Updated | int | No | Medicines changed. |
+| Deactivated | int | No | Medicines made inactive. |
+| Skipped | int | No | Rows left out. |
 | Problems | nvarchar(4000) | Yes | Problems found. |
-| ImportedAt | datetimeoffset | No link | When it was imported. |
-| ImportedBy | nvarchar(100) | No link | User who imported it. |
+| ImportedAt | datetimeoffset | No | When it was imported. |
+| ImportedBy | nvarchar(100) | No | User who imported it. |
 
 - Index: ImportedAt
 
@@ -213,9 +213,9 @@ Patient information: **No link**. Class `IngredientAlias` in [MedicinesModel.cs]
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| IngredientId | uniqueidentifier | No link | Link to meds.Ingredients. |
-| Alias | nvarchar(150) | No link | Other name. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| IngredientId | uniqueidentifier | No | Link to meds.Ingredients. |
+| Alias | nvarchar(150) | No | Other name. |
 
 - Index: IngredientId
 - Unique: Alias
@@ -230,8 +230,8 @@ Patient information: **No link**. Class `Ingredient` in [MedicinesModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Name | nvarchar(150) | No link | Name shown on screen. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Name | nvarchar(150) | No | Name shown on screen. |
 | NzmtId | nvarchar(20) | Yes | NZMT substance id (SCTID), when known. |
 
 - Index: NzmtId (only rows where [NzmtId] IS NOT NULL)
@@ -247,13 +247,13 @@ Patient information: **No link**. Class `InteractionRule` in [MedicinesModel.cs]
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| RuleSetId | uniqueidentifier | No link | Link to meds.RuleSets. |
-| Code | nvarchar(20) | No link | Short code that identifies the row to users. |
-| TermA | nvarchar(150) | No link | First ingredient or group. |
-| TermB | nvarchar(150) | No link | Second ingredient or group. |
-| Severity | nvarchar(6) | No link | How serious; see the values. Values: Info, Warn, Stop. |
-| Effect | nvarchar(300) | No link | What may happen. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| RuleSetId | uniqueidentifier | No | Link to meds.RuleSets. |
+| Code | nvarchar(20) | No | Short code that identifies the row to users. |
+| TermA | nvarchar(150) | No | First ingredient or group. |
+| TermB | nvarchar(150) | No | Second ingredient or group. |
+| Severity | nvarchar(6) | No | How serious; see the values. Values: Info, Warn, Stop. |
+| Effect | nvarchar(300) | No | What may happen. |
 | Advice | nvarchar(500) | Yes | What to do. |
 | Reference | nvarchar(300) | Yes | Reference given by the other party. |
 
@@ -269,8 +269,8 @@ Patient information: **No link**. Class `MedicineGtin` in [MedicinesModel.cs](..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Gtin** (key) | nvarchar(14) | No link | Pack barcode number (GTIN). |
-| MedicineId | uniqueidentifier | No link | Link to meds.Medicines. |
+| **Gtin** (key) | nvarchar(14) | No | Pack barcode number (GTIN). |
+| MedicineId | uniqueidentifier | No | Link to meds.Medicines. |
 
 - Index: MedicineId
 
@@ -284,8 +284,8 @@ Patient information: **No link**. Class `MedicineIngredient` in [MedicinesModel.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **MedicineId** (key) | uniqueidentifier | No link | Link to meds.Medicines. |
-| **IngredientId** (key) | uniqueidentifier | No link | Link to meds.Ingredients. |
+| **MedicineId** (key) | uniqueidentifier | No | Link to meds.Medicines. |
+| **IngredientId** (key) | uniqueidentifier | No | Link to meds.Ingredients. |
 | Amount | decimal(12,4) | Yes | Amount of money or quantity, in the unit the table uses. |
 | Unit | nvarchar(12) | Yes | mg, microgram, g, unit or mmol. |
 | PerMl | decimal(10,3) | Yes | For liquids: the amount is in this many mL (10 mg/mL → Amount 10, PerMl 1; 1 g in 100 mL → 1000 mg, PerMl 100). |
@@ -302,16 +302,16 @@ Patient information: **No link**. Class `Medicine` in [MedicinesModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Name | nvarchar(250) | No link | Name shown on screen. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Name | nvarchar(250) | No | Name shown on screen. |
 | NzmtId | nvarchar(20) | Yes | NZMT id (MPUU/TPUU SCTID) when imported from the NZULM. |
 | Form | nvarchar(60) | Yes | Tablet, injection and so on. |
 | DefaultRoute | nvarchar(30) | Yes | Usual route. |
-| Source | nvarchar(10) | No link | "TDS" (entered or imported from TDS's list), "NZULM" (monthly file) or "Example" (starter list). |
-| OnFormulary | bit | No link | On TDS's formulary – shown first when charting. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
+| Source | nvarchar(10) | No | "TDS" (entered or imported from TDS's list), "NZULM" (monthly file) or "Example" (starter list). |
+| OnFormulary | bit | No | On TDS's formulary – shown first when charting. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
 
 - Index: Name
 - Index: OnFormulary, IsActive
@@ -327,25 +327,25 @@ Patient information: **No link**. Class `NzfDose` in [MedicinesModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **MonographId** (key) | uniqueidentifier | No link | Link to meds.NzfMonographs. |
-| **Sequence** (key) | int | No link | Position in the list, lowest first. |
-| Indication | nvarchar(300) | No link | Why it was requested or given. |
-| Route | nvarchar(150) | No link | How the medicine is given, for example oral or IV. |
-| RouteCodes | nvarchar(60) | No link | Routes the dose is for. |
-| Population | nvarchar(200) | No link | Adult, child and so on. |
-| Dose | nvarchar(1000) | No link | Dose as written, with its unit. |
+| **MonographId** (key) | uniqueidentifier | No | Link to meds.NzfMonographs. |
+| **Sequence** (key) | int | No | Position in the list, lowest first. |
+| Indication | nvarchar(300) | No | Why it was requested or given. |
+| Route | nvarchar(150) | No | How the medicine is given, for example oral or IV. |
+| RouteCodes | nvarchar(60) | No | Routes the dose is for. |
+| Population | nvarchar(200) | No | Adult, child and so on. |
+| Dose | nvarchar(1000) | No | Dose as written, with its unit. |
 | MinAgeYears | int | Yes | Youngest age. |
 | MaxAgeYears | int | Yes | Oldest age. |
 | MinWeightKg | decimal(6,2) | Yes | Lowest weight in kg. |
 | MaxWeightKg | decimal(6,2) | Yes | Highest weight in kg. |
-| Neonate | bit | No link | True for newborn babies. |
+| Neonate | bit | No | True for newborn babies. |
 | Unit | nvarchar(12) | Yes | Unit of measure. |
 | MaxSingle | decimal(12,4) | Yes | Largest single dose. |
 | MaxSinglePerKg | decimal(10,4) | Yes | Largest single dose per kg. |
 | MaxDaily | decimal(12,4) | Yes | Largest dose in 24 hours. |
 | MaxDailyPerKg | decimal(10,4) | Yes | Largest dose per kg in 24 hours. |
 | IntervalHours | decimal(6,2) | Yes | Hours between doses. |
-| Titration | bit | No link | True when the dose is raised step by step. |
+| Titration | bit | No | True when the dose is raised step by step. |
 
 **Rules and history.** Dosing lines as published, with limits read from them. (MonographId, Sequence), Indication, Route, RouteCodes, Population, Dose, ages, weights, MaxSingle, MaxSinglePerKg, MaxDaily, MaxDailyPerKg, IntervalHours
 
@@ -357,10 +357,10 @@ Patient information: **No link**. Class `NzfMonograph` in [MedicinesModel.cs](..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| ReleaseId | uniqueidentifier | No link | Link to meds.NzfReleases. |
-| Name | nvarchar(200) | No link | Name shown on screen. |
-| BaseName | nvarchar(200) | No link | The ingredient it is about (qualifiers and salt words removed) – how BrightPAS finds it. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| ReleaseId | uniqueidentifier | No | Link to meds.NzfReleases. |
+| Name | nvarchar(200) | No | Name shown on screen. |
+| BaseName | nvarchar(200) | No | The ingredient it is about (qualifiers and salt words removed) – how BrightPAS finds it. |
 | Synonyms | nvarchar(300) | Yes | Other names. |
 | Chapter | nvarchar(200) | Yes | Formulary chapter. |
 | Indications | nvarchar(max) | Yes | What it is used for. |
@@ -387,10 +387,10 @@ Patient information: **No link**. Class `NzfPreparation` in [MedicinesModel.cs](
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **MonographId** (key) | uniqueidentifier | No link | Link to meds.NzfMonographs. |
-| **Sequence** (key) | int | No link | Position in the list, lowest first. |
-| Form | nvarchar(150) | No link | Tablet, injection and so on. |
-| Strength | nvarchar(150) | No link | Strength, with its unit. |
+| **MonographId** (key) | uniqueidentifier | No | Link to meds.NzfMonographs. |
+| **Sequence** (key) | int | No | Position in the list, lowest first. |
+| Form | nvarchar(150) | No | Tablet, injection and so on. |
+| Strength | nvarchar(150) | No | Strength, with its unit. |
 | Subsidy | nvarchar(150) | Yes | Funding status. |
 
 **Rules and history.** Forms and strengths listed in a monograph. (MonographId, Sequence), Form, Strength, Subsidy
@@ -403,18 +403,18 @@ Patient information: **No link**. Class `NzfRelease` in [MedicinesModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Edition | nvarchar(6) | No link | NZF (adults) or NZFC (children). |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Edition | nvarchar(6) | No | NZF (adults) or NZFC (children). |
 | ReleaseNumber | int | Yes | Release number from the NZ Formulary. |
 | ReleaseDate | date | Yes | Date of the release. |
-| FileName | nvarchar(260) | No link | Name of the file as it was given. |
-| Sha256 | nvarchar(64) | No link | SHA-256 of the content, to prove that it has not changed. |
-| Monographs | int | No link | Number of entries. |
-| Doses | int | No link | Number of doses read. |
-| IsCurrent | bit | No link | True for the release in use. |
+| FileName | nvarchar(260) | No | Name of the file as it was given. |
+| Sha256 | nvarchar(64) | No | SHA-256 of the content, to prove that it has not changed. |
+| Monographs | int | No | Number of entries. |
+| Doses | int | No | Number of doses read. |
+| IsCurrent | bit | No | True for the release in use. |
 | Problems | nvarchar(2000) | Yes | Problems found when it was read. |
-| ImportedAt | datetimeoffset | No link | When it was imported. |
-| ImportedBy | nvarchar(100) | No link | User who imported it. |
+| ImportedAt | datetimeoffset | No | When it was imported. |
+| ImportedBy | nvarchar(100) | No | User who imported it. |
 
 - Index: ImportedAt
 - Unique: Edition (only rows where [IsCurrent] = 1)
@@ -429,10 +429,10 @@ Patient information: **No link**. Class `NzfSettings` in [MedicinesModel.cs](../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No link | Primary key. |
+| **Id** (key) | int | No | Primary key. |
 | NzfUrl | nvarchar(500) | Yes | Web address of the adult formulary. |
 | NzfcUrl | nvarchar(500) | Yes | Web address of the children's formulary. |
-| AutoDownload | bit | No link | Download and import on the first working day of each month (the NZF release day), and daily after that until it succeeds. |
+| AutoDownload | bit | No | Download and import on the first working day of each month (the NZF release day), and daily after that until it succeeds. |
 | WatchFolder | nvarchar(500) | Yes | A folder (network share or USB) checked every hour: any new NZF/NZFC PDF put there is imported, then moved to "imported". |
 | LastCheckedAt | datetimeoffset | Yes | When it was last checked for a new release. |
 | LastProblem | nvarchar(1000) | Yes | Last problem. |
@@ -449,14 +449,14 @@ Patient information: **No link**. Class `MedRuleSet` in [MedicinesModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Version | int | No link | Unique. |
-| Name | nvarchar(150) | No link | Name shown on screen. |
-| Status | nvarchar(10) | No link | Where the record is in its life; see the values. Values: Draft, Approved, Retired. |
-| IsExample | bit | No link | Built from BrightPAS's example rules – must be reviewed before use. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Version | int | No | Unique. |
+| Name | nvarchar(150) | No | Name shown on screen. |
+| Status | nvarchar(10) | No | Where the record is in its life; see the values. Values: Draft, Approved, Retired. |
+| IsExample | bit | No | Built from BrightPAS's example rules – must be reviewed before use. |
 | Notes | nvarchar(2000) | Yes | Free-text notes. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
 | ApprovedBy | nvarchar(150) | Yes | User who approved it. |
 | ApprovedRole | nvarchar(100) | Yes | Role of the person who approved it. |
 | ApprovedAt | datetimeoffset | Yes | When it was approved. |
@@ -475,10 +475,10 @@ Patient information: **No link**. Class `MedSettings` in [MedicinesModel.cs](../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No link | Primary key. |
-| Mode | nvarchar(8) | No link | New installs and upgrades start at Advise (shown, never blocked) so nothing is held up until the rules are approved. Values: Off, Advise, Enforce. |
-| CheckRegularMedicines | bit | No link | Check against the medicines the patient listed in the pre-admission questionnaire. |
-| DuplicateWithinMinutes | int | No link | The same ingredient given again within this many minutes (with no interval rule) is flagged as a possible double dose. |
+| **Id** (key) | int | No | Primary key. |
+| Mode | nvarchar(8) | No | New installs and upgrades start at Advise (shown, never blocked) so nothing is held up until the rules are approved. Values: Off, Advise, Enforce. |
+| CheckRegularMedicines | bit | No | Check against the medicines the patient listed in the pre-admission questionnaire. |
+| DuplicateWithinMinutes | int | No | The same ingredient given again within this many minutes (with no interval rule) is flagged as a possible double dose. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 

@@ -12,21 +12,21 @@ Patient information: **Yes**. Class `Appointment` in [Theatre.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| Date | date | No link | The date. |
-| StartTime | time | No link | Start time. |
-| DurationMinutes | int | No link | Length in minutes. |
-| Kind | nvarchar(20) | No link | Consultation/FollowUp/PhoneCall/PreAdmission/Other. Values: Consultation, FollowUp, PhoneCall, PreAdmission, Other. |
-| ClinicianId | uniqueidentifier | No link | Clinician seen (core.Clinicians). |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Date | date | No | The date. |
+| StartTime | time | No | Start time. |
+| DurationMinutes | int | No | Length in minutes. |
+| Kind | nvarchar(20) | No | Consultation/FollowUp/PhoneCall/PreAdmission/Other. Values: Consultation, FollowUp, PhoneCall, PreAdmission, Other. |
+| ClinicianId | uniqueidentifier | No | Clinician seen (core.Clinicians). |
 | LocationId | uniqueidentifier | Yes | The room or location (core.Locations). |
-| NoCharge | bit | No link | True when it is free. |
-| IsTentative | bit | No link | True until it is confirmed. |
-| Status | nvarchar(20) | No link | Booked/Confirmed/Arrived/Completed/Cancelled/DidNotAttend. Values: Booked, Confirmed, Arrived, Completed, Cancelled, DidNotAttend. |
+| NoCharge | bit | No | True when it is free. |
+| IsTentative | bit | No | True until it is confirmed. |
+| Status | nvarchar(20) | No | Booked/Confirmed/Arrived/Completed/Cancelled/DidNotAttend. Values: Booked, Confirmed, Arrived, Completed, Cancelled, DidNotAttend. |
 | CancelReason | nvarchar(300) | Yes | Why it was cancelled. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
 
 - Index: ClinicianId, Date
 - Index: Date
@@ -43,10 +43,10 @@ Patient information: **Yes**. Class `BookingCheck` in [Theatre.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **BookingId** (key) | uniqueidentifier | No link | The theatre booking this belongs to (theatre.Bookings). |
-| **ItemKey** (key) | nvarchar(30) | No link | Which item on the booking checklist. |
-| CheckedAt | datetimeoffset | No link | When it was checked. |
-| CheckedBy | nvarchar(100) | No link | Replaces Bookings.Checklist (comma-separated. |
+| **BookingId** (key) | uniqueidentifier | No | The theatre booking this belongs to (theatre.Bookings). |
+| **ItemKey** (key) | nvarchar(30) | No | Which item on the booking checklist. |
+| CheckedAt | datetimeoffset | No | When it was checked. |
+| CheckedBy | nvarchar(100) | No | Replaces Bookings.Checklist (comma-separated. |
 
 **Rules and history.** **theatre.BookingChecks** (BookingId, ItemKey) PK; CheckedAt, CheckedBy – replaces Bookings.Checklist (comma-separated). I
 
@@ -58,24 +58,24 @@ Patient information: **Yes**. Class `TheatreBooking` in [Theatre.cs](../../src/M
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| SessionId | uniqueidentifier | No link | Link to theatre.Sessions. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| Order | int | No link | Position in the list, lowest first. |
-| Procedure | nvarchar(300) | No link | Procedure name. |
-| Laterality | nvarchar(20) | No link | NotApplicable/Left/Right/Bilateral. Values: NotApplicable, Left, Right, Bilateral. |
-| DurationMinutes | int | No link | 5–720. |
-| Anaesthetic | nvarchar(20) | No link | General/Sedation/Regional/Local/None. Values: General, Sedation, Regional, Local, None. |
-| Status | nvarchar(20) | No link | Booked → Confirmed → Arrived → InTheatre → Recovery → Discharged; Cancelled/DidNotAttend. Values: Booked, Confirmed, Arrived, InTheatre, Recovery, Discharged, Cancelled, DidNotAttend. |
-| StatusAt | datetimeoffset | No link | When the status last changed. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| SessionId | uniqueidentifier | No | Link to theatre.Sessions. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Order | int | No | Position in the list, lowest first. |
+| Procedure | nvarchar(300) | No | Procedure name. |
+| Laterality | nvarchar(20) | No | NotApplicable/Left/Right/Bilateral. Values: NotApplicable, Left, Right, Bilateral. |
+| DurationMinutes | int | No | 5–720. |
+| Anaesthetic | nvarchar(20) | No | General/Sedation/Regional/Local/None. Values: General, Sedation, Regional, Local, None. |
+| Status | nvarchar(20) | No | Booked → Confirmed → Arrived → InTheatre → Recovery → Discharged; Cancelled/DidNotAttend. Values: Booked, Confirmed, Arrived, InTheatre, Recovery, Discharged, Cancelled, DidNotAttend. |
+| StatusAt | datetimeoffset | No | When the status last changed. |
 | CancelReason | nvarchar(300) | Yes | Required to cancel. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
-| IsTentative | bit | No link | Booked but not yet confirmed (shown striped on the calendar). |
-| Payment | nvarchar(20) | No link | NotSet/SelfFunded/Insurer/Acc/HealthNz/NoCharge. Values: NotSet, SelfFunded, Insurer, Acc, HealthNz, NoCharge. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
+| IsTentative | bit | No | Booked but not yet confirmed (shown striped on the calendar). |
+| Payment | nvarchar(20) | No | NotSet/SelfFunded/Insurer/Acc/HealthNz/NoCharge. Values: NotSet, SelfFunded, Insurer, Acc, HealthNz, NoCharge. |
 | DepositNote | nvarchar(200) | Yes | Deposit required (insurance shortfall or self-funding) – amount or note. |
-| BilledExternally | bit | No link | Office only: entered in the external billing systems (e.g. Incisive and Xero). |
+| BilledExternally | bit | No | Office only: entered in the external billing systems (e.g. Incisive and Xero). |
 | TheatreIn | time | Yes | When the patient entered theatre. |
 | TheatreOut | time | Yes | When the patient left theatre. |
 | TraysNeeded | nvarchar(500) | Yes | Instrument trays needed. |
@@ -99,18 +99,18 @@ Patient information: **No link**. Class `TheatreSession` in [Theatre.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| LocationId | uniqueidentifier | No link | Core.Locations – active Theatre/ProcedureRoom only. → core.Locations. |
-| Date | date | No link | The date. |
-| StartTime | time | No link | Start time. |
-| EndTime | time | No link | End time. |
-| Type | nvarchar(20) | No link | Surgical/Endoscopy/Mixed. Values: Surgical, Endoscopy, Mixed. |
-| SurgeonId | uniqueidentifier | No link | Surgeon or endoscopist (core.Clinicians). |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| LocationId | uniqueidentifier | No | Core.Locations – active Theatre/ProcedureRoom only. → core.Locations. |
+| Date | date | No | The date. |
+| StartTime | time | No | Start time. |
+| EndTime | time | No | End time. |
+| Type | nvarchar(20) | No | Surgical/Endoscopy/Mixed. Values: Surgical, Endoscopy, Mixed. |
+| SurgeonId | uniqueidentifier | No | Surgeon or endoscopist (core.Clinicians). |
 | AnaesthetistId | uniqueidentifier | Yes | Anaesthetist (core.Clinicians), if any. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
-| IsCancelled | bit | No link | True when the list was cancelled. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| IsCancelled | bit | No | True when the list was cancelled. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
 
 - Index: AnaesthetistId
 - Index: Date, LocationId
@@ -127,20 +127,20 @@ Patient information: **No link**. Class `SessionTemplate` in [Theatre.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| LocationId | uniqueidentifier | No link | The room or location (core.Locations). |
-| DayOfWeek | nvarchar(10) | No link | Day of the week. Values: Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday. |
-| StartTime | time | No link | Start time. |
-| EndTime | time | No link | End time. |
-| Type | nvarchar(20) | No link | Surgery, endoscopy or mixed. Values: Surgical, Endoscopy, Mixed. |
-| SurgeonId | uniqueidentifier | No link | Link to core.Clinicians. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| LocationId | uniqueidentifier | No | The room or location (core.Locations). |
+| DayOfWeek | nvarchar(10) | No | Day of the week. Values: Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday. |
+| StartTime | time | No | Start time. |
+| EndTime | time | No | End time. |
+| Type | nvarchar(20) | No | Surgery, endoscopy or mixed. Values: Surgical, Endoscopy, Mixed. |
+| SurgeonId | uniqueidentifier | No | Link to core.Clinicians. |
 | AnaesthetistId | uniqueidentifier | Yes | Link to core.Clinicians. |
-| EveryWeeks | int | No link | 1 = every week, 2 = every second week, … counted from StartsOn. |
-| StartsOn | date | No link | First date. |
+| EveryWeeks | int | No | 1 = every week, 2 = every second week, … counted from StartsOn. |
+| StartsOn | date | No | First date. |
 | EndsOn | date | Yes | Last date. |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
 
 - Index: AnaesthetistId
 - Index: LocationId

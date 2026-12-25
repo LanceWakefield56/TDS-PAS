@@ -12,19 +12,19 @@ Patient information: **No link**. Class `MigBatch` in [AdoptionModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Kind | nvarchar(20) | No link | Which kind it is; see the values. |
-| FileName | nvarchar(260) | No link | Name of the file as it was given. |
-| Status | nvarchar(10) | No link | Where the record is in its life; see the values. Values: Checked, Imported, Undone. |
-| Rows | int | No link | Rows in the file. |
-| Ready | int | No link | Rows ready to import. |
-| Duplicates | int | No link | Rows that match a patient already here. |
-| Errors | int | No link | Rows with errors. |
-| Imported | int | No link | Rows imported. |
-| Problems | nvarchar(max) | No link | Up to 200 problems: "row 12: date of birth not a date". |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Kind | nvarchar(20) | No | Which kind it is; see the values. |
+| FileName | nvarchar(260) | No | Name of the file as it was given. |
+| Status | nvarchar(10) | No | Where the record is in its life; see the values. Values: Checked, Imported, Undone. |
+| Rows | int | No | Rows in the file. |
+| Ready | int | No | Rows ready to import. |
+| Duplicates | int | No | Rows that match a patient already here. |
+| Errors | int | No | Rows with errors. |
+| Imported | int | No | Rows imported. |
+| Problems | nvarchar(max) | No | Up to 200 problems: "row 12: date of birth not a date". |
 | Content | nvarchar(max) | Yes | The checked file, kept only until it is imported or abandoned (then cleared). |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
 | ImportedAt | datetimeoffset | Yes | When it was imported. |
 | ImportedBy | nvarchar(100) | Yes | User who imported it. |
 | UndoneAt | datetimeoffset | Yes | When the import was undone. |
@@ -42,11 +42,11 @@ Patient information: **Yes**. Class `MigRow` in [AdoptionModel.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| BatchId | uniqueidentifier | No link | The import. |
-| RowNumber | int | No link | Row in the file. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| Mrn | nvarchar(20) | No link | Hospital number given. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| BatchId | uniqueidentifier | No | The import. |
+| RowNumber | int | No | Row in the file. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Mrn | nvarchar(20) | No | Hospital number given. |
 | OldId | nvarchar(50) | Yes | Number in the old system. |
 
 - Index: BatchId

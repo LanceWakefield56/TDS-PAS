@@ -12,13 +12,13 @@ Patient information: **No link**. Class `NurseCall` in [AppsModel.cs](../../src/
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Location | nvarchar(60) | No link | Place, as text. |
-| Kind | nvarchar(14) | No link | Call/Bathroom/StaffAssist/Emergency. Values: Call, Bathroom, StaffAssist, Emergency. |
-| RaisedAt | datetimeoffset | No link | When it was raised. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Location | nvarchar(60) | No | Place, as text. |
+| Kind | nvarchar(14) | No | Call/Bathroom/StaffAssist/Emergency. Values: Call, Bathroom, StaffAssist, Emergency. |
+| RaisedAt | datetimeoffset | No | When it was raised. |
 | AnsweredAt | datetimeoffset | Yes | When it was answered. |
 | AnsweredBy | nvarchar(100) | Yes | User who answered it. |
-| Source | nvarchar(20) | No link | Where it came from. |
+| Source | nvarchar(20) | No | Where it came from. |
 
 - Index: AnsweredAt
 - Index: RaisedAt
@@ -33,11 +33,11 @@ Patient information: **Yes**. Class `Reading` in [AppsModel.cs](../../src/Module
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| Kind | nvarchar(20) | No link | Call/Bathroom/StaffAssist/Emergency. |
-| Value | decimal(6,1) | No link | The value. |
-| At | datetimeoffset | No link | When it happened. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Kind | nvarchar(20) | No | Call/Bathroom/StaffAssist/Emergency. |
+| Value | decimal(6,1) | No | The value. |
+| At | datetimeoffset | No | When it happened. |
 | Device | nvarchar(60) | Yes | Device name. |
 | Warning | nvarchar(200) | Yes | Set when the reading is outside its limits. |
 
@@ -54,10 +54,10 @@ Patient information: **Yes**. Class `Sighting` in [AppsModel.cs](../../src/Modul
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | bigint | No link | Primary key. |
-| TagId | uniqueidentifier | No link | Link to ncall.Tags. |
-| Zone | nvarchar(60) | No link | Area of the building. |
-| At | datetimeoffset | No link | When it happened. |
+| **Id** (key) | bigint | No | Primary key. |
+| TagId | uniqueidentifier | No | Link to ncall.Tags. |
+| Zone | nvarchar(60) | No | Area of the building. |
+| At | datetimeoffset | No | When it happened. |
 
 - Index: At
 - Index: TagId, At
@@ -72,16 +72,16 @@ Patient information: **Yes**. Class `Tag` in [AppsModel.cs](../../src/Modules/Br
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Code | nvarchar(40) | No link | Unique. |
-| Kind | nvarchar(12) | No link | Call/Bathroom/StaffAssist/Emergency. Values: Staff, Patient, Equipment. |
-| Label | nvarchar(100) | No link | Label shown on screen. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Code | nvarchar(40) | No | Unique. |
+| Kind | nvarchar(12) | No | Call/Bathroom/StaffAssist/Emergency. Values: Staff, Patient, Equipment. |
+| Label | nvarchar(100) | No | Label shown on screen. |
 | PatientId | uniqueidentifier | Yes | The patient this row is about (patients.Patients). |
-| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
+| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
 | Zone | nvarchar(60) | Yes | Area where it was last seen. |
 | SeenAt | datetimeoffset | Yes | When the patient was seen. |
-| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
 
 - Index: PatientId
 - Unique: Code

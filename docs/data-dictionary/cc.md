@@ -12,21 +12,21 @@ Patient information: **Yes**. Class `Call` in [EngagementModel.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Number | nvarchar(20) | No link | Reference number shown to users. |
-| Direction | nvarchar(10) | No link | Incoming or outgoing. Values: Inbound, Outbound. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Number | nvarchar(20) | No | Reference number shown to users. |
+| Direction | nvarchar(10) | No | Incoming or outgoing. Values: Inbound, Outbound. |
 | PatientId | uniqueidentifier | Yes | The patient this row is about (patients.Patients). |
-| CallerName | nvarchar(150) | No link | Name of the caller. |
+| CallerName | nvarchar(150) | No | Name of the caller. |
 | Phone | nvarchar(30) | Yes | Phone number. |
-| Reason | nvarchar(15) | No link | Reason given by the user. Values: Booking, Results, Billing, Clinical, Prescription, Complaint, General. |
-| Notes | nvarchar(2000) | No link | Free-text notes. |
+| Reason | nvarchar(15) | No | Reason given by the user. Values: Booking, Results, Billing, Clinical, Prescription, Complaint, General. |
+| Notes | nvarchar(2000) | No | Free-text notes. |
 | Outcome | nvarchar(500) | Yes | What the result was. |
-| Status | nvarchar(10) | No link | Where the record is in its life; see the values. Values: Open, CallBack, Done. |
+| Status | nvarchar(10) | No | Where the record is in its life; see the values. Values: Open, CallBack, Done. |
 | CallBackBy | datetimeoffset | Yes | Time the caller must be rung back by. |
 | AssignedTo | nvarchar(100) | Yes | Staff member it is assigned to. |
 | Seconds | int | Yes | Length of the call in seconds. |
-| At | datetimeoffset | No link | When it happened. |
-| TakenBy | nvarchar(100) | No link | User who taken it. |
+| At | datetimeoffset | No | When it happened. |
+| TakenBy | nvarchar(100) | No | User who taken it. |
 | ClosedAt | datetimeoffset | Yes | When it was closed. |
 | ClosedBy | nvarchar(100) | Yes | User who closed it. |
 
@@ -44,11 +44,11 @@ Patient information: **Yes**. Class `CampaignTarget` in [EngagementModel.cs](../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| CampaignId | uniqueidentifier | No link | The campaign. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| CampaignId | uniqueidentifier | No | The campaign. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
 | To | nvarchar(200) | Yes | End of the period, or the value after the change. |
-| Status | nvarchar(12) | No link | Waiting, Sent, NoContact, OptedOut, Failed. |
+| Status | nvarchar(12) | No | Waiting, Sent, NoContact, OptedOut, Failed. |
 | At | datetimeoffset | Yes | When it happened. |
 
 - Index: CampaignId
@@ -63,17 +63,17 @@ Patient information: **No link**. Class `Campaign` in [EngagementModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Name | nvarchar(150) | No link | Name shown on screen. |
-| Channel | nvarchar(10) | No link | SMS or email. Values: Sms, Email. |
-| Message | nvarchar(1000) | No link | Message text; {name} is replaced by the patient's preferred or first name. |
-| Audience | nvarchar(500) | No link | Which patients receive it. |
-| Status | nvarchar(10) | No link | Where the record is in its life; see the values. Values: Draft, Sent. |
-| Targets | int | No link | Number of patients chosen. |
-| Sent | int | No link | Number sent. |
-| Skipped | int | No link | Number not sent, for example because they opted out. |
-| CreatedAt | datetimeoffset | No link | When the row was created. |
-| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Name | nvarchar(150) | No | Name shown on screen. |
+| Channel | nvarchar(10) | No | SMS or email. Values: Sms, Email. |
+| Message | nvarchar(1000) | No | Message text; {name} is replaced by the patient's preferred or first name. |
+| Audience | nvarchar(500) | No | Which patients receive it. |
+| Status | nvarchar(10) | No | Where the record is in its life; see the values. Values: Draft, Sent. |
+| Targets | int | No | Number of patients chosen. |
+| Sent | int | No | Number sent. |
+| Skipped | int | No | Number not sent, for example because they opted out. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
 | SentAt | datetimeoffset | Yes | When it was sent. |
 | SentBy | nvarchar(100) | Yes | User who sent it. |
 
@@ -87,12 +87,12 @@ Patient information: **Yes**. Class `ChatMessage` in [EngagementModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| ThreadId | uniqueidentifier | No link | The chat. |
-| FromPatient | bit | No link | True when the patient wrote it, false for staff. |
-| By | nvarchar(150) | No link | User who did it. |
-| Text | nvarchar(2000) | No link | The wording. |
-| At | datetimeoffset | No link | When it happened. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| ThreadId | uniqueidentifier | No | The chat. |
+| FromPatient | bit | No | True when the patient wrote it, false for staff. |
+| By | nvarchar(150) | No | User who did it. |
+| Text | nvarchar(2000) | No | The wording. |
+| At | datetimeoffset | No | When it happened. |
 
 - Index: ThreadId, At
 
@@ -106,14 +106,14 @@ Patient information: **Yes**. Class `ChatThread` in [EngagementModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
-| StartedBy | nvarchar(150) | No link | Who wrote from the portal: the patient or a proxy (by name). |
-| Topic | nvarchar(150) | No link | What the patient chose as the topic. |
-| Status | nvarchar(10) | No link | Where the record is in its life; see the values. Values: Waiting, Open, Closed. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| StartedBy | nvarchar(150) | No | Who wrote from the portal: the patient or a proxy (by name). |
+| Topic | nvarchar(150) | No | What the patient chose as the topic. |
+| Status | nvarchar(10) | No | Where the record is in its life; see the values. Values: Waiting, Open, Closed. |
 | AssignedTo | nvarchar(100) | Yes | Staff member it is assigned to. |
-| StartedAt | datetimeoffset | No link | When it started. |
-| LastAt | datetimeoffset | No link | When the last message was sent. |
+| StartedAt | datetimeoffset | No | When it started. |
+| LastAt | datetimeoffset | No | When the last message was sent. |
 | ClosedAt | datetimeoffset | Yes | When it was closed. |
 
 - Index: PatientId
@@ -129,5 +129,5 @@ Patient information: **No link**. Class `CcCounter` in [EngagementModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No link | Primary key. |
-| Next | int | No link | The next reference number to hand out. |
+| **Id** (key) | int | No | Primary key. |
+| Next | int | No | The next reference number to hand out. |

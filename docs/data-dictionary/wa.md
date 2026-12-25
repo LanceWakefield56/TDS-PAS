@@ -12,11 +12,11 @@ Patient information: **No link**. Class `AuditAction` in [EquityModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| RunId | uniqueidentifier | No link | Link to wa.Runs. |
-| Text | nvarchar(200) | No link | The wording. |
-| Owner | nvarchar(200) | No link | Person responsible. |
-| DueOn | date | No link | Date it is due. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| RunId | uniqueidentifier | No | Link to wa.Runs. |
+| Text | nvarchar(200) | No | The wording. |
+| Owner | nvarchar(200) | No | Person responsible. |
+| DueOn | date | No | Date it is due. |
 | DoneAt | datetimeoffset | Yes | When it was done. |
 | DoneBy | nvarchar(200) | Yes | User who done it. |
 
@@ -33,8 +33,8 @@ Patient information: **No link**. Class `WaCounter` in [EquityModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No link | Primary key. |
-| Next | int | No link | The next reference number to hand out. |
+| **Id** (key) | int | No | Primary key. |
+| Next | int | No | The next reference number to hand out. |
 
 ## wa.HandHygiene
 
@@ -44,12 +44,12 @@ Patient information: **No link**. Class `HhObservation` in [EquityModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| RunId | uniqueidentifier | No link | Link to wa.Runs. |
-| Moment | int | No link | Which of the 5 moments. |
-| Role | nvarchar(30) | No link | Role of the person. Values: Nurse, Doctor, AlliedHealth, HealthcareAssistant, Other. |
-| Action | nvarchar(30) | No link | Rub, wash or missed. Values: Rub, Wash, Missed. |
-| Gloves | bit | No link | True when gloves were worn. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| RunId | uniqueidentifier | No | Link to wa.Runs. |
+| Moment | int | No | Which of the 5 moments. |
+| Role | nvarchar(30) | No | Role of the person. Values: Nurse, Doctor, AlliedHealth, HealthcareAssistant, Other. |
+| Action | nvarchar(30) | No | Rub, wash or missed. Values: Rub, Wash, Missed. |
+| Gloves | bit | No | True when gloves were worn. |
 
 - Index: RunId
 
@@ -63,10 +63,10 @@ Patient information: **No link**. Class `AuditResponse` in [EquityModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| RunId | uniqueidentifier | No link | Link to wa.Runs. |
-| QuestionKey | nvarchar(200) | No link | Which question. |
-| Answer | nvarchar(30) | No link | Yes, no or not applicable. Values: Yes, No, NotApplicable. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| RunId | uniqueidentifier | No | Link to wa.Runs. |
+| QuestionKey | nvarchar(200) | No | Which question. |
+| Answer | nvarchar(30) | No | Yes, no or not applicable. Values: Yes, No, NotApplicable. |
 | Comment | nvarchar(200) | Yes | Free-text comment. |
 
 - Index: RunId
@@ -81,15 +81,15 @@ Patient information: **No link**. Class `AuditRun` in [EquityModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| Number | nvarchar(200) | No link | Reference number shown to users. |
-| TemplateKey | nvarchar(200) | No link | Which audit. |
-| Ward | nvarchar(200) | No link | Ward name. |
-| Auditor | nvarchar(200) | No link | Person who did it. |
-| StartedAt | datetimeoffset | No link | When it started. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Number | nvarchar(200) | No | Reference number shown to users. |
+| TemplateKey | nvarchar(200) | No | Which audit. |
+| Ward | nvarchar(200) | No | Ward name. |
+| Auditor | nvarchar(200) | No | Person who did it. |
+| StartedAt | datetimeoffset | No | When it started. |
 | FinishedAt | datetimeoffset | Yes | When it finished. |
-| Score | int | No link | Points scored. |
-| Possible | int | No link | Points possible. |
+| Score | int | No | Points scored. |
+| Possible | int | No | Points possible. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
 
 - Index: Ward, StartedAt

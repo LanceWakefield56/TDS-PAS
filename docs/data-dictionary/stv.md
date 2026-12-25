@@ -12,12 +12,12 @@ Patient information: **No link**. Class `ScheduleVisit` in [StudiesModel.cs](../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| StudyId | uniqueidentifier | No link | The study. |
-| Name | nvarchar(100) | No link | Name shown on screen. |
-| Day | int | No link | The day. |
-| WindowBefore | int | No link | Days early that are allowed. |
-| WindowAfter | int | No link | Days late that are allowed. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| StudyId | uniqueidentifier | No | The study. |
+| Name | nvarchar(100) | No | Name shown on screen. |
+| Day | int | No | The day. |
+| WindowBefore | int | No | Days early that are allowed. |
+| WindowAfter | int | No | Days late that are allowed. |
 
 - Index: StudyId, Day
 
@@ -31,11 +31,11 @@ Patient information: **No link**. Class `ScheduleItem` in [StudiesModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| ScheduleVisitId | uniqueidentifier | No link | Link to stv.Schedule. |
-| Item | nvarchar(200) | No link | What is done. |
-| PaidBy | nvarchar(30) | No link | User who paid it. Values: Sponsor, Hospital. |
-| Price | decimal(12,2) | No link | Price to the sponsor. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| ScheduleVisitId | uniqueidentifier | No | Link to stv.Schedule. |
+| Item | nvarchar(200) | No | What is done. |
+| PaidBy | nvarchar(30) | No | User who paid it. Values: Sponsor, Hospital. |
+| Price | decimal(12,2) | No | Price to the sponsor. |
 
 - Index: ScheduleVisitId
 
@@ -49,12 +49,12 @@ Patient information: **Yes**. Class `StudyVisitItem` in [StudiesModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| VisitId | uniqueidentifier | No link | Link to stv.Visits. |
-| Item | nvarchar(200) | No link | What is done. |
-| PaidBy | nvarchar(30) | No link | User who paid it. Values: Sponsor, Hospital. |
-| Price | decimal(12,2) | No link | Price to the sponsor. |
-| Done | bit | No link | Copied from the schedule. |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| VisitId | uniqueidentifier | No | Link to stv.Visits. |
+| Item | nvarchar(200) | No | What is done. |
+| PaidBy | nvarchar(30) | No | User who paid it. Values: Sponsor, Hospital. |
+| Price | decimal(12,2) | No | Price to the sponsor. |
+| Done | bit | No | Copied from the schedule. |
 
 - Index: VisitId
 
@@ -68,16 +68,16 @@ Patient information: **Yes**. Class `StudyVisit` in [StudiesModel.cs](../../src/
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No link | Primary key. |
-| StudyId | uniqueidentifier | No link | The study. |
-| ParticipantId | uniqueidentifier | No link | The participant. |
-| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| StudyId | uniqueidentifier | No | The study. |
+| ParticipantId | uniqueidentifier | No | The participant. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
 | ScheduleVisitId | uniqueidentifier | Yes | The visit in the schedule. |
-| Name | nvarchar(100) | No link | Name shown on screen. |
-| Due | date | No link | Date it is due. |
-| WindowFrom | date | No link | Earliest date allowed. |
-| WindowTo | date | No link | Latest date allowed. |
-| Status | nvarchar(30) | No link | Where the record is in its life; see the values. Values: Due, Done, Missed, Cancelled. |
+| Name | nvarchar(100) | No | Name shown on screen. |
+| Due | date | No | Date it is due. |
+| WindowFrom | date | No | Earliest date allowed. |
+| WindowTo | date | No | Latest date allowed. |
+| Status | nvarchar(30) | No | Where the record is in its life; see the values. Values: Due, Done, Missed, Cancelled. |
 | DoneOn | date | Yes | Date it was done. |
 | DoneBy | nvarchar(200) | Yes | User who done it. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
