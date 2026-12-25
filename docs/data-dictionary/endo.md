@@ -12,10 +12,10 @@ Patient information: **No link**. Class `AdviceText` in [EndoModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Key | nvarchar(40) | No | Unique. |
-| Title | nvarchar(100) | No | Title shown on screen. |
-| Body | nvarchar(4000) | No | The text given to the patient. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Key | nvarchar(40) | No link | Unique. |
+| Title | nvarchar(100) | No link | Title shown on screen. |
+| Body | nvarchar(4000) | No link | The text given to the patient. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 
@@ -31,11 +31,11 @@ Patient information: **Yes**. Class `Finding` in [EndoModel.cs](../../src/Module
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| ProcedureId | uniqueidentifier | No | Link to endo.Procedures. |
-| Number | int | No | Reference number shown to users. |
-| Site | nvarchar(40) | No | Where in the bowel or stomach. |
-| Kind | nvarchar(40) | No | Which kind it is; see the values. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| ProcedureId | uniqueidentifier | No link | Link to endo.Procedures. |
+| Number | int | No link | Reference number shown to users. |
+| Site | nvarchar(40) | No link | Where in the bowel or stomach. |
+| Kind | nvarchar(40) | No link | Which kind it is; see the values. |
 | Grade | nvarchar(60) | Yes | Grade on the scale for this finding. |
 | SizeMm | int | Yes | Size in mm. |
 | Description | nvarchar(1000) | Yes | Longer description shown to users. |
@@ -52,10 +52,10 @@ Patient information: **Yes**. Class `Intervention` in [EndoModel.cs](../../src/M
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| ProcedureId | uniqueidentifier | No | Link to endo.Procedures. |
-| Kind | nvarchar(30) | No | Biopsy, Clo, Clip, Banding, Dilatation, Apc, Injection, Haemostasis, ForeignBody, Other. |
-| Site | nvarchar(40) | No | Where it was done. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| ProcedureId | uniqueidentifier | No link | Link to endo.Procedures. |
+| Kind | nvarchar(30) | No link | Biopsy, Clo, Clip, Banding, Dilatation, Apc, Injection, Haemostasis, ForeignBody, Other. |
+| Site | nvarchar(40) | No link | Where it was done. |
 | Count | int | Yes | How many. |
 | Pot | nvarchar(20) | Yes | Specimen pot number. |
 | Purpose | nvarchar(100) | Yes | Why it was done. |
@@ -74,25 +74,25 @@ Patient information: **Yes**. Class `Media` in [EndoModel.cs](../../src/Modules/
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
 | ProcedureId | uniqueidentifier | Yes | Null = unmatched. → endo.Procedures. |
 | PatientId | uniqueidentifier | Yes | The patient this row is about (patients.Patients). |
-| Kind | nvarchar(10) | No | Image, Video. Values: Image, Video. |
-| Source | nvarchar(20) | No | CaptureStation, Dicom, Upload. Values: CaptureStation, Dicom, Upload. |
-| Status | nvarchar(10) | No | Recording, Ready, Deleted. Values: Recording, Ready, Deleted. |
-| FileName | nvarchar(260) | No | Relative to the media folder. |
-| ContentType | nvarchar(60) | No | File type, for example application/pdf. |
-| Bytes | bigint | No | Size in bytes. |
+| Kind | nvarchar(10) | No link | Image, Video. Values: Image, Video. |
+| Source | nvarchar(20) | No link | CaptureStation, Dicom, Upload. Values: CaptureStation, Dicom, Upload. |
+| Status | nvarchar(10) | No link | Recording, Ready, Deleted. Values: Recording, Ready, Deleted. |
+| FileName | nvarchar(260) | No link | Relative to the media folder. |
+| ContentType | nvarchar(60) | No link | File type, for example application/pdf. |
+| Bytes | bigint | No link | Size in bytes. |
 | Sha256 | nvarchar(64) | Yes | SHA-256 of the content, to prove that it has not changed. |
-| Chunks | int | No | Number of stored pieces of the file. |
-| CapturedAt | datetimeoffset | No | When it was captured. |
-| CapturedBy | nvarchar(100) | No | User who captured it. |
+| Chunks | int | No link | Number of stored pieces of the file. |
+| CapturedAt | datetimeoffset | No link | When it was captured. |
+| CapturedBy | nvarchar(100) | No link | User who captured it. |
 | DurationSeconds | decimal(9,1) | Yes | Length of the video in seconds. |
 | Site | nvarchar(40) | Yes | Where in the body it was taken. |
 | Caption | nvarchar(200) | Yes | Caption shown in the report. |
-| InReport | bit | No | True when printed in the clinical report. |
-| InPatientReport | bit | No | True when printed in the patient's copy. |
-| Sort | int | No | Position in lists, lowest first. |
+| InReport | bit | No link | True when printed in the clinical report. |
+| InPatientReport | bit | No link | True when printed in the patient's copy. |
+| Sort | int | No link | Position in lists, lowest first. |
 | FindingId | uniqueidentifier | Yes | Link to endo.Findings. |
 | PolypId | uniqueidentifier | Yes | Link to endo.Polyps. |
 | SopInstanceUid | nvarchar(64) | Yes | Unique when set. |
@@ -128,23 +128,23 @@ Patient information: **Yes**. Class `Polyp` in [EndoModel.cs](../../src/Modules/
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| ProcedureId | uniqueidentifier | No | Link to endo.Procedures. |
-| Number | int | No | Reference number shown to users. |
-| Site | nvarchar(40) | No | Bowel segment. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| ProcedureId | uniqueidentifier | No link | Link to endo.Procedures. |
+| Number | int | No link | Reference number shown to users. |
+| Site | nvarchar(40) | No link | Bowel segment. |
 | DistanceCm | int | Yes | Distance from the anus in cm. |
-| SizeMm | int | No | Size in mm. |
-| Paris | nvarchar(10) | No | Paris shape class. |
+| SizeMm | int | No link | Size in mm. |
+| Paris | nvarchar(10) | No link | Paris shape class. |
 | Nice | nvarchar(10) | Yes | NICE surface class. |
 | Jnet | nvarchar(10) | Yes | JNET surface class. |
-| Technique | nvarchar(30) | No | How it was removed. |
+| Technique | nvarchar(30) | No link | How it was removed. |
 | Lifted | bit | Yes | True when it lifted after injection. |
-| Resection | nvarchar(20) | No | EnBloc, Piecemeal, NotRemoved. |
-| Retrieved | nvarchar(10) | No | Yes, No, Partial, NotApplicable. |
+| Resection | nvarchar(20) | No link | EnBloc, Piecemeal, NotRemoved. |
+| Retrieved | nvarchar(10) | No link | Yes, No, Partial, NotApplicable. |
 | Pot | nvarchar(20) | Yes | Specimen pot number. |
-| Complete | nvarchar(10) | No | Yes, No, Uncertain. |
-| Clips | int | No | Number of clips placed. |
-| Tattooed | bit | No | True when the site was tattooed. |
+| Complete | nvarchar(10) | No link | Yes, No, Uncertain. |
+| Clips | int | No link | Number of clips placed. |
+| Tattooed | bit | No link | True when the site was tattooed. |
 | Notes | nvarchar(500) | Yes | Free-text notes. |
 | Histology | nvarchar(40) | Yes | Histology result; see the values. |
 | Dysplasia | nvarchar(20) | Yes | None, Low, High. |
@@ -164,8 +164,8 @@ Patient information: **Yes**. Class `ProcedureIndication` in [EndoModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **ProcedureId** (key) | uniqueidentifier | No | Link to endo.Procedures. |
-| **Code** (key) | nvarchar(40) | No | Short code that identifies the row to users. |
+| **ProcedureId** (key) | uniqueidentifier | No link | Link to endo.Procedures. |
+| **Code** (key) | nvarchar(40) | No link | Short code that identifies the row to users. |
 
 **Rules and history.** **endo.ProcedureIndications** (ProcedureId, Code) PK both.
 
@@ -177,30 +177,30 @@ Patient information: **Yes**. Class `Procedure` in [EndoModel.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| BookingId | uniqueidentifier | No | Unique. → theatre.Bookings. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Kind | nvarchar(30) | No | Gastroscopy, Colonoscopy, FlexibleSigmoidoscopy, Bidirectional. Values: Gastroscopy, Colonoscopy, FlexibleSigmoidoscopy, Bidirectional. |
-| Status | nvarchar(20) | No | Planned, InProgress, Completed, Signed. Values: Planned, InProgress, Completed, Signed. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| BookingId | uniqueidentifier | No link | Unique. → theatre.Bookings. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Kind | nvarchar(30) | No link | Gastroscopy, Colonoscopy, FlexibleSigmoidoscopy, Bidirectional. Values: Gastroscopy, Colonoscopy, FlexibleSigmoidoscopy, Bidirectional. |
+| Status | nvarchar(20) | No link | Planned, InProgress, Completed, Signed. Values: Planned, InProgress, Completed, Signed. |
 | EndoscopistId | uniqueidentifier | Yes | Link to core.Clinicians. |
 | EndoscopistName | nvarchar(100) | Yes | Endoscopist. |
 | Assistants | nvarchar(200) | Yes | Nurses and assistants. |
 | UpperScopeId | uniqueidentifier | Yes | Link to assets.Equipment. |
 | LowerScopeId | uniqueidentifier | Yes | Link to assets.Equipment. |
 | TowerId | uniqueidentifier | Yes | Link to assets.Equipment. |
-| AccessionNumber | nvarchar(16) | No | DICOM accession number given to the tower on the worklist (E + yyMMdd + 4 digits). |
-| StudyInstanceUid | nvarchar(64) | No | DICOM id of the study. |
-| NbspScreening | bit | No | True for the National Bowel Screening Programme. |
+| AccessionNumber | nvarchar(16) | No link | DICOM accession number given to the tower on the worklist (E + yyMMdd + 4 digits). |
+| StudyInstanceUid | nvarchar(64) | No link | DICOM id of the study. |
+| NbspScreening | bit | No link | True for the National Bowel Screening Programme. |
 | NbspNumber | nvarchar(30) | Yes | Bowel screening number. |
 | OtherIndication | nvarchar(300) | Yes | Reason not in the list. |
-| ConsentConfirmed | bit | No | True when consent was confirmed. |
-| Sedation | nvarchar(30) | No | Kind of sedation. Values: None, ThroatSpray, Conscious, Propofol, GeneralAnaesthetic. |
+| ConsentConfirmed | bit | No link | True when consent was confirmed. |
+| Sedation | nvarchar(30) | No link | Kind of sedation. Values: None, ThroatSpray, Conscious, Propofol, GeneralAnaesthetic. |
 | SedationNotes | nvarchar(200) | Yes | Medicines used for sedation. |
-| Co2 | bit | No | True when CO2 was used instead of air. |
-| WaterAssisted | bit | No | True when water was used to help insertion. |
-| ScopeGuide | bit | No | True when a magnetic imager was used. |
-| PositionChange | bit | No | True when the patient was turned. |
-| AbdominalPressure | bit | No | True when abdominal pressure was used. |
+| Co2 | bit | No link | True when CO2 was used instead of air. |
+| WaterAssisted | bit | No link | True when water was used to help insertion. |
+| ScopeGuide | bit | No link | True when a magnetic imager was used. |
+| PositionChange | bit | No link | True when the patient was turned. |
+| AbdominalPressure | bit | No link | True when abdominal pressure was used. |
 | UpperStartAt | datetimeoffset | Yes | Start of the gastroscopy. |
 | UpperEndAt | datetimeoffset | Yes | End of the gastroscopy. |
 | UpperExtent | nvarchar(20) | Yes | Oesophagus, Stomach, D1, D2, Failed. Values: Oesophagus, Stomach, D1, D2, Failed. |
@@ -221,7 +221,7 @@ Patient information: **Yes**. Class `Procedure` in [EndoModel.cs](../../src/Modu
 | RectalRetroflexion | bit | Yes | True when the rectum was viewed in retroflexion. |
 | IncompleteReason | nvarchar(300) | Yes | Why the caecum was not reached. |
 | Comfort | int | Yes | Modified Gloucester comfort score 1 (comfortable) – 5 (severe discomfort). |
-| Complication | nvarchar(30) | No | Complication; see the values. |
+| Complication | nvarchar(30) | No link | Complication; see the values. |
 | ComplicationDetails | nvarchar(1000) | Yes | What happened. |
 | Diagnosis | nvarchar(2000) | Yes | Diagnosis. |
 | Recommendations | nvarchar(2000) | Yes | Recommendations. |
@@ -233,8 +233,8 @@ Patient information: **Yes**. Class `Procedure` in [EndoModel.cs](../../src/Modu
 | NbspExportedAt | datetimeoffset | Yes | When it was put in a bowel screening export. |
 | SignedBy | nvarchar(100) | Yes | User who signed it. |
 | SignedAt | datetimeoffset | Yes | When it was signed. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 
@@ -258,12 +258,12 @@ Patient information: **Yes**. Class `Tattoo` in [EndoModel.cs](../../src/Modules
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| ProcedureId | uniqueidentifier | No | Link to endo.Procedures. |
-| Site | nvarchar(40) | No | Bowel segment. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| ProcedureId | uniqueidentifier | No link | Link to endo.Procedures. |
+| Site | nvarchar(40) | No link | Bowel segment. |
 | DistanceCm | int | Yes | Distance from the anus in cm. |
-| Position | nvarchar(20) | No | Distal, Proximal, Both, Opposite wall. |
-| Ink | nvarchar(60) | No | Ink used. |
+| Position | nvarchar(20) | No link | Distal, Proximal, Both, Opposite wall. |
+| Ink | nvarchar(60) | No link | Ink used. |
 | VolumeMl | decimal(5,1) | Yes | Volume in mL. |
 | Injections | int | Yes | Number of injections. |
 | PolypId | uniqueidentifier | Yes | The polyp it marks. |

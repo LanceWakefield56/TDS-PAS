@@ -12,11 +12,11 @@ Patient information: **Yes**. Class `AdtSend` in [DevicesModel.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| EpisodeId | uniqueidentifier | No | The episode of care this belongs to. → emr.Episodes. |
-| Event | nvarchar(3) | No | A01, A08, A03. |
-| At | datetimeoffset | No | When it happened. |
-| By | nvarchar(100) | No | User who did it. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| EpisodeId | uniqueidentifier | No link | The episode of care this belongs to. → emr.Episodes. |
+| Event | nvarchar(3) | No link | A01, A08, A03. |
+| At | datetimeoffset | No link | When it happened. |
+| By | nvarchar(100) | No link | User who did it. |
 | MessageId | uniqueidentifier | Yes | The message in the messaging engine. |
 | Error | nvarchar(300) | Yes | Error message, if it failed. |
 
@@ -33,10 +33,10 @@ Patient information: **Yes**. Class `AnaestheticDrug` in [DevicesModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| RecordId | uniqueidentifier | No | Link to devices.AnaestheticRecords. |
-| At | datetimeoffset | No | When it happened. |
-| Name | nvarchar(150) | No | Name shown on screen. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| RecordId | uniqueidentifier | No link | Link to devices.AnaestheticRecords. |
+| At | datetimeoffset | No link | When it happened. |
+| Name | nvarchar(150) | No link | Name shown on screen. |
 | Dose | decimal(10,3) | Yes | Dose as written, with its unit. |
 | Unit | nvarchar(20) | Yes | Unit of measure. |
 | Route | nvarchar(30) | Yes | How the medicine is given, for example oral or IV. |
@@ -55,10 +55,10 @@ Patient information: **Yes**. Class `AnaestheticEvent` in [DevicesModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| RecordId | uniqueidentifier | No | Link to devices.AnaestheticRecords. |
-| At | datetimeoffset | No | When it happened. |
-| Text | nvarchar(300) | No | The wording. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| RecordId | uniqueidentifier | No link | Link to devices.AnaestheticRecords. |
+| At | datetimeoffset | No link | When it happened. |
+| Text | nvarchar(300) | No link | The wording. |
 
 - Index: RecordId, At
 
@@ -72,12 +72,12 @@ Patient information: **Yes**. Class `AnaestheticRecord` in [DevicesModel.cs](../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
 | EpisodeId | uniqueidentifier | Yes | The episode of care this belongs to. → emr.Episodes. |
 | PatientId | uniqueidentifier | Yes | Null = unmatched. → patients.Patients. |
-| CaseNumber | nvarchar(64) | No | SaferSleep's case number (OBR-3) – the same across corrections. |
-| ControlId | nvarchar(64) | No | Unique – duplicate detection. |
-| IsCorrection | bit | No | True when it replaces an earlier version. |
+| CaseNumber | nvarchar(64) | No link | SaferSleep's case number (OBR-3) – the same across corrections. |
+| ControlId | nvarchar(64) | No link | Unique – duplicate detection. |
+| IsCorrection | bit | No link | True when it replaces an earlier version. |
 | SupersededById | uniqueidentifier | Yes | Self. → devices.AnaestheticRecords. |
 | Nhi | nvarchar(10) | Yes | As sent. |
 | Anaesthetist | nvarchar(100) | Yes | Anaesthetist name as sent. |
@@ -90,7 +90,7 @@ Patient information: **Yes**. Class `AnaestheticRecord` in [DevicesModel.cs](../
 | DocumentId | uniqueidentifier | Yes | Link to patients.Documents. |
 | NoteId | uniqueidentifier | Yes | Link to emr.Notes. |
 | MessageId | uniqueidentifier | Yes | Messaging store. |
-| ReceivedAt | datetimeoffset | No | When BrightPAS received it. |
+| ReceivedAt | datetimeoffset | No link | When BrightPAS received it. |
 
 - Index: CaseNumber
 - Index: DocumentId
@@ -111,11 +111,11 @@ Patient information: **Yes**. Class `AnaestheticVital` in [DevicesModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| RecordId | uniqueidentifier | No | Link to devices.AnaestheticRecords. |
-| At | datetimeoffset | No | When it happened. |
-| Code | nvarchar(12) | No | Short code that identifies the row to users. |
-| Value | decimal(9,2) | No | The value. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| RecordId | uniqueidentifier | No link | Link to devices.AnaestheticRecords. |
+| At | datetimeoffset | No link | When it happened. |
+| Code | nvarchar(12) | No link | Short code that identifies the row to users. |
+| Value | decimal(9,2) | No link | The value. |
 | Unit | nvarchar(20) | Yes | Unit of measure. |
 
 - Index: RecordId, At
@@ -130,13 +130,13 @@ Patient information: **Yes**. Class `Association` in [DevicesModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| MonitorId | uniqueidentifier | No | Link to devices.Monitors. |
-| EpisodeId | uniqueidentifier | No | The episode of care this belongs to. → emr.Episodes. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| StartedAt | datetimeoffset | No | When it started. |
-| StartedBy | nvarchar(100) | No | User who started it. |
-| Method | nvarchar(20) | No | "Manual" (nurse confirmed the monitor and patient) or "Monitor NHI". |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| MonitorId | uniqueidentifier | No link | Link to devices.Monitors. |
+| EpisodeId | uniqueidentifier | No link | The episode of care this belongs to. → emr.Episodes. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| StartedAt | datetimeoffset | No link | When it started. |
+| StartedBy | nvarchar(100) | No link | User who started it. |
+| Method | nvarchar(20) | No link | "Manual" (nurse confirmed the monitor and patient) or "Monitor NHI". |
 | EndedAt | datetimeoffset | Yes | When it ended. |
 | EndedBy | nvarchar(100) | Yes | User who ended it. |
 
@@ -156,11 +156,11 @@ Patient information: **Yes**. Class `Capture` in [DevicesModel.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| AssociationId | uniqueidentifier | No | Link to devices.Associations. |
-| EpisodeId | uniqueidentifier | No | The episode of care this belongs to. → emr.Episodes. |
-| MonitorId | uniqueidentifier | No | Link to devices.Monitors. |
-| At | datetimeoffset | No | When it happened. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| AssociationId | uniqueidentifier | No link | Link to devices.Associations. |
+| EpisodeId | uniqueidentifier | No link | The episode of care this belongs to. → emr.Episodes. |
+| MonitorId | uniqueidentifier | No link | Link to devices.Monitors. |
+| At | datetimeoffset | No link | When it happened. |
 | HeartRate | int | Yes | Heart rate per minute. |
 | SpO2 | int | Yes | Oxygen saturation in %. |
 | SystolicBp | int | Yes | Systolic blood pressure in mmHg. |
@@ -169,7 +169,7 @@ Patient information: **Yes**. Class `Capture` in [DevicesModel.cs](../../src/Mod
 | RespiratoryRate | int | Yes | Breaths per minute. |
 | TemperatureC | decimal(4,1) | Yes | Temperature in °C. |
 | EtCo2 | decimal(5,1) | Yes | End-tidal CO2 in mmHg (kPa converted). |
-| Status | nvarchar(12) | No | Pending, Validated, Rejected. Values: Pending, Validated, Rejected. |
+| Status | nvarchar(12) | No link | Pending, Validated, Rejected. Values: Pending, Validated, Rejected. |
 | ObservationId | uniqueidentifier | Yes | The eMR observation created on validation. → emr.Observations. |
 | DecidedBy | nvarchar(100) | Yes | User who decided it. |
 | DecidedAt | datetimeoffset | Yes | When it was decided. |
@@ -190,14 +190,14 @@ Patient information: **No link**. Class `Monitor` in [DevicesModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| EquipmentId | uniqueidentifier | No | Unique. → assets.Equipment. |
-| Code | nvarchar(60) | No | What the gateway calls this monitor: the bed label (PV1-3, e.g. "PACU/BAY1") or the equipment id it sends (OBX-18, e.g. "MON-02"). |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| EquipmentId | uniqueidentifier | No link | Unique. → assets.Equipment. |
+| Code | nvarchar(60) | No link | What the gateway calls this monitor: the bed label (PV1-3, e.g. "PACU/BAY1") or the equipment id it sends (OBX-18, e.g. "MON-02"). |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 | LastSeenAt | datetimeoffset | Yes | When the monitor last sent anything. |
 | LastNhi | nvarchar(10) | Yes | The NHI the monitor last sent (if the patient was admitted on the monitor). |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
 
 - Unique: Code
 - Unique: EquipmentId
@@ -212,12 +212,12 @@ Patient information: **Yes**. Class `Reading` in [DevicesModel.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | bigint | No | Primary key. |
-| MonitorId | uniqueidentifier | No | Link to devices.Monitors. |
+| **Id** (key) | bigint | No link | Primary key. |
+| MonitorId | uniqueidentifier | No link | Link to devices.Monitors. |
 | AssociationId | uniqueidentifier | Yes | Null = no patient connected; deleted after UnassociatedKeepHours. → devices.Associations. |
-| At | datetimeoffset | No | When it happened. |
-| Code | nvarchar(12) | No | HR, PR, SpO2, NIBP-S/D/M, ART-S/D/M, RR, Temp, EtCO2. |
-| Value | decimal(9,2) | No | The value. |
+| At | datetimeoffset | No link | When it happened. |
+| Code | nvarchar(12) | No link | HR, PR, SpO2, NIBP-S/D/M, ART-S/D/M, RR, Temp, EtCO2. |
+| Value | decimal(9,2) | No link | The value. |
 | Unit | nvarchar(20) | Yes | Unit of measure. |
 
 - Index: AssociationId, At
@@ -233,22 +233,22 @@ Patient information: **No link**. Class `DeviceSettings` in [DevicesModel.cs](..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No | Primary key. |
-| TheatreChartMinutes | int | No | How often a monitor reading is offered to the chart, by where the patient is. |
-| RecoveryChartMinutes | int | No | Minutes between charted readings in recovery. |
-| WardChartMinutes | int | No | Minutes between charted readings on the ward. |
-| StoreEverySeconds | int | No | Raw readings are kept at most this often per measurement (the gateway may send every few seconds). |
-| OfflineAfterSeconds | int | No | A monitor that has sent nothing for this long shows as offline. |
-| UnassociatedKeepHours | int | No | Readings from a monitor with no patient connected are deleted after this many hours. |
-| KeepMonitorMessagesHours | int | No | Monitor HL7 messages in the messaging store are deleted after this many hours (the readings are kept; failed messages are kept 7 days). |
-| AutoConnectByNhi | bit | No | Connect the patient automatically when the monitor sends their NHI (admitted on the monitor / gateway). |
-| SaferSleepEnabled | bit | No | True when the SaferSleep link is on. |
-| SaferSleepOutCode | nvarchar(40) | No | Messaging engine outbound interface code for ADT to SaferSleep. |
-| SaferSleepApplication | nvarchar(40) | No | Application name used in messages to SaferSleep. |
-| SaferSleepFacility | nvarchar(40) | No | Facility name used in messages to SaferSleep. |
-| SendOn | nvarchar(20) | No | Admission, InTheatre. Values: Admission, InTheatre. |
-| FileDrugsToEmr | bit | No | Medicines in the anaesthetic record are filed into the eMR medicines list (Source = SaferSleep). |
-| UpdatedAt | datetimeoffset | No | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
+| **Id** (key) | int | No link | Primary key. |
+| TheatreChartMinutes | int | No link | How often a monitor reading is offered to the chart, by where the patient is. |
+| RecoveryChartMinutes | int | No link | Minutes between charted readings in recovery. |
+| WardChartMinutes | int | No link | Minutes between charted readings on the ward. |
+| StoreEverySeconds | int | No link | Raw readings are kept at most this often per measurement (the gateway may send every few seconds). |
+| OfflineAfterSeconds | int | No link | A monitor that has sent nothing for this long shows as offline. |
+| UnassociatedKeepHours | int | No link | Readings from a monitor with no patient connected are deleted after this many hours. |
+| KeepMonitorMessagesHours | int | No link | Monitor HL7 messages in the messaging store are deleted after this many hours (the readings are kept; failed messages are kept 7 days). |
+| AutoConnectByNhi | bit | No link | Connect the patient automatically when the monitor sends their NHI (admitted on the monitor / gateway). |
+| SaferSleepEnabled | bit | No link | True when the SaferSleep link is on. |
+| SaferSleepOutCode | nvarchar(40) | No link | Messaging engine outbound interface code for ADT to SaferSleep. |
+| SaferSleepApplication | nvarchar(40) | No link | Application name used in messages to SaferSleep. |
+| SaferSleepFacility | nvarchar(40) | No link | Facility name used in messages to SaferSleep. |
+| SendOn | nvarchar(20) | No link | Admission, InTheatre. Values: Admission, InTheatre. |
+| FileDrugsToEmr | bit | No link | Medicines in the anaesthetic record are filed into the eMR medicines list (Source = SaferSleep). |
+| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
 
 **Rules and history.** **devices.Settings** (single row): TheatreChartMinutes, RecoveryChartMinutes, WardChartMinutes, StoreEverySeconds, OfflineAfterSeconds, UnassociatedKeepHours, KeepMonitorMessagesHours, AutoConnectByNhi, SaferSleepEnabled, SaferSleepOutCode (messaging interface), SaferSleepApplication, SaferSleepFacility, SendOn (Admission, InTheatre), FileDrugsToEmr, UpdatedAt/By. P

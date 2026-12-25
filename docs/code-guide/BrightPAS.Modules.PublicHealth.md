@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Public health, infection prevention and control, and immunisation (0.64.0, ADR 0081). Notifiable diseases are recorded against a list of conditions with how fast the health authority must be told, sent as a file or by hand and tracked to acknowledgement. Infection control keeps organisms (colonised or infected, hospital-acquired or not), isolation with a patient alert, outbreaks and contact tracing from the bed history. Immunisations are recorded (given here or elsewhere) and sent to the national register as a file, with the register's answer read back. Off unless licensed.
 
 ## [ElectronicReporting.cs](../../src/Modules/BrightPAS.Modules.PublicHealth/ElectronicReporting.cs)
 

@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Hospital analytics (0.63.0, ADR 0080). Daily figures across the licensed modules (patients, theatre, ED, beds, outpatients, radiology, laboratory, pharmacy, revenue, casemix) are worked out from live data once a night and kept as one number per measure per day, so trends load fast and stay the same after records change. Measures come from the host (IMeasureSource); a measure whose module is not licensed is simply not offered. Targets give each tile a green, amber or red mark; dashboards are saved per person or shared. Off unless licensed.
 
 ## [AnalyticsModel.cs](../../src/Modules/BrightPAS.Modules.Analytics/AnalyticsModel.cs)
 

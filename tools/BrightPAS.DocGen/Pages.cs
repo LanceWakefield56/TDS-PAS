@@ -97,7 +97,7 @@ public static partial class Pages
         foreach (var project in types.GroupBy(t => Folder(t.File), StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             var name = project.Key.Split('/')[^1];
-            var modules = project.Where(t => ModuleNote().IsMatch(t.Note ?? "")).Select(t => t.Note!).ToList();
+            var modules = project.Where(t => t.Name.EndsWith("Module", StringComparison.Ordinal) && t.File.StartsWith("src/Modules/", StringComparison.Ordinal) && t.Note is not null).Select(t => t.Note!).ToList();
             var about = modules.Count > 0 ? string.Join(" ", modules) : About.Project(name);
             index.Append(CultureInfo.InvariantCulture, $"| [{name}]({name}.md) | {project.Select(t => t.File).Distinct(StringComparer.Ordinal).Count()} | {Cell(about)} |\n");
             var page = new StringBuilder().Append(CultureInfo.InvariantCulture, $"# {name}\n\n").Append(Generated).Append("[All projects](README.md)\n\n").Append(about).Append('\n');
@@ -148,7 +148,6 @@ public static partial class Pages
     /// <summary>Makes text safe inside a Markdown table.</summary>
     private static string Cell(string? text) => (text ?? "").Replace("|", "\\|", StringComparison.Ordinal).Replace("<", "&lt;", StringComparison.Ordinal).ReplaceLineEndings(" ");
 
-    [GeneratedRegex(@"^The .+ module\. ")] private static partial Regex ModuleNote();
 }
 
 /// <summary>One line about each project that is not a module.</summary>

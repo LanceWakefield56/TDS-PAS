@@ -1,17 +1,90 @@
-# Developer Guide (outline)
+# Developer guide
 
-Filled in as the system is built.
+Read this first, then the page of the project you are going to change in the [code guide](code-guide/README.md).
 
-1. Architecture overview (modular monolith, module framework)
-2. Local setup and build
-3. Coding standards and project conventions
-4. Database: schemas, migrations, ledger/audit tables
-5. Security: authentication, authorisation, encryption, secrets
-6. Messaging and workflow engine: adding an interface or workflow
-7. Adding a new module (checklist)
-8. Installers: platform installer, module installers, silent mode
-9. Testing strategy and synthetic data
-10. Release, deployment and rollback
+| Looking for | Go to |
+|---|---|
+| What a project, file or class is for | [Code guide](code-guide/README.md), one page per project |
+| A web address, its permission and its module | [API list](code-guide/api.md) |
+| What a screen file does | [Screens](code-guide/screens.md) |
+| Any table or column | [Data dictionary](data-dictionary.md), one page per schema; Excel copy in every release |
+| Why something was built the way it is | `docs/adr/` (one decision per file) |
+| What changed when | `CHANGELOG.md`, latest first |
+| What is left to do | `docs/backlog.md` |
+
+## 1. How it fits together
+- One web app (`BrightPAS.Web`) with a base system and licensed modules. Each module is its own project under `src/Modules`, with its own database schema and DbContext. A few projects hold several small modules.
+- Layers: React screen (`ClientApp/src/pages`) → API address (`BrightPAS.Web/Api/*Endpoints.cs`: permission and licence check, no rules) → service in the module (rules and saving) → DbContext (`*Model.cs`: tables).
+- Modules do not write to each other's tables. They call the other module's service, or an interface in `BrightPAS.Core/Modules` that `BrightPAS.Web/Integration` fills in. Links between schemas are made in `90-reporting.sql`, not in the EF models.
+- Work that runs by itself is a background worker in `BrightPAS.Web/Integration`. With several web servers a worker must be safe to run on each of them.
+- `src/Gateway` is a separate small public server that passes only patient pages on. `src/Installer` is Setup.exe. `tools` holds the test robot, licence tools and this documentation tool.
+
+A request, from start to finish: sign-in cookie → on-site and session checks → licence (`RequireModule`) → permission (`RequireAuthorization`) → endpoint → service checks the input and returns a list of plain-language errors, or saves → `AuditWriter` adds a line to the audit trail → JSON back to the screen.
+
+## 2. Set up and build
+1. Install the .NET 10 SDK and Node. Windows build machine: `docs/build-vm-setup.md`. Never put the repository inside OneDrive.
+2. `dotnet tool restore`, then `dotnet build BrightPAS.slnx`. Warnings are errors.
+3. In `src/Platform/BrightPAS.Web/ClientApp`: `npm ci`, `npm run build`. Types only: `npx tsc --noEmit -p .`.
+4. To run it with invented patients: `tools/dev-e2e/README.md`.
+
+## 3. Coding rules
+- **Time:** always NZ time through `BrightPAS.Core.NzTime` and the `clock` (`TimeProvider`) given to the service. Never `DateTime.Now` or `ToLocalTime()`. Stored times are `DateTimeOffset`.
+- **Text:** `StringComparison.Ordinal`, culture en-NZ, `JsonSerializerOptions.Web`. No LINQ variable called `from`.
+- **Services** return `(Result?, Errors)`: errors are sentences for the user, not exceptions.
+- **Calculations** that matter clinically or financially are pure static classes (`TriageScoring`, `EstimateCalculator`, `MedicineChecks`, `ClinicalMaths`). Change them only with a test.
+- **Screens:** forms in a pop-up (`components/Modal.tsx`), errors in `role="alert"`, CSS classes only (no inline styles), text through `tx()` so it can be translated.
+- **Packages:** LTS packages only. Never upgrade PDFsharp-MigraDoc (6.2.0).
+- BrightPAS suggests; clinicians decide. New checks are off by default.
+- Never add interRAI or FIM questions, wording, codes or scoring (ADR 0108).
+
+## 4. Notes and data dictionary (every build)
+Every build must have full notes and an up-to-date data dictionary. The build stops when it does not.
+
+| Must have a note | Where the note goes |
+|---|---|
+| Every class, record, interface and choice list | `/// <summary>` above it |
+| Every table | `/// <summary>` on its class in the module's `*Model.cs` |
+| Every column | `/// <summary>` on its property. Not needed for names that mean the same everywhere (`Id`, `CreatedAt`…: `CommonColumns.cs`) or a link to another table |
+| Every function of 30 lines or more | `/// <summary>` above it |
+| Every screen file | A `//` comment at the top |
+
+- Say what it is for, what must stay true, and what would surprise the next person. Do not repeat the name or describe line by line.
+- After a change run `scripts/generate-docs.sh`. It rewrites the data dictionary and the code guide from the code. `scripts/generate-docs.sh check` lists what is missing.
+- Never edit the generated pages (`docs/data-dictionary.md`, `docs/data-dictionary/`, `docs/code-guide/`). Rules and history of a table that do not fit in a note go in `docs/data-dictionary-notes.md`.
+- When two branches change the generated pages, take either side of the conflict and run the script again.
+- The check runs in the tests (`BrightPAS.DocGen.Tests`) and in `scripts/build-release.sh`. The release also gets `BrightPAS-Data-Dictionary-<version>.xlsx`. The tool is `tools/BrightPAS.DocGen`.
+
+## 5. Database
+- One schema per module. To change a table: change the class, then `dotnet ef migrations add <Name> --project src/Modules/BrightPAS.Modules.<Name>` (add `--context` when the project has several), then `scripts/generate-db-scripts.sh` (with a build), then `scripts/generate-docs.sh`.
+- Setup runs the scripts in `src/Installer/BrightPAS.Setup/Database` in number order. They can be run again safely. Data changes inside a migration are wrapped in `EXEC(N'...')`.
+- A new script must also be listed in `BrightPAS.Shared/ModuleTables.cs`, so only licensed modules get tables.
+- Own transactions go inside `Database.CreateExecutionStrategy().ExecuteAsync(...)`, because SQL Server retries.
+- `core.AuditEvents` is a chain: each line holds the hash of the one before. Only `AuditWriter` may write to it.
+- Fixed lists are stored as a number or as their name (see the column's values in the dictionary). Never change the meaning of a stored value.
+
+## 6. Security
+- Every endpoint has a named permission (`BrightPAS.Identity/Permissions.cs`) and a licence gate. Public endpoints also need a description and a rate limit. `EndpointSecurityTests` checks all of them.
+- Patient pages must be listed in `BrightPAS.Shared/PatientRoutes.cs` to pass the gateway.
+- Reading or changing patient data is written to the audit trail. Documents, photos and sensitive notes are encrypted (`IDocumentCipher`). Secret links are shown once and stored as a hash.
+- Every export goes through `SecureExportService`, so it can be encrypted.
+- Never put real patient data, passwords or production keys in the repository.
+
+## 7. Messaging and workflows
+- `BrightPAS.Messaging` reads and writes HL7 v2 and has no database. `Modules.Messaging` stores interfaces, mappings and workflows; `Integration/MessagingHost` and `MessagingPipeline` run them.
+- To take in a new kind of message: add an `InboundHandler` value, handle it in `MessagingHost`, and keep the parsing in a static class with tests. Customers add interfaces and mappings on the screen, without code.
+- Every connection also needs an import from a file.
+
+## 8. Installers
+- Setup.exe has one step class per job (`src/Installer/BrightPAS.Setup`), each of which can be run again. `docs/installer.md` lists the commands. New commands must also be added to `CliParser`.
+- Each module has a guided set-up with live checks (`Licensing/ModuleSetup.cs`).
+
+## 9. Tests
+- `tests/` has one project per part. Always run them against SQL Server: SQLite misses real errors. See below.
+- `tools/BrightPAS.TestBot` signs in as every role, opens every page and runs the scenarios. Start it from a fresh demonstration database.
+
+## 10. Release and going back
+- Steps are in `CLAUDE.md` ("Each release"); `scripts/build-release.sh` makes the files and stops on style, vulnerable packages, or missing notes.
+- `Setup.exe rollback` puts the previous program back. It does not undo database changes, so migrations must work with the version before.
 
 ## Running tests (current)
 - Unit tests: `dotnet test` (uses SQLite in memory; no setup needed).
@@ -25,7 +98,7 @@ Filled in as the system is built.
 3. Endpoints: `RequireModule(id)` on the group and a specific permission on every endpoint; add an `Areas` entry in `EndpointSecurityTests` (ADR 0013); public endpoints need the allow-list and a rate-limit policy of their own.
 4. Self-test: a `ModuleSuites` entry and module rule in `Setup/Security/Standards.cs`.
 5. Guided set-up (ADR 0014): add live checks in `ModuleSetupService.ChecksAsync` and the id to `WithWizard` (also `SETUP_MODULES` in the UI).
-6. `scripts/generate-db-scripts.sh` (new numbered script) + `InstallerTests` expected list; data dictionary; guide test section; CHANGELOG.
+6. `scripts/generate-db-scripts.sh` (new numbered script) + `InstallerTests` expected list; notes on every class, table and column, then `scripts/generate-docs.sh`; guide test section; CHANGELOG.
 7. Demonstration data (ADR 0023): add the module's data to `Web/Demo/DemoData.cs` through the module's own services so a demo system shows it already set up; `DemoDataTests` checks every module in `WithWizard` passes its set-up wizard.
 8. Test robot (ADR 0024): menu entry for the right roles (the robot follows the menu) and a route guard in `App.tsx` (`allowed(...)`) matching it; add the module's pages to `Crawler.AllPages`, any button the explorer must never press to `Crawler.Dangerous`, and a scenario in `Scenarios.cs` for any new device or outside system. Run the robot against a fresh demo database before release.
 9. Specification: update `docs/spec-traceability.md` and spec Appendix C (and the spec section itself if the build adds or changes a requirement, with a line in the spec CHANGELOG).
@@ -113,3 +186,10 @@ Edit and add forms go in `<Modal title=… onClose=…>` (`components/Modal.tsx`
 - `src/Modules/BrightPAS.Modules.Estimates`: `EstimatesModel.cs` (entities, schema `est`), `EstimateCalculator.cs` (the pricing rules – pure; change rules here only, with a test), `EstimateService` (save/issue, references, archive, templates, Incisive, scheduled prices), `EstimateCatalogue` (price list admin, safe delete, settings, price impact), `EstimateImport` (ClosedXML pricing/stock spreadsheets and downloads), `EstimateMail` (password rules, right-recipient checks, Outlook draft, outbox).
 - Web: `Api/EstimatesEndpoints.cs` (`/api/estimates/*`), `Pdf/EstimatePdf.cs` (printed layout; logo/footer embedded from `Pdf/Estimates`), `Integration/EstimatesIntegration.cs` (`EstimateMailer` on the Reminders SMTP settings, `EstimatesWorker` for held emails and scheduled prices), merge participant `EstimatesMerge`, set-up checks `EstimatesChecksAsync`, demo data `EstimatesAsync` (spreadsheets in `Demo/Estimates`). UI: `pages/Estimates.tsx` (list, builder, outbox, patient panel), `pages/EstimatesAdmin.tsx`.
 - Tests: `EstimatesTests` imports `Fixtures/estimates-pricing.xlsx` (TDS's real price list) and runs the TDS Estimates v1.5 self-test – every procedure total against the old 2026 estimates and the add-on/special/extended-time/email/archive/template/safe-delete scenarios. Keep it passing when prices or rules change; update the `Known` totals only from a signed-off estimate.
+
+## Aged care and rehab (0.91.0, ADR 0108)
+- `src/Modules/BrightPAS.Modules.AgedCare`: `AgedCareModel.cs` (entities and contexts for both licences – `agedcare` schema `age`, `rehab` schema `reh`), `AgedCareService.cs` (residents, `NextAssessment` – the due date rule, change it here only, with a test – results import, care plans, periods as settings), `RehabService.cs` (`GasT` – the goal attainment formula, `Range` – allowed values for each measure, episodes, goals, report).
+- **Licensed instruments:** never add interRAI or FIM questions, item wording, codes or scoring. Read ADR 0108 first.
+- Web: `Api/AgedCareEndpoints.cs` (`/api/agedcare/*`, `/api/rehab/*`), merges `AgedCareMerge` and `RehabMerge` in `Integration/SafetyLinks.cs`, set-up checks in `Licensing/ModuleSetup.cs`, demo data `AgedCareAsync` in `DemoData.cs`. UI: `pages/AgedCarePages.tsx` (both pages and the banner on the patient record).
+- Tests: `AgedCareTests` (due dates, plans, import, scoring, merge), `AgedCareWebTests` (API and permissions); robot `ScenariosAgedCare.cs`, area "Aged care and rehab".
+- To add an outcome measure: `MeasureKind`, a line in `RehabService.Range`, a label in `measures` in `AgedCarePages.tsx`. No migration is needed (enums are saved as text, up to 30 characters).

@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Clinical coding and statutory reporting (0.20.0, ADR 0033; spec 7.11): a coder workbench for ICD-10-AM/ACHI/ACS (NZ edition, Twelfth Edition from 1 July 2023 – clinical coding system 16) with Australian Coding Standard and New Zealand convention edit checks, procedure picklists, a coding advice library (IHACPA rules and FAQs with their NZ review status, NZ conventions), the National Minimum Dataset private hospital load file (NMDS) with submission log and resubmission, and the National Booking Reporting System batch file (NBRS file version V04.0, specification 4.5) with pre-submission checks and acknowledgement (.NBK) import.
 
 ## [CodingChecks.cs](../../src/Modules/BrightPAS.Modules.Coding/CodingChecks.cs)
 

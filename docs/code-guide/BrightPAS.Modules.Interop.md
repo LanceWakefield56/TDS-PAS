@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-The National record exchange module. Send a patient summary (FHIR document) to the national exchange, take in summaries from other providers for review, and record opt-outs. The openEHR module. An openEHR EHR id per patient, compositions from BrightPAS records in FLAT JSON, and sending them to your clinical data repository.
+The National record exchange module. Send a patient summary (FHIR document) to the national exchange, take in summaries from other providers for review, and record opt-outs. The Terminology module: code systems, value sets and maps between codes. The openEHR module. An openEHR EHR id per patient, compositions from BrightPAS records in FLAT JSON, and sending them to your clinical data repository.
 
 ## [ExchangeServices.cs](../../src/Modules/BrightPAS.Modules.Interop/ExchangeServices.cs)
 

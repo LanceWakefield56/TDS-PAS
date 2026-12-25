@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Revenue cycle by country (0.60.0, ADR 0077). Payers and fee schedules per country (New Zealand, Australia, United Kingdom, United States), charge capture with diagnosis codes and the clinician's provider number, claims checked against the country's rules and sent as a file in that country's format (US X12 837P, Australian Medicare/insurer claim file, UK and NZ insurer files), remittances read back (US X12 835 or a CSV), a denials worklist with reason codes (resubmit, appeal, write off, move to the patient), accounts receivable ageing and timely-filing warnings. NZ billing (estimates and invoices) is unchanged; this module is off unless licensed.
 
 ## [ClaimFiles.cs](../../src/Modules/BrightPAS.Modules.Revenue/ClaimFiles.cs)
 

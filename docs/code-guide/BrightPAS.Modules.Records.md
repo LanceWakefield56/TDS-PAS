@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Records and continuity (0.66.0, ADR 0083). A scanning inbox with printed cover sheets (a cover code read from the scan files it to the right patient); downtime: declared outages, optional read-only mode, regular encrypted downtime packs written to a folder, and the list of paper records to enter afterwards; retention: rules by country, the review list of records past their retention date, keep, archive and (only when switched on, and with a second person's approval) destruction with a destruction register. Off unless licensed.
 
 ## [DowntimeService.cs](../../src/Modules/BrightPAS.Modules.Records/DowntimeService.cs)
 

@@ -12,17 +12,17 @@ Patient information: **Yes**. Class `SvcDiet` in [ServicesModel.cs](../../src/Mo
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Diet | nvarchar(40) | No | Kind of diet. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Diet | nvarchar(40) | No link | Kind of diet. |
 | FoodLevel | int | Yes | IDDSI food level 3–7 (null = regular). |
 | DrinkLevel | int | Yes | IDDSI drink level 0–4 (null = thin). |
 | Allergies | nvarchar(300) | Yes | Food allergies. |
 | Notes | nvarchar(300) | Yes | Free-text notes. |
-| Ward | nvarchar(100) | No | Ward name. |
+| Ward | nvarchar(100) | No link | Ward name. |
 | Bed | nvarchar(20) | Yes | Bed name. |
-| OrderedAt | datetimeoffset | No | When it was ordered. |
-| OrderedBy | nvarchar(100) | No | User who ordered it. |
+| OrderedAt | datetimeoffset | No link | When it was ordered. |
+| OrderedBy | nvarchar(100) | No link | User who ordered it. |
 | EndedAt | datetimeoffset | Yes | When it ended. |
 | EndedBy | nvarchar(100) | Yes | User who ended it. |
 
@@ -39,16 +39,16 @@ Patient information: **Yes**. Class `SvcHandover` in [ServicesModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
 | PatientId | uniqueidentifier | Yes | Or PatientName. → patients.Patients. |
 | PatientName | nvarchar(150) | Yes | Name as the crew gave it when the patient is not yet registered. |
-| Service | nvarchar(100) | No | Ambulance service. |
+| Service | nvarchar(100) | No link | Ambulance service. |
 | Incident | nvarchar(40) | Yes | Ambulance job number. |
-| ArrivedAt | datetimeoffset | No | When it was arrived. |
+| ArrivedAt | datetimeoffset | No link | When it was arrived. |
 | HandedOverAt | datetimeoffset | Yes | When the hospital took over care. |
-| Summary | nvarchar(2000) | No | ISBAR. |
+| Summary | nvarchar(2000) | No link | ISBAR. |
 | ReceivedBy | nvarchar(100) | Yes | User who received it. |
-| RecordedBy | nvarchar(100) | No | User who recorded this. |
+| RecordedBy | nvarchar(100) | No link | User who recorded this. |
 
 - Index: ArrivedAt
 - Index: PatientId
@@ -63,13 +63,13 @@ Patient information: **No link**. Class `SvcItem` in [ServicesModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Code | nvarchar(30) | No | Unique. |
-| Name | nvarchar(150) | No | Name shown on screen. |
-| Unit | nvarchar(20) | No | Unit of measure. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Code | nvarchar(30) | No link | Unique. |
+| Name | nvarchar(150) | No link | Name shown on screen. |
+| Unit | nvarchar(20) | No link | Unit of measure. |
 | Gtin | nvarchar(14) | Yes | GS1 GTIN (8–14 digits) for barcode scanning. |
-| UnitCost | decimal(18,2) | No | Price of one. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| UnitCost | decimal(18,2) | No link | Price of one. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 
 - Index: Gtin
 - Unique: Code
@@ -84,19 +84,19 @@ Patient information: **Yes**. Class `SvcJob` in [ServicesModel.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Number | nvarchar(20) | No | PT-/CL-nnnnnn. |
-| Kind | nvarchar(10) | No | Porter/Cleaning. Values: Porter, Cleaning. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Number | nvarchar(20) | No link | PT-/CL-nnnnnn. |
+| Kind | nvarchar(10) | No link | Porter/Cleaning. Values: Porter, Cleaning. |
 | PatientId | uniqueidentifier | Yes | The patient this row is about (patients.Patients). |
 | BedId | uniqueidentifier | Yes | Bed management bed (cleaning jobs made from a bed left for cleaning). |
-| From | nvarchar(100) | No | Start of the period, or the value before the change. |
+| From | nvarchar(100) | No link | Start of the period, or the value before the change. |
 | To | nvarchar(100) | Yes | End of the period, or the value after the change. |
-| Task | nvarchar(40) | No | Porter: Bed, Wheelchair, Walking, Specimen, Equipment. Cleaning: Discharge clean, Isolation (terminal) clean, Spill, Routine. |
+| Task | nvarchar(40) | No link | Porter: Bed, Wheelchair, Walking, Specimen, Equipment. Cleaning: Discharge clean, Isolation (terminal) clean, Spill, Routine. |
 | Detail | nvarchar(300) | Yes | More detail. |
-| Priority | nvarchar(10) | No | How urgent it is. Values: Routine, Urgent, Emergency. |
-| Status | nvarchar(10) | No | Requested/Assigned/Started/Done/Cancelled. Values: Requested, Assigned, Started, Done, Cancelled. |
-| RequestedAt | datetimeoffset | No | When it was requested. |
-| RequestedBy | nvarchar(100) | No | User who requested it. |
+| Priority | nvarchar(10) | No link | How urgent it is. Values: Routine, Urgent, Emergency. |
+| Status | nvarchar(10) | No link | Requested/Assigned/Started/Done/Cancelled. Values: Requested, Assigned, Started, Done, Cancelled. |
+| RequestedAt | datetimeoffset | No link | When it was requested. |
+| RequestedBy | nvarchar(100) | No link | User who requested it. |
 | AssignedTo | nvarchar(100) | Yes | Staff member it is assigned to. |
 | AssignedAt | datetimeoffset | Yes | When it was assigned. |
 | StartedAt | datetimeoffset | Yes | When it started. |
@@ -118,11 +118,11 @@ Patient information: **No link**. Class `SvcPar` in [ServicesModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| StoreId | uniqueidentifier | No | Link to svc.Stores. |
-| ItemId | uniqueidentifier | No | Unique pair. → svc.Items. |
-| Par | int | No | Quantity the store should hold. |
-| OnHand | int | No | Quantity at the last count. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| StoreId | uniqueidentifier | No link | Link to svc.Stores. |
+| ItemId | uniqueidentifier | No link | Unique pair. → svc.Items. |
+| Par | int | No link | Quantity the store should hold. |
+| OnHand | int | No link | Quantity at the last count. |
 | CountedAt | datetimeoffset | Yes | When it was counted. |
 | CountedBy | nvarchar(100) | Yes | User who counted it. |
 
@@ -139,10 +139,10 @@ Patient information: **No link**. Class `SvcRequisitionLine` in [ServicesModel.c
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| RequisitionId | uniqueidentifier | No | Link to svc.Requisitions. |
-| ItemId | uniqueidentifier | No | Link to svc.Items. |
-| Quantity | int | No | How many. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| RequisitionId | uniqueidentifier | No link | Link to svc.Requisitions. |
+| ItemId | uniqueidentifier | No link | Link to svc.Items. |
+| Quantity | int | No link | How many. |
 | Supplied | int | Yes | Quantity supplied. |
 
 - Index: ItemId
@@ -158,13 +158,13 @@ Patient information: **No link**. Class `SvcRequisition` in [ServicesModel.cs](.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Number | nvarchar(20) | No | RQ-nnnnnn. |
-| StoreId | uniqueidentifier | No | Link to svc.Stores. |
-| Status | nvarchar(12) | No | Requested/Picked/Delivered/Cancelled. Values: Requested, Picked, Delivered, Cancelled. |
-| TopUp | bit | No | True when made from a count (top-up to par). |
-| RequestedAt | datetimeoffset | No | When it was requested. |
-| RequestedBy | nvarchar(100) | No | User who requested it. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Number | nvarchar(20) | No link | RQ-nnnnnn. |
+| StoreId | uniqueidentifier | No link | Link to svc.Stores. |
+| Status | nvarchar(12) | No link | Requested/Picked/Delivered/Cancelled. Values: Requested, Picked, Delivered, Cancelled. |
+| TopUp | bit | No link | True when made from a count (top-up to par). |
+| RequestedAt | datetimeoffset | No link | When it was requested. |
+| RequestedBy | nvarchar(100) | No link | User who requested it. |
 | PickedAt | datetimeoffset | Yes | When it was picked. |
 | PickedBy | nvarchar(100) | Yes | User who picked it. |
 | DeliveredAt | datetimeoffset | Yes | When it was delivered. |
@@ -185,13 +185,13 @@ Patient information: **No link**. Class `SvcSettings` in [ServicesModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No | Primary key. |
-| PorterTargetMinutes | int | No | Target minutes for a porter job. |
-| CleaningTargetMinutes | int | No | Target minutes for a bed clean. |
-| HandoverTargetMinutes | int | No | Target minutes for an ambulance handover. |
-| LastRequisition | int | No | Last requisition number given out. |
-| LastJob | int | No | Last job number given out. |
-| LastTransport | int | No | Last transport number given out. |
+| **Id** (key) | int | No link | Primary key. |
+| PorterTargetMinutes | int | No link | Target minutes for a porter job. |
+| CleaningTargetMinutes | int | No link | Target minutes for a bed clean. |
+| HandoverTargetMinutes | int | No link | Target minutes for an ambulance handover. |
+| LastRequisition | int | No link | Last requisition number given out. |
+| LastJob | int | No link | Last job number given out. |
+| LastTransport | int | No link | Last transport number given out. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 
@@ -205,11 +205,11 @@ Patient information: **No link**. Class `SvcStore` in [ServicesModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Code | nvarchar(20) | No | Unique. |
-| Name | nvarchar(100) | No | Name shown on screen. |
-| IsCentral | bit | No | One. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Code | nvarchar(20) | No link | Unique. |
+| Name | nvarchar(100) | No link | Name shown on screen. |
+| IsCentral | bit | No link | One. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 
 - Unique: Code
 
@@ -223,20 +223,20 @@ Patient information: **Yes**. Class `SvcTransport` in [ServicesModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Number | nvarchar(20) | No | TR-nnnnnn. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| From | nvarchar(150) | No | Start of the period, or the value before the change. |
-| To | nvarchar(150) | No | End of the period, or the value after the change. |
-| Mode | nvarchar(20) | No | Ambulance, wheelchair van and so on. Values: Ambulance, PatientTransport, Taxi, Air, Wheelchair. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Number | nvarchar(20) | No link | TR-nnnnnn. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| From | nvarchar(150) | No link | Start of the period, or the value before the change. |
+| To | nvarchar(150) | No link | End of the period, or the value after the change. |
+| Mode | nvarchar(20) | No link | Ambulance, wheelchair van and so on. Values: Ambulance, PatientTransport, Taxi, Air, Wheelchair. |
 | Needs | nvarchar(200) | Yes | Stretcher, Oxygen, Escort, Wheelchair, Bariatric, Infection precautions (comma separated). |
-| PickupAt | datetimeoffset | No | When the patient is picked up. |
-| Status | nvarchar(12) | No | Requested/Booked/Collected/Arrived/Cancelled. Values: Requested, Booked, Collected, Arrived, Cancelled. |
+| PickupAt | datetimeoffset | No link | When the patient is picked up. |
+| Status | nvarchar(12) | No link | Requested/Booked/Collected/Arrived/Cancelled. Values: Requested, Booked, Collected, Arrived, Cancelled. |
 | Provider | nvarchar(100) | Yes | Company that provides it. |
 | ProviderReference | nvarchar(60) | Yes | The company's booking number. |
 | Notes | nvarchar(500) | Yes | Free-text notes. |
-| RequestedAt | datetimeoffset | No | When it was requested. |
-| RequestedBy | nvarchar(100) | No | User who requested it. |
+| RequestedAt | datetimeoffset | No link | When it was requested. |
+| RequestedBy | nvarchar(100) | No link | User who requested it. |
 | BookedAt | datetimeoffset | Yes | When it was booked. |
 | CollectedAt | datetimeoffset | Yes | When it was collected. |
 | ArrivedAt | datetimeoffset | Yes | When it was arrived. |

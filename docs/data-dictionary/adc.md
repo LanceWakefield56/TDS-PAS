@@ -12,12 +12,12 @@ Patient information: **No link**. Class `Cabinet` in [SmartModel.cs](../../src/M
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Name | nvarchar(200) | No | Name shown on screen. |
-| Ward | nvarchar(200) | No | Ward name. |
-| Vendor | nvarchar(30) | No | Maker of the cabinet; decides how its file is read. Values: Omnicell, Pyxis, Swisslog, Other. |
-| IsRobot | bit | No | True for a pharmacy robot rather than a ward cabinet. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Name | nvarchar(200) | No link | Name shown on screen. |
+| Ward | nvarchar(200) | No link | Ward name. |
+| Vendor | nvarchar(30) | No link | Maker of the cabinet; decides how its file is read. Values: Omnicell, Pyxis, Swisslog, Other. |
+| IsRobot | bit | No link | True for a pharmacy robot rather than a ward cabinet. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 | LastFileAt | datetimeoffset | Yes | When the last file from the cabinet was read. |
 
 - Unique: Name
@@ -32,14 +32,14 @@ Patient information: **No link**. Class `CabinetPocket` in [SmartModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| CabinetId | uniqueidentifier | No | The cabinet. |
-| Pocket | nvarchar(200) | No | Pocket or drawer name on the cabinet. |
-| Medicine | nvarchar(200) | No | Medicine name. |
-| Controlled | bit | No | True for a controlled drug, which needs a witness and a count. |
-| Par | int | No | Level to refill to. |
-| Stock | int | No | Quantity BrightPAS believes is in the pocket. |
-| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| CabinetId | uniqueidentifier | No link | The cabinet. |
+| Pocket | nvarchar(200) | No link | Pocket or drawer name on the cabinet. |
+| Medicine | nvarchar(200) | No link | Medicine name. |
+| Controlled | bit | No link | True for a controlled drug, which needs a witness and a count. |
+| Par | int | No link | Level to refill to. |
+| Stock | int | No link | Quantity BrightPAS believes is in the pocket. |
+| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
 
 - Unique: CabinetId, Pocket
 
@@ -53,21 +53,21 @@ Patient information: **Yes**. Class `CabinetTransaction` in [SmartModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| CabinetId | uniqueidentifier | No | The cabinet. |
-| PocketId | uniqueidentifier | No | The pocket. |
-| Action | nvarchar(30) | No | What was done; see the values. Values: Remove, Return, Waste, Refill, Count. |
-| Quantity | int | No | How many. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| CabinetId | uniqueidentifier | No link | The cabinet. |
+| PocketId | uniqueidentifier | No link | The pocket. |
+| Action | nvarchar(30) | No link | What was done; see the values. Values: Remove, Return, Waste, Refill, Count. |
+| Quantity | int | No link | How many. |
 | PatientId | uniqueidentifier | Yes | The patient this row is about (patients.Patients). |
-| Override | bit | No | True when it was taken without a matching order. |
+| Override | bit | No link | True when it was taken without a matching order. |
 | OverrideReason | nvarchar(500) | Yes | Why a warning was overridden. |
 | Witness | nvarchar(200) | Yes | Second person who witnessed it. |
 | Counted | int | Yes | Quantity the person counted. |
 | Expected | int | Yes | Quantity BrightPAS expected at that moment; a difference is a discrepancy. |
 | ExternalRef | nvarchar(200) | Yes | The cabinet's own transaction number, so a file read twice is stored once. |
-| At | datetimeoffset | No | When it happened. |
-| By | nvarchar(200) | No | User who did it. |
-| Reviewed | bit | No | True once someone has reviewed the override or discrepancy. |
+| At | datetimeoffset | No link | When it happened. |
+| By | nvarchar(200) | No link | User who did it. |
+| Reviewed | bit | No link | True once someone has reviewed the override or discrepancy. |
 | ReviewedBy | nvarchar(200) | Yes | User who reviewed it. |
 | ReviewNote | nvarchar(500) | Yes | What the review found. |
 

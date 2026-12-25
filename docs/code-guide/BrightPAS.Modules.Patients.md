@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Base patients module: demographics, NHI, alerts, documents and patient merge (always licensed – part of the base system).
 
 ## [PatientModel.cs](../../src/Modules/BrightPAS.Modules.Patients/PatientModel.cs)
 

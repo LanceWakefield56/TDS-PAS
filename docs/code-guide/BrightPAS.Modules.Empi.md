@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Enterprise master patient index (0.62.0, ADR 0079). Patient identities held by other systems (another hospital's PAS, a community lab, a GP system, a regional repository) are kept with the system's own number and linked to one BrightPAS patient. Incoming identities are scored against the register (identifier, date of birth, names, sex, postcode, phone); high scores can be linked automatically (off by default), middle scores go to a review list, the rest stay unlinked. A scan finds likely duplicates inside the register and sends them to the merge request with second-person check. Cross-reference look-up answers "who is patient X in system Y". Off unless licensed.
 
 ## [EmpiModel.cs](../../src/Modules/BrightPAS.Modules.Empi/EmpiModel.cs)
 

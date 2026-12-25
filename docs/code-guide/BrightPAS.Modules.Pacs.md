@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Imaging (PACS) (0.37.0, ADR 0050). Stores X-rays and scans (DICOM) linked to patients and episodes (theatre bookings) and shows them in the browser. Images come in by manual upload (files, a ZIP or a whole CD folder) or from a watched network folder; each is matched to a patient by accession number (an imaging request made in BrightPAS) or by NHI/MRN plus date of birth, otherwise it waits in "To match" for a person. Designed so a vendor modality/PACS link (likely GE: DICOM C-STORE and Modality Worklist) can be added later: every route ends in ImagingService.StoreAsync and requests already carry accession numbers and study UIDs for a worklist.
 
 ## [ImagingDicom.cs](../../src/Modules/BrightPAS.Modules.Pacs/ImagingDicom.cs)
 

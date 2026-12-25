@@ -12,13 +12,13 @@ Patient information: **Yes**. Class `PopDone` in [PopulationModel.cs](../../src/
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientId | uniqueidentifier | No | Unique together. → patients.Patients. |
-| Programme | nvarchar(20) | No | Screening or recall programme. |
-| Day | date | No | The day. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientId | uniqueidentifier | No link | Unique together. → patients.Patients. |
+| Programme | nvarchar(20) | No link | Screening or recall programme. |
+| Day | date | No link | The day. |
 | Where | nvarchar(100) | Yes | Where it was done. |
-| At | datetimeoffset | No | When it happened. |
-| By | nvarchar(100) | No | User who did it. |
+| At | datetimeoffset | No link | When it happened. |
+| By | nvarchar(100) | No link | User who did it. |
 
 - Index: PatientId, Programme
 
@@ -32,12 +32,12 @@ Patient information: **Yes**. Class `PopOutreachItem` in [PopulationModel.cs](..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| ListId | uniqueidentifier | No | Link to pop.Lists. |
-| PatientId | uniqueidentifier | No | Unique together. → patients.Patients. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| ListId | uniqueidentifier | No link | Link to pop.Lists. |
+| PatientId | uniqueidentifier | No link | Unique together. → patients.Patients. |
 | Reason | nvarchar(200) | Yes | Reason given by the user. |
-| Status | nvarchar(12) | No | Open/Referred/Resolved. Values: ToContact, Contacted, Booked, Declined, Unreachable. |
-| Attempts | int | No | How many times it has been tried. |
+| Status | nvarchar(12) | No link | Open/Referred/Resolved. Values: ToContact, Contacted, Booked, Declined, Unreachable. |
+| Attempts | int | No link | How many times it has been tried. |
 | Notes | nvarchar(500) | Yes | Free-text notes. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
@@ -55,11 +55,11 @@ Patient information: **No link**. Class `PopOutreachList` in [PopulationModel.cs
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Name | nvarchar(100) | No | Name shown on screen. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Name | nvarchar(100) | No link | Name shown on screen. |
 | Programme | nvarchar(20) | Yes | Screening or recall programme. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
 
 **Rules and history.** **pop.Programmes:** Code (unique), Name, Kind (Screening/FollowUp/Vaccine), Sex (Female/Male/null), MinAge, MaxAge, IntervalMonths, DoneWords, AfterWords, IsActive, UpdatedAt/By. **C** · **pop.Done:** PatientId, Programme, Day, Where, At, By. **R** · **pop.Needs:** PatientId, Need (Housing/Food/Transport/Money/Isolation/Safety/Caring/Other), Status (Open/Referred/Resolved), ReferredTo, Notes, CreatedAt/By, UpdatedAt/By. **R** · **pop.Lists:** Name, Programme, CreatedAt/By. **C** · **pop.Items:** ListId, PatientId (unique together), Reason, Status (ToContact/Contacted/Booked/Declined/Unreachable), Attempts, Notes, UpdatedAt/By. **R**
 
@@ -71,14 +71,14 @@ Patient information: **Yes**. Class `PopNeed` in [PopulationModel.cs](../../src/
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientId | uniqueidentifier | No | Unique together. → patients.Patients. |
-| Need | nvarchar(20) | No | Housing/Food/Transport/Money/Isolation/Safety/Caring/Other. |
-| Status | nvarchar(10) | No | Open/Referred/Resolved. Values: Open, Referred, Resolved. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientId | uniqueidentifier | No link | Unique together. → patients.Patients. |
+| Need | nvarchar(20) | No link | Housing/Food/Transport/Money/Isolation/Safety/Caring/Other. |
+| Status | nvarchar(10) | No link | Open/Referred/Resolved. Values: Open, Referred, Resolved. |
 | ReferredTo | nvarchar(150) | Yes | Service the patient was referred to. |
 | Notes | nvarchar(500) | Yes | Free-text notes. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 
@@ -94,17 +94,17 @@ Patient information: **No link**. Class `PopProgramme` in [PopulationModel.cs](.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Code | nvarchar(20) | No | Unique. |
-| Name | nvarchar(100) | No | Name shown on screen. |
-| Kind | nvarchar(10) | No | Screening/FollowUp/Vaccine. Values: Screening, FollowUp, Vaccine. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Code | nvarchar(20) | No link | Unique. |
+| Name | nvarchar(100) | No link | Name shown on screen. |
+| Kind | nvarchar(10) | No link | Screening/FollowUp/Vaccine. Values: Screening, FollowUp, Vaccine. |
 | Sex | nvarchar(10) | Yes | Female, Male or null for everyone. |
-| MinAge | int | No | Youngest age. |
-| MaxAge | int | No | Oldest age. |
-| IntervalMonths | int | No | Months between checks. |
-| DoneWords | nvarchar(300) | No | Words in a procedure, test or vaccine name that count as "done" (comma separated). |
+| MinAge | int | No link | Youngest age. |
+| MaxAge | int | No link | Oldest age. |
+| IntervalMonths | int | No link | Months between checks. |
+| DoneWords | nvarchar(300) | No link | Words in a procedure, test or vaccine name that count as "done" (comma separated). |
 | AfterWords | nvarchar(300) | Yes | Follow-up only: words in a procedure that start the clock (e.g. "polypectomy"). Empty = everyone in the age range. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 

@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Outpatients and telehealth (0.56.0, ADR 0073). Clinics (specialty, clinician, place, usual visit type), clinic sessions on a date with slot lengths, appointments in person, by video or by phone, arrival and seen times, outcomes (discharge, follow-up in N weeks, waiting list, bed request, referred on), did-not-attend and cancellations, follow-ups that are due, and clinic figures. Video visits use the organisation's own video service through a link template (no video is carried by BrightPAS).
 
 ## [OutpatientService.cs](../../src/Modules/BrightPAS.Modules.Outpatients/OutpatientService.cs)
 

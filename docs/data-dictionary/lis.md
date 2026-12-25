@@ -12,16 +12,16 @@ Patient information: **Yes**. Class `LisOrder` in [LisModel.cs](../../src/Module
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Number | nvarchar(20) | No | Lab number (LB000001…), printed on the specimen label. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Priority | nvarchar(20) | No | Routine/Urgent/Stat. Values: Routine, Urgent, Stat. |
-| Source | nvarchar(20) | No | Where it came from. Values: Inpatient, Outpatient, Emergency, Theatre, External. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Number | nvarchar(20) | No link | Lab number (LB000001…), printed on the specimen label. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Priority | nvarchar(20) | No link | Routine/Urgent/Stat. Values: Routine, Urgent, Stat. |
+| Source | nvarchar(20) | No link | Where it came from. Values: Inpatient, Outpatient, Emergency, Theatre, External. |
 | ClinicalNotes | nvarchar(1000) | Yes | Clinical information for the person doing the work. |
 | Requester | nvarchar(150) | Yes | Clinician who asked. |
-| Status | nvarchar(20) | No | Requested/Collected/Received/Resulted/Authorised/Rejected/Cancelled. Values: Requested, Collected, Received, Resulted, Authorised, Rejected, Cancelled. |
-| RequestedAt | datetimeoffset | No | When it was requested. |
-| RequestedBy | nvarchar(100) | No | User who requested it. |
+| Status | nvarchar(20) | No link | Requested/Collected/Received/Resulted/Authorised/Rejected/Cancelled. Values: Requested, Collected, Received, Resulted, Authorised, Rejected, Cancelled. |
+| RequestedAt | datetimeoffset | No link | When it was requested. |
+| RequestedBy | nvarchar(100) | No link | User who requested it. |
 | CollectedAt | datetimeoffset | Yes | When it was collected. |
 | CollectedBy | nvarchar(100) | Yes | User who collected it. |
 | ReceivedAt | datetimeoffset | Yes | When BrightPAS received it. |
@@ -30,7 +30,7 @@ Patient information: **Yes**. Class `LisOrder` in [LisModel.cs](../../src/Module
 | AuthorisedAt | datetimeoffset | Yes | When it was authorised. |
 | AuthorisedBy | nvarchar(100) | Yes | User who authorised it. |
 | Comment | nvarchar(2000) | Yes | Free-text comment. |
-| Critical | bit | No | True when a result is dangerous and must be phoned. |
+| Critical | bit | No link | True when a result is dangerous and must be phoned. |
 | CriticalToldTo | nvarchar(150) | Yes | Who was told about the critical result. |
 | CriticalToldAt | datetimeoffset | Yes | When they were told. |
 | Amendments | nvarchar(max) | Yes | Time-stamped lines. |
@@ -51,11 +51,11 @@ Patient information: **No link**. Class `LisPanel` in [LisModel.cs](../../src/Mo
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Code | nvarchar(20) | No | Short code that identifies the row to users. |
-| Name | nvarchar(150) | No | Name shown on screen. |
-| TestCodes | nvarchar(1000) | No | Test codes, comma separated. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Code | nvarchar(20) | No link | Short code that identifies the row to users. |
+| Name | nvarchar(150) | No link | Name shown on screen. |
+| TestCodes | nvarchar(1000) | No link | Test codes, comma separated. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 
 - Unique: Code
 
@@ -67,16 +67,16 @@ Patient information: **No link**. Class `LisQc` in [LisModel.cs](../../src/Modul
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| TestId | uniqueidentifier | No | Link to lis.Tests. |
-| Level | nvarchar(20) | No | Control level. |
-| Target | decimal(14,4) | No | Expected value. |
-| Sd | decimal(14,4) | No | Standard deviation. |
-| Value | decimal(14,4) | No | The value. |
-| Outcome | nvarchar(10) | No | Pass/Warn/Fail. Values: Pass, Warn, Fail. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| TestId | uniqueidentifier | No link | Link to lis.Tests. |
+| Level | nvarchar(20) | No link | Control level. |
+| Target | decimal(14,4) | No link | Expected value. |
+| Sd | decimal(14,4) | No link | Standard deviation. |
+| Value | decimal(14,4) | No link | The value. |
+| Outcome | nvarchar(10) | No link | Pass/Warn/Fail. Values: Pass, Warn, Fail. |
 | Note | nvarchar(300) | Yes | Free-text note. |
-| At | datetimeoffset | No | When it happened. |
-| By | nvarchar(100) | No | User who did it. |
+| At | datetimeoffset | No link | When it happened. |
+| By | nvarchar(100) | No link | User who did it. |
 
 - Index: TestId, At
 
@@ -90,11 +90,11 @@ Patient information: **No link**. Class `LisRange` in [LisModel.cs](../../src/Mo
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| TestId | uniqueidentifier | No | Link to lis.Tests. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| TestId | uniqueidentifier | No link | Link to lis.Tests. |
 | Sex | nvarchar(1) | Yes | "F", "M" or null for both. |
-| AgeFromYears | int | No | Youngest age. |
-| AgeToYears | int | No | Up to but not including this age; 0 = no upper age. |
+| AgeFromYears | int | No link | Youngest age. |
+| AgeToYears | int | No link | Up to but not including this age; 0 = no upper age. |
 | Low | decimal(14,4) | Yes | Lower limit of normal. |
 | High | decimal(14,4) | Yes | Upper limit of normal. |
 | CriticalLow | decimal(14,4) | Yes | Phone at or below this value. |
@@ -110,9 +110,9 @@ Patient information: **Yes**. Class `LisResult` in [LisModel.cs](../../src/Modul
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| OrderId | uniqueidentifier | No | Link to lis.Orders. |
-| TestId | uniqueidentifier | No | Unique per order. → lis.Tests. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| OrderId | uniqueidentifier | No link | Link to lis.Orders. |
+| TestId | uniqueidentifier | No link | Unique per order. → lis.Tests. |
 | Value | decimal(14,4) | Yes | The value. |
 | Text | nvarchar(2000) | Yes | The wording. |
 | Flag | nvarchar(4) | Yes | N, L, H, LL (critical low), HH (critical high); empty for text results. |
@@ -134,11 +134,11 @@ Patient information: **No link**. Class `LisSettings` in [LisModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No | Primary key. |
-| NextNumber | int | No | The next reference number to hand out. |
-| RequireQc | bit | No | Results for a test can only be authorised after a passing QC run for that test today (off by default). |
-| UrgentHours | int | No | Target hours for urgent orders. |
-| StatHours | int | No | Target hours for stat orders. |
+| **Id** (key) | int | No link | Primary key. |
+| NextNumber | int | No link | The next reference number to hand out. |
+| RequireQc | bit | No link | Results for a test can only be authorised after a passing QC run for that test today (off by default). |
+| UrgentHours | int | No link | Target hours for urgent orders. |
+| StatHours | int | No link | Target hours for stat orders. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 
@@ -152,21 +152,21 @@ Patient information: **No link**. Class `LisTest` in [LisModel.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Code | nvarchar(20) | No | Unique. |
-| Name | nvarchar(150) | No | Name shown on screen. |
-| Department | nvarchar(40) | No | Laboratory department. |
-| Specimen | nvarchar(40) | No | Specimen needed. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Code | nvarchar(20) | No link | Unique. |
+| Name | nvarchar(150) | No link | Name shown on screen. |
+| Department | nvarchar(40) | No link | Laboratory department. |
+| Specimen | nvarchar(40) | No link | Specimen needed. |
 | Container | nvarchar(60) | Yes | Tube or container. |
-| IsText | bit | No | A text result (e.g. a culture) instead of a number. |
+| IsText | bit | No link | A text result (e.g. a culture) instead of a number. |
 | Unit | nvarchar(30) | Yes | Unit of measure. |
-| Decimals | int | No | Decimal places shown. |
+| Decimals | int | No link | Decimal places shown. |
 | RefLow | decimal(14,4) | Yes | Lower limit of normal. |
 | RefHigh | decimal(14,4) | Yes | Upper limit of normal. |
 | CriticalLow | decimal(14,4) | Yes | Phone at or below this value. |
 | CriticalHigh | decimal(14,4) | Yes | Phone at or above this value. |
-| TurnaroundHours | int | No | Usual hours to a result. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| TurnaroundHours | int | No link | Usual hours to a result. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 | DeltaPercent | decimal(7,2) | Yes | 0.80: flag a result that changed by more than this percentage since the patient's last authorised result (delta check); null = no check. |
 
 - Unique: Code

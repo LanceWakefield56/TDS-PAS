@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+TDS's own messaging engine (spec 6.2, ADR 0021): every interface, one encrypted message store, queues with retry and dead letters, routes with versioned mappings and translation tables, monitoring and alerts. Built so it can later run on its own server (PAS-INT).
 
 ## [Assist.cs](../../src/Modules/BrightPAS.Modules.Messaging/Assist.cs)
 

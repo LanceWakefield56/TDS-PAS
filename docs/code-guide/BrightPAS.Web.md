@@ -45,7 +45,7 @@ The web app: API endpoints, background workers, PDFs, security, links between mo
 | Name | Kind | Note |
 |---|---|---|
 | AgedCareEndpoints | class | Aged care and rehabilitation (0.91.0, ADR 0108): /api/agedcare and /api/rehab. |
-| AgedCareEndpoints.ImportBody | record | Request body for POST /api/agedcare/import. |
+| AgedCareEndpoints.ImportBody | record | Apply = false checks the file and saves nothing. |
 | AgedCareEndpoints.OutcomesDownload | record | Request body for POST /api/rehab/outcomes/download. |
 
 ## [Api/AnalyticsEndpoints.cs](../../src/Platform/BrightPAS.Web/Api/AnalyticsEndpoints.cs)

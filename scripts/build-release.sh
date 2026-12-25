@@ -10,6 +10,10 @@ echo "== Source style"
 dotnet restore BrightPAS.slnx --nologo -v q
 dotnet format whitespace BrightPAS.slnx --verify-no-changes --no-restore >/dev/null || { echo "Release stopped: run dotnet format whitespace BrightPAS.slnx" >&2; exit 1; }
 
+echo "== Notes for developers and data dictionary (every build, see docs/developer-guide.md section 4)"
+./scripts/generate-docs.sh check || { echo "Release stopped: add the notes listed above, then run scripts/generate-docs.sh." >&2; exit 1; }
+dotnet run --project tools/BrightPAS.DocGen -- excel "$OUT/BrightPAS-Data-Dictionary-$VERSION.xlsx"
+
 echo "== Dependency check (known vulnerabilities fail the release)"
 dotnet restore BrightPAS.slnx --nologo -v q
 if dotnet list BrightPAS.slnx package --vulnerable --include-transitive 2>&1 | grep -q "has the following vulnerable packages"; then

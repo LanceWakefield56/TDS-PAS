@@ -12,33 +12,33 @@ Patient information: **Yes**. Class `DrgEpisode` in [DrgModel.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Source | nvarchar(10) | No | coding, manual or file. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Source | nvarchar(10) | No link | coding, manual or file. |
 | SourceId | uniqueidentifier | Yes | Coded episode id when it came from Coding. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Reference | nvarchar(40) | No | Reference given by the other party. |
-| AdmissionDate | date | No | Date of admission. |
-| DischargeDate | date | No | Date of discharge. |
-| Sex | nvarchar(1) | No | M, F or U. |
-| AgeYears | int | No | Age in years on admission. |
-| Separation | nvarchar(10) | No | Home, Transfer, Died, Other. |
-| PrincipalDiagnosis | nvarchar(10) | No | Main diagnosis code. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Reference | nvarchar(40) | No link | Reference given by the other party. |
+| AdmissionDate | date | No link | Date of admission. |
+| DischargeDate | date | No link | Date of discharge. |
+| Sex | nvarchar(1) | No link | M, F or U. |
+| AgeYears | int | No link | Age in years on admission. |
+| Separation | nvarchar(10) | No link | Home, Transfer, Died, Other. |
+| PrincipalDiagnosis | nvarchar(10) | No link | Main diagnosis code. |
 | OtherDiagnoses | nvarchar(400) | Yes | Other diagnosis codes. |
 | Procedures | nvarchar(400) | Yes | Codes without dots, ; separated. |
-| State | nvarchar(12) | No | ToGroup/Grouped/Ungroupable. Values: ToGroup, Grouped, Ungroupable. |
+| State | nvarchar(12) | No link | ToGroup/Grouped/Ungroupable. Values: ToGroup, Grouped, Ungroupable. |
 | VersionId | uniqueidentifier | Yes | Grouper version used. |
 | DrgCode | nvarchar(10) | Yes | The DRG given. |
 | DrgTitle | nvarchar(200) | Yes | Name of the DRG. |
 | Mdc | nvarchar(10) | Yes | Major diagnostic category. |
-| Los | int | No | Length of stay in days. |
+| Los | int | No link | Length of stay in days. |
 | Band | nvarchar(10) | Yes | SameDay/ShortStay/Inlier/LongStay. Values: SameDay, ShortStay, Inlier, LongStay. |
 | Weight | decimal(8,4) | Yes | Cost weight. |
 | Funding | decimal(12,2) | Yes | Funding worked out from the weight. |
 | Trace | nvarchar(1000) | Yes | How the DRG was reached (rule, complications, outlier sums). |
 | GroupedBy | nvarchar(100) | Yes | "external" when the result came from an official grouper's file. |
 | GroupedAt | datetimeoffset | Yes | When it was grouped. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
 
 - Index: PatientId
 - Index: State, DischargeDate
@@ -54,17 +54,17 @@ Patient information: **No link**. Class `DrgGroup` in [DrgModel.cs](../../src/Mo
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| VersionId | uniqueidentifier | No | Link to drg.Versions. |
-| Code | nvarchar(10) | No | Unique per version. |
-| Title | nvarchar(200) | No | Title shown on screen. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| VersionId | uniqueidentifier | No link | Link to drg.Versions. |
+| Code | nvarchar(10) | No link | Unique per version. |
+| Title | nvarchar(200) | No link | Title shown on screen. |
 | Mdc | nvarchar(10) | Yes | Major diagnostic category. |
-| Weight | decimal(8,4) | No | Cost weight. |
+| Weight | decimal(8,4) | No link | Cost weight. |
 | SameDayWeight | decimal(8,4) | Yes | Weight for a same-day episode, when the version has one. |
-| Alos | decimal(6,2) | No | Average length of stay in days. |
-| LowTrim | int | No | Stays shorter than this (days) are short-stay outliers. |
-| HighTrim | int | No | Stays longer than this (days) are long-stay outliers. |
-| PerDiem | decimal(8,4) | No | Weight added for each day past the high trim point. |
+| Alos | decimal(6,2) | No link | Average length of stay in days. |
+| LowTrim | int | No link | Stays shorter than this (days) are short-stay outliers. |
+| HighTrim | int | No link | Stays longer than this (days) are long-stay outliers. |
+| PerDiem | decimal(8,4) | No link | Weight added for each day past the high trim point. |
 
 - Unique: VersionId, Code
 
@@ -78,14 +78,14 @@ Patient information: **No link**. Class `DrgRule` in [DrgModel.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| VersionId | uniqueidentifier | No | Link to drg.Versions. |
-| Sequence | int | No | First match wins. |
-| DrgCode | nvarchar(10) | No | DRG given when the rule matches. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| VersionId | uniqueidentifier | No link | Link to drg.Versions. |
+| Sequence | int | No link | First match wins. |
+| DrgCode | nvarchar(10) | No link | DRG given when the rule matches. |
 | Diagnoses | nvarchar(1000) | Yes | Principal diagnosis code starts (comma separated); blank = any. |
 | Procedures | nvarchar(1000) | Yes | Any procedure starting with one of these (comma separated); blank = none needed. |
 | Complications | nvarchar(1000) | Yes | Additional diagnoses that count as complications (comma separated code starts). |
-| MinComplications | int | No | At least this many complication codes among the other diagnoses. |
+| MinComplications | int | No link | At least this many complication codes among the other diagnoses. |
 | AgeFrom | int | Yes | Youngest age the rule matches. |
 | AgeTo | int | Yes | Oldest age the rule matches. |
 
@@ -101,7 +101,7 @@ Patient information: **No link**. Class `DrgSettings` in [DrgModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No | Primary key. |
+| **Id** (key) | int | No link | Primary key. |
 | ActiveVersionId | uniqueidentifier | Yes | Grouper version used for new episodes. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
@@ -116,14 +116,14 @@ Patient information: **No link**. Class `DrgVersion` in [DrgModel.cs](../../src/
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Code | nvarchar(30) | No | Unique, e.g. AR-DRG 11.0. |
-| Name | nvarchar(150) | No | Name shown on screen. |
-| Country | nvarchar(2) | No | Country. |
-| Currency | nvarchar(3) | No | Currency code, for example NZD. |
-| BasePrice | decimal(12,2) | No | Price for one cost weight (national efficient price, base rate or case-weighted price). |
-| IsDemo | bit | No | Illustrative demo table – not an official grouper. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Code | nvarchar(30) | No link | Unique, e.g. AR-DRG 11.0. |
+| Name | nvarchar(150) | No link | Name shown on screen. |
+| Country | nvarchar(2) | No link | Country. |
+| Currency | nvarchar(3) | No link | Currency code, for example NZD. |
+| BasePrice | decimal(12,2) | No link | Price for one cost weight (national efficient price, base rate or case-weighted price). |
+| IsDemo | bit | No link | Illustrative demo table – not an official grouper. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
 
 - Unique: Code

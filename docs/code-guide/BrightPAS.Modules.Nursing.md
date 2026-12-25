@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Nursing workforce and ward care (0.39.0, ADR 0055). For the nurse in charge of a day-surgery unit: how many nurses each part of the day needs (worked out from the theatre lists) against who is rostered and their current skills; a shift handover sheet; nursing pathways per procedure with variances; patient food and drink orders and the kitchen sheet; expected discharge times, discharge delays and day capacity; staff training, competencies and confidential staff health; and equipment lent to patients. BrightPAS suggests numbers; the nurse in charge decides.
 
 ## [CareTeamModel.cs](../../src/Modules/BrightPAS.Modules.Nursing/CareTeamModel.cs)
 

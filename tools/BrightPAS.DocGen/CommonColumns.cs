@@ -173,9 +173,21 @@ public static class CommonColumns
     /// <summary>Verbs used in pairs such as DecidedAt and DecidedBy, with the words to print.</summary>
     private static readonly Dictionary<string, string> Verbs = new(StringComparer.Ordinal)
     {
-        ["Seen"] = "the patient was seen", ["Taken"] = "it was taken", ["Left"] = "the patient left", ["Did"] = "it was done", ["Given"] = "it was given",
-        ["Found"] = "it was found", ["Read"] = "it was read", ["Drawn"] = "it was drawn", ["Withdrawn"] = "it was withdrawn", ["Paid"] = "it was paid",
-        ["Sold"] = "it was sold", ["Done"] = "it was done", ["Set"] = "it was set", ["Told"] = "they were told", ["Known"] = "it became known",
+        ["Seen"] = "the patient was seen",
+        ["Taken"] = "it was taken",
+        ["Left"] = "the patient left",
+        ["Did"] = "it was done",
+        ["Given"] = "it was given",
+        ["Found"] = "it was found",
+        ["Read"] = "it was read",
+        ["Drawn"] = "it was drawn",
+        ["Withdrawn"] = "it was withdrawn",
+        ["Paid"] = "it was paid",
+        ["Sold"] = "it was sold",
+        ["Done"] = "it was done",
+        ["Set"] = "it was set",
+        ["Told"] = "they were told",
+        ["Known"] = "it became known",
     };
 
     /// <summary>The shared description for a column name, or null when the column needs its own note.</summary>

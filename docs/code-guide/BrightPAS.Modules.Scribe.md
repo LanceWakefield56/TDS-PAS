@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+BrightPAS Scribe (spec 7.22, ADR 0028): AI dictation in free-text fields and an ambient scribe that records a consultation (with consent), transcribes it and drafts a note from a TDS-approved template. Drafts only – a clinician reviews and signs. The speech engine and drafting engine are pluggable (on site or cloud, with de-identification for cloud). Medow Health can be chosen instead (spec 7.17).
 
 ## [AudioStore.cs](../../src/Modules/BrightPAS.Modules.Scribe/AudioStore.cs)
 

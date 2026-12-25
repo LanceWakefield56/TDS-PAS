@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Online payments and statements (0.30.0, ADR 0043). Staff send a patient a secret payment link for an invoice (or a statement covering all their self-funded invoices). The patient opens it on any device, confirms their date of birth, sees what is owing and pays by card on the payment provider's own hosted page (Windcave), so card numbers never touch BrightPAS. The result is checked with the provider server-to-server and the payment is recorded on the invoice(s) through Billing, oldest first. Statements: Finance prepares a run of statements for every patient with a self-funded balance; each goes by email/SMS (with a payment link) or is printed for posting. Simulator provider for training and the robot.
 
 ## [AutomationService.cs](../../src/Modules/BrightPAS.Modules.Payments/AutomationService.cs)
 

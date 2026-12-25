@@ -12,8 +12,8 @@ Patient information: **No link**. Class `RrCounter` in [EngagementModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No | Primary key. |
-| Next | int | No | The next reference number to hand out. |
+| **Id** (key) | int | No link | Primary key. |
+| Next | int | No link | The next reference number to hand out. |
 
 ## rr.Items
 
@@ -23,11 +23,11 @@ Patient information: **Yes**. Class `RecordItem` in [EngagementModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| RequestId | uniqueidentifier | No | The record request. |
-| DocumentId | uniqueidentifier | No | The document. |
-| Title | nvarchar(200) | No | Title shown on screen. |
-| Include | bit | No | True when it will be released. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| RequestId | uniqueidentifier | No link | The record request. |
+| DocumentId | uniqueidentifier | No link | The document. |
+| Title | nvarchar(200) | No link | Title shown on screen. |
+| Include | bit | No link | True when it will be released. |
 | WithholdPages | nvarchar(100) | Yes | Pages withheld, e.g. "2, 5-6" (blank = none). |
 | WithholdReason | nvarchar(500) | Yes | Why it is held back. |
 
@@ -43,27 +43,27 @@ Patient information: **Yes**. Class `RecordRequest` in [EngagementModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Number | nvarchar(20) | No | Reference number shown to users. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| RequesterType | nvarchar(15) | No | Lawyer, police and so on. Values: Lawyer, Police, Insurer, Acc, Coroner, OtherProvider, Employer, Other. |
-| RequesterName | nvarchar(150) | No | Name of the requester. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Number | nvarchar(20) | No link | Reference number shown to users. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| RequesterType | nvarchar(15) | No link | Lawyer, police and so on. Values: Lawyer, Police, Insurer, Acc, Coroner, OtherProvider, Employer, Other. |
+| RequesterName | nvarchar(150) | No link | Name of the requester. |
 | Organisation | nvarchar(150) | Yes | Name of the organisation. |
 | Contact | nvarchar(200) | Yes | How to reach them. |
-| Authority | nvarchar(15) | No | Legal reason; see the values. Values: PatientConsent, Warrant, Statutory, CourtOrder, Other. |
+| Authority | nvarchar(15) | No link | Legal reason; see the values. Values: PatientConsent, Warrant, Statutory, CourtOrder, Other. |
 | AuthorityRef | nvarchar(100) | Yes | Number of the warrant, order or consent. |
-| Scope | nvarchar(1000) | No | What they asked for. |
-| ReceivedOn | date | No | Date it was received. |
-| DueOn | date | No | Date it is due. |
-| Status | nvarchar(12) | No | Where the record is in its life; see the values. Values: Received, Checking, AwaitingFee, Ready, Released, Refused, Withdrawn. |
-| Fee | decimal(10,2) | No | Fee charged. |
-| FeePaid | bit | No | True when the fee is paid. |
+| Scope | nvarchar(1000) | No link | What they asked for. |
+| ReceivedOn | date | No link | Date it was received. |
+| DueOn | date | No link | Date it is due. |
+| Status | nvarchar(12) | No link | Where the record is in its life; see the values. Values: Received, Checking, AwaitingFee, Ready, Released, Refused, Withdrawn. |
+| Fee | decimal(10,2) | No link | Fee charged. |
+| FeePaid | bit | No link | True when the fee is paid. |
 | PaidOn | date | Yes | Date it was paid. |
 | RefusalReason | nvarchar(1000) | Yes | Why it was refused. |
 | ReleasedAt | datetimeoffset | Yes | When it was released. |
 | ReleasedBy | nvarchar(100) | Yes | User who released it. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
 | CheckedBy | nvarchar(100) | Yes | User who checked it. |
 
 - Index: PatientId

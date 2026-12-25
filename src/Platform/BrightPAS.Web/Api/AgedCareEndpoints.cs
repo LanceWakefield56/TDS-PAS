@@ -12,19 +12,23 @@ namespace BrightPAS.Web.Api;
 /// <summary>Aged care and rehabilitation (0.91.0, ADR 0108): /api/agedcare and /api/rehab.</summary>
 public static class AgedCareEndpoints
 {
+    // Endpoints only check the shape of the request (enum values, missing lists) and call the service, which holds every rule.
+    // Problems go back as 400 { errors: [...] }; the screens show them through errText() in api.ts.
     private static string Me(ClaimsPrincipal u) => u.Identity!.Name!;
     private static IResult Done(string e) => Results.BadRequest(new { errors = new[] { e } });
     private static IResult Done(IReadOnlyList<string> e) => e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
     private static IResult Made(Guid? id, IReadOnlyList<string> e) => id is { } i ? Results.Ok(new { id = i }) : Results.BadRequest(new { errors = e });
+    /// <summary>Quotes a CSV cell.</summary>
     private static string Q(string? s) => "\"" + (s ?? "").Replace("\"", "'", StringComparison.Ordinal) + "\"";
 
-    /// <summary>Request body for POST /api/agedcare/import.</summary>
+    /// <summary>Apply = false checks the file and saves nothing.</summary>
     public sealed record ImportBody(string? Text, bool Apply);
     /// <summary>Request body for POST /api/rehab/outcomes/download.</summary>
     public sealed record OutcomesDownload(DateOnly? From, DateOnly? To, ExportOptions? Export);
 
     public static void MapAgedCareEndpoints(this IEndpointRouteBuilder app)
     {
+        // Licence "agedcare". Each address also names its permission; EndpointSecurityTests fails if one is missing.
         var g = app.MapGroup("/api/agedcare").RequireModule(AgedCareModule.Id);
         g.MapGet("/", async (bool? left, AgedCareService svc) => Results.Ok(await svc.ListAsync(left ?? false))).RequireAuthorization(Permissions.AgeAny);
         g.MapGet("/summary", async (AgedCareService svc) => Results.Ok(await svc.SummaryAsync())).RequireAuthorization(Permissions.AgeAny);
@@ -63,6 +67,7 @@ public static class AgedCareEndpoints
         g.MapGet("/settings", async (AgedCareService svc) => Results.Ok(await svc.SettingsAsync())).RequireAuthorization(Permissions.AgeAny);
         g.MapPost("/settings", async (AgedCareSettings e, ClaimsPrincipal u, AgedCareService svc) => Done(await svc.SaveSettingsAsync(e, Me(u)))).RequireAuthorization(Permissions.AgeManage);
 
+        // Licence "rehab".
         var r = app.MapGroup("/api/rehab").RequireModule(RehabModule.Id);
         r.MapGet("/", async (bool? ended, RehabService svc) => Results.Ok(await svc.ListAsync(ended ?? false))).RequireAuthorization(Permissions.RehAny);
         r.MapGet("/{id:guid}", async (Guid id, ClaimsPrincipal u, RehabService svc) => await svc.GetAsync(id, Me(u)) is { } d ? Results.Ok(d) : Results.NotFound()).RequireAuthorization(Permissions.RehAny);
@@ -93,6 +98,7 @@ public static class AgedCareEndpoints
             var t = to ?? NzTime.Today(clock);
             return Results.Ok(await svc.OutcomesAsync(from ?? t.AddMonths(-12), t));
         }).RequireAuthorization(Permissions.RehManage);
+        // SecureExportService applies the hospital's export rules (encryption, audit).
         r.MapPost("/outcomes/download", async (OutcomesDownload b, ClaimsPrincipal u, RehabService svc, SecureExportService export, TimeProvider clock) =>
         {
             var t = b.To ?? NzTime.Today(clock);

@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Procedure estimates (0.21.0, ADR 0034): TDS's patient cost-estimate builder, moved in from the standalone "TDS Estimates" app (v1.5). Procedure price list per specialty (facility, anaesthetist, consumables, special package prices), surgeon fees per procedure and surgeon, add-ons ("surgeon" add-ons add to the surgeon fee, "all-in" add-ons print as their own line; add-ons already included in a procedure can't be charged twice), extended theatre time, "if required" lines, templates, warnings, the printed estimate (PDF), email with a hold period and right-patient checks, the Incisive scans export and the pricing/stock spreadsheet imports with scheduled price changes.
 
 ## [EstimateCalculator.cs](../../src/Modules/BrightPAS.Modules.Estimates/EstimateCalculator.cs)
 

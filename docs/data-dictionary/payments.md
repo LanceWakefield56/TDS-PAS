@@ -12,12 +12,12 @@ Patient information: **Yes**. Class `PaymentAllocation` in [PaymentsModel.cs](..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| OnlinePaymentId | uniqueidentifier | No | Link to payments.Payments. |
-| InvoiceId | uniqueidentifier | No | Link to billing.Documents. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| OnlinePaymentId | uniqueidentifier | No link | Link to payments.Payments. |
+| InvoiceId | uniqueidentifier | No link | Link to billing.Documents. |
 | InvoiceNumber | nvarchar(30) | Yes | Invoice number. |
-| Amount | decimal(12,2) | No | Amount of money or quantity, in the unit the table uses. |
-| Refunded | decimal(12,2) | No | How much of this allocation has been refunded (and taken off the invoice). |
+| Amount | decimal(12,2) | No link | Amount of money or quantity, in the unit the table uses. |
+| Refunded | decimal(12,2) | No link | How much of this allocation has been refunded (and taken off the invoice). |
 
 - Index: InvoiceId
 - Index: OnlinePaymentId
@@ -32,18 +32,18 @@ Patient information: **Yes**. Class `PayLink` in [PaymentsModel.cs](../../src/Mo
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
 | InvoiceId | uniqueidentifier | Yes | Link to billing.Documents. |
 | StatementId | uniqueidentifier | Yes | The statement being paid. |
 | PlanId | uniqueidentifier | Yes | A payment plan link (0.32.0): covers the plan's invoices; the instalment amount is suggested. |
-| TokenHash | nvarchar(64) | No | Unique. |
-| Status | nvarchar(20) | No | Open/Paid/Cancelled. Values: Open, Paid, Cancelled. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
-| ExpiresAt | datetimeoffset | No | When it stops being valid. |
+| TokenHash | nvarchar(64) | No link | Unique. |
+| Status | nvarchar(20) | No link | Open/Paid/Cancelled. Values: Open, Paid, Cancelled. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| ExpiresAt | datetimeoffset | No link | When it stops being valid. |
 | LastOpenedAt | datetimeoffset | Yes | When the patient last opened it. |
-| FailedAttempts | int | No | Wrong tries since the last success. |
+| FailedAttempts | int | No link | Wrong tries since the last success. |
 | LockedUntil | datetimeoffset | Yes | Locked until this time after too many wrong tries. |
 | CancelledAt | datetimeoffset | Yes | When it was cancelled. |
 | CancelledBy | nvarchar(100) | Yes | User who cancelled it. |
@@ -64,14 +64,14 @@ Patient information: **Yes**. Class `OverdueNotice` in [PaymentsModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| InvoiceId | uniqueidentifier | No | Link to billing.Documents. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| InvoiceId | uniqueidentifier | No link | Link to billing.Documents. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
 | InvoiceNumber | nvarchar(30) | Yes | Invoice number. |
-| Stage | int | No | Which reminder in the series. |
-| Balance | decimal(12,2) | No | Amount owing at the time. |
-| SentAt | datetimeoffset | No | When it was sent. |
-| Messages | int | No | How many messages were queued (0 = no consent or no valid address – nothing sent). |
+| Stage | int | No link | Which reminder in the series. |
+| Balance | decimal(12,2) | No link | Amount owing at the time. |
+| SentAt | datetimeoffset | No link | When it was sent. |
+| Messages | int | No link | How many messages were queued (0 = no consent or no valid address – nothing sent). |
 
 - Index: PatientId
 - Index: SentAt
@@ -87,23 +87,23 @@ Patient information: **Yes**. Class `OnlinePayment` in [PaymentsModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PayLinkId | uniqueidentifier | No | Link to payments.Links. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Amount | decimal(12,2) | No | Amount of money or quantity, in the unit the table uses. |
-| Status | nvarchar(20) | No | Started/Approved/Declined/Cancelled/Failed. Values: Started, Approved, Declined, Cancelled, Failed. |
-| Provider | nvarchar(20) | No | Payment company. Values: Off, Simulator, Windcave. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PayLinkId | uniqueidentifier | No link | Link to payments.Links. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Amount | decimal(12,2) | No link | Amount of money or quantity, in the unit the table uses. |
+| Status | nvarchar(20) | No link | Started/Approved/Declined/Cancelled/Failed. Values: Started, Approved, Declined, Cancelled, Failed. |
+| Provider | nvarchar(20) | No link | Payment company. Values: Off, Simulator, Windcave. |
 | SessionId | nvarchar(100) | Yes | The provider's session id (Windcave) or a simulator id. |
 | TransactionId | nvarchar(100) | Yes | The provider's transaction id (needed to refund through Windcave). |
-| Refunded | decimal(12,2) | No | Total refunded to the card so far (0.32.0). |
-| MerchantReference | nvarchar(64) | No | Unique. |
+| Refunded | decimal(12,2) | No link | Total refunded to the card so far (0.32.0). |
+| MerchantReference | nvarchar(64) | No link | Unique. |
 | CardType | nvarchar(30) | Yes | Card brand. |
 | Last4 | nvarchar(4) | Yes | Last four digits of the card; no more is ever stored. |
 | AuthCode | nvarchar(20) | Yes | Bank authorisation code. |
 | ResponseText | nvarchar(300) | Yes | Answer from the payment company. |
-| StartedAt | datetimeoffset | No | When it started. |
+| StartedAt | datetimeoffset | No link | When it started. |
 | CompletedAt | datetimeoffset | Yes | When it was finished. |
-| NeedsAttention | bit | No | Money was taken but could not all be applied to invoices (e.g. paid at the desk meanwhile): Finance must refund or apply it. |
+| NeedsAttention | bit | No link | Money was taken but could not all be applied to invoices (e.g. paid at the desk meanwhile): Finance must refund or apply it. |
 | AttentionReason | nvarchar(500) | Yes | Why staff must look at it. |
 | ResolvedAt | datetimeoffset | Yes | When it was resolved. |
 | ResolvedBy | nvarchar(100) | Yes | User who resolved it. |
@@ -125,9 +125,9 @@ Patient information: **Yes**. Class `PlanInvoice` in [PaymentsModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PlanId | uniqueidentifier | No | Link to payments.Plans. |
-| InvoiceId | uniqueidentifier | No | Link to billing.Documents. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PlanId | uniqueidentifier | No link | Link to payments.Plans. |
+| InvoiceId | uniqueidentifier | No link | Link to billing.Documents. |
 
 - Index: InvoiceId
 - Unique: PlanId, InvoiceId
@@ -142,18 +142,18 @@ Patient information: **Yes**. Class `PaymentPlan` in [PaymentsModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Number | nvarchar(20) | No | Unique, PP000001. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Total | decimal(12,2) | No | Total amount. |
-| Instalment | decimal(12,2) | No | Amount of each payment. |
-| Frequency | nvarchar(20) | No | Weekly/Fortnightly/Monthly. Values: Weekly, Fortnightly, Monthly. |
-| FirstDue | date | No | Date of the first payment. |
-| PaidAtStart | decimal(12,2) | No | What had already been paid on the plan's invoices when the plan began. |
-| Status | nvarchar(20) | No | Active/Completed/Cancelled. Values: Active, Completed, Cancelled. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Number | nvarchar(20) | No link | Unique, PP000001. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Total | decimal(12,2) | No link | Total amount. |
+| Instalment | decimal(12,2) | No link | Amount of each payment. |
+| Frequency | nvarchar(20) | No link | Weekly/Fortnightly/Monthly. Values: Weekly, Fortnightly, Monthly. |
+| FirstDue | date | No link | Date of the first payment. |
+| PaidAtStart | decimal(12,2) | No link | What had already been paid on the plan's invoices when the plan began. |
+| Status | nvarchar(20) | No link | Active/Completed/Cancelled. Values: Active, Completed, Cancelled. |
 | Note | nvarchar(300) | Yes | Free-text note. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
 | EndedAt | datetimeoffset | Yes | When it ended. |
 | EndedBy | nvarchar(100) | Yes | User who ended it. |
 | EndReason | nvarchar(300) | Yes | Why it ended. |
@@ -172,19 +172,19 @@ Patient information: **Yes**. Class `Refund` in [PaymentsModel.cs](../../src/Mod
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Number | nvarchar(20) | No | Unique, RF000001. |
-| OnlinePaymentId | uniqueidentifier | No | Link to payments.Payments. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Amount | decimal(12,2) | No | Amount of money or quantity, in the unit the table uses. |
-| FromUnapplied | decimal(12,2) | No | Part of the refund that came from money never applied to an invoice. |
-| Reason | nvarchar(300) | No | Reason given by the user. |
-| Status | nvarchar(20) | No | Done/Failed. Values: Done, Failed. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Number | nvarchar(20) | No link | Unique, RF000001. |
+| OnlinePaymentId | uniqueidentifier | No link | Link to payments.Payments. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Amount | decimal(12,2) | No link | Amount of money or quantity, in the unit the table uses. |
+| FromUnapplied | decimal(12,2) | No link | Part of the refund that came from money never applied to an invoice. |
+| Reason | nvarchar(300) | No link | Reason given by the user. |
+| Status | nvarchar(20) | No link | Done/Failed. Values: Done, Failed. |
 | ProviderReference | nvarchar(100) | Yes | Payment company's reference. |
 | Error | nvarchar(300) | Yes | Error message, if it failed. |
 | AppliedTo | nvarchar(500) | Yes | Which invoices it was taken off, e.g. "INV-000123 $20.00". |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
 
 - Index: OnlinePaymentId
 - Index: PatientId
@@ -200,12 +200,12 @@ Patient information: **No link**. Class `StatementRun` in [PaymentsModel.cs](../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| StatementDate | date | No | Date on the statements. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
-| Count | int | No | Number of statements. |
-| Total | decimal(12,2) | No | Total amount. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| StatementDate | date | No link | Date on the statements. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| Count | int | No link | Number of statements. |
+| Total | decimal(12,2) | No link | Total amount. |
 | SentAt | datetimeoffset | Yes | When it was sent. |
 | SentBy | nvarchar(100) | Yes | User who sent it. |
 
@@ -221,25 +221,25 @@ Patient information: **No link**. Class `PaymentSettings` in [PaymentsModel.cs](
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No | Primary key. |
-| Provider | nvarchar(20) | No | Off/Simulator/Windcave. Values: Off, Simulator, Windcave. |
+| **Id** (key) | int | No link | Primary key. |
+| Provider | nvarchar(20) | No link | Off/Simulator/Windcave. Values: Off, Simulator, Windcave. |
 | PublicUrl | nvarchar(200) | Yes | The address patients use from the internet, e.g. https://pay.tasmandaysurgery.co.nz (links are {PublicUrl}/pay/{token}). |
-| LinkDays | int | No | Days a payment link works. |
-| MinimumPayment | decimal(12,2) | No | Smallest part-payment a patient may make online (they can always pay the whole balance). |
-| WindcaveUrl | nvarchar(200) | No | Web address of Windcave. |
+| LinkDays | int | No link | Days a payment link works. |
+| MinimumPayment | decimal(12,2) | No link | Smallest part-payment a patient may make online (they can always pay the whole balance). |
+| WindcaveUrl | nvarchar(200) | No link | Web address of Windcave. |
 | WindcaveUser | nvarchar(100) | Yes | Windcave user name. |
 | WindcaveKeyProtected | nvarchar(1000) | Yes | Windcave key, encrypted. |
-| StatementMinimum | decimal(12,2) | No | Statements are not made for balances below this. |
+| StatementMinimum | decimal(12,2) | No link | Statements are not made for balances below this. |
 | StatementMessage | nvarchar(300) | Yes | Optional line printed on every statement (e.g. payment options or a seasonal message). |
-| NextStatementNumber | int | No | Next statement number. |
-| NextRefundNumber | int | No | Next refund number. |
-| NextPlanNumber | int | No | Next payment plan number. |
-| AutoStatementDay | int | No | Day of the month (1–28) statements are prepared automatically; 0 = only by hand. |
-| AutoSendStatements | bit | No | Automatic runs are also sent (email/SMS); otherwise they wait for Finance to check and send. |
-| OverdueFirstDays | int | No | First overdue reminder this many days after an invoice's due date (0 = off). |
-| OverdueSecondDays | int | No | Second overdue reminder this many days after the due date (0 = off). |
-| IncludeShortfalls | bit | No | Put insurer shortfalls (what the insurer did not pay on an insurer invoice) on statements and overdue reminders. |
-| PlanReminderDays | int | No | Payment plan reminders go this many days before each instalment is due. |
+| NextStatementNumber | int | No link | Next statement number. |
+| NextRefundNumber | int | No link | Next refund number. |
+| NextPlanNumber | int | No link | Next payment plan number. |
+| AutoStatementDay | int | No link | Day of the month (1–28) statements are prepared automatically; 0 = only by hand. |
+| AutoSendStatements | bit | No link | Automatic runs are also sent (email/SMS); otherwise they wait for Finance to check and send. |
+| OverdueFirstDays | int | No link | First overdue reminder this many days after an invoice's due date (0 = off). |
+| OverdueSecondDays | int | No link | Second overdue reminder this many days after the due date (0 = off). |
+| IncludeShortfalls | bit | No link | Put insurer shortfalls (what the insurer did not pay on an insurer invoice) on statements and overdue reminders. |
+| PlanReminderDays | int | No link | Payment plan reminders go this many days before each instalment is due. |
 | LastAutomationOn | date | Yes | Date the automatic statements and notices last ran. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
@@ -254,16 +254,16 @@ Patient information: **Yes**. Class `Statement` in [PaymentsModel.cs](../../src/
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| RunId | uniqueidentifier | No | Link to payments.Runs. |
-| Number | nvarchar(20) | No | Unique, ST000001. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| StatementDate | date | No | Date on the statement. |
-| TotalDue | decimal(12,2) | No | Total owing. |
-| Overdue | decimal(12,2) | No | Part that is overdue. |
-| Delivery | nvarchar(20) | No | Email/Sms/Post. Values: Email, Sms, Post. |
-| Status | nvarchar(20) | No | Prepared/Sent/Printed/NotSent. Values: Prepared, Sent, Printed, NotSent. |
-| Snapshot | nvarchar(max) | No | JSON list of the invoices on the statement (number, dates, total, paid, balance) as they stood on the statement date. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| RunId | uniqueidentifier | No link | Link to payments.Runs. |
+| Number | nvarchar(20) | No link | Unique, ST000001. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| StatementDate | date | No link | Date on the statement. |
+| TotalDue | decimal(12,2) | No link | Total owing. |
+| Overdue | decimal(12,2) | No link | Part that is overdue. |
+| Delivery | nvarchar(20) | No link | Email/Sms/Post. Values: Email, Sms, Post. |
+| Status | nvarchar(20) | No link | Prepared/Sent/Printed/NotSent. Values: Prepared, Sent, Printed, NotSent. |
+| Snapshot | nvarchar(max) | No link | JSON list of the invoices on the statement (number, dates, total, paid, balance) as they stood on the statement date. |
 | SentAt | datetimeoffset | Yes | When it was sent. |
 | Note | nvarchar(300) | Yes | Free-text note. |
 

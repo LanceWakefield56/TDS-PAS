@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Orders and decision support (0.69.0, ADR 0086): one place to order tests, imaging, medicines and care (sent on to the laboratory, radiology and pharmacy modules when licensed), order sets, care pathways with variance, and scored assessments for VTE, falls, sepsis and readmission risk that raise alerts. BrightPAS suggests; clinicians decide.
 
 ## [DecisionRules.cs](../../src/Modules/BrightPAS.Modules.Orders/DecisionRules.cs)
 

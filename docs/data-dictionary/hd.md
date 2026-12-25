@@ -12,12 +12,12 @@ Patient information: **No link**. Class `TicketNote` in [AdoptionModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| TicketId | uniqueidentifier | No | Link to hd.Tickets. |
-| By | nvarchar(100) | No | User who did it. |
-| At | datetimeoffset | No | When it happened. |
-| Text | nvarchar(4000) | No | The wording. |
-| Internal | bit | No | Only the support team sees internal notes. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| TicketId | uniqueidentifier | No link | Link to hd.Tickets. |
+| By | nvarchar(100) | No link | User who did it. |
+| At | datetimeoffset | No link | When it happened. |
+| Text | nvarchar(4000) | No link | The wording. |
+| Internal | bit | No link | Only the support team sees internal notes. |
 
 - Index: TicketId
 
@@ -31,17 +31,17 @@ Patient information: **No link**. Class `Ticket` in [AdoptionModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Number | nvarchar(20) | No | Reference number shown to users. |
-| Subject | nvarchar(200) | No | Subject line. |
-| Details | nvarchar(4000) | No | More detail. |
-| Category | nvarchar(12) | No | Group it is listed under. Values: Access, Fault, Question, Request, Security. |
-| Priority | nvarchar(10) | No | How urgent it is. Values: Low, Normal, High, Urgent. |
-| Status | nvarchar(12) | No | Where the record is in its life; see the values. Values: New, InProgress, Waiting, Resolved, Closed. |
-| RaisedBy | nvarchar(100) | No | User who raised it. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Number | nvarchar(20) | No link | Reference number shown to users. |
+| Subject | nvarchar(200) | No link | Subject line. |
+| Details | nvarchar(4000) | No link | More detail. |
+| Category | nvarchar(12) | No link | Group it is listed under. Values: Access, Fault, Question, Request, Security. |
+| Priority | nvarchar(10) | No link | How urgent it is. Values: Low, Normal, High, Urgent. |
+| Status | nvarchar(12) | No link | Where the record is in its life; see the values. Values: New, InProgress, Waiting, Resolved, Closed. |
+| RaisedBy | nvarchar(100) | No link | User who raised it. |
 | AssignedTo | nvarchar(100) | Yes | Staff member it is assigned to. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| DueAt | datetimeoffset | No | When it is due. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| DueAt | datetimeoffset | No link | When it is due. |
 | ResolvedAt | datetimeoffset | Yes | When it was resolved. |
 | Resolution | nvarchar(2000) | Yes | How it was resolved. |
 | SupportInfo | nvarchar(500) | Yes | Version, screen and browser at the time (no patient details). |

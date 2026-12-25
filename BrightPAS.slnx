@@ -79,6 +79,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BrightPAS.Gateway.Tests/BrightPAS.Gateway.Tests.csproj" />
+    <Project Path="tests/BrightPAS.DocGen.Tests/BrightPAS.DocGen.Tests.csproj" />
     <Project Path="tests/BrightPAS.Core.Tests/BrightPAS.Core.Tests.csproj" />
     <Project Path="tests/BrightPAS.Identity.Tests/BrightPAS.Identity.Tests.csproj" />
     <Project Path="tests/BrightPAS.Licensing.Tests/BrightPAS.Licensing.Tests.csproj" />

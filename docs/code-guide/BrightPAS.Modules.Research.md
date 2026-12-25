@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+De-identified and anonymised reporting (spec 7.21). Licensed with Coding & statutory reporting ("reporting").
 
 ## [DeidEngine.cs](../../src/Modules/BrightPAS.Modules.Research/DeidEngine.cs)
 

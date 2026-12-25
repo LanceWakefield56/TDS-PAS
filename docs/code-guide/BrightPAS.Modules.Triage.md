@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Patient triage and day-surgery suitability (0.22.0, spec 7.25, ADR 0035). Builds a risk profile from the pre-admission questionnaire, staff findings, the patient record and lab results: scores (BMI, STOP-BANG, clinical frailty, VTE, cardiac risk, suggested ASA), medicine prompts and versioned, clinician-approved suitability rules, giving a suggested outcome that a nurse or anaesthetist signs off. Re-triage runs when new information arrives or the booking changes. BrightPAS suggests; a clinician always decides.
 
 ## [ReviewService.cs](../../src/Modules/BrightPAS.Modules.Triage/ReviewService.cs)
 

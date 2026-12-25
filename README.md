@@ -21,7 +21,7 @@ A locally hosted patient and hospital management system (called BrightHMS in tes
 | `tools/` | Test robot (virtual devices), Licence Manager, developer end-to-end helpers |
 | `tests/` | Automated tests (SQL Server integration tests run when `PAS_TEST_SQLSERVER` is set) |
 | `scripts/` | Build helpers (e.g. regenerate installer schema scripts) |
-| `docs/` | Specification, developer guide, data dictionary, decision records (ADRs), backlog |
+| `docs/` | Specification, developer guide (start here), code guide, data dictionary, decision records (ADRs), backlog |
 
 ## Technology
 
@@ -35,6 +35,7 @@ C# / .NET 10 (LTS), ASP.NET Core minimal APIs on IIS, EF Core with one database 
 | Tests | `dotnet test BrightPAS.slnx` – set `PAS_TEST_SQLSERVER` to also run the SQL Server tests (required before a release) |
 | Source style | `dotnet format whitespace BrightPAS.slnx --verify-no-changes` (rules in `.editorconfig`) |
 | Database scripts | `scripts/generate-db-scripts.sh` after any EF migration (idempotent scripts the installer runs) |
+| Notes and data dictionary | `scripts/generate-docs.sh` after any code change; `scripts/generate-docs.sh check` lists missing notes (stops a release) |
 | Test robot | `tools/BrightPAS.TestBot` against a fresh demonstration database – every page, role, form and virtual device (README there) |
 | Release | `scripts/build-release.sh` – stops if any dependency has a known vulnerability or the source style check fails |
 

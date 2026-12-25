@@ -12,9 +12,9 @@ Patient information: **Yes**. Class `FormAnswer` in [Forms.cs](../../src/Modules
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **RequestId** (key) | uniqueidentifier | No | Link to forms.Requests. |
-| **QuestionKey** (key) | nvarchar(60) | No | Which question. |
-| Value | nvarchar(2000) | No | Replaces Requests.AnswersJson. R. |
+| **RequestId** (key) | uniqueidentifier | No link | Link to forms.Requests. |
+| **QuestionKey** (key) | nvarchar(60) | No link | Which question. |
+| Value | nvarchar(2000) | No link | Replaces Requests.AnswersJson. R. |
 
 **Rules and history.** **forms.Answers** (RequestId, QuestionKey) PK; Value – replaces Requests.AnswersJson. R
 
@@ -26,22 +26,22 @@ Patient information: **No link**. Class `FormDesignVersion` in [FormDesignerMode
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| DesignId | uniqueidentifier | No | Link to forms.Designs. |
-| Version | int | No | Unique. |
-| Status | nvarchar(12) | No | Draft, Testing, Published – one per design, Retired. Values: Draft, Testing, Published, Retired. |
-| Source | nvarchar(10) | No | Designer, Csv, Fhir, Pdf, Copy. Values: Designer, Csv, Fhir, Pdf, Copy. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| DesignId | uniqueidentifier | No link | Link to forms.Designs. |
+| Version | int | No link | Unique. |
+| Status | nvarchar(12) | No link | Draft, Testing, Published – one per design, Retired. Values: Draft, Testing, Published, Retired. |
+| Source | nvarchar(10) | No link | Designer, Csv, Fhir, Pdf, Copy. Values: Designer, Csv, Fhir, Pdf, Copy. |
 | Header | nvarchar(500) | Yes | Text at the top of the form. |
 | Footer | nvarchar(500) | Yes | Text at the bottom of the form. |
-| ThirdParty | bit | No | Third-party or licensed content (e.g. a licensed outcome measure): who holds the licence. Publishing a flagged form needs it. |
+| ThirdParty | bit | No link | Third-party or licensed content (e.g. a licensed outcome measure): who holds the licence. Publishing a flagged form needs it. |
 | LicenceNote | nvarchar(500) | Yes | Copyright or licence of the form. |
 | ApprovedBy | nvarchar(100) | Yes | User who approved it. |
 | ApprovedAt | datetimeoffset | Yes | When it was approved. |
 | ApprovalNote | nvarchar(1000) | Yes | Note written by the approver. |
 | PublishedAt | datetimeoffset | Yes | When it was published. |
 | RetiredAt | datetimeoffset | Yes | When it was retired. |
-| UpdatedAt | datetimeoffset | No | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
+| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
 
 - Unique: DesignId (only rows where [Status] = 'Published')
 - Unique: DesignId, Version
@@ -56,12 +56,12 @@ Patient information: **No link**. Class `FormDesign` in [FormDesignerModel.cs](.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Code | nvarchar(30) | No | Unique. |
-| Name | nvarchar(200) | No | Name shown on screen. |
-| Category | nvarchar(24) | No | Clinical, Consent, Audit, Cssd, Admin, PatientQuestionnaire. Values: Clinical, Consent, Audit, Cssd, Admin, PatientQuestionnaire. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Code | nvarchar(30) | No link | Unique. |
+| Name | nvarchar(200) | No link | Name shown on screen. |
+| Category | nvarchar(24) | No link | Clinical, Consent, Audit, Cssd, Admin, PatientQuestionnaire. Values: Clinical, Consent, Audit, Cssd, Admin, PatientQuestionnaire. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
 
 - Unique: Code
 
@@ -75,13 +75,13 @@ Patient information: **Yes**. Class `FormEntry` in [FormDesignerModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| VersionId | uniqueidentifier | No | Link to forms.DesignVersions. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| VersionId | uniqueidentifier | No link | Link to forms.DesignVersions. |
 | PatientId | uniqueidentifier | Yes | The patient this row is about (patients.Patients). |
 | BookingId | uniqueidentifier | Yes | The theatre booking this belongs to (theatre.Bookings). |
-| Status | nvarchar(12) | No | Draft, Testing, Published – one per design, Retired. Values: InProgress, Completed, Voided. |
-| StartedBy | nvarchar(100) | No | User who started it. |
-| StartedAt | datetimeoffset | No | When it started. |
+| Status | nvarchar(12) | No link | Draft, Testing, Published – one per design, Retired. Values: InProgress, Completed, Voided. |
+| StartedBy | nvarchar(100) | No link | User who started it. |
+| StartedAt | datetimeoffset | No link | When it started. |
 | CompletedBy | nvarchar(100) | Yes | User who finished it. |
 | CompletedAt | datetimeoffset | Yes | When it was finished. |
 | VoidReason | nvarchar(500) | Yes | Why it was made void. |
@@ -100,9 +100,9 @@ Patient information: **Yes**. Class `EntryValue` in [FormDesignerModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **EntryId** (key) | uniqueidentifier | No | Link to forms.Entries. |
-| **FieldKey** (key) | nvarchar(40) | No | Which field. |
-| Value | nvarchar(4000) | No | The value. |
+| **EntryId** (key) | uniqueidentifier | No link | Link to forms.Entries. |
+| **FieldKey** (key) | nvarchar(40) | No link | Which field. |
+| Value | nvarchar(4000) | No link | The value. |
 
 **Rules and history.** **forms.Designs**: Code (unique), Name, Category (Clinical, Consent, Audit, Cssd, Admin, PatientQuestionnaire). **forms.DesignVersions**: DesignId + Version (unique), Status (Draft, Testing, Published – one per design, Retired), Source (Designer, Csv, Fhir, Pdf, Copy), Header, Footer, ThirdParty, LicenceNote, ApprovedBy/At, ApprovalNote, PublishedAt, RetiredAt. **forms.Fields**: VersionId + Key, Sequence, Section, Label, Type, Required, Min, Max, ShowIfKey, ShowIfValue, Calculation, MapsTo, Help. **forms.FieldOptions**: VersionId + FieldKey + Sequence, Value, Score. **forms.Entries**: VersionId, PatientId, BookingId, Status (InProgress, Completed, Voided), StartedBy/At, CompletedBy/At, VoidReason. **forms.EntryValues**: EntryId + FieldKey, Value.
 
@@ -114,10 +114,10 @@ Patient information: **No link**. Class `FieldOption` in [FormDesignerModel.cs](
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **VersionId** (key) | uniqueidentifier | No | The form version. |
-| **FieldKey** (key) | nvarchar(40) | No | Which field. |
-| **Sequence** (key) | int | No | Position in the list, lowest first. |
-| Value | nvarchar(200) | No | The value. |
+| **VersionId** (key) | uniqueidentifier | No link | The form version. |
+| **FieldKey** (key) | nvarchar(40) | No link | Which field. |
+| **Sequence** (key) | int | No link | Position in the list, lowest first. |
+| Value | nvarchar(200) | No link | The value. |
 | Score | int | Yes | Points the choice adds. |
 
 **Rules and history.** **forms.Designs**: Code (unique), Name, Category (Clinical, Consent, Audit, Cssd, Admin, PatientQuestionnaire). **forms.DesignVersions**: DesignId + Version (unique), Status (Draft, Testing, Published – one per design, Retired), Source (Designer, Csv, Fhir, Pdf, Copy), Header, Footer, ThirdParty, LicenceNote, ApprovedBy/At, ApprovalNote, PublishedAt, RetiredAt. **forms.Fields**: VersionId + Key, Sequence, Section, Label, Type, Required, Min, Max, ShowIfKey, ShowIfValue, Calculation, MapsTo, Help. **forms.FieldOptions**: VersionId + FieldKey + Sequence, Value, Score. **forms.Entries**: VersionId, PatientId, BookingId, Status (InProgress, Completed, Voided), StartedBy/At, CompletedBy/At, VoidReason. **forms.EntryValues**: EntryId + FieldKey, Value.
@@ -130,13 +130,13 @@ Patient information: **No link**. Class `FormField` in [FormDesignerModel.cs](..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **VersionId** (key) | uniqueidentifier | No | Link to forms.DesignVersions. |
-| **Key** (key) | nvarchar(40) | No | Name of the setting. |
-| Sequence | int | No | Position in the list, lowest first. |
+| **VersionId** (key) | uniqueidentifier | No link | Link to forms.DesignVersions. |
+| **Key** (key) | nvarchar(40) | No link | Name of the setting. |
+| Sequence | int | No link | Position in the list, lowest first. |
 | Section | nvarchar(100) | Yes | Section heading it sits under. |
-| Label | nvarchar(300) | No | Label shown on screen. |
-| Type | nvarchar(12) | No | Kind of field; see the values. Values: Heading, Text, LongText, Number, Date, YesNo, Choice, MultiChoice, Signature, Calculated, Nhi. |
-| Required | bit | No | True when it must be answered. |
+| Label | nvarchar(300) | No link | Label shown on screen. |
+| Type | nvarchar(12) | No link | Kind of field; see the values. Values: Heading, Text, LongText, Number, Date, YesNo, Choice, MultiChoice, Signature, Calculated, Nhi. |
+| Required | bit | No link | True when it must be answered. |
 | Min | decimal(12,3) | Yes | Lowest number allowed. |
 | Max | decimal(12,3) | Yes | Highest number allowed. |
 | ShowIfKey | nvarchar(40) | Yes | Show only when the field ShowIfKey has the value ShowIfValue. |
@@ -157,10 +157,10 @@ Patient information: **Yes**. Class `FormFlagRow` in [Forms.cs](../../src/Module
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **RequestId** (key) | uniqueidentifier | No | Link to forms.Requests. |
-| **Sequence** (key) | int | No | Position in the list, lowest first. |
-| Level | nvarchar(10) | No | How serious it is; see the values. |
-| Text | nvarchar(300) | No | Replaces Requests.FlagsJson (flags as shown to the triage nurse. |
+| **RequestId** (key) | uniqueidentifier | No link | Link to forms.Requests. |
+| **Sequence** (key) | int | No link | Position in the list, lowest first. |
+| Level | nvarchar(10) | No link | How serious it is; see the values. |
+| Text | nvarchar(300) | No link | Replaces Requests.FlagsJson (flags as shown to the triage nurse. |
 
 **Rules and history.** **forms.Flags** (RequestId, Sequence) PK; Level, Text – replaces Requests.FlagsJson (flags as shown to the triage nurse). R
 
@@ -172,16 +172,16 @@ Patient information: **Yes**. Class `FormRequest` in [Forms.cs](../../src/Module
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
 | BookingId | uniqueidentifier | Yes | The theatre booking this belongs to (theatre.Bookings). |
-| DefinitionVersion | nvarchar(20) | No | PAQ-1. |
-| TokenHash | nvarchar(64) | No | SHA-256 hex, unique. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
-| ExpiresAt | datetimeoffset | No | 14 days. |
-| Status | nvarchar(20) | No | Sent/Opened/Submitted/Triaged/Cancelled/Expired. Values: Sent, Opened, Submitted, Triaged, Cancelled, Expired. |
-| FailedAttempts | int | No | Wrong tries since the last success. |
+| DefinitionVersion | nvarchar(20) | No link | PAQ-1. |
+| TokenHash | nvarchar(64) | No link | SHA-256 hex, unique. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| ExpiresAt | datetimeoffset | No link | 14 days. |
+| Status | nvarchar(20) | No link | Sent/Opened/Submitted/Triaged/Cancelled/Expired. Values: Sent, Opened, Submitted, Triaged, Cancelled, Expired. |
+| FailedAttempts | int | No link | Wrong tries since the last success. |
 | LockedUntil | datetimeoffset | Yes | Locked until this time after too many wrong tries. |
 | OpenedAt | datetimeoffset | Yes | When it was opened. |
 | SubmittedAt | datetimeoffset | Yes | When it was submitted. |

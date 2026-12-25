@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+E-consent with patient education (0.29.0, ADR 0042). TDS keeps procedure information sheets (what the operation is, benefits, risks with how often they happen, alternatives, what happens without treatment, getting ready, recovery, videos and web pages), versioned and approved by a clinician. For each booking the surgeon's team prepares a consent from the sheet (adding risks that apply to this patient) and sends the patient a secret link (date of birth as a second factor). The patient reads each section, can ask the surgeon a question, and signs (themselves, or a parent / guardian / welfare guardian / EPOA attorney), with an interpreter recorded if one helped. A signed PDF is filed in the patient record. What the patient signs at home is the pre-admission consent (preliminary). On admission the surgeon or clinician goes through it with the patient, the patient signs again, and the consent is confirmed, which ticks the theatre "consent" check (0.53.0). Paper consent can be scanned in instead. The patient can withdraw at any time before surgery. BrightPAS records consent; the surgeon remains responsible for the consent discussion.
 
 ## [ConsentExamples.cs](../../src/Modules/BrightPAS.Modules.Consent/ConsentExamples.cs)
 

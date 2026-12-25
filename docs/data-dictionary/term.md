@@ -12,12 +12,12 @@ Patient information: **No link**. Class `Concept` in [InteropModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| SystemId | uniqueidentifier | No | Link to term.Systems. |
-| Code | nvarchar(40) | No | Unique, e.g. SNOMED. |
-| Display | nvarchar(300) | No | Name of the code. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| SystemId | uniqueidentifier | No link | Link to term.Systems. |
+| Code | nvarchar(40) | No link | Unique, e.g. SNOMED. |
+| Display | nvarchar(300) | No link | Name of the code. |
 | Parent | nvarchar(40) | Yes | Code. |
-| Active | bit | No | False when no longer used; kept for history and hidden from new work. |
+| Active | bit | No link | False when no longer used; kept for history and hidden from new work. |
 
 - Index: SystemId, Display
 - Index: SystemId, Parent
@@ -33,12 +33,12 @@ Patient information: **No link**. Class `ConceptMap` in [InteropModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| FromSystemId | uniqueidentifier | No | Link to term.Systems. |
-| FromCode | nvarchar(40) | No | Code in the first system. |
-| ToSystemId | uniqueidentifier | No | Link to term.Systems. |
-| ToCode | nvarchar(40) | No | Code in the second system. |
-| Relationship | nvarchar(12) | No | Equivalent/Broader/Narrower/Related. Values: Equivalent, Broader, Narrower, Related. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| FromSystemId | uniqueidentifier | No link | Link to term.Systems. |
+| FromCode | nvarchar(40) | No link | Code in the first system. |
+| ToSystemId | uniqueidentifier | No link | Link to term.Systems. |
+| ToCode | nvarchar(40) | No link | Code in the second system. |
+| Relationship | nvarchar(12) | No link | Equivalent/Broader/Narrower/Related. Values: Equivalent, Broader, Narrower, Related. |
 
 - Index: ToSystemId
 - Unique: FromSystemId, FromCode, ToSystemId, ToCode
@@ -53,10 +53,10 @@ Patient information: **No link**. Class `ValueSetMember` in [InteropModel.cs](..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| ValueSetId | uniqueidentifier | No | Link to term.ValueSets. |
-| SystemId | uniqueidentifier | No | Link to term.Systems. |
-| Code | nvarchar(40) | No | Unique, e.g. SNOMED. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| ValueSetId | uniqueidentifier | No link | Link to term.ValueSets. |
+| SystemId | uniqueidentifier | No link | Link to term.Systems. |
+| Code | nvarchar(40) | No link | Unique, e.g. SNOMED. |
 
 - Index: SystemId
 - Unique: ValueSetId, SystemId, Code
@@ -71,14 +71,14 @@ Patient information: **No link**. Class `CodeSystem` in [InteropModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Code | nvarchar(20) | No | Short code used in the API, e.g. SNOMED, ICD10AM, LOINC, LOCAL. |
-| Name | nvarchar(100) | No | Unique. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Code | nvarchar(20) | No link | Short code used in the API, e.g. SNOMED, ICD10AM, LOINC, LOCAL. |
+| Name | nvarchar(100) | No link | Unique. |
 | Uri | nvarchar(200) | Yes | Official web identifier. |
 | Version | nvarchar(60) | Yes | Version number, starting at 1. |
-| IsDemo | bit | No | Demonstration content – not an official release. |
-| UpdatedAt | datetimeoffset | No | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
+| IsDemo | bit | No link | Demonstration content – not an official release. |
+| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
 
 - Unique: Code
 
@@ -92,11 +92,11 @@ Patient information: **No link**. Class `ValueSet` in [InteropModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Name | nvarchar(100) | No | Unique. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Name | nvarchar(100) | No link | Unique. |
 | Purpose | nvarchar(500) | Yes | What it is for. |
-| UpdatedAt | datetimeoffset | No | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
+| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
 
 - Unique: Name
 

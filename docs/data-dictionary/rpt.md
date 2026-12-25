@@ -12,14 +12,14 @@ Patient information: **No link**. Class `SavedReport` in [InsightModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Name | nvarchar(120) | No | Name shown on screen. |
-| Dataset | nvarchar(40) | No | Data set it reads. |
-| Definition | nvarchar(4000) | No | The ReportDefinition as JSON. |
-| Owner | nvarchar(100) | No | User who built it. |
-| Shared | bit | No | Everyone who can use the report builder can see and run it. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Name | nvarchar(120) | No link | Name shown on screen. |
+| Dataset | nvarchar(40) | No link | Data set it reads. |
+| Definition | nvarchar(4000) | No link | The ReportDefinition as JSON. |
+| Owner | nvarchar(100) | No link | User who built it. |
+| Shared | bit | No link | Everyone who can use the report builder can see and run it. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
 
 - Index: Owner, Name
 
@@ -33,13 +33,13 @@ Patient information: **No link**. Class `ReportRun` in [InsightModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
 | ReportId | uniqueidentifier | Yes | The report. |
-| Dataset | nvarchar(40) | No | Data set read. |
-| Rows | int | No | Rows returned. |
-| Exported | bit | No | True when the result was downloaded. |
-| At | datetimeoffset | No | When it happened. |
-| By | nvarchar(100) | No | User who did it. |
+| Dataset | nvarchar(40) | No link | Data set read. |
+| Rows | int | No link | Rows returned. |
+| Exported | bit | No link | True when the result was downloaded. |
+| At | datetimeoffset | No link | When it happened. |
+| By | nvarchar(100) | No link | User who did it. |
 
 - Index: At
 

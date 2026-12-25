@@ -12,12 +12,12 @@ Patient information: **Yes**. Class `EthnicityReview` in [EquityModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| SelfIdentified | bit | No | True when the patient gave their own ethnicity. |
-| Method | nvarchar(200) | No | How the patient was asked. |
-| ReviewedOn | date | No | Date it was reviewed. |
-| By | nvarchar(200) | No | User who did it. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| SelfIdentified | bit | No link | True when the patient gave their own ethnicity. |
+| Method | nvarchar(200) | No link | How the patient was asked. |
+| ReviewedOn | date | No link | Date it was reviewed. |
+| By | nvarchar(200) | No link | User who did it. |
 
 - Index: PatientId, ReviewedOn
 
@@ -31,14 +31,14 @@ Patient information: **Yes**. Class `IwiAffiliation` in [EquityModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Iwi | nvarchar(200) | No | Iwi. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Iwi | nvarchar(200) | No link | Iwi. |
 | Hapu | nvarchar(200) | Yes | Hapū. |
 | Marae | nvarchar(200) | Yes | Marae. |
-| Order | int | No | Up to 5. |
-| UpdatedAt | datetimeoffset | No | When the row was last changed. |
-| UpdatedBy | nvarchar(200) | No | User who last changed the row. |
+| Order | int | No link | Up to 5. |
+| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
+| UpdatedBy | nvarchar(200) | No link | User who last changed the row. |
 
 - Index: PatientId
 
@@ -52,19 +52,19 @@ Patient information: **Yes**. Class `WhanauContact` in [EquityModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Name | nvarchar(200) | No | Name shown on screen. |
-| Relationship | nvarchar(200) | No | Relationship to the patient. |
-| Role | nvarchar(30) | No | Role of the person. Values: SupportPerson, DecisionMaker, Kaumatua, Interpreter, Emergency, Other. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Name | nvarchar(200) | No link | Name shown on screen. |
+| Relationship | nvarchar(200) | No link | Relationship to the patient. |
+| Role | nvarchar(30) | No link | Role of the person. Values: SupportPerson, DecisionMaker, Kaumatua, Interpreter, Emergency, Other. |
 | Phone | nvarchar(200) | Yes | Phone number. |
 | Email | nvarchar(200) | Yes | Email address. |
 | Iwi | nvarchar(200) | Yes | Iwi of the contact. |
-| IsPrimary | bit | No | One per patient. |
+| IsPrimary | bit | No link | One per patient. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
-| UpdatedAt | datetimeoffset | No | When the row was last changed. |
-| UpdatedBy | nvarchar(200) | No | User who last changed the row. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
+| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
+| UpdatedBy | nvarchar(200) | No link | User who last changed the row. |
 
 - Index: PatientId
 

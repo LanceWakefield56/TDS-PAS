@@ -12,8 +12,8 @@ Patient information: **No link**. Class `EsgCounter` in [EngagementModel.cs](../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No | Primary key. |
-| Next | int | No | The next reference number to hand out. |
+| **Id** (key) | int | No link | Primary key. |
+| Next | int | No link | The next reference number to hand out. |
 
 ## esg.Requests
 
@@ -23,16 +23,16 @@ Patient information: **Yes**. Class `SignRequest` in [EngagementModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Number | nvarchar(20) | No | Reference number shown to users. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| DocumentId | uniqueidentifier | No | The patient document (PDF) being signed. |
-| Title | nvarchar(200) | No | Title shown on screen. |
-| DocumentSha256 | nvarchar(64) | No | SHA-256 of the document when the request was made – signing is refused if the document changed. |
-| Status | nvarchar(12) | No | Where the record is in its life; see the values. Values: Waiting, Signed, Cancelled. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Number | nvarchar(20) | No link | Reference number shown to users. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| DocumentId | uniqueidentifier | No link | The patient document (PDF) being signed. |
+| Title | nvarchar(200) | No link | Title shown on screen. |
+| DocumentSha256 | nvarchar(64) | No link | SHA-256 of the document when the request was made – signing is refused if the document changed. |
+| Status | nvarchar(12) | No link | Where the record is in its life; see the values. Values: Waiting, Signed, Cancelled. |
 | SignedDocumentId | uniqueidentifier | Yes | The signed copy in patient documents. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
 | CompletedAt | datetimeoffset | Yes | When it was finished. |
 | CancelReason | nvarchar(300) | Yes | Why it was cancelled. |
 
@@ -50,12 +50,12 @@ Patient information: **Yes**. Class `Signer` in [EngagementModel.cs](../../src/M
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| RequestId | uniqueidentifier | No | The signature request. |
-| Order | int | No | Position in the list, lowest first. |
-| Name | nvarchar(150) | No | Name shown on screen. |
-| Role | nvarchar(12) | No | Role of the person. Values: Patient, Staff, Witness, Interpreter, Guardian. |
-| Via | nvarchar(10) | No | How they sign: in person or by portal. Values: InPerson, Portal. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| RequestId | uniqueidentifier | No link | The signature request. |
+| Order | int | No link | Position in the list, lowest first. |
+| Name | nvarchar(150) | No link | Name shown on screen. |
+| Role | nvarchar(12) | No link | Role of the person. Values: Patient, Staff, Witness, Interpreter, Guardian. |
+| Via | nvarchar(10) | No link | How they sign: in person or by portal. Values: InPerson, Portal. |
 | TokenHash | nvarchar(64) | Yes | For portal signing: SHA-256 of the one-off link token. |
 | TokenExpiresAt | datetimeoffset | Yes | 14 days. |
 | SignedAt | datetimeoffset | Yes | When it was signed. |
@@ -64,7 +64,7 @@ Patient information: **Yes**. Class `Signer` in [EngagementModel.cs](../../src/M
 | SignatureSha256 | nvarchar(64) | Yes | SHA-256 of the signature picture. |
 | Workstation | nvarchar(100) | Yes | Computer it was done on. |
 | RecordedBy | nvarchar(100) | Yes | Staff user who witnessed in-person signing, or who signed (staff). |
-| FailedAttempts | int | No | Wrong dates of birth on the signing link; locks for 30 minutes after 5. |
+| FailedAttempts | int | No link | Wrong dates of birth on the signing link; locks for 30 minutes after 5. |
 | LockedUntil | datetimeoffset | Yes | Locked until this time after too many wrong tries. |
 
 - Index: RequestId

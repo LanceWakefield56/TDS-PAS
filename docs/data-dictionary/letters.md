@@ -12,10 +12,10 @@ Patient information: **Yes**. Class `LetterAttachment` in [LettersModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **LetterId** (key) | uniqueidentifier | No | PK, FK letters.Letters. |
-| FileName | nvarchar(200) | No | Name of the file as it was given. |
-| ContentType | nvarchar(60) | No | File type, for example application/pdf. |
-| Content | varbinary(max) | No | Varbinary. |
+| **LetterId** (key) | uniqueidentifier | No link | PK, FK letters.Letters. |
+| FileName | nvarchar(200) | No link | Name of the file as it was given. |
+| ContentType | nvarchar(60) | No link | File type, for example application/pdf. |
+| Content | varbinary(max) | No link | Varbinary. |
 
 **Rules and history.** **letters.LetterAttachments**: LetterId (PK, FK letters.Letters), FileName, ContentType, Content (varbinary) – PDF sent with a letter (OBX ED in HealthLink). R
 
@@ -27,30 +27,30 @@ Patient information: **Yes**. Class `Letter` in [LettersModel.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Number | nvarchar(20) | No | L000001…. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| TemplateCode | nvarchar(30) | No | Template used. |
-| TemplateVersion | int | No | Version of the template. |
-| Kind | nvarchar(30) | No | Which kind it is; see the values. Values: Appointment, Admission, GpNotification, ReferralAcknowledgement, ReferralDeclined, Custom. |
-| Recipient | nvarchar(20) | No | Kind of recipient; see the values. Values: Patient, Gp, Referrer, Other. |
-| RecipientName | nvarchar(200) | No | Name of the recipient. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Number | nvarchar(20) | No link | L000001…. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| TemplateCode | nvarchar(30) | No link | Template used. |
+| TemplateVersion | int | No link | Version of the template. |
+| Kind | nvarchar(30) | No link | Which kind it is; see the values. Values: Appointment, Admission, GpNotification, ReferralAcknowledgement, ReferralDeclined, Custom. |
+| Recipient | nvarchar(20) | No link | Kind of recipient; see the values. Values: Patient, Gp, Referrer, Other. |
+| RecipientName | nvarchar(200) | No link | Name of the recipient. |
 | RecipientAddress | nvarchar(500) | Yes | Address of the recipient. |
 | GpPracticeId | uniqueidentifier | Yes | Link to letters.Practices. |
-| Subject | nvarchar(200) | No | Subject line. |
-| Body | nvarchar(max) | No | Locked when Final. |
+| Subject | nvarchar(200) | No link | Subject line. |
+| Body | nvarchar(max) | No link | Locked when Final. |
 | BookingId | uniqueidentifier | Yes | The theatre booking this belongs to (theatre.Bookings). |
 | ReferralId | uniqueidentifier | Yes | Link to referrals.Referrals. |
-| Status | nvarchar(20) | No | Draft/Final/Sent/Acknowledged/Failed/Void. Values: Draft, Final, Sent, Acknowledged, Failed, Void. |
-| Channel | nvarchar(20) | No | Print/HealthLink. Values: None, Print, HealthLink. |
-| PrintCount | int | No | How many times it was printed. |
+| Status | nvarchar(20) | No link | Draft/Final/Sent/Acknowledged/Failed/Void. Values: Draft, Final, Sent, Acknowledged, Failed, Void. |
+| Channel | nvarchar(20) | No link | Print/HealthLink. Values: None, Print, HealthLink. |
+| PrintCount | int | No link | How many times it was printed. |
 | MessageControlId | nvarchar(30) | Yes | HL7 MSH-10. |
 | AckCode | nvarchar(5) | Yes | HealthLink answer code. |
 | AckText | nvarchar(500) | Yes | HealthLink answer text. |
 | AckAt | datetimeoffset | Yes | When the answer came. |
 | VoidReason | nvarchar(300) | Yes | Why it was made void. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
 | Author | nvarchar(150) | Yes | Person who wrote it. |
 | FinalisedAt | datetimeoffset | Yes | When it was finalised. |
 | FinalisedBy | nvarchar(100) | Yes | User who finalised it. |
@@ -81,8 +81,8 @@ Patient information: **No link**. Class `GpPractice` in [LettersModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Name | nvarchar(150) | No | Name shown on screen. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Name | nvarchar(150) | No link | Name shown on screen. |
 | HpiFacilityId | nvarchar(10) | Yes | Unique when set. |
 | HealthLinkEdi | nvarchar(20) | Yes | HealthLink EDI account of the practice (e.g. "stokemed"). |
 | AddressLine1 | nvarchar(150) | Yes | First line of the address. |
@@ -91,8 +91,8 @@ Patient information: **No link**. Class `GpPractice` in [LettersModel.cs](../../
 | Postcode | nvarchar(10) | Yes | Postcode. |
 | Phone | nvarchar(30) | Yes | Phone number. |
 | Email | nvarchar(200) | Yes | Email address. |
-| PreferredChannel | nvarchar(20) | No | HealthLink/Post/Email. Values: HealthLink, Post, Email. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| PreferredChannel | nvarchar(20) | No link | HealthLink/Post/Email. Values: HealthLink, Post, Email. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 
 - Unique: HpiFacilityId (only rows where [HpiFacilityId] IS NOT NULL)
 
@@ -106,13 +106,13 @@ Patient information: **No link**. Class `HealthLinkSettings` in [LettersModel.cs
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No | Primary key. |
-| Mode | nvarchar(20) | No | Off/TestOutbox/FolderDrop. Values: Off, TestOutbox, FolderDrop. |
+| **Id** (key) | int | No link | Primary key. |
+| Mode | nvarchar(20) | No link | Off/TestOutbox/FolderDrop. Values: Off, TestOutbox, FolderDrop. |
 | SenderEdi | nvarchar(20) | Yes | TDS's own HealthLink EDI account. |
 | OutboxFolder | nvarchar(260) | Yes | Folder HealthLink picks letters up from. |
 | InboxFolder | nvarchar(260) | Yes | Folder HealthLink puts answers in. |
-| NextControlNumber | int | No | Next message number. |
-| NextLetterNumber | int | No | Next letter number. |
+| NextControlNumber | int | No link | Next message number. |
+| NextLetterNumber | int | No link | Next letter number. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 
@@ -126,15 +126,15 @@ Patient information: **No link**. Class `LetterTemplate` in [LettersModel.cs](..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Code | nvarchar(30) | No | Unique. |
-| Name | nvarchar(100) | No | Name shown on screen. |
-| Kind | nvarchar(30) | No | Appointment/Admission/GpNotification/ReferralAcknowledgement/ReferralDeclined/Custom. Values: Appointment, Admission, GpNotification, ReferralAcknowledgement, ReferralDeclined, Custom. |
-| Recipient | nvarchar(20) | No | Patient/Gp/Referrer/Other. Values: Patient, Gp, Referrer, Other. |
-| Subject | nvarchar(200) | No | Subject line. |
-| Body | nvarchar(max) | No | Placeholders in {Braces}, whitelisted. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
-| Version | int | No | Version number, starting at 1. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Code | nvarchar(30) | No link | Unique. |
+| Name | nvarchar(100) | No link | Name shown on screen. |
+| Kind | nvarchar(30) | No link | Appointment/Admission/GpNotification/ReferralAcknowledgement/ReferralDeclined/Custom. Values: Appointment, Admission, GpNotification, ReferralAcknowledgement, ReferralDeclined, Custom. |
+| Recipient | nvarchar(20) | No link | Patient/Gp/Referrer/Other. Values: Patient, Gp, Referrer, Other. |
+| Subject | nvarchar(200) | No link | Subject line. |
+| Body | nvarchar(max) | No link | Placeholders in {Braces}, whitelisted. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
+| Version | int | No link | Version number, starting at 1. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 

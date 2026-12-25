@@ -12,21 +12,21 @@ Patient information: **Yes**. Class `CardDevice` in [MedicineModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Kind | nvarchar(30) | No | Pacemaker, ICD, CRT, loop recorder. |
-| Maker | nvarchar(60) | No | Maker. |
-| Model | nvarchar(60) | No | Model name. |
-| Serial | nvarchar(40) | No | Serial number. |
-| Implanted | date | No | Date it was implanted. |
-| MriConditional | bit | No | True when MRI is allowed under conditions. |
-| CheckMonths | int | No | Months between checks. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Kind | nvarchar(30) | No link | Pacemaker, ICD, CRT, loop recorder. |
+| Maker | nvarchar(60) | No link | Maker. |
+| Model | nvarchar(60) | No link | Model name. |
+| Serial | nvarchar(40) | No link | Serial number. |
+| Implanted | date | No link | Date it was implanted. |
+| MriConditional | bit | No link | True when MRI is allowed under conditions. |
+| CheckMonths | int | No link | Months between checks. |
 | LastCheck | date | Yes | Date of the last check. |
-| NextCheck | date | No | Date the next check is due. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| NextCheck | date | No link | Date the next check is due. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 | Note | nvarchar(500) | Yes | Free-text note. |
-| UpdatedAt | datetimeoffset | No | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
+| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
 
 - Index: IsActive, NextCheck
 - Index: PatientId
@@ -42,17 +42,17 @@ Patient information: **Yes**. Class `CardProcedure` in [MedicineModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Kind | nvarchar(16) | No | Ecg/Echo/ExerciseTest/Holter/Angiogram/Pci/Pacemaker/Icd/Cardioversion/Ablation. Values: Ecg, Echo, ExerciseTest, Holter, Angiogram, Pci, Pacemaker, Icd, Cardioversion, Ablation. |
-| Date | date | No | The date. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Kind | nvarchar(16) | No link | Ecg/Echo/ExerciseTest/Holter/Angiogram/Pci/Pacemaker/Icd/Cardioversion/Ablation. Values: Ecg, Echo, ExerciseTest, Holter, Angiogram, Pci, Pacemaker, Icd, Cardioversion, Ablation. |
+| Date | date | No link | The date. |
 | Rhythm | nvarchar(60) | Yes | Heart rhythm seen. |
 | Lvef | int | Yes | Left ventricular ejection fraction, percent (echo, angiogram). |
-| Findings | nvarchar(2000) | No | What was found. |
+| Findings | nvarchar(2000) | No link | What was found. |
 | Operator | nvarchar(100) | Yes | Person who did it. |
 | Warnings | nvarchar(300) | Yes | Findings that need attention. |
-| At | datetimeoffset | No | When it happened. |
-| By | nvarchar(100) | No | User who did it. |
+| At | datetimeoffset | No link | When it happened. |
+| By | nvarchar(100) | No link | User who did it. |
 
 - Index: Date
 - Index: PatientId, Date
@@ -67,13 +67,13 @@ Patient information: **Yes**. Class `CardScore` in [MedicineModel.cs](../../src/
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Kind | nvarchar(20) | No | Cha2ds2Vasc, HasBled or Heart. |
-| Answers | nvarchar(1000) | No | The answers used, so the score can be checked. |
-| Score | int | No | The score. |
-| Advice | nvarchar(300) | No | Suggested action; the clinician decides. |
-| At | datetimeoffset | No | When it happened. |
-| By | nvarchar(100) | No | User who did it. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Kind | nvarchar(20) | No link | Cha2ds2Vasc, HasBled or Heart. |
+| Answers | nvarchar(1000) | No link | The answers used, so the score can be checked. |
+| Score | int | No link | The score. |
+| Advice | nvarchar(300) | No link | Suggested action; the clinician decides. |
+| At | datetimeoffset | No link | When it happened. |
+| By | nvarchar(100) | No link | User who did it. |
 
 - Index: PatientId, At

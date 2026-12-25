@@ -12,23 +12,23 @@ Patient information: **Yes**. Class `CareIntervention` in [CareTeamModel.cs](../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| ServiceId | uniqueidentifier | No | Link to nursing.CareServices. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| ServiceId | uniqueidentifier | No link | Link to nursing.CareServices. |
 | ReferralId | uniqueidentifier | Yes | Link to nursing.CareReferrals. |
 | PatientId | uniqueidentifier | Yes | Blank for a group. → patients.Patients. |
 | BookingId | uniqueidentifier | Yes | The theatre booking this belongs to (theatre.Bookings). |
 | SiteId | uniqueidentifier | Yes | The hospital or site (core.Sites). |
-| Date | date | No | The date. |
-| Activity | nvarchar(80) | No | What was done. |
-| Minutes | int | No | How many minutes. |
-| GroupSize | int | No | Patients seen together. |
-| Completed | bit | No | True when it was done. |
+| Date | date | No link | The date. |
+| Activity | nvarchar(80) | No link | What was done. |
+| Minutes | int | No link | How many minutes. |
+| GroupSize | int | No link | Patients seen together. |
+| Completed | bit | No link | True when it was done. |
 | NotDoneReason | nvarchar(200) | Yes | Why it was not done. |
 | Consumables | nvarchar(300) | Yes | Items used. |
 | ConsumablesCost | decimal(10,2) | Yes | Cost of the items used. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
-| Clinician | nvarchar(100) | No | Clinician name. |
-| RecordedAt | datetimeoffset | No | When this was recorded in BrightPAS. |
+| Clinician | nvarchar(100) | No link | Clinician name. |
+| RecordedAt | datetimeoffset | No link | When this was recorded in BrightPAS. |
 
 - Index: BookingId
 - Index: Date
@@ -47,15 +47,15 @@ Patient information: **Yes**. Class `CareReferral` in [CareTeamModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| ServiceId | uniqueidentifier | No | Link to nursing.CareServices. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| ServiceId | uniqueidentifier | No link | Link to nursing.CareServices. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
 | BookingId | uniqueidentifier | Yes | The theatre booking this belongs to (theatre.Bookings). |
-| Priority | nvarchar(20) | No | Routine/Soon/Urgent. Values: Routine, Soon, Urgent. |
-| Reason | nvarchar(1000) | No | Reason given by the user. |
-| ReferredAt | datetimeoffset | No | When it was referred. |
-| ReferredBy | nvarchar(100) | No | User who referred it. |
-| Status | nvarchar(20) | No | Waiting/Seeing/Closed/Declined. Values: Waiting, Seeing, Closed, Declined. |
+| Priority | nvarchar(20) | No link | Routine/Soon/Urgent. Values: Routine, Soon, Urgent. |
+| Reason | nvarchar(1000) | No link | Reason given by the user. |
+| ReferredAt | datetimeoffset | No link | When it was referred. |
+| ReferredBy | nvarchar(100) | No link | User who referred it. |
+| Status | nvarchar(20) | No link | Waiting/Seeing/Closed/Declined. Values: Waiting, Seeing, Closed, Declined. |
 | AssignedTo | nvarchar(100) | Yes | Staff member it is assigned to. |
 | ClosedAt | datetimeoffset | Yes | When it was closed. |
 | ClosedBy | nvarchar(100) | Yes | User who closed it. |
@@ -75,12 +75,12 @@ Patient information: **No link**. Class `CareService` in [CareTeamModel.cs](../.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Name | nvarchar(80) | No | Unique. |
-| Discipline | nvarchar(20) | No | AlliedHealth/SpecialistNurse. Values: AlliedHealth, SpecialistNurse. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Name | nvarchar(80) | No link | Unique. |
+| Discipline | nvarchar(20) | No link | AlliedHealth/SpecialistNurse. Values: AlliedHealth, SpecialistNurse. |
 | Activities | nvarchar(500) | Yes | Kinds of contact recorded, comma separated (e.g. "Assessment,Treatment,Education,Review,Group session"). |
 | SiteId | uniqueidentifier | Yes | The hospital or site (core.Sites). |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 
 - Index: SiteId
 - Unique: Name
@@ -95,16 +95,16 @@ Patient information: **Yes**. Class `DietOrder` in [NursingModel.cs](../../src/M
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| BookingId | uniqueidentifier | No | Unique. → theatre.Bookings. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Diet | nvarchar(60) | No | Kind of diet. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| BookingId | uniqueidentifier | No link | Unique. → theatre.Bookings. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Diet | nvarchar(60) | No link | Kind of diet. |
 | Extras | nvarchar(300) | Yes | Extra needs, comma separated (e.g. "Gluten free,Dairy free"). |
 | Drink | nvarchar(100) | Yes | Kind of fluids. |
-| NilByMouth | bit | No | Nothing by mouth until told (overrides the order until cleared). |
+| NilByMouth | bit | No link | Nothing by mouth until told (overrides the order until cleared). |
 | Notes | nvarchar(500) | Yes | Free-text notes. |
-| OrderedAt | datetimeoffset | No | When it was ordered. |
-| OrderedBy | nvarchar(100) | No | User who ordered it. |
+| OrderedAt | datetimeoffset | No link | When it was ordered. |
+| OrderedBy | nvarchar(100) | No link | User who ordered it. |
 | ServedAt | datetimeoffset | Yes | When it was served. |
 | ServedBy | nvarchar(100) | Yes | User who served it. |
 
@@ -121,15 +121,15 @@ Patient information: **Yes**. Class `DischargePlan` in [NursingModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| BookingId | uniqueidentifier | No | Unique. → theatre.Bookings. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| BookingId | uniqueidentifier | No link | Unique. → theatre.Bookings. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
 | ExpectedAt | datetimeoffset | Yes | When it was expected. |
-| ExtraCare | bit | No | Nurse marks the patient as needing extra care (counts more in the staffing numbers). |
+| ExtraCare | bit | No link | Nurse marks the patient as needing extra care (counts more in the staffing numbers). |
 | DelayReason | nvarchar(60) | Yes | Why the discharge is delayed; see the values. |
 | DelayNote | nvarchar(500) | Yes | More about the delay. |
-| UpdatedAt | datetimeoffset | No | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
+| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
 
 - Index: PatientId
 - Unique: BookingId
@@ -144,15 +144,15 @@ Patient information: **Yes**. Class `PathwayEntry` in [NursingModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientPathwayId | uniqueidentifier | No | Link to nursing.Pathways. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientPathwayId | uniqueidentifier | No link | Link to nursing.Pathways. |
 | StepId | uniqueidentifier | Yes | The pathway step. |
 | AddedText | nvarchar(500) | Yes | Wording of a step added for this patient. |
-| Outcome | nvarchar(20) | No | Done/NotDone/NotApplicable. Values: Done, NotDone, NotApplicable. |
+| Outcome | nvarchar(20) | No link | Done/NotDone/NotApplicable. Values: Done, NotDone, NotApplicable. |
 | VarianceCause | nvarchar(60) | Yes | Why the step was not met. |
 | Note | nvarchar(1000) | Yes | Free-text note. |
-| At | datetimeoffset | No | When it happened. |
-| By | nvarchar(100) | No | User who did it. |
+| At | datetimeoffset | No link | When it happened. |
+| By | nvarchar(100) | No link | User who did it. |
 
 - Index: PatientPathwayId
 
@@ -166,20 +166,20 @@ Patient information: **Yes**. Class `HandoverNote` in [NursingModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
 | SiteId | uniqueidentifier | Yes | Campus of a note about the whole unit (patient notes follow the patient's list). → core.Sites. |
 | PatientId | uniqueidentifier | Yes | The patient this row is about (patients.Patients). |
 | BookingId | uniqueidentifier | Yes | The theatre booking this belongs to (theatre.Bookings). |
-| Date | date | No | The date. |
-| Area | nvarchar(20) | No | Ward or area. Values: Admission, Theatre, Recovery, Ward, Discharge, Shift. |
-| Priority | nvarchar(20) | No | Routine/Watch/Urgent. Values: Routine, Watch, Urgent. |
-| Situation | nvarchar(2000) | No | ISBAR: situation. |
+| Date | date | No link | The date. |
+| Area | nvarchar(20) | No link | Ward or area. Values: Admission, Theatre, Recovery, Ward, Discharge, Shift. |
+| Priority | nvarchar(20) | No link | Routine/Watch/Urgent. Values: Routine, Watch, Urgent. |
+| Situation | nvarchar(2000) | No link | ISBAR: situation. |
 | Background | nvarchar(2000) | Yes | ISBAR: background. |
 | Assessment | nvarchar(2000) | Yes | ISBAR: assessment. |
 | Recommendation | nvarchar(2000) | Yes | ISBAR: recommendation. |
-| Ongoing | bit | No | True when it stays for the next shift. |
-| WrittenAt | datetimeoffset | No | When it was written. |
-| WrittenBy | nvarchar(100) | No | User who wrote it. |
+| Ongoing | bit | No link | True when it stays for the next shift. |
+| WrittenAt | datetimeoffset | No link | When it was written. |
+| WrittenBy | nvarchar(100) | No link | User who wrote it. |
 | AcknowledgedAt | datetimeoffset | Yes | When it was acknowledged. |
 | AcknowledgedBy | nvarchar(100) | Yes | User who acknowledged it. |
 | EndedAt | datetimeoffset | Yes | When it ended. |
@@ -200,13 +200,13 @@ Patient information: **No link**. Class `StaffItemType` in [NursingModel.cs](../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Name | nvarchar(120) | No | Name shown on screen. |
-| Category | nvarchar(20) | No | Group it is listed under. Values: Registration, Training, Competency, Review, Indemnity, Other. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Name | nvarchar(120) | No link | Name shown on screen. |
+| Category | nvarchar(20) | No link | Group it is listed under. Values: Registration, Training, Competency, Review, Indemnity, Other. |
 | RenewMonths | int | Yes | Months until it must be renewed (blank = does not expire). |
 | RequiredFor | nvarchar(200) | Yes | Roster roles that must hold it, comma separated (e.g. "Nurse,AnaestheticTechnician"). |
 | Skill | nvarchar(60) | Yes | A skill this shows (e.g. "Recovery", "Sedation", "Endoscopy") – used for "who on shift can do it". |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 
 - Unique: Name
 
@@ -220,11 +220,11 @@ Patient information: **No link**. Class `LoanItem` in [NursingModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Name | nvarchar(120) | No | Name shown on screen. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Name | nvarchar(120) | No link | Name shown on screen. |
 | Category | nvarchar(60) | Yes | Group it is listed under. |
-| AssetTag | nvarchar(40) | No | Number on the item. |
-| Status | nvarchar(20) | No | Available/OnLoan/Withdrawn. Values: Available, OnLoan, Withdrawn. |
+| AssetTag | nvarchar(40) | No link | Number on the item. |
+| Status | nvarchar(20) | No link | Available/OnLoan/Withdrawn. Values: Available, OnLoan, Withdrawn. |
 | SiteId | uniqueidentifier | Yes | Campus that holds the item (blank = not set). → core.Sites. |
 | Notes | nvarchar(500) | Yes | Free-text notes. |
 | WithdrawnReason | nvarchar(300) | Yes | Why it was withdrawn. |
@@ -244,12 +244,12 @@ Patient information: **Yes**. Class `PatientLoan` in [NursingModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| ItemId | uniqueidentifier | No | Link to nursing.LoanItems. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| ItemId | uniqueidentifier | No link | Link to nursing.LoanItems. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
 | BookingId | uniqueidentifier | Yes | The theatre booking this belongs to (theatre.Bookings). |
-| LoanedAt | datetimeoffset | No | When it was loaned. |
-| LoanedBy | nvarchar(100) | No | User who loaned it. |
+| LoanedAt | datetimeoffset | No link | When it was loaned. |
+| LoanedBy | nvarchar(100) | No link | User who loaned it. |
 | DueBack | date | Yes | Date it is due back. |
 | ReturnedAt | datetimeoffset | Yes | When it was returned. |
 | ReturnedBy | nvarchar(100) | Yes | User who returned it. |
@@ -270,16 +270,16 @@ Patient information: **Yes**. Class `PatientPathway` in [NursingModel.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| BookingId | uniqueidentifier | No | The theatre booking this belongs to (theatre.Bookings). |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| TemplateId | uniqueidentifier | No | Link to nursing.Templates. |
-| TemplateName | nvarchar(120) | No | Pathway followed. |
-| Version | int | No | Version number, starting at 1. |
-| Status | nvarchar(20) | No | Active/Completed/Stopped. Values: Active, Completed, Stopped. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| BookingId | uniqueidentifier | No link | The theatre booking this belongs to (theatre.Bookings). |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| TemplateId | uniqueidentifier | No link | Link to nursing.Templates. |
+| TemplateName | nvarchar(120) | No link | Pathway followed. |
+| Version | int | No link | Version number, starting at 1. |
+| Status | nvarchar(20) | No link | Active/Completed/Stopped. Values: Active, Completed, Stopped. |
 | StopReason | nvarchar(500) | Yes | Why it was stopped. |
-| StartedAt | datetimeoffset | No | When it started. |
-| StartedBy | nvarchar(100) | No | User who started it. |
+| StartedAt | datetimeoffset | No link | When it started. |
+| StartedBy | nvarchar(100) | No link | User who started it. |
 | EndedAt | datetimeoffset | Yes | When it ended. |
 | EndedBy | nvarchar(100) | Yes | User who ended it. |
 
@@ -297,29 +297,29 @@ Patient information: **No link**. Class `NursingSettings` in [NursingModel.cs](.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No | Primary key. |
+| **Id** (key) | int | No link | Primary key. |
 | SiteId | uniqueidentifier | Yes | Campus these rules are for; blank = the default for every campus without its own (row 1). → core.Sites. |
-| TheatreNurses | int | No | Nurses needed in each running theatre or endoscopy room (scrub + circulating). |
-| AnaestheticTechnicians | int | No | Anaesthetic technicians needed in each room while an anaesthetist is on the list. |
-| Stage1PatientsPerNurse | decimal(10,2) | No | Stage 1 (first-stage recovery) patients one nurse can care for after a general or regional anaesthetic. |
-| SedationPatientsPerNurse | decimal(10,2) | No | Stage 1 patients one nurse can care for after sedation. |
-| WardPatientsPerNurse | decimal(10,2) | No | Stage 2 (ward, second-stage recovery and admission) patients per nurse. |
-| AdmitMinutesBefore | int | No | Minutes before surgery that admission starts. |
-| Stage1MinutesGeneral | int | No | First-stage recovery after a general anaesthetic, in minutes. |
-| Stage1MinutesRegional | int | No | First-stage recovery after a regional anaesthetic, in minutes. |
-| Stage1MinutesSedation | int | No | First-stage recovery after sedation, in minutes. |
-| Stage1MinutesLocal | int | No | First-stage recovery after a local anaesthetic, in minutes. |
-| Stage2MinutesGeneral | int | No | Second-stage recovery after a general anaesthetic, in minutes. |
-| Stage2MinutesRegional | int | No | Second-stage recovery after a regional anaesthetic, in minutes. |
-| Stage2MinutesSedation | int | No | Second-stage recovery after sedation, in minutes. |
-| Stage2MinutesLocal | int | No | Second-stage recovery after a local anaesthetic, in minutes. |
-| ExtraCareAge | int | No | Patients this age or older count as needing extra care (workload × ExtraCareFactor). |
-| ExtraCareFactor | decimal(10,2) | No | Multiplies the nursing time for patients who need extra care. |
-| MinimumNurses | int | No | Nurses on site whenever a patient is in the unit, whatever the workload. |
-| WardPlaces | int | No | Recliners and beds for admission and stage 2. |
-| LateDischargeMinutes | int | No | A discharge this many minutes after the expected time counts as late. |
-| DietOrderRequired | bit | No | Show a warning on the day list when a patient has no food and drink order (off by default). |
-| DueSoonDays | int | No | A required item is "due soon" this many days before it expires. |
+| TheatreNurses | int | No link | Nurses needed in each running theatre or endoscopy room (scrub + circulating). |
+| AnaestheticTechnicians | int | No link | Anaesthetic technicians needed in each room while an anaesthetist is on the list. |
+| Stage1PatientsPerNurse | decimal(10,2) | No link | Stage 1 (first-stage recovery) patients one nurse can care for after a general or regional anaesthetic. |
+| SedationPatientsPerNurse | decimal(10,2) | No link | Stage 1 patients one nurse can care for after sedation. |
+| WardPatientsPerNurse | decimal(10,2) | No link | Stage 2 (ward, second-stage recovery and admission) patients per nurse. |
+| AdmitMinutesBefore | int | No link | Minutes before surgery that admission starts. |
+| Stage1MinutesGeneral | int | No link | First-stage recovery after a general anaesthetic, in minutes. |
+| Stage1MinutesRegional | int | No link | First-stage recovery after a regional anaesthetic, in minutes. |
+| Stage1MinutesSedation | int | No link | First-stage recovery after sedation, in minutes. |
+| Stage1MinutesLocal | int | No link | First-stage recovery after a local anaesthetic, in minutes. |
+| Stage2MinutesGeneral | int | No link | Second-stage recovery after a general anaesthetic, in minutes. |
+| Stage2MinutesRegional | int | No link | Second-stage recovery after a regional anaesthetic, in minutes. |
+| Stage2MinutesSedation | int | No link | Second-stage recovery after sedation, in minutes. |
+| Stage2MinutesLocal | int | No link | Second-stage recovery after a local anaesthetic, in minutes. |
+| ExtraCareAge | int | No link | Patients this age or older count as needing extra care (workload × ExtraCareFactor). |
+| ExtraCareFactor | decimal(10,2) | No link | Multiplies the nursing time for patients who need extra care. |
+| MinimumNurses | int | No link | Nurses on site whenever a patient is in the unit, whatever the workload. |
+| WardPlaces | int | No link | Recliners and beds for admission and stage 2. |
+| LateDischargeMinutes | int | No link | A discharge this many minutes after the expected time counts as late. |
+| DietOrderRequired | bit | No link | Show a warning on the day list when a patient has no food and drink order (off by default). |
+| DueSoonDays | int | No link | A required item is "due soon" this many days before it expires. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 
@@ -335,15 +335,15 @@ Patient information: **No link**. Class `StaffHealthEntry` in [NursingModel.cs](
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| StaffId | uniqueidentifier | No | Link to roster.Staff. |
-| Kind | nvarchar(20) | No | Which kind it is; see the values. Values: Immunisation, Allergy, Condition, Injury, Exposure, ReturnToWork, Screening, Note. |
-| Date | date | No | The date. |
-| Details | nvarchar(2000) | No | More detail. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| StaffId | uniqueidentifier | No link | Link to roster.Staff. |
+| Kind | nvarchar(20) | No link | Which kind it is; see the values. Values: Immunisation, Allergy, Condition, Injury, Exposure, ReturnToWork, Screening, Note. |
+| Date | date | No link | The date. |
+| Details | nvarchar(2000) | No link | More detail. |
 | FollowUpOn | date | Yes | Date to follow up. |
 | ClosedOn | date | Yes | Date it was closed. |
-| RecordedAt | datetimeoffset | No | When this was recorded in BrightPAS. |
-| RecordedBy | nvarchar(100) | No | User who recorded this. |
+| RecordedAt | datetimeoffset | No link | When this was recorded in BrightPAS. |
+| RecordedBy | nvarchar(100) | No link | User who recorded this. |
 
 - Index: StaffId
 
@@ -357,18 +357,18 @@ Patient information: **No link**. Class `StaffItem` in [NursingModel.cs](../../s
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| StaffId | uniqueidentifier | No | Link to roster.Staff. |
-| TypeId | uniqueidentifier | No | Link to nursing.ItemTypes. |
-| AchievedOn | date | No | Date it was achieved. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| StaffId | uniqueidentifier | No link | Link to roster.Staff. |
+| TypeId | uniqueidentifier | No link | Link to nursing.ItemTypes. |
+| AchievedOn | date | No link | Date it was achieved. |
 | ExpiresOn | date | Yes | Date it stops being valid. |
 | Reference | nvarchar(100) | Yes | Reference given by the other party. |
 | Hours | decimal(10,2) | Yes | Hours claimed or used. |
 | Cost | decimal(10,2) | Yes | Cost. |
 | Notes | nvarchar(500) | Yes | Free-text notes. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
-| RecordedAt | datetimeoffset | No | When this was recorded in BrightPAS. |
-| RecordedBy | nvarchar(100) | No | User who recorded this. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
+| RecordedAt | datetimeoffset | No link | When this was recorded in BrightPAS. |
+| RecordedBy | nvarchar(100) | No link | User who recorded this. |
 
 - Index: StaffId
 - Index: TypeId
@@ -383,12 +383,12 @@ Patient information: **No link**. Class `PathwayStep` in [NursingModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| TemplateId | uniqueidentifier | No | Link to nursing.Templates. |
-| Phase | nvarchar(20) | No | Part of the stay it belongs to. Values: PreAdmission, Admission, Theatre, Recovery, Ward, Discharge, FollowUp. |
-| Order | int | No | Position in the list, lowest first. |
-| Text | nvarchar(500) | No | The wording. |
-| Required | bit | No | True when leaving it out needs a reason. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| TemplateId | uniqueidentifier | No link | Link to nursing.Templates. |
+| Phase | nvarchar(20) | No link | Part of the stay it belongs to. Values: PreAdmission, Admission, Theatre, Recovery, Ward, Discharge, FollowUp. |
+| Order | int | No link | Position in the list, lowest first. |
+| Text | nvarchar(500) | No link | The wording. |
+| Required | bit | No link | True when leaving it out needs a reason. |
 | PatientText | nvarchar(500) | Yes | Plain words for the patient's copy (blank = not shown to the patient). |
 | PolicyLink | nvarchar(500) | Yes | Link to the policy or procedure in TDS's document system. |
 
@@ -404,14 +404,14 @@ Patient information: **No link**. Class `PathwayTemplate` in [NursingModel.cs](.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Name | nvarchar(120) | No | Name shown on screen. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Name | nvarchar(120) | No link | Name shown on screen. |
 | Match | nvarchar(300) | Yes | Words that suggest this pathway for a booking's procedure, comma separated (e.g. "colonoscopy,gastroscopy"). |
-| Version | int | No | Version number, starting at 1. |
-| Status | nvarchar(20) | No | Draft/Approved/Retired. Values: Draft, Approved, Retired. |
+| Version | int | No link | Version number, starting at 1. |
+| Status | nvarchar(20) | No link | Draft/Approved/Retired. Values: Draft, Approved, Retired. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
 | ApprovedAt | datetimeoffset | Yes | When it was approved. |
 | ApprovedBy | nvarchar(100) | Yes | User who approved it. |
 

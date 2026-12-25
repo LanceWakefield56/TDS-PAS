@@ -12,15 +12,15 @@ Patient information: **No link**. Class `Leave` in [Rostering.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| StaffId | uniqueidentifier | No | Link to roster.Staff. |
-| From | date | No | Start of the period, or the value before the change. |
-| To | date | No | End of the period, or the value after the change. |
-| Type | nvarchar(20) | No | Annual/Sick/Training/Parental/Other. Values: Annual, Sick, Training, Parental, Other. |
-| Status | nvarchar(20) | No | Requested/Approved/Declined/Cancelled. Values: Requested, Approved, Declined, Cancelled. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| StaffId | uniqueidentifier | No link | Link to roster.Staff. |
+| From | date | No link | Start of the period, or the value before the change. |
+| To | date | No link | End of the period, or the value after the change. |
+| Type | nvarchar(20) | No link | Annual/Sick/Training/Parental/Other. Values: Annual, Sick, Training, Parental, Other. |
+| Status | nvarchar(20) | No link | Requested/Approved/Declined/Cancelled. Values: Requested, Approved, Declined, Cancelled. |
 | Note | nvarchar(300) | Yes | Free-text note. |
-| RequestedAt | datetimeoffset | No | When it was requested. |
-| RequestedBy | nvarchar(100) | No | User who requested it. |
+| RequestedAt | datetimeoffset | No link | When it was requested. |
+| RequestedBy | nvarchar(100) | No link | User who requested it. |
 | DecidedAt | datetimeoffset | Yes | When it was decided. |
 | DecidedBy | nvarchar(100) | Yes | User who decided it. |
 
@@ -36,10 +36,10 @@ Patient information: **No link**. Class `RosterRole` in [Rostering.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Name | nvarchar(60) | No | 60, unique. |
-| SortOrder | int | No | Position in lists, lowest first. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Name | nvarchar(60) | No link | 60, unique. |
+| SortOrder | int | No link | Position in lists, lowest first. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 
 - Unique: Name
 
@@ -54,20 +54,20 @@ Patient information: **No link**. Class `Shift` in [Rostering.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| StaffId | uniqueidentifier | No | Link to roster.Staff. |
-| Date | date | No | The date. |
-| AllDay | bit | No | True when it covers the whole day. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| StaffId | uniqueidentifier | No link | Link to roster.Staff. |
+| Date | date | No link | The date. |
+| AllDay | bit | No link | True when it covers the whole day. |
 | Start | time | Yes | Start time. |
 | End | time | Yes | End time. |
-| BreakMinutes | int | No | Unpaid break in minutes. |
+| BreakMinutes | int | No link | Unpaid break in minutes. |
 | Area | nvarchar(50) | Yes | Where or what: Theatre, Recovery, Endoscopy, CSSD, Reception, Office… |
 | SiteId | uniqueidentifier | Yes | Campus the shift is at (blank = the only campus, or not set). → core.Sites. |
 | RosterRoleId | uniqueidentifier | Yes | 0.40.0: the job on this shift (null = not set). → roster.Roles. |
-| IsTentative | bit | No | True until the shift is confirmed. |
+| IsTentative | bit | No link | True until the shift is confirmed. |
 | Note | nvarchar(300) | Yes | Free-text note. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
 
 - Index: Date, StaffId
 - Index: RosterRoleId
@@ -84,17 +84,17 @@ Patient information: **No link**. Class `StaffMember` in [Rostering.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Name | nvarchar(150) | No | Unique. |
-| Role | nvarchar(30) | No | Role of the person. Values: Nurse, AnaestheticTechnician, HealthCareAssistant, Reception, Cssd, Administration, Manager, Other. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Name | nvarchar(150) | No link | Unique. |
+| Role | nvarchar(30) | No link | Role of the person. Values: Nurse, AnaestheticTechnician, HealthCareAssistant, Reception, Cssd, Administration, Manager, Other. |
 | UserName | nvarchar(100) | Yes | Optional link to a BrightPAS account (so staff can see their own shifts and request leave). |
-| Colour | int | No | 0–11. |
+| Colour | int | No link | 0–11. |
 | ContractedHours | decimal(5,2) | Yes | Per week. |
 | Phone | nvarchar(30) | Yes | Phone number. |
 | PayrollCode | nvarchar(50) | Yes | Employee identifier used by payroll (Xero employee / payroll number). |
 | EarningsRate | nvarchar(80) | Yes | Xero earnings rate name for rostered hours (default "Ordinary Hours"). |
 | DefaultRosterRoleId | uniqueidentifier | Yes | 0.40.0: the roster role new shifts get unless another is chosen. → roster.Roles. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 
 - Index: DefaultRosterRoleId
 - Unique: Name
@@ -111,15 +111,15 @@ Patient information: **No link**. Class `SwapRequest` in [Rostering.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| ShiftId | uniqueidentifier | No | Link to roster.Shifts. |
-| FromStaffId | uniqueidentifier | No | Link to roster.Staff. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| ShiftId | uniqueidentifier | No link | Link to roster.Shifts. |
+| FromStaffId | uniqueidentifier | No link | Link to roster.Staff. |
 | ToStaffId | uniqueidentifier | Yes | Colleague asked to take the shift; null = offered to anyone. → roster.Staff. |
 | OfferedShiftId | uniqueidentifier | Yes | For a straight swap: the colleague's shift that comes back in exchange. → roster.Shifts. |
-| Status | nvarchar(15) | No | Where the record is in its life; see the values. Values: Requested, Accepted, Approved, Declined, Cancelled. |
+| Status | nvarchar(15) | No link | Where the record is in its life; see the values. Values: Requested, Accepted, Approved, Declined, Cancelled. |
 | Note | nvarchar(300) | Yes | Free-text note. |
-| RequestedAt | datetimeoffset | No | When it was requested. |
-| RequestedBy | nvarchar(100) | No | User who requested it. |
+| RequestedAt | datetimeoffset | No link | When it was requested. |
+| RequestedBy | nvarchar(100) | No link | User who requested it. |
 | AcceptedAt | datetimeoffset | Yes | When it was accepted. |
 | AcceptedBy | nvarchar(100) | Yes | User who accepted it. |
 | DecidedAt | datetimeoffset | Yes | When it was decided. |
@@ -140,20 +140,20 @@ Patient information: **No link**. Class `ShiftTemplate` in [Rostering.cs](../../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| StaffId | uniqueidentifier | No | Link to roster.Staff. |
-| DayOfWeek | nvarchar(10) | No | Day of the week. Values: Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday. |
-| AllDay | bit | No | True when it covers the whole day. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| StaffId | uniqueidentifier | No link | Link to roster.Staff. |
+| DayOfWeek | nvarchar(10) | No link | Day of the week. Values: Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday. |
+| AllDay | bit | No link | True when it covers the whole day. |
 | Start | time | Yes | Start time. |
 | End | time | Yes | End time. |
-| BreakMinutes | int | No | Unpaid break in minutes. |
+| BreakMinutes | int | No link | Unpaid break in minutes. |
 | Area | nvarchar(50) | Yes | Ward or area. |
 | SiteId | uniqueidentifier | Yes | The hospital or site (core.Sites). |
 | RosterRoleId | uniqueidentifier | Yes | Link to roster.Roles. |
-| EveryWeeks | int | No | Repeats every this many weeks. |
-| StartsOn | date | No | First date. |
+| EveryWeeks | int | No link | Repeats every this many weeks. |
+| StartsOn | date | No link | First date. |
 | EndsOn | date | Yes | Last date. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 
 - Index: RosterRoleId
 - Index: SiteId

@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Assets & CSSD (spec 7.9, ADR 0025): equipment register with planned maintenance, test-and-tag and lockout; CSSD traceability to AS/NZS 5369:2023 (tray catalogue, washer/steriliser cycles with Belimed log import, parametric release, issue to case, recall by load, nonconformance/CAPA); endoscope traceability; loan sets; stock, implants and purchasing (draft orders, goods receipt, invoice matching, Xero bills).
 
 ## [AssetsModel.cs](../../src/Modules/BrightPAS.Modules.Assets/AssetsModel.cs)
 

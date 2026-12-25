@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Supply and support services (0.65.0, ADR 0082). Ward stores with par levels, counts and requisitions to the central store; porter and cleaning requests with response times (a bed left for cleaning in bed management becomes a cleaning job, and finishing it frees the bed); diet orders with texture and fluid levels and the kitchen's meal list; patient transport bookings and ambulance handovers. Off unless licensed.
 
 ## [DietService.cs](../../src/Modules/BrightPAS.Modules.Services/DietService.cs)
 

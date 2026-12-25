@@ -12,11 +12,11 @@ Patient information: **Yes**. Class `OptOut` in [InteropModel.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientId | uniqueidentifier | No | Unique. → patients.Patients. |
-| Reason | nvarchar(300) | No | Reason given by the user. |
-| At | datetimeoffset | No | When it happened. |
-| By | nvarchar(100) | No | User who did it. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientId | uniqueidentifier | No link | Unique. → patients.Patients. |
+| Reason | nvarchar(300) | No link | Reason given by the user. |
+| At | datetimeoffset | No link | When it happened. |
+| By | nvarchar(100) | No link | User who did it. |
 
 - Unique: PatientId
 
@@ -30,15 +30,15 @@ Patient information: **Yes**. Class `Received` in [InteropModel.cs](../../src/Mo
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
 | PatientId | uniqueidentifier | Yes | When matched. → patients.Patients. |
-| MatchedBy | nvarchar(20) | No | NHI/National number/Manual/None. |
-| Source | nvarchar(200) | No | Where it came from. |
-| Document | nvarchar(max) | No | The document as received. |
-| Summary | nvarchar(4000) | No | Plain lines read from the document (allergies, medicines, problems) for a clinician to review. |
-| Status | nvarchar(10) | No | New/Reviewed/Rejected. Values: New, Reviewed, Rejected. |
-| ReceivedAt | datetimeoffset | No | When BrightPAS received it. |
-| ReceivedBy | nvarchar(100) | No | User who received it. |
+| MatchedBy | nvarchar(20) | No link | NHI/National number/Manual/None. |
+| Source | nvarchar(200) | No link | Where it came from. |
+| Document | nvarchar(max) | No link | The document as received. |
+| Summary | nvarchar(4000) | No link | Plain lines read from the document (allergies, medicines, problems) for a clinician to review. |
+| Status | nvarchar(10) | No link | New/Reviewed/Rejected. Values: New, Reviewed, Rejected. |
+| ReceivedAt | datetimeoffset | No link | When BrightPAS received it. |
+| ReceivedBy | nvarchar(100) | No link | User who received it. |
 | ReviewedAt | datetimeoffset | Yes | When it was reviewed. |
 | ReviewedBy | nvarchar(100) | Yes | User who reviewed it. |
 | Note | nvarchar(1000) | Yes | Free-text note. |
@@ -56,12 +56,12 @@ Patient information: **No link**. Class `ExchangeSettings` in [InteropModel.cs](
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No | Primary key. |
-| Network | nvarchar(20) | No | NzHie/AuMyHealthRecord/UkGpConnect/UsTefca/Other. Values: NzHie, AuMyHealthRecord, UkGpConnect, UsTefca, Other. |
+| **Id** (key) | int | No link | Primary key. |
+| Network | nvarchar(20) | No link | NzHie/AuMyHealthRecord/UkGpConnect/UsTefca/Other. Values: NzHie, AuMyHealthRecord, UkGpConnect, UsTefca, Other. |
 | Endpoint | nvarchar(400) | Yes | Https. |
-| Enabled | bit | No | Default off. |
-| UpdatedAt | datetimeoffset | No | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
+| Enabled | bit | No link | Default off. |
+| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
 
 **Rules and history.** **xchg.Settings** (one row): Network (NzHie/AuMyHealthRecord/UkGpConnect/UsTefca/Other), Endpoint (https), Enabled (default off). **C** · **xchg.OptOuts:** PatientId (unique), Reason, At, By. **R**
 
@@ -73,14 +73,14 @@ Patient information: **Yes**. Class `Share` in [InteropModel.cs](../../src/Modul
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Kind | nvarchar(10) | No | Summary/Discharge. Values: Summary, Discharge. |
-| Destination | nvarchar(100) | No | Who received it. |
-| Document | nvarchar(max) | No | FHIR Bundle JSON. |
-| Status | nvarchar(10) | No | Ready/Sent/Failed/Withdrawn. Values: Ready, Sent, Failed, Withdrawn. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Kind | nvarchar(10) | No link | Summary/Discharge. Values: Summary, Discharge. |
+| Destination | nvarchar(100) | No link | Who received it. |
+| Document | nvarchar(max) | No link | FHIR Bundle JSON. |
+| Status | nvarchar(10) | No link | Ready/Sent/Failed/Withdrawn. Values: Ready, Sent, Failed, Withdrawn. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
 | SentAt | datetimeoffset | Yes | When it was sent. |
 | Error | nvarchar(500) | Yes | Error message, if it failed. |
 

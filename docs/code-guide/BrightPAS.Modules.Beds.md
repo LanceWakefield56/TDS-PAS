@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Bed management and admissions (0.55.0, ADR 0072). Wards and beds with their state (free, occupied, being cleaned, closed), bed requests (from ED, theatre, clinics or direct), admission into a bed, moves between beds and wards, expected discharge dates and discharge – the patient administration "ADT" events – with the bed board, waits for a bed and occupancy figures. BrightPAS shows the beds; the bed manager decides who goes where.
 
 ## [BedService.cs](../../src/Modules/BrightPAS.Modules.Beds/BedService.cs)
 

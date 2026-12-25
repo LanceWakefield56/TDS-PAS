@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Pharmacy (0.57.0, ADR 0074). The pharmacy's own stock list (items with form, strength, unit, controlled flag and reorder level), stock locations (pharmacy store, ward and theatre cupboards), batches with expiry dates and stock on hand per location and batch. Every stock change is a movement (received, moved, dispensed, wasted, count adjusted); controlled drugs need a second person and keep a running register. Dispensing requests from wards, discharge, clinics and ED go through a pharmacist check, are dispensed first-expiry-first-out and collected. Stock alerts: below reorder level, expiring soon, expired.
 
 ## [PharmacyModel.cs](../../src/Modules/BrightPAS.Modules.Pharmacy/PharmacyModel.cs)
 

@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Medicines and medicine safety checks (0.27.0, ADR 0040). The medicines list (NZULM monthly files and TDS's own list – names, NZMT codes, ingredients, strengths, barcodes) and TDS's clinician-approved, versioned medicine rules (dose limits, allergy groups and cross-reactions, interactions). Every medicine charted in the clinical record is checked against the patient's allergies, age, weight, what has already been given and their regular medicines. NZULM carries no dosing or interaction information, so the rules are TDS's own until a licensed source (e.g. the NZ Formulary) is added. BrightPAS suggests; the clinician decides.
 
 ## [MedicineCatalogue.cs](../../src/Modules/BrightPAS.Modules.Medicines/MedicineCatalogue.cs)
 

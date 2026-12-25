@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+DRG groupers and casemix (0.61.0, ADR 0078). Grouper versions per country (AR-DRG for Australia, MS-DRG for the United States, HRG for England, WIESNZ for New Zealand) with their groups (cost weight, average stay, trim points) and grouping rules loaded from the hospital's licensed tables (CSV). Episodes come from Coding (when licensed), are added by hand or are read from a file; each is grouped to a DRG, its weight adjusted for same-day, short-stay and long-stay outliers and priced at the version's base price. Hospitals that use an official grouper program export the episodes to it and read its results back. Off unless licensed.
 
 ## [DrgModel.cs](../../src/Modules/BrightPAS.Modules.Drg/DrgModel.cs)
 

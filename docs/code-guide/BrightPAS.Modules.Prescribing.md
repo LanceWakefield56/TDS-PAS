@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Prescribing and barcode medicine checks (0.31.0, ADR 0044). Prescribers write medicine orders on the episode's medicine chart (once, regular or as needed); nurses give against an order. Barcode medicine administration (BCMA): before a medicine is charted the nurse scans the patient's wristband and the medicine pack (GS1 barcode: GTIN, expiry, batch); BrightPAS checks right patient, right medicine, in date, and that there is a current order – the check runs inside the clinical record's medicine checks (IMedicineSafetyCheck). Discharge prescriptions: printed with the NZePS barcode and, when connected, sent to the NZ electronic prescription service; a FHIR copy can be written to a folder as the fallback.
 
 ## [Barcodes.cs](../../src/Modules/BrightPAS.Modules.Prescribing/Barcodes.cs)
 

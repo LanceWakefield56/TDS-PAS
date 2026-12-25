@@ -6,6 +6,7 @@
 - **Care plans:** initial and long-term plans with versions, signed by a nurse; flagged areas the plan doesn't cover are listed.
 - **Rehabilitation (licence "rehab"):** episodes, the patient's goals in their own words with goal attainment scoring, therapy time against a weekly target, outcome measures (FIM totals only), team and family meetings, and an outcomes report with CSV.
 - Demo residents and rehab patients, banner on the patient record, tests (AgedCareTests, AgedCareWebTests) and robot area "Aged care and rehab" (6 steps).
+- **Notes for developers and a full data dictionary:** a plain note on every class, table, column, longer function and screen; a developer guide, a code guide with one page per project, a list of all web addresses, and a data dictionary of every table and column made from the code (also as Excel in each release). `scripts/generate-docs.sh` rewrites them; the tests and the release script stop a build when a note is missing. No change to how BrightPAS works.
 
 ## 0.90.0 – (not yet released) – **Loose ends**
 - **HealthLink lab orders (ADR 0107, guide H107):** orders are checked against HISO 10008.2 before they are sent (NHI, requester, laboratory's HealthLink account, coded tests) – "Check the order message" shows the order and any problems. The laboratory's acknowledgements are read from its HealthLink inbox folder and mark each order accepted or rejected with the reason; a rejected order can be sent again.

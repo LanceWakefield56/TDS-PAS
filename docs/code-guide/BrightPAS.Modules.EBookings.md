@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Bookings from specialists' rooms (0.28.0, ADR 0041). The specialist or their practice assistant sends a booking request through the specialist portal (patient, procedure, funding, preferred dates, pre-operative details, referral letter and signed consent). Practices whose own system can export a booking send it as a file instead – BrightPAS JSON or HL7 v2 REF^I12 – by upload or into a watched folder. The TDS booking office checks the request, matches or registers the patient, asks questions, and accepts it onto the waitlist (a referral and waitlist entry are created, files are filed in the patient record) or declines it. The rooms see the status and booked date.
 
 ## [EBookingImporter.cs](../../src/Modules/BrightPAS.Modules.EBookings/EBookingImporter.cs)
 

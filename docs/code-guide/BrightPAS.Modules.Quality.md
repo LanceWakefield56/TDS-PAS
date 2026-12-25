@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Quality management (0.19.0, ADR 0031; spec 7.12 and 7.14): incidents with HQSC SAC rating, investigation, open disclosure and external notifications; complaints to Right 10 of the Code of Rights timeframes; compliments; risk and hazard registers; corrective actions with closure sign-off; a policy register with read-and-acknowledge; and a configurable quality indicator library with SPC charts and an equity view.
 
 ## [Indicators.cs](../../src/Modules/BrightPAS.Modules.Quality/Indicators.cs)
 

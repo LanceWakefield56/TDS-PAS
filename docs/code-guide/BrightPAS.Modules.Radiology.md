@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Radiology information system (0.58.0, ADR 0075). Imaging rooms by modality, an examination list (modality, body part, minutes, contrast), orders from wards, clinics, ED and outside referrers, radiologist vetting (protocol or reject), booking into a room, arrival, examination done (radiographer, dose, contrast, pregnancy check for ionising examinations), report (findings, conclusion, critical result told to someone), addenda, reporting worklist with turnaround targets, and figures. When the imaging (PACS) module is licensed, booking an order makes the matching imaging request so images file by accession number.
 
 ## [RadiologyModel.cs](../../src/Modules/BrightPAS.Modules.Radiology/RadiologyModel.cs)
 

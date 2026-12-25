@@ -12,8 +12,8 @@ Patient information: **No link**. Class `AiaCounter` in [SmartModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No | Primary key. |
-| Next | int | No | The next reference number to hand out. |
+| **Id** (key) | int | No link | Primary key. |
+| Next | int | No link | The next reference number to hand out. |
 
 ## aia.Requests
 
@@ -23,22 +23,22 @@ Patient information: **Yes**. Class `AssistRequest` in [SmartModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Number | nvarchar(200) | No | Reference number shown to users. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Kind | nvarchar(30) | No | Which kind it is; see the values. Values: Summary, Question, DraftNote, DraftOrders. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Number | nvarchar(200) | No link | Reference number shown to users. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Kind | nvarchar(30) | No link | Which kind it is; see the values. Values: Summary, Question, DraftNote, DraftOrders. |
 | Question | nvarchar(1000) | Yes | What the user asked. |
-| Answer | nvarchar(max) | No | The draft the assistant produced. |
+| Answer | nvarchar(max) | No link | The draft the assistant produced. |
 | Sources | nvarchar(max) | Yes | The record items the answer rests on, as "kind\|date\|text" lines. |
-| Unsupported | int | No | Statements in the answer that the record does not back up. |
-| Engine | nvarchar(200) | No | Engine or model that answered. |
-| Mode | nvarchar(30) | No | Where it ran; see the values. Values: BuiltIn, OnSite, Cloud. |
-| DeIdentified | bit | No | True when names and identifiers were removed before sending. |
-| Status | nvarchar(30) | No | Where the record is in its life; see the values. Values: Draft, Accepted, Rejected. |
+| Unsupported | int | No link | Statements in the answer that the record does not back up. |
+| Engine | nvarchar(200) | No link | Engine or model that answered. |
+| Mode | nvarchar(30) | No link | Where it ran; see the values. Values: BuiltIn, OnSite, Cloud. |
+| DeIdentified | bit | No link | True when names and identifiers were removed before sending. |
+| Status | nvarchar(30) | No link | Where the record is in its life; see the values. Values: Draft, Accepted, Rejected. |
 | FinalText | nvarchar(max) | Yes | Text the clinician accepted, after any edits. |
 | Feedback | nvarchar(1000) | Yes | The clinician's comment on the draft. |
-| At | datetimeoffset | No | When it happened. |
-| By | nvarchar(200) | No | User who did it. |
+| At | datetimeoffset | No link | When it happened. |
+| By | nvarchar(200) | No link | User who did it. |
 | DecidedAt | datetimeoffset | Yes | When it was decided. |
 | DecidedBy | nvarchar(200) | Yes | User who decided it. |
 
@@ -55,9 +55,9 @@ Patient information: **No link**. Class `AiaSetting` in [SmartModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Key** (key) | nvarchar(60) | No | Name of the setting. |
-| Value | nvarchar(2000) | No | The value. |
-| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| **Key** (key) | nvarchar(60) | No link | Name of the setting. |
+| Value | nvarchar(2000) | No link | The value. |
+| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
 | UpdatedBy | nvarchar(200) | Yes | User who last changed the row. |
 
 **Rules and history.** mode, url, model, key – encrypted, privacy, kind.*

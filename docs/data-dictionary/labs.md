@@ -12,16 +12,16 @@ Patient information: **No link**. Class `LabMessage` in [LabsModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| ReceivedAt | datetimeoffset | No | When BrightPAS received it. |
-| Source | nvarchar(20) | No | MLLP/Upload. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| ReceivedAt | datetimeoffset | No link | When BrightPAS received it. |
+| Source | nvarchar(20) | No link | MLLP/Upload. |
 | ControlId | nvarchar(50) | Yes | MSH-10. |
 | SendingFacility | nvarchar(100) | Yes | MSH-4. |
 | MessageType | nvarchar(20) | Yes | MSH-9. |
-| Raw | nvarchar(max) | No | The message exactly as received. |
-| Outcome | nvarchar(20) | No | Accepted/Duplicate/Rejected. Values: Accepted, Duplicate, Rejected. |
+| Raw | nvarchar(max) | No link | The message exactly as received. |
+| Outcome | nvarchar(20) | No link | Accepted/Duplicate/Rejected. Values: Accepted, Duplicate, Rejected. |
 | Error | nvarchar(1000) | Yes | Error message, if it failed. |
-| ReceivedBy | nvarchar(100) | No | User who received it. |
+| ReceivedBy | nvarchar(100) | No link | User who received it. |
 
 - Index: ControlId
 - Index: ReceivedAt
@@ -37,13 +37,13 @@ Patient information: **Yes**. Class `LabObservation` in [LabsModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| ReportId | uniqueidentifier | No | Link to labs.Reports. |
-| Sequence | int | No | Position in the list, lowest first. |
-| Code | nvarchar(50) | No | Short code that identifies the row to users. |
-| Name | nvarchar(200) | No | OBX-3. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| ReportId | uniqueidentifier | No link | Link to labs.Reports. |
+| Sequence | int | No link | Position in the list, lowest first. |
+| Code | nvarchar(50) | No link | Short code that identifies the row to users. |
+| Name | nvarchar(200) | No link | OBX-3. |
 | ValueType | nvarchar(5) | Yes | OBX-2. |
-| Value | nvarchar(4000) | No | OBX-5, repetitions joined by new lines. |
+| Value | nvarchar(4000) | No link | OBX-5, repetitions joined by new lines. |
 | Units | nvarchar(50) | Yes | OBX-6. |
 | ReferenceRange | nvarchar(60) | Yes | OBX-7. |
 | Flag | nvarchar(5) | Yes | HL7 abnormal flag: H, L, HH, LL, A, AA, N or empty. |
@@ -61,30 +61,30 @@ Patient information: **Yes**. Class `LabReport` in [LabsModel.cs](../../src/Modu
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| MessageId | uniqueidentifier | No | Link to labs.Messages. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| MessageId | uniqueidentifier | No link | Link to labs.Messages. |
 | PatientId | uniqueidentifier | Yes | Null = unmatched. → patients.Patients. |
-| MatchStatus | nvarchar(20) | No | Matched/Unmatched/ManuallyMatched. Values: Matched, Unmatched, ManuallyMatched. |
+| MatchStatus | nvarchar(20) | No link | Matched/Unmatched/ManuallyMatched. Values: Matched, Unmatched, ManuallyMatched. |
 | MatchNote | nvarchar(300) | Yes | How the patient was matched, or why not. |
 | MatchedBy | nvarchar(100) | Yes | User who matched it. |
 | PatientNhi | nvarchar(7) | Yes | NHI number as sent. |
 | PatientMrn | nvarchar(20) | Yes | Hospital number as sent. |
-| PatientFamilyName | nvarchar(100) | No | Family name as sent. |
-| PatientGivenNames | nvarchar(150) | No | Given names as sent. |
+| PatientFamilyName | nvarchar(100) | No link | Family name as sent. |
+| PatientGivenNames | nvarchar(150) | No link | Given names as sent. |
 | PatientDateOfBirth | date | Yes | Date of birth as sent. |
-| Laboratory | nvarchar(100) | No | Laboratory that sent it. |
+| Laboratory | nvarchar(100) | No link | Laboratory that sent it. |
 | PlacerOrderNumber | nvarchar(50) | Yes | OBR-2. |
 | AccessionNumber | nvarchar(50) | Yes | OBR-3. |
-| TestCode | nvarchar(50) | No | Laboratory's test code. |
-| TestName | nvarchar(200) | No | OBR-4. |
+| TestCode | nvarchar(50) | No link | Laboratory's test code. |
+| TestName | nvarchar(200) | No link | OBR-4. |
 | RequestedBy | nvarchar(150) | Yes | User who requested it. |
 | RequestedByCode | nvarchar(30) | Yes | OBR-16. |
 | CollectedAt | datetimeoffset | Yes | OBR-7. |
 | ReportedAt | datetimeoffset | Yes | OBR-22. |
-| ResultStatus | nvarchar(20) | No | OBR-25: Preliminary/Final/Corrected/Cancelled/Partial. Values: Preliminary, Final, Corrected, Cancelled, Partial. |
-| IsAbnormal | bit | No | True when a result is outside its range. |
+| ResultStatus | nvarchar(20) | No link | OBR-25: Preliminary/Final/Corrected/Cancelled/Partial. Values: Preliminary, Final, Corrected, Cancelled, Partial. |
+| IsAbnormal | bit | No link | True when a result is outside its range. |
 | Comment | nvarchar(4000) | Yes | NTE. |
-| ReceivedAt | datetimeoffset | No | When BrightPAS received it. |
+| ReceivedAt | datetimeoffset | No link | When BrightPAS received it. |
 | SupersededById | uniqueidentifier | Yes | Link to labs.Reports. |
 | AcknowledgedAt | datetimeoffset | Yes | When it was acknowledged. |
 | AcknowledgedBy | nvarchar(100) | Yes | User who acknowledged it. |

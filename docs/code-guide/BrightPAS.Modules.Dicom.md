@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Full DICOM services (0.67.0, ADR 0084) on top of the Imaging (PACS) archive: BrightPAS as a DICOM node that other systems can echo, send to (C-STORE), query (C-FIND, patient and study root, and Modality Worklist), retrieve from (C-MOVE, C-GET) and report performed steps to (MPPS); BrightPAS calling other nodes (echo, send, query, retrieve); DICOMweb (QIDO-RS, WADO-RS, STOW-RS); reports as DICOM structured reports; de-identified copies; TLS. Only registered nodes are served. Off unless licensed and switched on.
 
 ## [DicomModel.cs](../../src/Modules/BrightPAS.Modules.Dicom/DicomModel.cs)
 

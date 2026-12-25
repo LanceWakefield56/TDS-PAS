@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Perioperative and clinical record (spec 7.6, ADR 0026): one clinical episode per theatre booking with nursing admission and risk screens, the WHO/HQSC Surgical Safety Checklist as hard-stop steps, the intraoperative record (positioning, prep, diathermy, tourniquet, counts with a discrepancy workflow, specimens with chain of custody, wound class, drains/dressings), observations with the NZ Early Warning Score, medicines given and the controlled drug register, fluid balance, blood product traceability, clinical notes and operation notes, and discharge criteria with the escort hard stop. Observations can come from bedside monitors (Source = Device) – foundation for 0.17.0.
 
 ## [EmrModel.cs](../../src/Modules/BrightPAS.Modules.Emr/EmrModel.cs)
 

@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Laboratory information system (0.59.0, ADR 0076) for a hospital's own laboratory. A test list (department, specimen, container, units, reference and critical limits, turnaround), orders with one or more tests, specimen collection, receipt in the lab (or rejection with a reason), results entered on the bench or imported from an analyser file, high/low and critical flags, daily quality control with Westgard limits, authorisation by a scientist (a critical result must say who was told), amendments with a reason, and figures. When the laboratory results module is licensed, authorised results file into its results inbox for acknowledgement.
 
 ## [LisModel.cs](../../src/Modules/BrightPAS.Modules.Lis/LisModel.cs)
 

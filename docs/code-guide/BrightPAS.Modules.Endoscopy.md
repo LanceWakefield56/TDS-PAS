@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Endoscopy reporting and image/video documentation (spec 7.18, ADR 0027) – EndoBASE-style: one procedure per endoscopy booking (gastroscopy, colonoscopy, flexible sigmoidoscopy, bidirectional) with structured terminology (extent, landmarks, Boston Bowel Preparation Scale, withdrawal time, comfort, findings with LA/Prague/Forrest/Mayo grades, polyps with Paris/NICE, technique, retrieval and histology, tattoos, biopsies and therapy, complications), pictures and video from the Olympus tower (DICOM worklist, storage and MPPS, or a capture card in the browser), clinical and patient reports with pictures, and quality indicators (KPIs).
 
 ## [EndoModel.cs](../../src/Modules/BrightPAS.Modules.Endoscopy/EndoModel.cs)
 

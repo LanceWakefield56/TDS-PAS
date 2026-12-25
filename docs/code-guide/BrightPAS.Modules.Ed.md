@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Emergency department (0.54.0, ADR 0071). The ED board: patients arriving (walk-in, ambulance…), triage on a five-level scale (Australasian Triage Scale by default – the scale's names and target times are settings, so other countries can use their own), bays and the treating clinician, seen-by times, decisions (discharge, admit, transfer, left without being seen) and departure. Waits over the triage target and stays over the time target (NZ shorter stays in ED: 6 hours) are shown on the board, with monthly figures. BrightPAS shows times; clinicians decide.
 
 ## [EdModel.cs](../../src/Modules/BrightPAS.Modules.Ed/EdModel.cs)
 

@@ -4,7 +4,7 @@
 
 [All projects](README.md)
 
-
+Devices & SaferSleep (0.17.0, ADR 0029). Bedside monitors (GE CARESCAPE B450 / B1x5 through the CARESCAPE Gateway / Unity network) send HL7 ORU vital signs through the messaging engine; a nurse connects the patient to the monitor and validates readings into the observation chart (nothing reaches the chart unvalidated). SaferSleep (anaesthesia) is sent the patient and booking (HL7 ADT) and returns the anaesthetic record (HL7 ORU with PDF), which is filed to the episode: drugs, events, vital signs, a note and the PDF.
 
 ## [AnaesthesiaService.cs](../../src/Modules/BrightPAS.Modules.Devices/AnaesthesiaService.cs)
 

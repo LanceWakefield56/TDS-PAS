@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.AgedCare;
 
-/// <summary>Small helpers for this project: trimmed text, patient names and NZ dates.</summary>
+/// <summary>Small helpers shared by the aged care and rehab services: trim to the column length, show a name, show a date.</summary>
 internal static class Ac
 {
     public static string? Trim(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(s.Trim().Length, max)];
@@ -14,10 +14,11 @@ internal static class Ac
     public static string Day(DateOnly d) => d.ToString("d MMM yyyy", CultureInfo.GetCultureInfo("en-NZ"));
 }
 
-/// <summary>Request body for POST /api/agedcare/settings.</summary>
+/// <summary>The periods an administrator can change. WarnDays is how early something shows as "due soon".</summary>
 public sealed record AgedCareSettings(int FirstAssessmentDays, int RoutineMonths, int ChangeDays, int PlanDays, int PlanReviewMonths, int PreAdmissionMonths, int WarnDays);
 
-/// <summary>Request body for POST /api/agedcare/.</summary>
+// Requests from the screens. Id is null for a new row.
+/// <summary>What the resident form sends to be saved. Id is empty for a new resident.</summary>
 public sealed record ResidentEdit(Guid? Id, Guid PatientId, string? Room, CareLevel Level, ResidentFunding Funding, string? NascReference, DateOnly AdmittedOn,
     DateOnly? AgreementSignedOn, string? Doctor, string? Attorney, bool AttorneyActive);
 /// <summary>Request body for POST /api/agedcare/{id:guid}/level.</summary>
@@ -39,16 +40,17 @@ public sealed record ReviewEdit(DateOnly On, string Outcome, string? FamilyInvol
 
 /// <summary>Something with a date. State is Overdue, Soon or Later.</summary>
 public sealed record DueItem(string What, DateOnly Due, int DaysLeft, string State);
+// What the screens read. Dates are New Zealand dates; enum values are sent as names and translated in AgedCarePages.tsx.
 /// <summary>Returned by AgedCareService.RowsAsync, AgedCareService.ListAsync and others.</summary>
 public sealed record ResidentRow(Guid Id, Guid PatientId, string Number, string Mrn, string Name, int Age, string? Room, string Level, string Funding, string Status, DateOnly AdmittedOn,
     DateOnly? LeftOn, DateOnly? LastAssessment, IReadOnlyList<DueItem> Due, IReadOnlyList<string> Notes);
-/// <summary>Input to AgedCareService.ResidentDetail.</summary>
+/// <summary>A plan with its reviews. NotCovered lists areas the last assessment flagged that no line of the plan answers.</summary>
 public sealed record PlanView(CarePlan Plan, IReadOnlyList<PlanReview> Reviews, IReadOnlyList<string> NotCovered);
 /// <summary>Returned by AgedCareService.GetAsync.</summary>
 public sealed record ResidentDetail(ResidentRow Row, Resident Resident, IReadOnlyList<LevelChange> Levels, IReadOnlyList<Assessment> Assessments, IReadOnlyList<PlanView> Plans);
 /// <summary>Returned by AgedCareService.SummaryAsync.</summary>
 public sealed record AgedCareSummary(int Residents, IReadOnlyDictionary<string, int> ByLevel, int Overdue, int Soon, int AssessmentsOnTime, int AssessmentsExpected);
-/// <summary>Part of ImportResult.Lines.</summary>
+/// <summary>One assessment found in a results file. Problem is null when it can be saved.</summary>
 public sealed record ImportLine(int Line, string Nhi, string? Resident, string Kind, string Date, int Results, string? Problem);
 /// <summary>Returned by AgedCareService.ImportAsync.</summary>
 public sealed record ImportResult(IReadOnlyList<ImportLine> Lines, int Ready, int Saved, IReadOnlyList<string> Errors);
@@ -61,6 +63,8 @@ public sealed record ImportResult(IReadOnlyList<ImportLine> Lines, int Ready, in
 /// </summary>
 public sealed class AgedCareService(AgeDbContext db, PatientsDbContext patients, AuditWriter audit, TimeProvider clock)
 {
+    // In order: first assessment 21 days, routine 6 months, after a change 10 days (our suggestion), plan 21 days, plan review 6 months,
+    // before admission 6 months, warn 14 days early. All but the 10 and 14 come from the agreement.
     public static readonly AgedCareSettings Defaults = new(21, 6, 10, 21, 6, 6, 14);
 
     // ------------------------------------------------------------ settings
@@ -104,6 +108,7 @@ public sealed class AgedCareService(AgeDbContext db, PatientsDbContext patients,
         return due;
     }
 
+    /// <summary>Everything with a date for one resident, soonest first. Short-stay residents need no interRAI assessment or long-term plan.</summary>
     static List<DueItem> Due(Resident r, IReadOnlyList<Assessment> assessments, IReadOnlyList<CarePlan> plans, AgedCareSettings s, DateOnly today)
     {
         var list = new List<DueItem>();
@@ -119,6 +124,7 @@ public sealed class AgedCareService(AgeDbContext db, PatientsDbContext patients,
         return list.OrderBy(d => d.Due).ToList();
     }
 
+    /// <summary>Reminders with no due date, shown under "To know". They never block anything.</summary>
     static List<string> Notes(Resident r, IReadOnlyList<Assessment> assessments, AgedCareSettings s)
     {
         var notes = new List<string>();
@@ -130,6 +136,7 @@ public sealed class AgedCareService(AgeDbContext db, PatientsDbContext patients,
         return notes;
     }
 
+    /// <summary>Builds list rows with one query per table, whatever the number of residents. Patients live in another context, so they are joined here in memory.</summary>
     async Task<IReadOnlyList<ResidentRow>> RowsAsync(IReadOnlyList<Resident> residents, CancellationToken ct)
     {
         var s = await SettingsAsync(ct);
@@ -148,18 +155,21 @@ public sealed class AgedCareService(AgeDbContext db, PatientsDbContext patients,
         }).ToList();
     }
 
+    /// <summary>Residents, most urgent first.</summary>
     public async Task<IReadOnlyList<ResidentRow>> ListAsync(bool includeLeft = false, CancellationToken ct = default)
     {
         var rows = await RowsAsync(await db.Residents.AsNoTracking().Where(r => includeLeft || r.Status == ResidentStatus.Current).ToListAsync(ct), ct);
         return rows.OrderBy(r => r.Due.Count == 0 ? DateOnly.MaxValue : r.Due[0].Due).ThenBy(r => r.Name, StringComparer.Ordinal).ToList();
     }
 
+    /// <summary>The current stay for the banner on the patient record, or null.</summary>
     public async Task<ResidentRow?> ForPatientAsync(Guid patientId, CancellationToken ct = default)
     {
         var rows = await RowsAsync(await db.Residents.AsNoTracking().Where(r => r.PatientId == patientId && r.Status == ResidentStatus.Current).ToListAsync(ct), ct);
         return rows.Count == 0 ? null : rows[0];
     }
 
+    /// <summary>Everything about one resident. Opening it is written to the audit log.</summary>
     public async Task<ResidentDetail?> GetAsync(Guid id, string user, CancellationToken ct = default)
     {
         var r = await db.Residents.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
@@ -196,6 +206,7 @@ public sealed class AgedCareService(AgeDbContext db, PatientsDbContext patients,
     }
 
     // ------------------------------------------------------------ residents
+    /// <summary>Add a resident or change their details. Returns messages for the screen instead of throwing. The level of care can only change through ChangeLevelAsync.</summary>
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> SaveAsync(ResidentEdit e, string user, CancellationToken ct = default)
     {
         var today = NzTime.Today(clock);
@@ -233,6 +244,7 @@ public sealed class AgedCareService(AgeDbContext db, PatientsDbContext patients,
         return (r.Id, []);
     }
 
+    /// <summary>Loads a resident for a change; refuses someone who has left.</summary>
     async Task<(Resident? Resident, string? Error)> CurrentAsync(Guid id, CancellationToken ct)
     {
         var r = await db.Residents.FirstOrDefaultAsync(x => x.Id == id, ct);
@@ -269,6 +281,7 @@ public sealed class AgedCareService(AgeDbContext db, PatientsDbContext patients,
         return [];
     }
 
+    /// <summary>End the stay. Nothing is due afterwards and the room is free.</summary>
     public async Task<IReadOnlyList<string>> LeaveAsync(Guid id, LeaveEdit e, string user, CancellationToken ct = default)
     {
         var (r, error) = await CurrentAsync(id, ct);
@@ -282,6 +295,7 @@ public sealed class AgedCareService(AgeDbContext db, PatientsDbContext patients,
     }
 
     // ------------------------------------------------------------ assessments
+    /// <summary>Rules shared by typing in and importing. Returns the first problem, or null.</summary>
     static string? Check(AssessmentEdit e, DateOnly today)
     {
         if (string.IsNullOrWhiteSpace(e.Assessor)) return "Give the assessor's name.";
@@ -292,6 +306,7 @@ public sealed class AgedCareService(AgeDbContext db, PatientsDbContext patients,
         return null;
     }
 
+    /// <summary>Adds the assessment without saving, so an import can save many at once.</summary>
     Assessment Add(Resident r, AssessmentEdit e, bool imported, string user)
     {
         var a = new Assessment
@@ -314,6 +329,7 @@ public sealed class AgedCareService(AgeDbContext db, PatientsDbContext patients,
         return a;
     }
 
+    /// <summary>Record one assessment typed in by staff.</summary>
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> RecordAssessmentAsync(AssessmentEdit e, string user, CancellationToken ct = default)
     {
         var (r, error) = await CurrentAsync(e.ResidentId, ct);
@@ -331,6 +347,7 @@ public sealed class AgedCareService(AgeDbContext db, PatientsDbContext patients,
     /// <summary>The header of a results file, in the order the columns are read.</summary>
     public const string ImportHeader = "nhi,instrument,reason,date,assessor,reference,result,score,flagged";
 
+    /// <summary>Splits one CSV line. Handles quoted cells and doubled quotes, but not line breaks inside a cell.</summary>
     static List<string> Cells(string line)
     {
         var cells = new List<string>(); var sb = new System.Text.StringBuilder(); var quoted = false;
@@ -391,6 +408,7 @@ public sealed class AgedCareService(AgeDbContext db, PatientsDbContext patients,
     }
 
     // ------------------------------------------------------------ care plans
+    /// <summary>Save a draft. A signed plan can't be changed, and a resident has at most one draft.</summary>
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> SavePlanAsync(PlanEdit e, string user, CancellationToken ct = default)
     {
         var (r, error) = await CurrentAsync(e.ResidentId, ct);
@@ -433,6 +451,7 @@ public sealed class AgedCareService(AgeDbContext db, PatientsDbContext patients,
         return [];
     }
 
+    /// <summary>Record a review and move the next review date. An initial plan keeps its own end date.</summary>
     public async Task<IReadOnlyList<string>> ReviewPlanAsync(Guid planId, ReviewEdit e, string user, CancellationToken ct = default)
     {
         var p = await db.Plans.FirstOrDefaultAsync(x => x.Id == planId, ct);
@@ -451,6 +470,7 @@ public sealed class AgedCareService(AgeDbContext db, PatientsDbContext patients,
         return [];
     }
 
+    /// <summary>Patient merge: called by AgedCareMerge (Web/Integration/SafetyLinks.cs). Returns the number of rows moved.</summary>
     public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct)
     {
         var rows = await db.Residents.Where(r => r.PatientId == from).ToListAsync(ct);

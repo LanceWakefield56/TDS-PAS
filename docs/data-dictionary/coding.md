@@ -12,19 +12,19 @@ Patient information: **No link**. Class `CodingAdvice` in [CodingModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Reference | nvarchar(40) | No | IHACPA reference (Q3725) or the ACS / convention it relates to. |
-| Title | nvarchar(200) | No | Title shown on screen. |
-| Source | nvarchar(20) | No | IhacpaRule, IhacpaFaq, NzConvention, NmdsRequirement, Local. Values: IhacpaRule, IhacpaFaq, NzConvention, NmdsRequirement, Local. |
-| Edition | nvarchar(60) | No | Classification edition the advice applies to. |
-| AppliesToNz | bit | No | True when it applies in New Zealand. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Reference | nvarchar(40) | No link | IHACPA reference (Q3725) or the ACS / convention it relates to. |
+| Title | nvarchar(200) | No link | Title shown on screen. |
+| Source | nvarchar(20) | No link | IhacpaRule, IhacpaFaq, NzConvention, NmdsRequirement, Local. Values: IhacpaRule, IhacpaFaq, NzConvention, NmdsRequirement, Local. |
+| Edition | nvarchar(60) | No link | Classification edition the advice applies to. |
+| AppliesToNz | bit | No link | True when it applies in New Zealand. |
 | ReviewedOn | date | Yes | Date it was reviewed. |
-| CodePrefixes | nvarchar(400) | No | Space-separated code prefixes the advice concerns (K635, 92509, S, U50-Y98 ranges as "U5 V W X Y"). |
-| Summary | nvarchar(2000) | No | Summary in TDS's own words; the published text stays with its publisher (link). |
+| CodePrefixes | nvarchar(400) | No link | Space-separated code prefixes the advice concerns (K635, 92509, S, U50-Y98 ranges as "U5 V W X Y"). |
+| Summary | nvarchar(2000) | No link | Summary in TDS's own words; the published text stays with its publisher (link). |
 | Link | nvarchar(400) | Yes | Web address of the advice. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
-| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
-| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
+| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
+| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
 
 - Index: Reference
 
@@ -38,17 +38,17 @@ Patient information: **No link**. Class `ClinicalCode` in [CodingModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| System | nvarchar(2) | No | Clinical coding system id, e.g. "16" = ICD-10-AM/ACHI Twelfth Edition. |
-| Code | nvarchar(8) | No | Code without the dot (K635, 32090-00 stored as 3209000). |
-| Type | nvarchar(1) | No | A diagnosis, B injury, E external cause, M morphology, O procedure (NMDS clinical code type). |
-| Description | nvarchar(250) | No | Longer description shown to users. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| System | nvarchar(2) | No link | Clinical coding system id, e.g. "16" = ICD-10-AM/ACHI Twelfth Edition. |
+| Code | nvarchar(8) | No link | Code without the dot (K635, 32090-00 stored as 3209000). |
+| Type | nvarchar(1) | No link | A diagnosis, B injury, E external cause, M morphology, O procedure (NMDS clinical code type). |
+| Description | nvarchar(250) | No link | Longer description shown to users. |
 | Sex | nvarchar(1) | Yes | "M" or "F" when the code is valid for one sex only. |
 | AgeFromYears | int | Yes | Youngest age the code is valid for. |
 | AgeToYears | int | Yes | Oldest age the code is valid for. |
-| NeverAssign | bit | No | ACS 0049 (Twelfth Edition): a code that must never be assigned. |
-| NotPrincipal | bit | No | Not acceptable as principal diagnosis (e.g. most Z codes in some contexts, external causes). |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
+| NeverAssign | bit | No link | ACS 0049 (Twelfth Edition): a code that must never be assigned. |
+| NotPrincipal | bit | No link | Not acceptable as principal diagnosis (e.g. most Z codes in some contexts, external causes). |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
 
 - Index: Description
 - Unique: System, Code, Type
@@ -63,24 +63,24 @@ Patient information: **Yes**. Class `CodedEpisode` in [CodingModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| EpisodeId | uniqueidentifier | No | Unique. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| BookingId | uniqueidentifier | No | The theatre booking this belongs to (theatre.Bookings). |
-| AdmissionDate | date | No | Date of admission. |
-| DischargeDate | date | No | Date of discharge. |
-| PurchaserCode | nvarchar(2) | No | NMDS purchaser code (from the booking's payment type through the settings). |
-| AdmissionSource | nvarchar(1) | No | R routine, T transferred from another facility. |
-| EventEndType | nvarchar(2) | No | NMDS event end type (DR ended routinely, DA discharge to acute facility, DD died …). |
-| Status | nvarchar(15) | No | ToCode, InProgress, Coded, Submitted, Rejected, NotReportable. Values: ToCode, InProgress, Coded, Submitted, Rejected, NotReportable. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| EpisodeId | uniqueidentifier | No link | Unique. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| BookingId | uniqueidentifier | No link | The theatre booking this belongs to (theatre.Bookings). |
+| AdmissionDate | date | No link | Date of admission. |
+| DischargeDate | date | No link | Date of discharge. |
+| PurchaserCode | nvarchar(2) | No link | NMDS purchaser code (from the booking's payment type through the settings). |
+| AdmissionSource | nvarchar(1) | No link | R routine, T transferred from another facility. |
+| EventEndType | nvarchar(2) | No link | NMDS event end type (DR ended routinely, DA discharge to acute facility, DD died …). |
+| Status | nvarchar(15) | No link | ToCode, InProgress, Coded, Submitted, Rejected, NotReportable. Values: ToCode, InProgress, Coded, Submitted, Rejected, NotReportable. |
 | NotReportableReason | nvarchar(300) | Yes | Why the event is not reported by TDS (e.g. contracted event the District reports – NZ convention on ACS 0029). |
 | CodedBy | nvarchar(100) | Yes | User who coded it. |
 | CodedAt | datetimeoffset | Yes | When it was coded. |
 | CoderNote | nvarchar(2000) | Yes | Note from the clinical coder. |
 | SubmissionId | uniqueidentifier | Yes | The last NMDS file the event was sent in. |
 | HealthNzError | nvarchar(1000) | Yes | Error reported back by Health NZ (entered from their error report) – the event goes in the next file once corrected. |
-| Version | int | No | Concurrency. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
+| Version | int | No link | Concurrency. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
 
 - Index: PatientId
 - Index: Status, DischargeDate
@@ -97,12 +97,12 @@ Patient information: **Yes**. Class `CodedItem` in [CodingModel.cs](../../src/Mo
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| CodedEpisodeId | uniqueidentifier | No | Link to coding.Episodes. |
-| Sequence | int | No | Unique. |
-| DiagnosisType | nvarchar(1) | No | A/B/O/E/M. |
-| Code | nvarchar(8) | No | Short code that identifies the row to users. |
-| Description | nvarchar(50) | No | Free text from the clinical record (NZ NMDS requirement: free text rather than the classification description). |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| CodedEpisodeId | uniqueidentifier | No link | Link to coding.Episodes. |
+| Sequence | int | No link | Unique. |
+| DiagnosisType | nvarchar(1) | No link | A/B/O/E/M. |
+| Code | nvarchar(8) | No link | Short code that identifies the row to users. |
+| Description | nvarchar(50) | No link | Free text from the clinical record (NZ NMDS requirement: free text rather than the classification description). |
 | Date | date | Yes | The date. |
 
 - Unique: CodedEpisodeId, Sequence
@@ -117,18 +117,18 @@ Patient information: **No link**. Class `NbrsBatch` in [CodingModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Environment | nvarchar(4) | No | CMPL (compliance testing) or PROD. |
-| Number | int | No | Unique. |
-| FileName | nvarchar(20) | No | Name of the file as it was given. |
-| Records | int | No | Number of records. |
-| Content | varbinary(max) | No | The file as sent. |
-| Status | nvarchar(15) | No | Where the record is in its life; see the values. Values: Created, Sent, Accepted, Errors, Replaced. |
-| Accepted | int | No | Number accepted. |
-| Rejected | int | No | Number rejected. |
-| Warnings | int | No | Number with warnings. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Environment | nvarchar(4) | No link | CMPL (compliance testing) or PROD. |
+| Number | int | No link | Unique. |
+| FileName | nvarchar(20) | No link | Name of the file as it was given. |
+| Records | int | No link | Number of records. |
+| Content | varbinary(max) | No link | The file as sent. |
+| Status | nvarchar(15) | No link | Where the record is in its life; see the values. Values: Created, Sent, Accepted, Errors, Replaced. |
+| Accepted | int | No link | Number accepted. |
+| Rejected | int | No link | Number rejected. |
+| Warnings | int | No link | Number with warnings. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
 | AcknowledgedAt | datetimeoffset | Yes | When it was acknowledged. |
 
 - Unique: Environment, Number
@@ -143,29 +143,29 @@ Patient information: **Yes**. Class `NbrsEntry` in [CodingModel.cs](../../src/Mo
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| LocalId | nvarchar(14) | No | Local booking system entry identifier (max 14), unique within the facility. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| LocalId | nvarchar(14) | No link | Local booking system entry identifier (max 14), unique within the facility. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
 | WaitlistEntryId | uniqueidentifier | Yes | The waitlist entry reported. |
-| FacilityCode | nvarchar(4) | No | Health NZ facility code. |
-| BookingSource | nvarchar(1) | No | Booking source code (NBRS data dictionary, e.g. 2 public specialist, 4 primary care). |
+| FacilityCode | nvarchar(4) | No link | Health NZ facility code. |
+| BookingSource | nvarchar(1) | No link | Booking source code (NBRS data dictionary, e.g. 2 public specialist, 4 primary care). |
 | ReferralDate | date | Yes | Date the referral was received. |
 | FirstAssessmentDate | date | Yes | Date of the first specialist assessment. |
 | CpacDate | date | Yes | Date the priority score was given. |
 | CpacScore | nvarchar(5) | Yes | Priority score (CPAC). |
 | CpacSystem | nvarchar(4) | Yes | Which priority scoring tool was used. |
-| PurchaserCode | nvarchar(2) | No | Health NZ purchaser code. |
-| HealthSpecialty | nvarchar(3) | No | Health NZ specialty code. |
-| ClinicalCode | nvarchar(8) | No | Planned procedure code. |
-| ClinicalCodeType | nvarchar(1) | No | Classification the code belongs to. |
+| PurchaserCode | nvarchar(2) | No link | Health NZ purchaser code. |
+| HealthSpecialty | nvarchar(3) | No link | Health NZ specialty code. |
+| ClinicalCode | nvarchar(8) | No link | Planned procedure code. |
+| ClinicalCodeType | nvarchar(1) | No link | Classification the code belongs to. |
 | DomicileCode | nvarchar(4) | Yes | Area where the patient lives (domicile code). |
 | ProfessionalGroup | nvarchar(2) | Yes | Professional group of the responsible clinician. |
 | ResponsibilityCode | nvarchar(10) | Yes | Registration number of the responsible clinician. |
 | AssessorCode | nvarchar(10) | Yes | Registration number of the assessing clinician. |
 | AssessorGroup | nvarchar(2) | Yes | Professional group of the assessing clinician. |
 | StagedFlag | nvarchar(1) | Yes | 1 normal, 2 staged, 3 planned, 4 surveillance. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
 
 - Index: PatientId
 - Index: WaitlistEntryId
@@ -181,9 +181,9 @@ Patient information: **Yes**. Class `NbrsEvent` in [CodingModel.cs](../../src/Mo
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| EntryId | uniqueidentifier | No | Link to coding.NbrsEntries. |
-| Action | nvarchar(1) | No | A add, C change, D delete, E erase. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| EntryId | uniqueidentifier | No link | Link to coding.NbrsEntries. |
+| Action | nvarchar(1) | No link | A add, C change, D delete, E erase. |
 | StatusCode | nvarchar(2) | Yes | NBRS booking status code. |
 | StatusDate | date | Yes | Date the status applies from. |
 | CertaintyDate | date | Yes | Date the patient was given certainty of treatment. |
@@ -195,13 +195,13 @@ Patient information: **Yes**. Class `NbrsEvent` in [CodingModel.cs](../../src/Mo
 | ContractAgency | nvarchar(4) | Yes | Agency code holding the contract. |
 | TreatmentFacility | nvarchar(4) | Yes | Facility code where treatment happens. |
 | ClientSystemId | nvarchar(14) | Yes | Our id for the entry in the NBRS file. |
-| EventLocalId | int | No | Our id for the event in the NBRS file. |
+| EventLocalId | int | No link | Our id for the event in the NBRS file. |
 | BatchId | uniqueidentifier | Yes | Link to coding.NbrsBatches. |
 | LineNumber | int | Yes | Line in the file. |
-| Result | nvarchar(10) | No | Pending, Sent, Accepted, Rejected. Values: Pending, Sent, Accepted, Rejected. |
+| Result | nvarchar(10) | No link | Pending, Sent, Accepted, Rejected. Values: Pending, Sent, Accepted, Rejected. |
 | Messages | nvarchar(2000) | Yes | Errors and warnings returned. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
 
 - Index: BatchId
 - Index: EntryId
@@ -217,13 +217,13 @@ Patient information: **No link**. Class `ProcedureMap` in [CodingModel.cs](../..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Term | nvarchar(60) | No | The theatre procedure list code (Organisation › Procedures), or a free term. |
-| Label | nvarchar(150) | No | Label shown on screen. |
-| ProcedureCodes | nvarchar(200) | No | Space-separated ACHI procedure codes (formatted, e.g. "32090-00 92515-99"). |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Term | nvarchar(60) | No link | The theatre procedure list code (Organisation › Procedures), or a free term. |
+| Label | nvarchar(150) | No link | Label shown on screen. |
+| ProcedureCodes | nvarchar(200) | No link | Space-separated ACHI procedure codes (formatted, e.g. "32090-00 92515-99"). |
 | DiagnosisCode | nvarchar(10) | Yes | Usual principal diagnosis code to offer (the coder confirms against the record). |
-| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
-| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
+| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
 
 - Unique: Term
 
@@ -237,9 +237,9 @@ Patient information: **No link**. Class `ClinicianRegistration` in [CodingModel.
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **ClinicianId** (key) | uniqueidentifier | No | The clinician (core.Clinicians). |
-| ProfessionalGroup | nvarchar(2) | No | NBRS professional group code: MC Medical Council of NZ, HB District. |
-| RegistrationNumber | nvarchar(10) | No | Registration number with the professional body. |
+| **ClinicianId** (key) | uniqueidentifier | No link | The clinician (core.Clinicians). |
+| ProfessionalGroup | nvarchar(2) | No link | NBRS professional group code: MC Medical Council of NZ, HB District. |
+| RegistrationNumber | nvarchar(10) | No link | Registration number with the professional body. |
 
 **Rules and history.** **coding.Registrations** (ClinicianId key): ProfessionalGroup (MC…), RegistrationNumber.
 
@@ -251,9 +251,9 @@ Patient information: **No link**. Class `CodingSettings` in [CodingModel.cs](../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | int | No | Primary key. |
-| CodingSystem | nvarchar(2) | No | Clinical coding system id in use (16 = ICD-10-AM/ACHI/ACS Twelfth Edition, NZ from 1 July 2023). |
-| EditionName | nvarchar(80) | No | Classification edition in use. |
+| **Id** (key) | int | No link | Primary key. |
+| CodingSystem | nvarchar(2) | No link | Clinical coding system id in use (16 = ICD-10-AM/ACHI/ACS Twelfth Edition, NZ from 1 July 2023). |
+| EditionName | nvarchar(80) | No link | Classification edition in use. |
 | HealthAgencyCode | nvarchar(4) | Yes | NMDS health agency code and health agency facility (HAF) code allocated by Health NZ. |
 | FacilityCode | nvarchar(4) | Yes | Health NZ facility code. |
 | FileAcronym | nvarchar(3) | Yes | Three-letter file acronym allocated by Health NZ (NMDS and NBRS). |
@@ -262,13 +262,13 @@ Patient information: **No link**. Class `CodingSettings` in [CodingModel.cs](../
 | PurchaserAcc | nvarchar(2) | Yes | Purchaser code for ACC. |
 | PurchaserHealthNz | nvarchar(2) | Yes | Purchaser code for Health NZ contracts. |
 | PurchaserNoCharge | nvarchar(2) | Yes | Purchaser code when there is no charge. |
-| TdsReportsContractedEvents | bit | No | NZ convention on ACS 0029: only one hospital reports a contracted event, preferably the public hospital – the contract says which. When false, Health NZ funded events are marked not reportable by TDS. |
-| ReportWithinDays | int | No | NMDS reporting requirement: events reported within 21 days of discharge. |
+| TdsReportsContractedEvents | bit | No link | NZ convention on ACS 0029: only one hospital reports a contracted event, preferably the public hospital – the contract says which. When false, Health NZ funded events are marked not reportable by TDS. |
+| ReportWithinDays | int | No link | NMDS reporting requirement: events reported within 21 days of discharge. |
 | NbrsAgencyCode | nvarchar(4) | Yes | NBRS agency code. |
-| NbrsEnvironment | nvarchar(4) | No | Test or live NBRS. |
-| NextNbrsBatchCmpl | int | No | Next batch number for the NBRS compliance (test) system. |
-| NextNbrsBatchProd | int | No | Next batch number for the live NBRS system. |
-| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
+| NbrsEnvironment | nvarchar(4) | No link | Test or live NBRS. |
+| NextNbrsBatchCmpl | int | No link | Next batch number for the NBRS compliance (test) system. |
+| NextNbrsBatchProd | int | No link | Next batch number for the live NBRS system. |
+| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 
 **Rules and history.** **coding.Settings** (single row): CodingSystem, EditionName, HealthAgencyCode, FacilityCode, FileAcronym, purchaser code per payment type, TdsReportsContractedEvents, ReportWithinDays, NbrsAgencyCode, NbrsEnvironment, NextNbrsBatchCmpl/Prod, UpdatedAt/By.
@@ -281,9 +281,9 @@ Patient information: **Yes**. Class `NmdsSubmissionEvent` in [CodingModel.cs](..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **SubmissionId** (key) | uniqueidentifier | No | Link to coding.Submissions. |
-| **CodedEpisodeId** (key) | uniqueidentifier | No | Link to coding.Episodes. |
-| RecordId | nvarchar(14) | No | Record id used in the file. |
+| **SubmissionId** (key) | uniqueidentifier | No link | Link to coding.Submissions. |
+| **CodedEpisodeId** (key) | uniqueidentifier | No link | Link to coding.Episodes. |
+| RecordId | nvarchar(14) | No link | Record id used in the file. |
 
 - Index: CodedEpisodeId
 
@@ -297,15 +297,15 @@ Patient information: **No link**. Class `NmdsSubmission` in [CodingModel.cs](../
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| FileName | nvarchar(20) | No | Name of the file as it was given. |
-| PeriodTo | date | No | Last day covered. |
-| Records | int | No | Number of records. |
-| Content | varbinary(max) | No | The CSV. |
-| Status | nvarchar(15) | No | Created, Sent, Accepted, Errors. Values: Created, Sent, Accepted, Errors, Replaced. |
-| IsResubmission | bit | No | True when it corrects an earlier file. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| FileName | nvarchar(20) | No link | Name of the file as it was given. |
+| PeriodTo | date | No link | Last day covered. |
+| Records | int | No link | Number of records. |
+| Content | varbinary(max) | No link | The CSV. |
+| Status | nvarchar(15) | No link | Created, Sent, Accepted, Errors. Values: Created, Sent, Accepted, Errors, Replaced. |
+| IsResubmission | bit | No link | True when it corrects an earlier file. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
 | SentBy | nvarchar(100) | Yes | User who sent it. |
 | SentAt | datetimeoffset | Yes | When it was sent. |
 | Notes | nvarchar(1000) | Yes | Free-text notes. |

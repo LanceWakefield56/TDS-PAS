@@ -12,17 +12,17 @@ Patient information: **Yes**. Class `OncCycle` in [SpecialtiesModel.cs](../../sr
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PlanId | uniqueidentifier | No | Link to onc.Plans. |
-| Number | int | No | Unique per plan. |
-| Date | date | No | The date. |
-| Status | nvarchar(10) | No | Given/Delayed/Reduced/Omitted. Values: Given, Delayed, Reduced, Omitted. |
-| DosePercent | int | No | Percentage of the planned dose given (100 normally). |
-| ToxicityGrade | int | No | Worst toxicity grade since the last cycle (CTCAE 0–5). |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PlanId | uniqueidentifier | No link | Link to onc.Plans. |
+| Number | int | No link | Unique per plan. |
+| Date | date | No link | The date. |
+| Status | nvarchar(10) | No link | Given/Delayed/Reduced/Omitted. Values: Given, Delayed, Reduced, Omitted. |
+| DosePercent | int | No link | Percentage of the planned dose given (100 normally). |
+| ToxicityGrade | int | No link | Worst toxicity grade since the last cycle (CTCAE 0–5). |
 | Toxicity | nvarchar(300) | Yes | Side effects, with their grade. |
 | Note | nvarchar(500) | Yes | Free-text note. |
-| At | datetimeoffset | No | When it happened. |
-| By | nvarchar(100) | No | User who did it. |
+| At | datetimeoffset | No link | When it happened. |
+| By | nvarchar(100) | No link | User who did it. |
 
 - Unique: PlanId, Number
 
@@ -36,15 +36,15 @@ Patient information: **Yes**. Class `OncMdt` in [SpecialtiesModel.cs](../../src/
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| Date | date | No | The date. |
-| Tumour | nvarchar(100) | No | Tumour type. |
-| Question | nvarchar(500) | No | Question for the meeting. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| Date | date | No link | The date. |
+| Tumour | nvarchar(100) | No link | Tumour type. |
+| Question | nvarchar(500) | No link | Question for the meeting. |
 | Outcome | nvarchar(1000) | Yes | What the result was. |
 | Attendees | nvarchar(500) | Yes | Who was there. |
-| At | datetimeoffset | No | When it happened. |
-| By | nvarchar(100) | No | User who did it. |
+| At | datetimeoffset | No link | When it happened. |
+| By | nvarchar(100) | No link | User who did it. |
 
 - Index: PatientId, Date
 
@@ -58,21 +58,21 @@ Patient information: **Yes**. Class `OncPlan` in [SpecialtiesModel.cs](../../src
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
-| RegimenId | uniqueidentifier | No | Link to onc.Regimens. |
-| RegimenName | nvarchar(100) | No | Regimen. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| PatientId | uniqueidentifier | No link | The patient this row is about (patients.Patients). |
+| RegimenId | uniqueidentifier | No link | Link to onc.Regimens. |
+| RegimenName | nvarchar(100) | No link | Regimen. |
 | Intent | nvarchar(50) | Yes | Aim of treatment, for example curative. |
-| HeightCm | int | No | Height in cm. |
-| WeightKg | decimal(5,1) | No | Weight in kg. |
-| BodySurfaceArea | decimal(4,2) | No | Body surface area in m², used for doses. |
-| StartOn | date | No | Planned start date. |
-| Cycles | int | No | Number of cycles. |
-| IntervalDays | int | No | Days between cycles. |
-| Status | nvarchar(10) | No | Active/Completed/Stopped. Values: Active, Completed, Stopped. |
+| HeightCm | int | No link | Height in cm. |
+| WeightKg | decimal(5,1) | No link | Weight in kg. |
+| BodySurfaceArea | decimal(4,2) | No link | Body surface area in m², used for doses. |
+| StartOn | date | No link | Planned start date. |
+| Cycles | int | No link | Number of cycles. |
+| IntervalDays | int | No link | Days between cycles. |
+| Status | nvarchar(10) | No link | Active/Completed/Stopped. Values: Active, Completed, Stopped. |
 | EndReason | nvarchar(300) | Yes | Why it ended. |
-| CreatedAt | datetimeoffset | No | When the row was created. |
-| CreatedBy | nvarchar(100) | No | User who created the row. |
+| CreatedAt | datetimeoffset | No link | When the row was created. |
+| CreatedBy | nvarchar(100) | No link | User who created the row. |
 | ApprovedBy | nvarchar(100) | Yes | User who approved it. |
 | ApprovedAt | datetimeoffset | Yes | When it was approved. |
 
@@ -89,14 +89,14 @@ Patient information: **No link**. Class `OncRegimenDrug` in [SpecialtiesModel.cs
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| RegimenId | uniqueidentifier | No | Link to onc.Regimens. |
-| Drug | nvarchar(100) | No | Medicine name. |
-| Dose | decimal(9,2) | No | Dose per m² of body surface area (mg/m²), or a flat dose when PerSquareMetre is false. |
-| PerSquareMetre | bit | No | True when the dose is per m² of body surface. |
-| Route | nvarchar(20) | No | How the medicine is given, for example oral or IV. |
-| Days | nvarchar(50) | No | Days in the cycle it is given, e.g. "1" or "1,8". |
-| Sort | int | No | Position in lists, lowest first. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| RegimenId | uniqueidentifier | No link | Link to onc.Regimens. |
+| Drug | nvarchar(100) | No link | Medicine name. |
+| Dose | decimal(9,2) | No link | Dose per m² of body surface area (mg/m²), or a flat dose when PerSquareMetre is false. |
+| PerSquareMetre | bit | No link | True when the dose is per m² of body surface. |
+| Route | nvarchar(20) | No link | How the medicine is given, for example oral or IV. |
+| Days | nvarchar(50) | No link | Days in the cycle it is given, e.g. "1" or "1,8". |
+| Sort | int | No link | Position in lists, lowest first. |
 
 - Index: RegimenId
 
@@ -108,13 +108,13 @@ Patient information: **No link**. Class `OncRegimen` in [SpecialtiesModel.cs](..
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
-| **Id** (key) | uniqueidentifier | No | Primary key. |
-| Name | nvarchar(100) | No | Name shown on screen. |
+| **Id** (key) | uniqueidentifier | No link | Primary key. |
+| Name | nvarchar(100) | No link | Name shown on screen. |
 | Tumour | nvarchar(100) | Yes | Tumour type. |
-| Cycles | int | No | Usual number of cycles. |
-| IntervalDays | int | No | Days between cycles. |
-| IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
-| UpdatedAt | datetimeoffset | No | When the row was last changed. |
-| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
+| Cycles | int | No link | Usual number of cycles. |
+| IntervalDays | int | No link | Days between cycles. |
+| IsActive | bit | No link | False when no longer used; kept for history and hidden from new work. |
+| UpdatedAt | datetimeoffset | No link | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No link | User who last changed the row. |
 
 - Unique: Name
