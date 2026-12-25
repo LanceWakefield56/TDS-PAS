@@ -343,8 +343,14 @@ public sealed class ResilienceService(PasDbContext db, SettingsService settings,
                 LEFT JOIN sys.dm_hadr_availability_replica_states rs ON rs.replica_id = ar.replica_id
                 """).ToListAsync(ct);
             var (ready, why) = FailoverReady(rows, db.Database.GetConnectionString());
-            return new { visible = true, replicas = rows, automaticFailover = rows.Count == 0 ? null : (bool?)ready, failoverNote = rows.Count == 0 ? null : why,
-                note = rows.Count == 0 ? "This database is not in an Always On availability group: a standby server depends on backups (and log shipping, if set up)." : null };
+            return new
+            {
+                visible = true,
+                replicas = rows,
+                automaticFailover = rows.Count == 0 ? null : (bool?)ready,
+                failoverNote = rows.Count == 0 ? null : why,
+                note = rows.Count == 0 ? "This database is not in an Always On availability group: a standby server depends on backups (and log shipping, if set up)." : null
+            };
         }
         catch (Microsoft.Data.SqlClient.SqlException ex)
         {
