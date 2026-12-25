@@ -2607,7 +2607,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         var ph = S<BrightPAS.Modules.Safety.ClinicalPhotoService>();
         var (w, we) = await ph.SaveWoundAsync(new(null, P(76).Id, BrightPAS.Modules.Safety.PhotoKind.PressureInjury, "Sacrum", "Stage 2", _today.AddDays(-7), null), "nurse", ct);
         Ok(we, "wound");
-        Ok((await ph.UploadAsync(new(P(76).Id, w, BrightPAS.Modules.Safety.PhotoKind.PressureInjury, "Sacrum", BrightPAS.Modules.Safety.PhotoConsent.Verbal, 32, 24, 3, "First photo"), DemoPng(6, 72), "nurse", ct)).Errors, "photo");
+        Ok((await ph.UploadAsync(new(P(76).Id, w, BrightPAS.Modules.Safety.PhotoKind.PressureInjury, "Sacrum", BrightPAS.Modules.Safety.PhotoConsent.Verbal, 32, 24, 3, "First photo"), DemoPng(96, 72), "nurse", ct)).Errors, "photo");
         Ok((await ph.UploadAsync(new(P(76).Id, w, BrightPAS.Modules.Safety.PhotoKind.PressureInjury, "Sacrum", BrightPAS.Modules.Safety.PhotoConsent.Verbal, 22, 16, 2, "Healing well"), DemoPng(72, 56), "nurse", ct)).Errors, "photo");
 
         // Theatre utilisation: two delay reasons on the most recent past list (times come from the theatre list itself).
