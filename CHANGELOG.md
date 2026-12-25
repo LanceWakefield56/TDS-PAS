@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 0.90.0 – (not yet released) – **Loose ends**
+- **HealthLink lab orders (ADR 0107, guide H107):** orders are checked against HISO 10008.2 before they are sent (NHI, requester, laboratory's HealthLink account, coded tests) – "Check the order message" shows the order and any problems. The laboratory's acknowledgements are read from its HealthLink inbox folder and mark each order accepted or rejected with the reason; a rejected order can be sent again.
+- **Safety reports for Medsafe:** the CIOMS form (the international adverse reaction report) as a PDF for any trial adverse event, with the suspect medicine details; email it to Medsafe CARM (carmreport@health.govt.nz), the sponsor or ethics, or make an Outlook draft – it is recorded as sent. Reports sent by the CARM web form, Ethics RM or EFT record how.
+- **Automatic failover:** the patient gateway switches to a standby server when the main one stops and back again after 30 seconds (Setup `gateway-package --standby-address`, `gateway-standby`). Setup `--sql-listener` connects through an Always On listener; System health › Resilience says whether automatic database failover is ready and what is missing.
+- **Smart cards:** set the card authority that issues staff cards; "Check my card" shows what the server reads from a card and why it would or wouldn't sign in. Setup now sets IIS to accept card certificates on the card sign-in address only.
+- **Robot:** sign-ins are paced (4 a minute) so the robot no longer trips the sign-in limit. New robot area "Loose ends" (2 steps); tests for HealthLink checks and acknowledgements, CIOMS, gateway failover, standby files, listener connection strings, failover readiness and smart cards with made-up certificates.
+
 ## 0.89.0 – (not yet released) – **Research 2**
 - **Trial adverse events (ADR 0106, guide H106, licence "trialsafety"):** record adverse events in participants; SAEs and SUSARs worked out from seriousness, causality and expectedness; sponsor 24-hour and regulator 7/15-day clocks (Medsafe, TGA, MHRA, FDA) with overdue warnings and a report text for the sponsor's form.
 - **Trial medicines (licence "trialmeds"):** kits kept apart from hospital stock with blinded labels; dispense by kit, returns, destruction and accountability; temperature excursions quarantine kits until the sponsor decides; emergency unblinding needs a reason and is logged.
