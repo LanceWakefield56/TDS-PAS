@@ -278,6 +278,11 @@ public static class PowerShellScripts
         } else { 'Port 80 not used: only https:// works.' }
         Remove-Item "IIS:\SslBindings\0.0.0.0!$port" -ErrorAction SilentlyContinue
         (Get-WebBinding -Name $site -Protocol https -Port $port | Select-Object -First 1).AddSslCertificate($thumb, 'my')
+        # 0.90: smart card sign-in – the browser is asked for a card certificate only on the card addresses (accepted, never required elsewhere).
+        try {
+            Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location "$site/api/auth/card" -Filter 'system.webServer/security/access' -Name 'sslFlags' -Value 'Ssl,SslNegotiateCert'
+            'Smart cards: client certificates accepted on /api/auth/card only.'
+        } catch { "Note: smart card certificate setting not applied ($($_.Exception.Message)) – set SSL Settings › Client certificates = Accept on api/auth/card in IIS Manager." }
         Start-WebAppPool -Name $pool -ErrorAction SilentlyContinue
         Start-Website -Name $site
         "Site ready: $site on port $port"

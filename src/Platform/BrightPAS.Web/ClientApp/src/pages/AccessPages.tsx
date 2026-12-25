@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, errText, nzDateTime, Perm } from '../api';
 import { useSession } from '../App';
+import CardCheck from '../components/CardCheck';
 import Modal from '../components/Modal';
 import { makePasskey, passkeysSupported } from '../components/passkeys';
 import { tx } from '../i18n';
@@ -102,7 +103,7 @@ function Cards({ manage }: { manage: boolean }) {
     <section className="card stack">
       <h2>{tx('Smart cards and badges')}</h2>
       <p className="muted">{tx('Only a scrambled fingerprint of each card or badge is stored, never the number itself.')}</p>
-      {manage && <div className="row"><button className="btn btn-primary" onClick={() => { setError(null); setEdit({ kind: 'badge', userName: '', value: '', pin: '', label: '' }); }}>{tx('Register a card or badge')}</button></div>}
+      {manage && <div className="row"><button className="btn btn-primary" onClick={() => { setError(null); setEdit({ kind: 'badge', userName: '', value: '', pin: '', label: '' }); }}>{tx('Register a card or badge')}</button><CardCheck /></div>}
       {!edit && <Note error={error} />}
       <Table label="Cards and badges" heads={['Person', 'Kind', 'Ends in', 'Label', 'Added', 'Last used', '']} empty={!rows?.length}>
         {rows?.map((r) => (
@@ -124,7 +125,40 @@ function Cards({ manage }: { manage: boolean }) {
           </div>
         </Modal>
       )}
+      <CardRoots manage={manage} />
     </section>
+  );
+}
+
+/** 0.90: the card authorities (CA certificates) staff smart cards must be issued by. */
+function CardRoots({ manage }: { manage: boolean }) {
+  const [names, setNames] = useState<string[]>([]);
+  const [pem, setPem] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const load = useCallback(() => { api<{ names: string[] }>('/api/access/card-roots').then((r) => setNames(r.names)).catch((e) => setError(errText(e))); }, []);
+  useEffect(load, [load]);
+  const save = async () => {
+    setError(null); setMsg(null);
+    try { const r = await api<{ names: string[] }>('/api/access/card-roots', { method: 'PUT', body: { pem } }); setNames(r.names); setEditing(false); setPem(''); setMsg(tx('Card authorities saved.')); } catch (e) { setError(errText(e)); }
+  };
+  return (
+    <div className="stack">
+      <h3>{tx('Card authority')}</h3>
+      <p className="muted small">{names.length > 0 ? `${tx('Smart cards must be issued by:')} ${names.join(', ')}` : tx('Not set: cards must chain to a root this server already trusts.')}</p>
+      {manage && <div className="row"><button className="btn btn-light" onClick={() => { setEditing(true); setError(null); }}>{tx('Set card authority')}</button></div>}
+      {!editing && <Note error={error} msg={msg} />}
+      {editing && (
+        <Modal title={tx('Set card authority')} onClose={() => setEditing(false)}>
+          <div className="stack">
+            <label>{tx('The certificate authority that issues your staff cards (PEM text, -----BEGIN CERTIFICATE-----). Leave empty to use the server\'s own trusted roots.')}<textarea rows={8} value={pem} onChange={(e) => setPem(e.target.value)} /></label>
+            <Note error={error} />
+            <div className="row"><button className="btn btn-primary" onClick={save}>{tx('Save card authority')}</button><button className="btn btn-light" onClick={() => setEditing(false)}>{tx('Cancel')}</button></div>
+          </div>
+        </Modal>
+      )}
+    </div>
   );
 }
 

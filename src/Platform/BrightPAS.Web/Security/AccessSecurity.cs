@@ -40,6 +40,10 @@ public sealed class AccessService(PasDbContext db, UserManager<PasUser> users, U
     public const string BadgeShiftKey = "security.badgeShiftHours";
     public const string AutoLockKey = "security.autoLockDays";
     public const string KeyRotationKey = "security.keyRotationDays";
+    /// <summary>0.90: the card authority (CA) certificates, PEM, that smart cards must chain to. Empty = the server's own trusted roots.</summary>
+    public const string CardRootsKey = "security.cardRoots";
+    /// <summary>Client authentication (1.3.6.1.5.5.7.3.2) and smart card logon (1.3.6.1.4.1.311.20.2.2).</summary>
+    public static readonly string[] CardUsages = ["1.3.6.1.5.5.7.3.2", "1.3.6.1.4.1.311.20.2.2"];
 
     /// <summary>Permissions that make an account "privileged": they can change who can do what, or reach every record.</summary>
     public static readonly IReadOnlyList<string> PrivilegedPowers =
@@ -132,25 +136,99 @@ public sealed class AccessService(PasDbContext db, UserManager<PasUser> users, U
         return true;
     }
 
-    /// <summary>Smart card sign-in: the certificate must be in date, chain to a trusted root (and, by default, not be revoked) and be registered to an active account.</summary>
+    /// <summary>The card authorities set for smart cards (PEM certificates), or none.</summary>
+    public async Task<X509Certificate2Collection> CardRootsAsync()
+    {
+        // Stored as base64 DER certificates joined by '.', split over settings rows of up to 500 characters (security.cardRoots.00, .01 …).
+        var rows = await db.Settings.AsNoTracking().Where(x => x.Key.StartsWith(CardRootsKey + ".")).OrderBy(x => x.Key).Select(x => x.Value).ToListAsync();
+        var c = new X509Certificate2Collection();
+        foreach (var b64 in string.Concat(rows).Split('.', StringSplitOptions.RemoveEmptyEntries))
+            try { c.Add(X509CertificateLoader.LoadCertificate(Convert.FromBase64String(b64))); } catch (Exception ex) when (ex is CryptographicException or FormatException) { }
+        return c;
+    }
+
+    /// <summary>Saves the card authority certificates (PEM, up to 10, each a CA certificate). Empty clears them (the server's own trust is used).</summary>
+    public async Task<(IReadOnlyList<string> Errors, IReadOnlyList<string> Names)> SaveCardRootsAsync(string? pem, string actor)
+    {
+        var text = (pem ?? "").Trim();
+        var c = new X509Certificate2Collection();
+        if (text.Length > 0)
+        {
+            if (text.Length > 100_000) return (["That is too much text for certificate authorities."], []);
+            try { c.ImportFromPem(text); } catch (CryptographicException) { return (["The text is not PEM certificates (-----BEGIN CERTIFICATE-----)."], []); }
+            if (c.Count is 0 or > 10) return (["Give 1 to 10 certificates."], []);
+            if (c.Any(x => x.Extensions.OfType<X509BasicConstraintsExtension>().FirstOrDefault() is not { CertificateAuthority: true }))
+                return (["Each certificate must be a certificate authority (the one that issued the cards), not a card's own certificate."], []);
+        }
+        var all = string.Join('.', c.Select(x => Convert.ToBase64String(x.RawData)));
+        db.Settings.RemoveRange(await db.Settings.Where(x => x.Key.StartsWith(CardRootsKey + ".")).ToListAsync());
+        for (int i = 0, n = 0; i < all.Length; i += 500, n++)
+            db.Settings.Add(new BrightPAS.Core.Setup.SystemSetting { Key = $"{CardRootsKey}.{n:00}", Value = all.Substring(i, Math.Min(500, all.Length - i)), UpdatedAt = clock.GetUtcNow(), UpdatedBy = actor });
+        await db.SaveChangesAsync();
+        var names = c.Select(x => $"{x.GetNameInfo(X509NameType.SimpleName, false)} (to {x.NotAfter:yyyy-MM-dd})").ToList();
+        await audit.WriteAsync(actor, "AccessSettingsChanged", "Setting", CardRootsKey, reason: names.Count == 0 ? "Card authorities cleared" : "Card authorities: " + string.Join(", ", names));
+        return ([], names);
+    }
+
+    /// <summary>What the server reads from a card and whether it would sign in – for the "check my card" page and for sign-in itself.</summary>
+    public sealed record CardCheck(bool Read, string? Subject, string? Issuer, string? Thumbprint, DateTimeOffset? ValidFrom, DateTimeOffset? ValidTo, bool InDate,
+        bool Trusted, bool CardAuthoritySet, string Revocation, bool ForSignIn, bool Registered, bool SmartCardOn, IReadOnlyList<string> Problems)
+    {
+        public bool WouldSignIn => Problems.Count == 0;
+    }
+
+    /// <summary>
+    /// Checks a card certificate the way sign-in does: in date, chains to a trusted authority (the card authorities set here, else the server's
+    /// own roots), not revoked (online check unless turned off), marked for client authentication or smart card logon, and registered.
+    /// </summary>
+    public async Task<CardCheck> CheckCardAsync(X509Certificate2? cert)
+    {
+        var on = await OnAsync(SmartCardKey);
+        if (cert is null)
+            return new(false, null, null, null, null, null, false, false, false, "", false, false, on, ["No card was read. Check the card is in the reader, then try again (the browser asks which certificate to use)."]);
+        var problems = new List<string>();
+        var now = clock.GetUtcNow();
+        var inDate = now >= cert.NotBefore.ToUniversalTime() && now <= cert.NotAfter.ToUniversalTime();
+        if (!inDate) problems.Add("The card's certificate is out of date.");
+        var roots = await CardRootsAsync();
+        var revocation = await settings.GetAsync(CardRevocationKey) == "off" ? X509RevocationMode.NoCheck : X509RevocationMode.Online;
+        bool trusted;
+        using (var chain = new X509Chain())
+        {
+            chain.ChainPolicy.RevocationMode = revocation;
+            chain.ChainPolicy.VerificationTime = now.UtcDateTime;
+            if (roots.Count > 0) { chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust; chain.ChainPolicy.CustomTrustStore.AddRange(roots); }
+            trusted = chain.Build(cert);
+            if (!trusted)
+            {
+                var why = chain.ChainStatus.Select(st => st.Status).Where(st => st != X509ChainStatusFlags.NoError).Distinct().ToList();
+                problems.Add(why.Contains(X509ChainStatusFlags.Revoked) ? "The card's certificate has been revoked (cancelled) by the card authority."
+                    : why.Any(w => w is X509ChainStatusFlags.RevocationStatusUnknown or X509ChainStatusFlags.OfflineRevocation) ? "The server could not check whether the card has been cancelled (revocation list not reachable)."
+                    : "The card's certificate is not trusted by this server" + (roots.Count > 0 ? " (it was not issued by the card authority set in Cards and badges)." : " (add the card authority in Cards and badges, or to the server's trusted roots)."));
+            }
+        }
+        var ekus = cert.Extensions.OfType<X509EnhancedKeyUsageExtension>().SelectMany(e => e.EnhancedKeyUsages.Cast<System.Security.Cryptography.Oid>()).Select(o => o.Value).ToList();
+        var forSignIn = ekus.Count == 0 || ekus.Any(o => CardUsages.Contains(o, StringComparer.Ordinal));
+        if (!forSignIn) problems.Add("The certificate is not meant for signing in (no client authentication or smart card logon use).");
+        var hash = Hash(cert.Thumbprint);
+        var registered = await db.StaffCredentials.AnyAsync(c => c.Kind == "card" && c.ValueHash == hash && c.IsActive);
+        if (!registered) problems.Add("This card is not registered to anyone.");
+        if (!on) problems.Add("Smart card sign-in is off.");
+        return new(true, cert.Subject, cert.Issuer, cert.Thumbprint, cert.NotBefore.ToUniversalTime(), cert.NotAfter.ToUniversalTime(), inDate, trusted, roots.Count > 0,
+            revocation == X509RevocationMode.NoCheck ? "Not checked (turned off)" : "Checked online", forSignIn, registered, on, problems);
+    }
+
+    /// <summary>Smart card sign-in: the certificate must pass <see cref="CheckCardAsync"/> and the account must be active and not locked.</summary>
     public async Task<(PasUser? User, string Reason)> CardUserAsync(X509Certificate2? cert)
     {
         if (!await OnAsync(SmartCardKey)) return (null, "Smart card sign-in is off.");
-        if (cert is null) return (null, "No card was read. Check the card is in the reader and try again.");
-        var now = clock.GetUtcNow();
-        if (now < cert.NotBefore.ToUniversalTime() || now > cert.NotAfter.ToUniversalTime()) return (null, "The card's certificate is out of date.");
-        using (var chain = new X509Chain())
-        {
-            chain.ChainPolicy.RevocationMode = await settings.GetAsync(CardRevocationKey) == "off" ? X509RevocationMode.NoCheck : X509RevocationMode.Online;
-            chain.ChainPolicy.VerificationTime = now.UtcDateTime;
-            if (!chain.Build(cert)) return (null, "The card's certificate is not trusted by this server.");
-        }
-        var hash = Hash(cert.Thumbprint);
-        var row = await db.StaffCredentials.FirstOrDefaultAsync(c => c.Kind == "card" && c.ValueHash == hash && c.IsActive);
-        if (row is null) return (null, "This card is not registered to anyone.");
+        var check = await CheckCardAsync(cert);
+        if (!check.WouldSignIn) return (null, check.Problems[0]);
+        var hash = Hash(cert!.Thumbprint);
+        var row = await db.StaffCredentials.FirstAsync(c => c.Kind == "card" && c.ValueHash == hash && c.IsActive);
         var user = await users.FindByNameAsync(row.UserName);
         if (user is null || !user.IsActive || await users.IsLockedOutAsync(user)) return (null, "This account cannot sign in.");
-        row.LastUsedAt = now;
+        row.LastUsedAt = clock.GetUtcNow();
         await db.SaveChangesAsync();
         return (user, "");
     }

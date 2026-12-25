@@ -45,6 +45,83 @@ public class AccessWebTests(PasWebFactory factory) : IClassFixture<PasWebFactory
     private static object Settings(bool passkeys = false, bool badge = false, int autoLock = 0) =>
         new { passkeys, smartCard = false, cardRevocationCheck = true, badge, badgeShiftHours = 12, autoLockDays = autoLock, keyRotationDays = 90 };
 
+    // 0.90: smart card checks with generated certificates (no reader needed): a card authority, staff cards, a stranger's card.
+    private static System.Security.Cryptography.X509Certificates.X509Certificate2 Ca(string name)
+    {
+        using var key = System.Security.Cryptography.RSA.Create(2048);
+        var req = new System.Security.Cryptography.X509Certificates.CertificateRequest($"CN={name}", key, System.Security.Cryptography.HashAlgorithmName.SHA256, System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+        req.CertificateExtensions.Add(new System.Security.Cryptography.X509Certificates.X509BasicConstraintsExtension(true, false, 0, true));
+        req.CertificateExtensions.Add(new System.Security.Cryptography.X509Certificates.X509KeyUsageExtension(System.Security.Cryptography.X509Certificates.X509KeyUsageFlags.KeyCertSign | System.Security.Cryptography.X509Certificates.X509KeyUsageFlags.CrlSign, true));
+        req.CertificateExtensions.Add(new System.Security.Cryptography.X509Certificates.X509SubjectKeyIdentifierExtension(req.PublicKey, false));
+        return req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-500), DateTimeOffset.UtcNow.AddYears(5));
+    }
+
+    private static System.Security.Cryptography.X509Certificates.X509Certificate2 Card(System.Security.Cryptography.X509Certificates.X509Certificate2 ca, string name, string eku = "1.3.6.1.5.5.7.3.2", int fromDays = -1, int toDays = 365)
+    {
+        using var key = System.Security.Cryptography.RSA.Create(2048);
+        var req = new System.Security.Cryptography.X509Certificates.CertificateRequest($"CN={name}", key, System.Security.Cryptography.HashAlgorithmName.SHA256, System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+        req.CertificateExtensions.Add(new System.Security.Cryptography.X509Certificates.X509BasicConstraintsExtension(false, false, 0, false));
+        req.CertificateExtensions.Add(new System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension([new System.Security.Cryptography.Oid(eku)], false));
+        req.CertificateExtensions.Add(System.Security.Cryptography.X509Certificates.X509AuthorityKeyIdentifierExtension.CreateFromCertificate(ca, true, false));
+        return req.Create(ca, DateTimeOffset.UtcNow.AddDays(fromDays), DateTimeOffset.UtcNow.AddDays(toDays), System.Security.Cryptography.RandomNumberGenerator.GetBytes(12));
+    }
+
+    [SqlServerFact]
+    public async Task Smart_cards_are_checked_against_the_card_authority_and_must_be_registered()
+    {
+        var admin = await SignInAsync("acardadmin", DefaultRoles.SystemAdministrator);
+        await EnsureUserAsync("accardnurse", DefaultRoles.Nurse);
+        using var ca = Ca("TDS staff card authority");
+        using var other = Ca("Someone else's authority");
+        using var card = Card(ca, "Nurse Card");
+        using var stranger = Card(other, "Stranger");
+        using var expired = Card(ca, "Old card", fromDays: -400, toDays: -10);
+        using var tls = Card(ca, "Web server", eku: "1.3.6.1.5.5.7.3.1");
+
+        // Card authority: must be CA certificates; a card's own certificate is refused.
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/access/card-roots", new { pem = "not a certificate" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/access/card-roots", new { pem = card.ExportCertificatePem() })).StatusCode);
+        var roots = await Ok(await admin.PutAsJsonAsync("/api/access/card-roots", new { pem = ca.ExportCertificatePem() }));
+        Assert.StartsWith("TDS staff card authority", roots.GetProperty("names")[0].GetString());
+        await Ok(await admin.PutAsJsonAsync("/api/access/settings", new { passkeys = false, smartCard = true, cardRevocationCheck = false, badge = false, badgeShiftHours = 12, autoLockDays = 0, keyRotationDays = 90 }));
+        try
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            var svc = scope.ServiceProvider.GetRequiredService<BrightPAS.Web.Security.AccessService>();
+            var none = await svc.CheckCardAsync(null);
+            Assert.False(none.Read);
+            var c = await svc.CheckCardAsync(card);
+            Assert.True(c.Trusted && c.InDate && c.ForSignIn && c.CardAuthoritySet);
+            Assert.Equal(["This card is not registered to anyone."], c.Problems);
+            await Ok(await admin.PostAsJsonAsync("/api/access/credentials", new { kind = "card", userName = "accardnurse", value = card.Thumbprint, label = "Test card" }));
+            await using (var s2 = factory.Services.CreateAsyncScope())
+            {
+                var svc2 = s2.ServiceProvider.GetRequiredService<BrightPAS.Web.Security.AccessService>();
+                Assert.True((await svc2.CheckCardAsync(card)).WouldSignIn);
+                Assert.Equal("accardnurse", (await svc2.CardUserAsync(card)).User?.UserName);
+                Assert.Contains((await svc2.CheckCardAsync(stranger)).Problems, p => p.Contains("not issued by the card authority", StringComparison.Ordinal));
+                Assert.Contains("The card's certificate is out of date.", (await svc2.CheckCardAsync(expired)).Problems);
+                Assert.Contains((await svc2.CheckCardAsync(tls)).Problems, p => p.Contains("not meant for signing in", StringComparison.Ordinal));
+                Assert.Null((await svc2.CardUserAsync(stranger)).User);
+            }
+            // Revocation on: a generated card authority has no revocation list, so the card can't be checked and is refused.
+            await Ok(await admin.PutAsJsonAsync("/api/access/settings", new { passkeys = false, smartCard = true, cardRevocationCheck = true, badge = false, badgeShiftHours = 12, autoLockDays = 0, keyRotationDays = 90 }));
+            await using (var s3 = factory.Services.CreateAsyncScope())
+                Assert.False((await s3.ServiceProvider.GetRequiredService<BrightPAS.Web.Security.AccessService>().CheckCardAsync(card)).WouldSignIn);
+
+            // Over the web (no card in the test browser): the check answers what it could read, with no account name.
+            var anon = factory.NewClient();
+            var web = await Ok(await anon.PostAsJsonAsync("/api/auth/card/check", new { }));
+            Assert.False(web.GetProperty("read").GetBoolean());
+            Assert.False(web.GetProperty("wouldSignIn").GetBoolean());
+        }
+        finally
+        {
+            await Ok(await admin.PutAsJsonAsync("/api/access/settings", Settings()));
+            await Ok(await admin.PutAsJsonAsync("/api/access/card-roots", new { pem = "" }));
+        }
+    }
+
     [SqlServerFact]
     public async Task Badge_and_passkey_sign_in_are_off_by_default_and_badge_needs_a_full_sign_in_this_shift()
     {

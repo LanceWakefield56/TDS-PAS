@@ -17,6 +17,7 @@ public static class AccessEndpoints
     public sealed record PasskeyFinish(string? State, string? Credential, string? Name);
     public sealed record BadgeBody(string? Badge, string? Pin);
     public sealed record ScimBody(bool On, string? StartRole);
+    public sealed record CardRootsBody(string? Pem);
 
     public static void MapAccessEndpoints(this IEndpointRouteBuilder app)
     {
@@ -74,6 +75,13 @@ public static class AccessEndpoints
             await audit.WriteAsync(user.UserName!, "Login", "User", user.Id.ToString(), reason: "Smart card", workstation: AuthEndpoints.Workstation(http));
             await AuthEndpoints.CompleteSignInAsync(http, user, claims);
             return Results.Ok(new { next = "done" });
+        });
+
+        // 0.90 "Check my card": what the server reads from the card and whether it would sign in (no account name is shown).
+        auth.MapPost("/card/check", async (HttpContext http, AccessService svc) =>
+        {
+            var c = await svc.CheckCardAsync(await http.Connection.GetClientCertificateAsync());
+            return Results.Ok(new { c.Read, c.Subject, c.Issuer, c.Thumbprint, c.ValidFrom, c.ValidTo, c.InDate, c.Trusted, c.CardAuthoritySet, c.Revocation, c.ForSignIn, c.Registered, c.SmartCardOn, c.Problems, c.WouldSignIn });
         });
 
         // Badge tap-and-go with a PIN: on site, within the shift after a full sign-in.
@@ -150,6 +158,14 @@ public static class AccessEndpoints
             return e.Count == 0 ? Results.Ok() : Results.BadRequest(new { errors = e });
         }).RequireAuthorization(Permissions.AccessManage);
 
+        // 0.90: the card authorities (CA certificates) smart cards must be issued by.
+        g.MapGet("/card-roots", async (AccessService svc) => Results.Ok(new { names = (await svc.CardRootsAsync()).Select(x => $"{x.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, false)} (to {x.NotAfter:yyyy-MM-dd})") }))
+            .RequireAuthorization(Permissions.AccessAny);
+        g.MapPut("/card-roots", async (CardRootsBody body, ClaimsPrincipal p, AccessService svc) =>
+        {
+            var (e, names) = await svc.SaveCardRootsAsync(body.Pem, Me(p));
+            return e.Count == 0 ? Results.Ok(new { names }) : Results.BadRequest(new { errors = e });
+        }).RequireAuthorization(Permissions.AccessManage);
         g.MapGet("/credentials", async (AccessService svc) => Results.Ok(await svc.CredentialsAsync())).RequireAuthorization(Permissions.AccessAny);
         g.MapPost("/credentials", async (CredentialAdd body, ClaimsPrincipal p, AccessService svc) =>
         {

@@ -41,6 +41,7 @@ public class EndpointSecurityTests(PasWebFactory factory) : IClassFixture<PasWeb
         ("/api/auth/passkey/options", "0.86: passkey challenge; state sealed with the server keys for 5 minutes, usable once; off unless turned on.", true),
         ("/api/auth/passkey/complete", "0.86: passkey sign-in; signature checked by ASP.NET Identity against the stored public key; inactive/locked accounts refused.", true),
         ("/api/auth/card", "0.86: smart card sign-in; client certificate must be in date, chain to a trusted root, not be revoked and be registered; off by default.", true),
+        ("/api/auth/card/check", "0.90: check my card – what the server reads from the client certificate and whether it would sign in; no account name; rate limited.", true),
         ("/api/auth/badge", "0.86: badge tap + PIN; on site only, within the shift after a full MFA sign-in; wrong PINs count to lock-out; off by default.", true),
         ("/scim/v2/ServiceProviderConfig", "0.86: SCIM user sync – bearer token (SHA-256, constant time) checked by an endpoint filter; off until turned on.", true),
         ("/scim/v2/ResourceTypes", "0.86: SCIM user sync (bearer token).", true),

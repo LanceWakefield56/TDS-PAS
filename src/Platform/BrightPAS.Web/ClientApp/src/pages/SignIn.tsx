@@ -6,6 +6,7 @@ import TotpSetup, { RecoveryCodes } from '../components/TotpSetup';
 import { tx } from '../i18n';
 import LanguagePicker, { DraftLanguageNote } from '../components/LanguagePicker';
 import { passkeysSupported, getPasskey } from '../components/passkeys';
+import CardCheck from '../components/CardCheck';
 
 type Stage = 'password' | 'mfa' | 'enrol' | 'codes' | 'badge';
 
@@ -123,6 +124,7 @@ export default function SignIn() {
             {(opts.passkeys && passkeysSupported() || opts.smartCard || opts.badge) && <div className="or-line" aria-hidden="true">{tx('or')}</div>}
             {opts.passkeys && passkeysSupported() && <button type="button" className="btn btn-light btn-big" disabled={busy} onClick={signInWithPasskey}>{tx('Sign in with a passkey')}</button>}
             {opts.smartCard && <button type="button" className="btn btn-light btn-big" disabled={busy} onClick={signInWithCard}>{tx('Sign in with smart card')}</button>}
+            {opts.smartCard && <div className="row"><CardCheck className="btn btn-link" /></div>}
             {opts.badge && <button type="button" className="btn btn-light btn-big" disabled={busy} onClick={() => { setStage('badge'); setError(null); }}>{tx('Tap your badge')}</button>}
             {demo && <DemoPanel demo={demo} pick={setUserName} />}
           </form>
