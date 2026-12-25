@@ -35,17 +35,25 @@ public sealed class RehabModule : IPasModule
     }
 }
 
+// How the pieces fit: Resident 1–n Assessment 1–n AssessmentResult; Resident 1–n CarePlan 1–n CarePlanItem and PlanReview; Resident 1–n LevelChange.
+// RehabEpisode 1–n RehabGoal 1–n GoalScore; RehabEpisode 1–n TherapySession, RehabMeasure, TeamMeeting.
+// Enums are saved as text (AcDb.Conventions), so a name can be added but never renamed or removed without a data migration.
+// Changing an entity: add a migration for its context, run scripts/generate-db-scripts.sh, and update docs/data-dictionary.md.
 // ------------------------------------------------------------------ aged care
 public enum CareLevel { RestHome = 1, Hospital = 2, Dementia = 3, Psychogeriatric = 4, ShortStay = 5 }
 public enum ResidentFunding { Subsidised = 1, Private = 2, Acc = 3, YoungerDisabled = 4, Respite = 5, Other = 6 }
+/// <summary>Someone who comes back gets a new Resident row; the old one stays as Left.</summary>
 public enum ResidentStatus { Current = 1, Left = 2 }
 public enum LeftReason { Home = 1, OtherFacility = 2, PublicHospital = 3, Died = 4, Other = 5 }
 /// <summary>Which interRAI instrument was used (names only). LTCF is the one used in long-term care.</summary>
 public enum InterRaiKind { LongTermCare = 1, HomeCare = 2, ContactAssessment = 3, CommunityHealth = 4, PalliativeCare = 5 }
 public enum AssessmentReason { Admission = 1, Routine = 2, ChangeInCondition = 3, Leaving = 4, BeforeAdmission = 5 }
+/// <summary>Draft can be edited; Active is signed and in use (one at a time); Replaced is kept for the record.</summary>
 public enum PlanStatus { Draft = 1, Active = 2, Replaced = 3 }
+/// <summary>Initial covers the first weeks until the assessment is done; LongTerm follows the assessment and is reviewed regularly.</summary>
 public enum PlanKind { Initial = 1, LongTerm = 2 }
 
+/// <summary>One stay in the aged care home. The person is the patient in the Patients module (PatientId, checked by the service; there is no database foreign key).</summary>
 public sealed class Resident
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -72,6 +80,7 @@ public sealed class Resident
     public required string UpdatedBy { get; set; }
 }
 
+/// <summary>History of the level of care. The current level is on the resident.</summary>
 public sealed class LevelChange
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -85,6 +94,7 @@ public sealed class LevelChange
     public required string RecordedBy { get; set; }
 }
 
+/// <summary>One interRAI assessment, done in the licensed system. Never add questions or answers here: see ADR 0108.</summary>
 public sealed class Assessment
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -113,6 +123,7 @@ public sealed class AssessmentResult
     public bool Flagged { get; set; }
 }
 
+/// <summary>One version of a care plan. Version counts up for each resident.</summary>
 public sealed class CarePlan
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -131,6 +142,7 @@ public sealed class CarePlan
     public required string UpdatedBy { get; set; }
 }
 
+/// <summary>One line of a care plan: the need, the goal and the support to give.</summary>
 public sealed class CarePlanItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -143,6 +155,7 @@ public sealed class CarePlanItem
     public string? FromResult { get; set; }
 }
 
+/// <summary>A review of the plan in use. NextDue is copied to CarePlan.ReviewDue when it is later.</summary>
 public sealed class PlanReview
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -155,9 +168,12 @@ public sealed class PlanReview
     public required string RecordedBy { get; set; }
 }
 
+/// <summary>Periods as key and value. Keys and defaults are in AgedCareService.SettingsAsync; a missing key means the default.</summary>
 public sealed class AgeSetting { public required string Key { get; set; } public required string Value { get; set; } public DateTimeOffset UpdatedAt { get; set; } public string? UpdatedBy { get; set; } }
+/// <summary>Single row with the next resident number (AC00001). It is changed in the same save as the new resident.</summary>
 public sealed class AgeCounter { public int Id { get; set; } = 1; public int Next { get; set; } = 1; }
 
+/// <summary>Database context for the schema "age". Lengths not set here default to 200 (AcDb.Conventions).</summary>
 public sealed class AgeDbContext(DbContextOptions<AgeDbContext> options) : DbContext(options)
 {
     public const string Schema = "age";
@@ -220,12 +236,14 @@ public enum RehabFunder { HealthNz = 1, Acc = 2, Insurer = 3, Private = 4, Other
 public enum LivingPlace { OwnHome = 1, WithFamily = 2, RetirementVillage = 3, RestHome = 4, AgedCareHospital = 5, OtherHospital = 6, Other = 7, Died = 8 }
 public enum EpisodeStatus { Active = 1, Ended = 2 }
 public enum Discipline { Physiotherapy = 1, OccupationalTherapy = 2, SpeechLanguage = 3, Nursing = 4, Medical = 5, SocialWork = 6, Psychology = 7, Dietetics = 8, Prosthetics = 9, KaiawhinaOrAide = 10 }
+/// <summary>Areas of life a goal can be about. These are our own headings, not taken from a licensed instrument.</summary>
 public enum GoalArea { Moving = 1, SelfCare = 2, Communication = 3, ThinkingAndMemory = 4, HomeAndCommunity = 5, WorkOrStudy = 6, WellbeingAndCulture = 7, Other = 8 }
 public enum SessionOutcome { Done = 1, PatientUnwell = 2, PatientDeclined = 3, NoTherapist = 4, Other = 5 }
 public enum MeasurePoint { Start = 1, Progress = 2, End = 3 }
 /// <summary>Outcome measures kept as a single number. The two FIM totals are typed in from an accredited assessor's own score sheet.</summary>
 public enum MeasureKind { FimMotorTotal = 1, FimCognitiveTotal = 2, TimedUpAndGo = 3, TenMetreWalk = 4, SixMinuteWalk = 5, GripStrength = 6, PainScore = 7 }
 
+/// <summary>One period of rehabilitation. A patient has at most one active episode.</summary>
 public sealed class RehabEpisode
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -252,6 +270,7 @@ public sealed class RehabEpisode
     public required string UpdatedBy { get; set; }
 }
 
+/// <summary>A goal in an episode. Current and ScoredOn repeat the newest GoalScore, so lists need no extra query.</summary>
 public sealed class RehabGoal
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -276,6 +295,7 @@ public sealed class RehabGoal
     public required string UpdatedBy { get; set; }
 }
 
+/// <summary>Every score given to a goal, kept as history.</summary>
 public sealed class GoalScore
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -286,6 +306,7 @@ public sealed class GoalScore
     public required string ScoredBy { get; set; }
 }
 
+/// <summary>One therapy session, or the reason it did not happen (Minutes is then 0).</summary>
 public sealed class TherapySession
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -299,6 +320,7 @@ public sealed class TherapySession
     public required string RecordedBy { get; set; }
 }
 
+/// <summary>One outcome measure value. Allowed ranges and units are in RehabService.Range.</summary>
 public sealed class RehabMeasure
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -312,6 +334,7 @@ public sealed class RehabMeasure
     public required string RecordedBy { get; set; }
 }
 
+/// <summary>A team or family meeting and what was decided.</summary>
 public sealed class TeamMeeting
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -325,9 +348,12 @@ public sealed class TeamMeeting
     public required string RecordedBy { get; set; }
 }
 
+/// <summary>Settings as key and value. Not used yet; kept so a first setting needs no migration.</summary>
 public sealed class RehSetting { public required string Key { get; set; } public required string Value { get; set; } public DateTimeOffset UpdatedAt { get; set; } public string? UpdatedBy { get; set; } }
+/// <summary>Single row with the next episode number (RH00001).</summary>
 public sealed class RehCounter { public int Id { get; set; } = 1; public int Next { get; set; } = 1; }
 
+/// <summary>Database context for the schema "reh".</summary>
 public sealed class RehDbContext(DbContextOptions<RehDbContext> options) : DbContext(options)
 {
     public const string Schema = "reh";
@@ -378,6 +404,7 @@ public sealed class RehDbContext(DbContextOptions<RehDbContext> options) : DbCon
     }
 }
 
+/// <summary>Shared by both contexts: text enums, default length 200, and the conversions SQLite needs in unit tests. A new enum must be added to the list.</summary>
 internal static class AcDb
 {
     public static void Conventions(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade db, ModelConfigurationBuilder c)
@@ -398,5 +425,6 @@ internal static class AcDb
         .UseSqlServer("Server=localhost;Database=BrightPAS;Integrated Security=true;TrustServerCertificate=true", s => s.MigrationsHistoryTable("__EFMigrationsHistory", schema)).Options;
 }
 
+// Used only by "dotnet ef migrations"; the connection string is never opened when the app runs.
 public sealed class AgeDbContextFactory : IDesignTimeDbContextFactory<AgeDbContext> { public AgeDbContext CreateDbContext(string[] args) => new(AcDb.Design<AgeDbContext>(AgeDbContext.Schema)); }
 public sealed class RehDbContextFactory : IDesignTimeDbContextFactory<RehDbContext> { public RehDbContext CreateDbContext(string[] args) => new(AcDb.Design<RehDbContext>(RehDbContext.Schema)); }

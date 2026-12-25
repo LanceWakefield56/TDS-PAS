@@ -7,6 +7,8 @@ public sealed partial class Scenarios
 {
     private const string AgedCareArea = "Aged care and rehab";
 
+    // The steps rely on DemoData.AgedCareAsync: rooms A1 (flagged area not in the plan), A2 (assessment overdue), B1 (draft plan to sign), B2 (just
+    // admitted); a stroke episode with a "cup of tea" goal; two finished fracture episodes. Signing uses up the draft: run on a fresh demo database.
     private async Task AgedCareStepsAsync()
     {
         await Step(AgedCareArea, "The nurse sees residents with what is due, and the flagged area missing from a care plan", AgedCareListAsync);
@@ -17,6 +19,7 @@ public sealed partial class Scenarios
         await Step(AgedCareArea, "The patient record shows the resident banner", AgedCareBannerAsync);
     }
 
+    /// <summary>Waits for a text to appear; false instead of an exception when it does not.</summary>
     private async Task<bool> Sees(ILocator where, string text)
     {
         try { await Assertions.Expect(where).ToContainTextAsync(text, new() { Timeout = 15000 }); return true; }

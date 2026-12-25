@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPAS.Modules.AgedCare;
 
+// Requests from the screens. Id is null for a new row.
 public sealed record EpisodeEdit(Guid? Id, Guid PatientId, RehabSetting Setting, RehabCondition Condition, string? Diagnosis, DateOnly? OnsetOn, DateOnly? ReferredOn, DateOnly StartedOn,
     DateOnly? PlannedEnd, string LeadClinician, RehabFunder Funder, string? FunderReference, LivingPlace LivedBefore, int WeeklyMinutes);
 public sealed record GoalEdit(Guid? Id, Guid EpisodeId, GoalArea Area, string OwnWords, string Goal, DateOnly TargetOn, Discipline Lead, int Importance, int Difficulty, int Baseline);
@@ -16,8 +17,10 @@ public sealed record MeasureEdit(Guid EpisodeId, MeasureKind Kind, MeasurePoint 
 public sealed record MeetingEdit(Guid EpisodeId, DateOnly On, bool WithFamily, string Present, string Notes, DateOnly? NextOn);
 public sealed record EndEdit(DateOnly On, LivingPlace WentTo, string Summary);
 
+// What the screens read. GoalsMet counts goals at 0 (as expected) or better; Attention is the list of reminders.
 public sealed record EpisodeRow(Guid Id, Guid PatientId, string Number, string Mrn, string Name, int Age, string Setting, string Condition, string LeadClinician, string Funder, DateOnly StartedOn,
     DateOnly? PlannedEnd, string Status, DateOnly? EndedOn, int Days, int Goals, int GoalsMet, int WeekMinutes, int WeeklyMinutes, DateOnly? NextMeeting, IReadOnlyList<string> Attention);
+/// <summary>First and latest value of one measure. Better is null when there is no change to judge.</summary>
 public sealed record MeasureRow(string Kind, string Unit, decimal? Start, decimal? Latest, decimal? Change, bool? Better);
 public sealed record EpisodeDetail(EpisodeRow Row, RehabEpisode Episode, IReadOnlyList<RehabGoal> Goals, IReadOnlyList<GoalScore> Scores, double? GasStart, double? GasNow,
     IReadOnlyList<MeasureRow> MeasureSummary, IReadOnlyList<RehabMeasure> Measures, IReadOnlyList<TherapySession> Sessions, IReadOnlyList<TeamMeeting> Meetings);
@@ -37,6 +40,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
     public const int MeetingDays = 14;
 
     // ------------------------------------------------------------ scoring
+    /// <summary>Importance × difficulty; 1 when either is not used.</summary>
     static int Weight(RehabGoal g) => g.Importance > 0 && g.Difficulty > 0 ? g.Importance * g.Difficulty : 1;
 
     /// <summary>T = 50 + 10 Σwx ÷ √(0.7 Σw² + 0.3 (Σw)²). Null when there are no goals to score.</summary>
@@ -48,9 +52,11 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
         return Math.Round(50 + 10 * wx / Math.Sqrt(0.7 * w2 + 0.3 * w * w), 1, MidpointRounding.AwayFromZero);
     }
 
+    // Stopped goals count in neither score. A goal not scored yet counts at its starting level.
     static double? Start(IEnumerable<RehabGoal> goals) => GasT(goals.Where(g => !g.Stopped).Select(g => (Weight(g), g.Baseline)));
     static double? Now(IEnumerable<RehabGoal> goals) => GasT(goals.Where(g => !g.Stopped).Select(g => (Weight(g), g.Current ?? g.Baseline)));
 
+    /// <summary>Allowed range, unit and direction for each measure. A new MeasureKind needs a line here and a label in AgedCarePages.tsx.</summary>
     static (decimal Min, decimal Max, string Unit, bool HigherIsBetter) Range(MeasureKind k) => k switch
     {
         MeasureKind.FimMotorTotal => (13, 91, "points", true),
@@ -62,6 +68,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
         _ => (0, 10, "out of 10", false),
     };
 
+    /// <summary>Compares the Start value with the newest later value.</summary>
     static MeasureRow Summary(MeasureKind k, IEnumerable<RehabMeasure> all)
     {
         var list = all.Where(m => m.Kind == k).OrderBy(m => m.On).ThenBy(m => m.RecordedAt).ToList();
@@ -72,6 +79,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
     }
 
     // ------------------------------------------------------------ episodes
+    /// <summary>Builds list rows with one query per table and works out the reminders.</summary>
     async Task<IReadOnlyList<EpisodeRow>> RowsAsync(IReadOnlyList<RehabEpisode> episodes, CancellationToken ct)
     {
         var today = NzTime.Today(clock);
@@ -79,6 +87,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
         var pids = episodes.Select(e => e.PatientId).Distinct().ToList();
         var people = await patients.Patients.AsNoTracking().Where(p => pids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
         var goals = (await db.Goals.AsNoTracking().Where(g => ids.Contains(g.EpisodeId)).ToListAsync(ct)).ToLookup(g => g.EpisodeId);
+        // The last seven days including today.
         var week = today.AddDays(-6);
         var minutes = await db.Sessions.AsNoTracking().Where(s => ids.Contains(s.EpisodeId) && s.On >= week && s.On <= today && s.Outcome == SessionOutcome.Done)
             .GroupBy(s => s.EpisodeId).Select(g => new { g.Key, Sum = g.Sum(s => s.Minutes) }).ToDictionaryAsync(g => g.Key, g => g.Sum, ct);
@@ -108,12 +117,14 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
     public async Task<IReadOnlyList<EpisodeRow>> ListAsync(bool includeEnded = false, CancellationToken ct = default) =>
         await RowsAsync(await db.Episodes.AsNoTracking().Where(e => includeEnded || e.Status == EpisodeStatus.Active).OrderBy(e => e.Number).ToListAsync(ct), ct);
 
+    /// <summary>The active episode for the banner on the patient record, or null.</summary>
     public async Task<EpisodeRow?> ForPatientAsync(Guid patientId, CancellationToken ct = default)
     {
         var rows = await RowsAsync(await db.Episodes.AsNoTracking().Where(e => e.PatientId == patientId && e.Status == EpisodeStatus.Active).ToListAsync(ct), ct);
         return rows.Count == 0 ? null : rows[0];
     }
 
+    /// <summary>Everything about one episode (the newest 200 sessions). Opening it is written to the audit log.</summary>
     public async Task<EpisodeDetail?> GetAsync(Guid id, string user, CancellationToken ct = default)
     {
         var e = await db.Episodes.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
@@ -128,6 +139,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
         return new((await RowsAsync([e], ct))[0], e, goals, scores, Start(goals), Now(goals), measures.Select(m => m.Kind).Distinct().Order().Select(k => Summary(k, measures)).ToList(), measures, sessions, meetings);
     }
 
+    /// <summary>Start or change an episode. Returns messages for the screen instead of throwing.</summary>
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> SaveAsync(EpisodeEdit e, string user, CancellationToken ct = default)
     {
         var today = NzTime.Today(clock);
@@ -162,6 +174,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
         return (x.Id, []);
     }
 
+    /// <summary>Loads an active episode for a change and checks the date falls inside it.</summary>
     async Task<(RehabEpisode? Episode, string? Error)> OpenAsync(Guid id, DateOnly? on, CancellationToken ct)
     {
         var e = await db.Episodes.FirstOrDefaultAsync(x => x.Id == id, ct);
@@ -172,6 +185,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
     }
 
     // ------------------------------------------------------------ goals
+    /// <summary>Add or change a goal. Weights and starting score are fixed once scored, or the T-score would shift afterwards.</summary>
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> SaveGoalAsync(GoalEdit e, string user, CancellationToken ct = default)
     {
         var (ep, error) = await OpenAsync(e.EpisodeId, null, ct);
@@ -194,6 +208,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
         return (g.Id, []);
     }
 
+    /// <summary>Score a goal. A late entry with an older date joins the history but does not replace the newest score.</summary>
     public async Task<IReadOnlyList<string>> ScoreGoalAsync(Guid goalId, ScoreEdit e, string user, CancellationToken ct = default)
     {
         var g = await db.Goals.FirstOrDefaultAsync(x => x.Id == goalId, ct);
@@ -210,6 +225,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
         return [];
     }
 
+    /// <summary>Stop a goal that no longer fits, with a reason. It leaves the T-score and the report.</summary>
     public async Task<IReadOnlyList<string>> StopGoalAsync(Guid goalId, StopEdit e, string user, CancellationToken ct = default)
     {
         var g = await db.Goals.FirstOrDefaultAsync(x => x.Id == goalId, ct);
@@ -225,6 +241,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
     }
 
     // ------------------------------------------------------------ therapy, measures, meetings
+    /// <summary>Record a session. Minutes count only when therapy took place.</summary>
     public async Task<IReadOnlyList<string>> RecordSessionAsync(SessionEdit e, string user, CancellationToken ct = default)
     {
         var (ep, error) = await OpenAsync(e.EpisodeId, e.On, ct);
@@ -237,6 +254,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
         return [];
     }
 
+    /// <summary>Record a measure. Start and End are kept once for each measure; Progress any number of times.</summary>
     public async Task<IReadOnlyList<string>> RecordMeasureAsync(MeasureEdit e, string user, CancellationToken ct = default)
     {
         var (ep, error) = await OpenAsync(e.EpisodeId, e.On, ct);
@@ -252,6 +270,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
         return [];
     }
 
+    /// <summary>Record a team or family meeting.</summary>
     public async Task<IReadOnlyList<string>> RecordMeetingAsync(MeetingEdit e, string user, CancellationToken ct = default)
     {
         var (ep, error) = await OpenAsync(e.EpisodeId, e.On, ct);
@@ -282,6 +301,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
     }
 
     // ------------------------------------------------------------ outcomes
+    /// <summary>Episodes that ended between two dates, each on a line and grouped by condition. No names: the CSV uses the same rows.</summary>
     public async Task<OutcomeReport> OutcomesAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
     {
         var episodes = await db.Episodes.AsNoTracking().Where(e => e.Status == EpisodeStatus.Ended && e.EndedOn >= from && e.EndedOn <= to).OrderBy(e => e.EndedOn).ToListAsync(ct);
@@ -300,6 +320,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
                 e.EndedOn.Value.DayNumber - e.StartedOn.DayNumber, g.Count, g.Count(x => x.Current >= 0), Start(g), Now(g), motor.Start, motor.Latest, cognitive.Start, cognitive.Latest,
                 minutes.GetValueOrDefault(e.Id), e.LivedBefore.ToString(), e.WentTo?.ToString() ?? "");
         }).ToList();
+        // "Went home" means a private home, including a retirement village.
         var home = new[] { nameof(LivingPlace.OwnHome), nameof(LivingPlace.WithFamily), nameof(LivingPlace.RetirementVillage) };
         var groups = rows.GroupBy(r => r.Condition, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g =>
         {
@@ -311,6 +332,7 @@ public sealed class RehabService(RehDbContext db, PatientsDbContext patients, Au
         return new(from, to, groups, rows);
     }
 
+    /// <summary>Patient merge: called by RehabMerge (Web/Integration/SafetyLinks.cs). Returns the number of rows moved.</summary>
     public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct)
     {
         var rows = await db.Episodes.Where(e => e.PatientId == from).ToListAsync(ct);

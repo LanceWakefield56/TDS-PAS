@@ -9,12 +9,16 @@ import { tx } from '../i18n';
 
 // Aged care and rehabilitation (0.91.0, ADR 0108). No interRAI or FIM wording is held here: only dates, assessors and results.
 
+// Pages: AgedCare (/agedcare), Rehab (/rehab) and AgedCareBanner (patient record). Rules live in AgedCareService.cs and RehabService.cs;
+// the screens only show what the server sends. Every visible text goes through tx() so it can be translated (i18n/keys.json).
+// An option is [value the server uses, label].
 type Opt = [string, string];
 
 function Tabs({ tabs, current, onPick }: { tabs: Opt[]; current: string; onPick: (k: string) => void }) {
   return <div className="tabs" role="tablist">{tabs.map(([k, t]) => <button key={k} role="tab" aria-selected={current === k} className={current === k ? 'on' : ''} onClick={() => onPick(k)}>{tx(t)}</button>)}</div>;
 }
 
+/** Error or success line. The robot looks for role="alert" and .ok-text. */
 function Note({ error, msg }: { error: string | null; msg?: string | null }) {
   return <>{error && <div className="error" role="alert">{error}</div>}{msg && <p className="ok-text" role="status">{msg}</p>}</>;
 }
@@ -23,6 +27,7 @@ function Buttons({ ok, label, onClose }: { ok: () => void; label: string; onClos
   return <div className="row"><button className="btn btn-primary" onClick={ok}>{tx(label)}</button><button className="btn btn-light" onClick={onClose}>{tx('Cancel')}</button></div>;
 }
 
+/** Table with a labelled, scrollable frame (keyboard users can scroll it) and a line for "nothing here". */
 function Table({ label, heads, children, empty }: { label: string; heads: string[]; children: ReactNode; empty: boolean }) {
   return (
     <div className="table-scroll" tabIndex={0} role="region" aria-label={tx(label)}>
@@ -43,15 +48,19 @@ function DateBox({ label, value, onChange }: { label: string; value: string | nu
 const name = (list: Opt[], k: string | null | undefined) => tx(list.find((x) => x[0] === k)?.[1] ?? k ?? '');
 const orNull = (v: string | null | undefined) => (v ? v : null);
 const signed = (n: number | null | undefined) => (n === null || n === undefined ? '–' : n > 0 ? `+${n}` : String(n));
+// Works in UTC on a plain date, so daylight saving can't shift it.
 const plusDays = (iso: string, n: number) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
+// Values must match the enums in AgedCareModel.cs.
 const levels: Opt[] = [['RestHome', 'Rest home'], ['Hospital', 'Hospital level'], ['Dementia', 'Dementia'], ['Psychogeriatric', 'Specialist hospital (psychogeriatric)'], ['ShortStay', 'Short stay or respite']];
 const fundings: Opt[] = [['Subsidised', 'Residential care subsidy'], ['Private', 'Private'], ['Acc', 'ACC'], ['YoungerDisabled', 'Disability support (under 65)'], ['Respite', 'Funded respite'], ['Other', 'Other']];
 const leftReasons: Opt[] = [['Home', 'Went home'], ['OtherFacility', 'Moved to another facility'], ['PublicHospital', 'Moved to a public hospital'], ['Died', 'Died'], ['Other', 'Other']];
 const instruments: Opt[] = [['LongTermCare', 'Long-term care (LTCF)'], ['HomeCare', 'Home care (HC)'], ['ContactAssessment', 'Contact assessment (CA)'], ['CommunityHealth', 'Community health (CHA)'], ['PalliativeCare', 'Palliative care (PC)']];
 const reasons: Opt[] = [['Admission', 'Admission'], ['Routine', 'Routine'], ['ChangeInCondition', 'Change in condition'], ['Leaving', 'Leaving'], ['BeforeAdmission', 'Before admission']];
+// Must match AgedCareService.ImportHeader.
 const importHeader = 'nhi,instrument,reason,date,assessor,reference,result,score,flagged';
 
+/** What is due for a resident, with a mark when it is overdue. */
 function Due({ due }: { due: any[] }) {
   const show = due.filter((d) => d.state !== 'Later');
   const list = show.length > 0 ? show : due.slice(0, 1);
@@ -59,6 +68,7 @@ function Due({ due }: { due: any[] }) {
 }
 
 // ================================================================== aged care
+/** Aged care page: residents, results file and settings (the last two for people with agedcare.manage). */
 export function AgedCare() {
   const { can } = useSession();
   const write = can(Perm.AgeWrite) || can(Perm.AgeSign);
@@ -101,6 +111,7 @@ export function AgedCare() {
   );
 }
 
+/** Add a resident or change their details. The level of care is only chosen when adding. */
 function ResidentEditor({ resident, onClose, onSaved }: { resident: any; onClose: () => void; onSaved: (id: string) => void }) {
   const [p, setP] = useState<PatientSummary | null>(null);
   const [f, setF] = useState<any>({ room: '', level: 'RestHome', funding: 'Subsidised', nascReference: '', admittedOn: todayIso(), agreementSignedOn: '', doctor: '', attorney: '', attorneyActive: false, ...resident });
@@ -135,6 +146,7 @@ function ResidentEditor({ resident, onClose, onSaved }: { resident: any; onClose
   );
 }
 
+/** One resident in a pop-up: what is due, assessments, care plan, level of care. */
 function ResidentDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const { can } = useSession();
   const write = can(Perm.AgeWrite) || can(Perm.AgeSign);
@@ -212,6 +224,7 @@ function ResidentDetail({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
+/** The short forms that share a date and a note: change in condition, level of care, leaving and plan review. */
 function SmallForm({ id, kind, level, onClose, onSaved }: { id: string; kind: string; level: string; onClose: () => void; onSaved: () => void }) {
   const [on, setOn] = useState(todayIso());
   const [text, setText] = useState('');
@@ -236,6 +249,7 @@ function SmallForm({ id, kind, level, onClose, onSaved }: { id: string; kind: st
   );
 }
 
+/** Record an assessment done in the licensed interRAI system. Results are typed as that system shows them. */
 function AssessmentEditor({ residentId, onClose, onSaved }: { residentId: string; onClose: () => void; onSaved: () => void }) {
   const [f, setF] = useState<any>({ kind: 'LongTermCare', reason: 'Routine', assessedOn: todayIso(), assessor: '', reference: '', summary: '' });
   const [rows, setRows] = useState<any[]>([{ name: '', score: '', flagged: false }]);
@@ -268,6 +282,7 @@ function AssessmentEditor({ residentId, onClose, onSaved }: { residentId: string
   );
 }
 
+/** Write a draft care plan. A new version starts from the last one. */
 function PlanEditor({ residentId, draft, last, hasLongTerm, onClose, onSaved }: { residentId: string; draft: any; last: any; hasLongTerm: boolean; onClose: () => void; onSaved: () => void }) {
   const from = draft.from;
   const blank = { need: '', goal: '', support: '', fromResult: '' };
@@ -298,6 +313,7 @@ function PlanEditor({ residentId, draft, last, hasLongTerm, onClose, onSaved }: 
   );
 }
 
+/** Bring in results from a file: check first, then save. */
 function ImportResults({ onDone }: { onDone: () => void }) {
   const [text, setText] = useState('');
   const [r, setR] = useState<any>(null);
@@ -324,6 +340,7 @@ function ImportResults({ onDone }: { onDone: () => void }) {
 const settingFields: Opt[] = [['firstAssessmentDays', 'First interRAI assessment: days after admission'], ['routineMonths', 'Then every: months'], ['changeDays', 'After a change in condition: days'], ['planDays', 'Long-term care plan: days after admission'],
   ['planReviewMonths', 'Care plan review every: months'], ['preAdmissionMonths', 'Assessment before admission: within months'], ['warnDays', 'Show as due soon: days before']];
 
+/** Change the periods used for due dates. */
 function AgeSettings({ onSaved }: { onSaved: () => void }) {
   const [s, setS] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
@@ -354,6 +371,7 @@ const points: Opt[] = [['Start', 'Start'], ['Progress', 'Progress'], ['End', 'En
 const scores: Opt[] = [['-2', '-2 Much less than expected'], ['-1', '-1 Less than expected'], ['0', '0 As expected'], ['1', '+1 More than expected'], ['2', '+2 Much more than expected']];
 const weights: Opt[] = [['0', 'Not used'], ['1', 'A little'], ['2', 'Moderate'], ['3', 'Very']];
 
+/** Rehab page: episodes, and the outcomes report for people with rehab.manage. */
 export function Rehab() {
   const { can } = useSession();
   const write = can(Perm.RehWrite) || can(Perm.RehManage);
@@ -387,6 +405,7 @@ export function Rehab() {
   );
 }
 
+/** Start or change a rehab episode. */
 function EpisodeEditor({ episode, onClose, onSaved }: { episode: any; onClose: () => void; onSaved: (id: string) => void }) {
   const [p, setP] = useState<PatientSummary | null>(null);
   const [f, setF] = useState<any>(episode ?? { setting: 'Inpatient', condition: 'Stroke', diagnosis: '', onsetOn: '', referredOn: '', startedOn: todayIso(), plannedEnd: plusDays(todayIso(), 21), leadClinician: '', funder: 'HealthNz', funderReference: '', livedBefore: 'OwnHome', weeklyMinutes: 0 });
@@ -410,6 +429,7 @@ function EpisodeEditor({ episode, onClose, onSaved }: { episode: any; onClose: (
   );
 }
 
+/** One episode in a pop-up: goals, therapy, measures and team meetings. */
 function EpisodeDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const { can } = useSession();
   const [d, setD] = useState<any>(null);
@@ -465,6 +485,7 @@ function EpisodeDetail({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
+/** One pop-up for every rehab entry; kind chooses the fields and the address it is sent to. */
 function RehabForm({ id, kind, goal, onClose, onSaved }: { id: string; kind: string; goal: any; onClose: () => void; onSaved: () => void }) {
   const [f, setF] = useState<any>({ on: todayIso(), area: 'Moving', ownWords: '', goal: '', targetOn: plusDays(todayIso(), 14), lead: 'Physiotherapy', importance: '0', difficulty: '0', baseline: '-1', score: '0', note: '', reason: '', discipline: 'Physiotherapy', minutes: '30', outcome: 'Done',
     kind: 'TimedUpAndGo', point: 'Start', value: '', assessor: '', present: '', notes: '', nextOn: '', withFamily: false, wentTo: 'OwnHome', summary: '', ...(kind === 'goal' && goal ? { ...goal, importance: String(goal.importance), difficulty: String(goal.difficulty), baseline: String(goal.baseline) } : {}) });
@@ -511,6 +532,7 @@ function RehabForm({ id, kind, goal, onClose, onSaved }: { id: string; kind: str
   );
 }
 
+/** Outcomes of finished episodes by condition, with a CSV download. */
 function Outcomes() {
   const [to, setTo] = useState(todayIso());
   const [from, setFrom] = useState(plusDays(todayIso(), -365));
@@ -532,6 +554,7 @@ function Outcomes() {
 }
 
 // ================================================================== patient record banner
+/** Shown on the patient record. Nothing appears without the licence, the permission or a current stay or episode. */
 export function AgedCareBanner({ patientId }: { patientId: string }) {
   const { can, mod } = useSession();
   const age = mod('agedcare') && [Perm.AgeView, Perm.AgeWrite, Perm.AgeSign, Perm.AgeManage].some(can);
