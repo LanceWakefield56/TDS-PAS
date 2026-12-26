@@ -51,18 +51,20 @@ public static partial class CodeFacts
     /// </summary>
     private static IEnumerable<Endpoint> AccountingEndpoints(string root)
     {
-        const string file = "src/Modules/BrightPas.Accounting/Endpoints.cs";
-        var calls = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(root, file))).GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>()
-            // The library's own sign-in and users are only mapped when it runs by itself.
-            .Where(c => !c.Ancestors().OfType<IfStatementSyntax>().Any(i => i.Condition.ToString().Contains("SignInMode.Accounts", StringComparison.Ordinal)));
-        foreach (var call in calls)
+        foreach (var file in new[] { "src/Modules/BrightPas.Accounting/Endpoints.cs", "src/Modules/BrightPas.Accounting/PlanningEndpoints.cs" })
         {
-            if (call.Expression is not IdentifierNameSyntax { Identifier.Text: "Get" or "Post" or "Put" or "Delete" } verb) continue;
-            if (call.ArgumentList.Arguments is not [{ Expression: LiteralExpressionSyntax path }, _, ..]) continue;
-            var access = call.ArgumentList.Arguments.Skip(2).FirstOrDefault()?.ToString() ?? (verb.Identifier.Text == "Get" ? "Access.View" : "Access.Edit");
-            yield return new Endpoint(verb.Identifier.Text.ToUpperInvariant(), "/api/accounting" + path.Token.ValueText,
-                access switch { "Access.Manage" => "Permissions.AccManage", "Access.Edit" => "Permissions.AccWriteAny", _ => "Permissions.AccAny" },
-                "AccountingModule.Id", ServiceCalls(call), file, call.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
+            var calls = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(root, file))).GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>()
+                // The library's own sign-in and users are only mapped when it runs by itself.
+                .Where(c => !c.Ancestors().OfType<IfStatementSyntax>().Any(i => i.Condition.ToString().Contains("SignInMode.Accounts", StringComparison.Ordinal)));
+            foreach (var call in calls)
+            {
+                if (call.Expression is not IdentifierNameSyntax { Identifier.Text: "Get" or "Post" or "Put" or "Delete" } verb) continue;
+                if (call.ArgumentList.Arguments is not [{ Expression: LiteralExpressionSyntax path }, _, ..]) continue;
+                var access = call.ArgumentList.Arguments.Skip(2).FirstOrDefault()?.ToString() ?? (verb.Identifier.Text == "Get" ? "Access.View" : "Access.Edit");
+                yield return new Endpoint(verb.Identifier.Text.ToUpperInvariant(), "/api/accounting" + path.Token.ValueText,
+                    access switch { "Access.Manage" => "Permissions.AccManage", "Access.Edit" => "Permissions.AccWriteAny", "Access.Approve" => "Permissions.AccApprove", _ => "Permissions.AccAny" },
+                    "AccountingModule.Id", ServiceCalls(call), file, call.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
+            }
         }
     }
 

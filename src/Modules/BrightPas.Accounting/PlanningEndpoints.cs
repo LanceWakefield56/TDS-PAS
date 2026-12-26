@@ -20,13 +20,10 @@ public sealed record DateInput(DateOnly Date);
 /// <summary>API addresses for approvals, departments, repeating documents, statements, payment runs, budgets, assets, purchase orders, automatic posting and protected downloads.</summary>
 internal static class PlanningEndpoints
 {
-    /// <summary>What a protected or plain download is marked with, so the host's audit trail can say which it was.</summary>
-    public const string DownloadItem = "BrightPas.Accounting.Download";
-
     /// <summary>Sends a file, with a password on it if one was given or the host insists.</summary>
     public static async Task<IResult> FileAsync(HttpContext http, AccountingOptions o, DownloadFile file, string? password)
     {
-        var done = FileExport.Protect(file, password, await RulesAsync(http, o)); http.Items[DownloadItem] = ReferenceEquals(done, file) ? "without a password" : "with a password";
+        var done = FileExport.Protect(file, password, await RulesAsync(http, o)); http.Items[FileExport.DownloadItem] = ReferenceEquals(done, file) ? "without a password" : "with a password";
         return Results.File(done.Data, done.Type, done.Name);
     }
 
@@ -93,7 +90,7 @@ internal static class PlanningEndpoints
         Get("/orders/{id:int}/email", (int id, Purchasing s) => s.DraftAsync(id), Access.Edit); Post("/orders/{id:int}/email", (int id, EmailInput i, Purchasing s) => s.SendAsync(id, i));
 
         // ---- Posting from the host application
-        Get("/feed", (HostFeeds s) => s.StatusAsync()); Put("/feed", (FeedInput i, HostFeeds s) => s.SaveAsync(i), Access.Manage); Post("/feed/run", (HostFeeds s, HttpContext http) => s.RunAsync(http.RequestAborted)); Post("/feed/{id:int}/again", (int id, HostFeeds s) => s.AgainAsync(id));
+        Get("/posting", (HostFeeds s) => s.StatusAsync()); Put("/posting", (FeedInput i, HostFeeds s) => s.SaveAsync(i), Access.Manage); Post("/posting/run", (HostFeeds s, HttpContext http) => s.RunAsync(http.RequestAborted)); Post("/posting/{id:int}/again", (int id, HostFeeds s) => s.AgainAsync(id));
 
         // ---- Anything else on screen, saved as a protected CSV
         Post("/export", (ExportTextInput i, HttpContext http) => FileAsync(http, o, new(Mailer.FileName(Path.GetFileNameWithoutExtension(i.Name ?? "export"), ".csv"), "text/csv", Encoding.UTF8.GetBytes("\uFEFF" + i.Text)), i.Password), Access.View);

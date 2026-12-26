@@ -16,6 +16,9 @@ public sealed record ExportTextInput(string Name, string Text, string? Password)
 /// <summary>Protects downloads with a password: a PDF stays a PDF that asks for it, and anything else goes in an encrypted zip. Both use AES-256.</summary>
 public static class FileExport
 {
+    /// <summary>The key in HttpContext.Items that says a file is going out, and whether it has a password. For the host's audit trail.</summary>
+    public const string DownloadItem = "BrightPas.Accounting.Download";
+
     /// <summary>The file as it should be downloaded. The password is not kept anywhere, so a forgotten one can't be recovered.</summary>
     public static DownloadFile Protect(DownloadFile f, string? password, ExportRules rules)
     {

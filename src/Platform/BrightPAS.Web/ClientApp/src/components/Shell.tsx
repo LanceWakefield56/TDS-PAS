@@ -155,7 +155,7 @@ export default function Shell() {
             {mod('followup') && (can(Perm.FollowUpView) || can(Perm.FollowUpSsi)) && <NavLink to="/followup/ssi">{tx('SSI surveillance')}</NavLink>}
             {mod('followup') && can(Perm.FollowUpReport) && <NavLink to="/followup/report">{tx('Follow-up report')}</NavLink>}
             {mod('billing') && can(Perm.BillingView) && <NavLink to="/billing">{tx('Invoices & payments')}</NavLink>}
-            {mod('accounting') && [Perm.AccView, Perm.AccEdit, Perm.AccManage].some(can) && <NavLink to="/accounting">{tx('Accounting')}</NavLink>}
+            {mod('accounting') && [Perm.AccView, Perm.AccEdit, Perm.AccManage, Perm.AccApprove].some(can) && <NavLink to="/accounting">{tx('Accounting')}</NavLink>}
             {mod('aubilling') && [Perm.AubClaim, Perm.AubRecord, Perm.AubPbs, Perm.AubManage].some(can) && <NavLink to="/aubilling">{tx('Australian billing')}</NavLink>}
             {mod('payments') && [Perm.OnlinePayView, Perm.OnlinePayManage, Perm.OnlinePaySettings].some(can) && <NavLink to="/payments">{tx('Online payments')}</NavLink>}
             {mod('claims') && (can(Perm.ClaimsView) || can(Perm.ClaimsManage) || can(Perm.ClaimsAdmin)) && <NavLink to="/claims" end>{tx('ACC & insurer claims')}</NavLink>}

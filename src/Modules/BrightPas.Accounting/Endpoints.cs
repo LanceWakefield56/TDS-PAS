@@ -299,8 +299,19 @@ internal static class Endpoints
             var open = await db.Documents.AsNoTracking().Where(d => d.Status == DocStatus.Approved && d.Paid < d.Total).Select(d => new { d.Type, Owing = d.Total - d.Paid, d.DueDate }).ToListAsync();
             object Side(DocType t) { var x = open.Where(d => d.Type == t).ToList(); return new { total = x.Sum(d => d.Owing) - open.Where(d => d.Type == t.Opposite()).Sum(d => d.Owing), count = x.Count, overdue = x.Where(d => d.DueDate < today).Sum(d => d.Owing), overdueCount = x.Count(d => d.DueDate < today) }; }
             var pl = await r.ProfitAndLossAsync([(month.AddMonths(-1), month.AddDays(-1), "last"), (month, today, "this")]); var profit = pl.Sections[^1].Rows[0].Values; var period = Gst.PeriodFor(today, c);
-            return new { owed = Side(DocType.Invoice), owing = Side(DocType.Bill), profitLastMonth = profit[0], profitThisMonth = profit[1], gst = c.GstRegistered ? new { amount = await g.OwedAsync(period, today), period.To, period.Due } : null, receipts = await db.Receipts.CountAsync(x => x.Status == ReceiptStatus.Inbox), drafts = await db.Documents.CountAsync(d => d.Status == DocStatus.Draft && d.SubmittedBy == null),
-                approvals = await db.Documents.CountAsync(d => d.Status == DocStatus.Draft && d.SubmittedBy != null) + await db.Orders.CountAsync(x => x.Status == OrderStatus.Submitted), repeatingProblems = await db.Repeating.CountAsync(x => !x.Paused && x.Problem != null), feedProblems = await db.SourceLinks.CountAsync(l => l.Problem != null) };
+            return new
+            {
+                owed = Side(DocType.Invoice),
+                owing = Side(DocType.Bill),
+                profitLastMonth = profit[0],
+                profitThisMonth = profit[1],
+                gst = c.GstRegistered ? new { amount = await g.OwedAsync(period, today), period.To, period.Due } : null,
+                receipts = await db.Receipts.CountAsync(x => x.Status == ReceiptStatus.Inbox),
+                drafts = await db.Documents.CountAsync(d => d.Status == DocStatus.Draft && d.SubmittedBy == null),
+                approvals = await db.Documents.CountAsync(d => d.Status == DocStatus.Draft && d.SubmittedBy != null) + await db.Orders.CountAsync(x => x.Status == OrderStatus.Submitted),
+                repeatingProblems = await db.Repeating.CountAsync(x => !x.Paused && x.Problem != null),
+                feedProblems = await db.SourceLinks.CountAsync(l => l.Problem != null)
+            };
         });
     }
 

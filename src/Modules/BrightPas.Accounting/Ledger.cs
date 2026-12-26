@@ -121,7 +121,7 @@ public sealed class Ledger(BooksContext ctx)
         if (e.Source == EntrySource.Depreciation) throw new UserError("Undo depreciation from the Assets screen instead, so the assets stay right.");
         if (e.Source == EntrySource.AssetDisposal) throw new UserError("Undo this from the asset instead, so the asset stays right.");
         await ctx.CheckUnlockedAsync(e.Date);
-        foreach (var payment in await Db.Payments.Include(p => p.Document).Where(p => p.JournalEntryId == id).ToListAsync()) 
+        foreach (var payment in await Db.Payments.Include(p => p.Document).Where(p => p.JournalEntryId == id).ToListAsync())
         {
             payment.Document.Paid -= payment.Amount; Db.Payments.Remove(payment);
             if (payment.Document.Paid < 0 || payment.Document.Paid > payment.Document.Total) throw new UserError($"{payment.Document.Number} has later payments or refunds that rely on this one. Void those first.");

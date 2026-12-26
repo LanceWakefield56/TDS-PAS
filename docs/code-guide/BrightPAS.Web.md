@@ -931,6 +931,13 @@ The web app: API endpoints, background workers, PDFs, security, links between mo
 | FhirServer.Caller | record | The connected system making a FHIR request and what it may do. |
 | FhirServer.ClientEdit | record | Input to Caller.AddClientAsync. |
 
+## [Integration/AccountingFeed.cs](../../src/Platform/BrightPAS.Web/Integration/AccountingFeed.cs)
+
+| Name | Kind | Note |
+|---|---|---|
+| AccountingFeed | class | Gives the books (ADR 0111) the invoices, payments, refunds and credit notes made in Estimates & invoices. It only reads; the books keep track of what they have posted. Patient details stay out: no name, NHI, booking, procedure, reason or reference is passed on. Everyone who pays for themselves is one contact, and a line says only its fee code. |
+| AccountingWorker | class | Every five minutes: posts BrightPAS invoices to the books, makes repeating invoices and bills, and sends reminders. Stops while the licence is missing or read-only. |
+
 ## [Integration/AdoptionLinks.cs](../../src/Platform/BrightPAS.Web/Integration/AdoptionLinks.cs)
 
 | Name | Kind | Note |

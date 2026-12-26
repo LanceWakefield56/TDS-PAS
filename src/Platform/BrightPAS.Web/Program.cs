@@ -195,6 +195,8 @@ builder.Services.AddSingleton<BrightPAS.Modules.Estimates.IEstimatePdf, BrightPA
 builder.Services.AddScoped<BrightPAS.Modules.Estimates.IEstimateMailer, BrightPAS.Web.Integration.EstimateMailer>();
 builder.Services.AddScoped<BrightPAS.Web.Integration.EstimateInvoicer>();
 if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddBackgroundJob<BrightPAS.Web.Integration.EstimatesWorker>();
+builder.Services.AddScoped<BrightPas.Accounting.IHostFeed, BrightPAS.Web.Integration.AccountingFeed>(); // ADR 0111: invoices and payments into the books
+if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddBackgroundJob<BrightPAS.Web.Integration.AccountingWorker>();
 // Patient triage (0.22.0, ADR 0035): booking hold until sign-off, re-triage scan.
 builder.Services.AddScoped<BrightPAS.Core.Modules.IBookingConfirmGate, BrightPAS.Web.Integration.TriageBookingGate>();
 // Medicines and medicine safety (0.27.0, ADR 0040): checks before a medicine is charted in the eMR.

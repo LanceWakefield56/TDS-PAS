@@ -302,7 +302,7 @@ export default function App() {
           <Route path="/safeguarding" element={allowed(mod('safeguarding') && [Perm.SgScreen, Perm.SgView, Perm.SgRestraint, Perm.SgManage].some(can), <Safeguarding />)} />
           <Route path="/photos" element={allowed(mod('clinicalphotos') && [Perm.CphView, Perm.CphTake, Perm.CphManage].some(can), <ClinicalPhotos />)} />
           <Route path="/theatreutil" element={allowed(mod('theatreutil') && [Perm.TuView, Perm.TuRecord, Perm.TuManage].some(can), <TheatreUtil />)} />
-          <Route path="/accounting" element={allowed(mod('accounting') && [Perm.AccView, Perm.AccEdit, Perm.AccManage].some(can), <OpenAccounting />)} />
+          <Route path="/accounting" element={allowed(mod('accounting') && [Perm.AccView, Perm.AccEdit, Perm.AccManage, Perm.AccApprove].some(can), <OpenAccounting />)} />
           <Route path="/agedcare" element={allowed(mod('agedcare') && [Perm.AgeView, Perm.AgeWrite, Perm.AgeSign, Perm.AgeManage].some(can), <AgedCare />)} />
           <Route path="/rehab" element={allowed(mod('rehab') && [Perm.RehView, Perm.RehWrite, Perm.RehManage].some(can), <Rehab />)} />
           <Route path="/studies" element={allowed(mod('studies') && [Perm.StdView, Perm.StdEnrol, Perm.StdManage].some(can), <Studies />)} />
