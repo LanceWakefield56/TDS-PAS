@@ -143,6 +143,12 @@ namespace BrightPAS.Modules.Medicines.Migrations
                 value: "carmreport@health.govt.nz");
 
             migrationBuilder.CreateIndex(
+                name: "IX_ReactionReports_AlertId",
+                schema: "meds",
+                table: "ReactionReports",
+                column: "AlertId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ReactionReports_Number",
                 schema: "meds",
                 table: "ReactionReports",

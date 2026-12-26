@@ -734,7 +734,7 @@ public sealed class MedicinesDbContext(DbContextOptions<MedicinesDbContext> opti
             e.Property(x => x.CreatedBy).HasMaxLength(100); e.Property(x => x.UpdatedBy).HasMaxLength(100);
             e.HasMany(x => x.Medicines).WithOne().HasForeignKey(x => x.ReportId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.Sends).WithOne().HasForeignKey(x => x.ReportId).OnDelete(DeleteBehavior.Restrict);
-            e.HasIndex(x => new { x.PatientId, x.CreatedAt }); e.HasIndex(x => new { x.Status, x.ChangedSinceSent });
+            e.HasIndex(x => new { x.PatientId, x.CreatedAt }); e.HasIndex(x => new { x.Status, x.ChangedSinceSent }); e.HasIndex(x => x.AlertId);
         });
         b.Entity<ReactionMedicine>(e =>
         {

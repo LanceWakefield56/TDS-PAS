@@ -510,6 +510,7 @@ Patient information: **Yes**. Class `ReactionReport` in [ReactionModel.cs](../..
 | UpdatedAt | datetimeoffset | No | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | No | User who last changed the row. |
 
+- Index: AlertId
 - Index: PatientId, CreatedAt
 - Index: Status, ChangedSinceSent
 - Unique: Number

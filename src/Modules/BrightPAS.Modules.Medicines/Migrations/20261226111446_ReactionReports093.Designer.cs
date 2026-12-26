@@ -1233,6 +1233,8 @@ namespace BrightPAS.Modules.Medicines.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AlertId");
+
                     b.HasIndex("Number")
                         .IsUnique();
 

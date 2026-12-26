@@ -832,6 +832,14 @@ IF NOT EXISTS (
     WHERE [MigrationId] = N'20261226111446_ReactionReports093'
 )
 BEGIN
+    CREATE INDEX [IX_ReactionReports_AlertId] ON [meds].[ReactionReports] ([AlertId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [meds].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226111446_ReactionReports093'
+)
+BEGIN
     CREATE UNIQUE INDEX [IX_ReactionReports_Number] ON [meds].[ReactionReports] ([Number]);
 END;
 

@@ -187,9 +187,9 @@ public static class ReactionEndpoints
             if (m.Patient.IsTestPatient) return Err(TestPatient);
             if (ReactionService.SendProblems(r) is { Count: > 0 } problems) return Errs(problems);
             var to = await svc.EmailAddressAsync();
-            var kind = r.Sends.Count > 0 ? "Follow-up" : "New";
+            var kind = r.Sends.Count == 0 ? "New" : r.ChangedSinceSent ? "Follow-up" : "Copy of";
             var body = $"Please find attached a report of a suspected adverse reaction from {m.Site}.\n\nOur number: {r.Number}\n" + (r.MedsafeReference is { } mr ? $"Your reference: {mr}\n" : "") +
-                (r.Sends.Count > 0 ? $"This adds to our report first sent on {r.Sends.Min(s => s.SentAt).NzDate():dd/MM/yyyy}.\n" : "") +
+                (r.Sends.Count > 0 ? $"{(r.ChangedSinceSent ? "This adds to" : "This is another copy of")} our report first sent on {r.Sends.Min(s => s.SentAt).NzDate():dd/MM/yyyy}.\n" : "") +
                 $"\nQuestions: {r.ReporterName}{(r.ReporterEmail is { } re ? ", " + re : "")}{(r.ReporterPhone is { } ph ? ", " + ph : "")}.\n";
             var s = await reminders.SettingsAsync();
             var mail = new OutgoingEmail(s.FromAddress ?? "brightpas@localhost", s.FromName, to, null, $"{kind} adverse reaction report {r.Number}", body, $"Reaction-{r.Number}.pdf", ReactionPdf.Render(m, null));

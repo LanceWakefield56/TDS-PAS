@@ -45,6 +45,9 @@ public static class ReactionPdf
         return groups.Count == 0 ? "Not known" : string.Join(", ", groups);
     }
 
+    /// <summary>What this paper is: the first report, a follow-up (changed since it was sent) or a copy of what was sent.</summary>
+    public static string Kind(ReactionReport r) => r.Sends.Count == 0 ? "first report" : r.ChangedSinceSent ? "follow-up report" : "copy of the report sent";
+
     /// <summary>Draws the report. A test patient's report says so on top, so it can't be mistaken for a real one.</summary>
     public static byte[] Render(ReactionPdfModel m, string? password)
     {
@@ -60,9 +63,9 @@ public static class ReactionPdf
         }
         var title = sec.AddParagraph("REPORT OF A SUSPECTED ADVERSE REACTION");
         title.Format.Font.Size = 14; title.Format.Font.Bold = true; title.Format.Alignment = ParagraphAlignment.Center;
-        var followUp = r.Sends.Count > 0;
-        var sub = sec.AddParagraph($"To Medsafe (CARM) · {r.Number} · {(followUp ? "follow-up" : "first")} report{(r.MedsafeReference is { } mr ? $" · Medsafe reference {mr}" : "")}" +
-            $"{(followUp ? $" · first sent {r.Sends.Min(s => s.SentAt).NzDate().ToString("d MMM yyyy", Nz)}" : "")} · made {m.Now.ToNz().ToString("d MMM yyyy HH:mm", Nz)} by BrightPAS");
+        var sentBefore = r.Sends.Count > 0;
+        var sub = sec.AddParagraph($"To Medsafe (CARM) · {r.Number} · {Kind(r)}{(r.MedsafeReference is { } mr ? $" · Medsafe reference {mr}" : "")}" +
+            $"{(sentBefore ? $" · first sent {r.Sends.Min(s => s.SentAt).NzDate().ToString("d MMM yyyy", Nz)}" : "")} · made {m.Now.ToNz().ToString("d MMM yyyy HH:mm", Nz)} by BrightPAS");
         sub.Format.Font.Size = 8; sub.Format.Alignment = ParagraphAlignment.Center; sub.Format.SpaceAfter = 6;
 
         Table NewTable(params double[] widths)
