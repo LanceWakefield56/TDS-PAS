@@ -8,6 +8,7 @@
 - **Allergy alert:** make one from the report with one press (staff who may manage alerts).
 - Reports not yet sent show on My list. New permission medicines.reactions.
 - Medsafe can't take electronic (E2B) files from hospitals yet; the report is a PDF.
+- Smart pumps: a half-typed dose is no longer sent for checking while you type.
 - Demo reports, tests (ReactionTests, ReactionWebTests) and robot area "Reaction reports" (2 steps).
 
 ## 0.92.0 – (not yet released) – **Policies and accreditation**

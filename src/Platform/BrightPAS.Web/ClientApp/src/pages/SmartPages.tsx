@@ -252,7 +252,8 @@ function NewInfusion({ onClose, onDone }: { onClose: () => void; onDone: (number
   useEffect(() => { api<any[]>('/api/pumps/library').then((l) => { setLib(l); if (l[0]) setF((x) => ({ ...x, drugId: l[0].id })); }).catch((e) => setError(errText(e))); }, []);
   const drug = lib.find((d) => d.id === f.drugId);
   useEffect(() => {
-    if (!f.drugId || !f.dose) { setCheck(null); return; }
+    // Half-typed or wrong doses ("0.", words) are not sent for checking; saving explains what is wrong.
+    if (!f.drugId || !(Number(f.dose) > 0)) { setCheck(null); return; }
     api('/api/pumps/orders/check', { body: { drugId: f.drugId, dose: Number(f.dose), weightKg: num(f.weightKg) } }).then(setCheck).catch(() => setCheck(null));
   }, [f.drugId, f.dose, f.weightKg]);
   const save = async () => {
