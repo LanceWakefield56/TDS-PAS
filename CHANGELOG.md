@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## Unreleased – **Accounting** (separate branch, joins the next release)
+- **Accounting (ADR 0110, guide H110, licence "accounting"):** the hospital's own books – invoices, bills and credit notes, bank statement import and matching, receipts read from photos in the browser, GST return, profit and loss, balance sheet, who owes what, a cash forecast with the chance of running short, and what-ifs for things that may or may not happen.
+- The same code also runs as a program of its own; this repository has the master copy.
+- Permissions accounting.view, accounting.edit and accounting.manage: Finance has all three, System Administrator view and manage. Every change is in the audit trail.
+- BrightPAS invoices are not posted by themselves: import the Xero sales CSV. Accounting's CSV and PDF files are not password-protected.
+- Demo books, tests (AccountingWebTests and BrightPas.Accounting.Tests) and robot area "Accounting" (4 steps).
+
 ## 0.91.0 – (not yet released) – **Aged care and rehab**
 - **Aged care (ADR 0108, guide H108, licence "agedcare"):** residents with room, level of care, funding, agreement and attorney; a due list for interRAI assessments (21 days, then 6 months, sooner after a change in condition), care plans and reviews – all periods can be changed.
 - **interRAI results:** typed in, or brought in from a file that is checked before anything is saved. BrightPAS holds no interRAI questions or scoring, because those need a licence from interRAI; assessments stay in the approved interRAI system.

@@ -52,13 +52,19 @@ public static partial class DatabaseModel
     /// <summary>Creates every module's DbContext through its design-time factory, exactly as `dotnet ef` does.</summary>
     private static IEnumerable<DbContext> Contexts()
     {
-        foreach (var dll in Directory.EnumerateFiles(AppContext.BaseDirectory, "BrightPAS.*.dll").Order(StringComparer.Ordinal))
+        foreach (var dll in Directory.EnumerateFiles(AppContext.BaseDirectory, "BrightP*.dll")
+            // "BrightPas.Accounting" is the shared accounting library: same product, but its name is spelt differently.
+            .Where(f => Path.GetFileName(f).StartsWith("BrightPAS.", StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal))
         {
             // The Windows service hosts and tools hold no tables; every module assembly is loaded.
             var assembly = Assembly.LoadFrom(dll);
             foreach (var type in assembly.GetTypes().Where(t => !t.IsAbstract))
                 foreach (var contract in type.GetInterfaces().Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDesignTimeDbContextFactory<>)))
-                    yield return (DbContext)contract.GetMethod("CreateDbContext")!.Invoke(Activator.CreateInstance(type), [Array.Empty<string>()])!;
+                {
+                    var context = (DbContext)contract.GetMethod("CreateDbContext")!.Invoke(Activator.CreateInstance(type), [Array.Empty<string>()])!;
+                    // The accounting library can also keep its books in SQLite when it runs by itself; those tables are not part of BrightPAS.
+                    if (string.Equals(context.Database.ProviderName, Core.Data.PasDatabase.SqlServerProviderName, StringComparison.Ordinal)) yield return context;
+                }
         }
     }
 

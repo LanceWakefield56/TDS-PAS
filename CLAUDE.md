@@ -26,6 +26,8 @@ BrightPAS – Patient & Hospital Management System (called BrightHMS in 0.39–0
 - **New module checklist** (`docs/developer-guide.md`): project + slnx, Web.csproj, Program.cs (module, merge participant, endpoints, workers), permissions + default roles (+ `api.ts` Perm), LicenceModel, ModuleSetup wizard checks, Standards.cs self-test, DB script + reporting FKs, test hosts (ModulesHost, WebApiTests, InstallerTests, EndpointSecurityTests), **notes and `scripts/generate-docs.sh`**, **demo data** (must not depend on weekday/date), Shell menu + App.tsx route, robot scenario, docs.
 - Every connection needs an import-from-file fallback (USB/share). New gates default off so demo data and upgrades aren't blocked. BrightPAS suggests; clinicians decide.
 
+- **Accounting is shared code (ADR 0110):** `src/Modules/BrightPas.Accounting` is the master copy and also runs as a program of its own. Never make it depend on BrightPAS projects; after a change run `scripts/copy-accounting-to-standalone.sh`.
+
 ## Each release
 Notes complete (`scripts/generate-docs.sh`, then `check`) → tests → bump `Directory.Build.props` + ClientApp `package.json`/`package-lock.json` → format → `build-release.sh` → install + full robot on a fresh demo DB → robot report into `artifacts/<v>/` → update CHANGELOG, backlog, data dictionary (generated; Excel copy goes in the release), ADR, install guide (`scripts/docs/install-guide.js`: H-section + "Upgrading to <v>"), README status, `docs/spec-traceability.md`, spec Appendix C → commit + tag `v<version>` → copy release files to OneDrive `<version>\` and refresh the bundle.
 

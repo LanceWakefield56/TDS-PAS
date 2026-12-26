@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plugs the shared accounting app (../BrightPas.Accounting, also sold as a standalone program) into BrightPAS. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\Platform\BrightPAS.Core\BrightPAS.Core.csproj" />
+    <ProjectReference Include="..\BrightPas.Accounting\BrightPas.Accounting.csproj" />
+  </ItemGroup>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>

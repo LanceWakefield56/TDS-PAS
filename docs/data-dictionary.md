@@ -2,12 +2,34 @@
 
 <!-- Made by scripts/generate-docs.sh from the source code. Do not edit: change the note in the code instead. -->
 
-Every table BrightPAS creates: **632 tables, 6808 columns**, read from the same model the database scripts are made from.
+Every table BrightPAS creates: **649 tables, 6954 columns**, read from the same model the database scripts are made from.
 
 - **Patient information** is marked Yes when rows are about a patient, directly or through a linked table. Treat those tables as restricted. "No link" means no column or key leads to a patient; notes and message text there may still name one, so treat free text with care.
 - Times (`datetimeoffset`) are stored with their offset and shown in New Zealand time through `NzTime`.
 - Business rules and history by release are hand-written in [data-dictionary-notes.md](data-dictionary-notes.md) and repeated under each table.
 - Reporting views and the links between modules are in `src/Installer/BrightPAS.Setup/Database/90-reporting.sql`.
+
+## [accounting](data-dictionary/accounting.md)
+
+| Table | What it holds | Patient information |
+|---|---|---|
+| [Accounts](data-dictionary/accounting.md#accountingaccounts) | One account in the chart of accounts, including the bank accounts. | No link |
+| [Audit](data-dictionary/accounting.md#accountingaudit) | The books' own log of who changed what. Inside BrightPAS each change also gets a line in the BrightPAS audit trail. | No link |
+| [BankLines](data-dictionary/accounting.md#accountingbanklines) | A line from a bank statement. It becomes part of the books only when matched. | No link |
+| [BankRules](data-dictionary/accounting.md#accountingbankrules) | Codes bank lines that contain certain words to an account. Rules only suggest; a person accepts. | No link |
+| [Companies](data-dictionary/accounting.md#accountingcompanies) | The business the books are for, and its settings. One row; none means the books are not set up yet. | No link |
+| [Contacts](data-dictionary/accounting.md#accountingcontacts) | A customer or supplier, or both. | No link |
+| [DocumentLines](data-dictionary/accounting.md#accountingdocumentlines) | One line of an invoice, bill or credit. | No link |
+| [Documents](data-dictionary/accounting.md#accountingdocuments) | An invoice, bill, credit note or supplier credit. Its journal entry is made when it is approved. | No link |
+| [Entries](data-dictionary/accounting.md#accountingentries) | One balanced entry in the books. Entries are never changed or deleted, only voided. Its lines always add up to nothing. | No link |
+| [ForecastItems](data-dictionary/accounting.md#accountingforecastitems) | Something expected but not yet in the books. With no ScenarioId it is in every forecast; otherwise only in that what-if. | No link |
+| [Lines](data-dictionary/accounting.md#accountinglines) | One side of an entry: an amount in one account. | No link |
+| [Mail](data-dictionary/accounting.md#accountingmail) | The mail server invoices are sent through. One row at most. | No link |
+| [Payments](data-dictionary/accounting.md#accountingpayments) | Money paid or refunded on a document. A credit set against an invoice is two of these sharing one entry, with the control account in place of the bank. | No link |
+| [ReceiptFiles](data-dictionary/accounting.md#accountingreceiptfiles) | The picture or PDF of one receipt. | No link |
+| [Receipts](data-dictionary/accounting.md#accountingreceipts) | A photo or PDF of a receipt or bill. The picture itself is in ReceiptFiles so lists stay quick. | No link |
+| [Scenarios](data-dictionary/accounting.md#accountingscenarios) | A what-if: a named set of forecast items that can be switched on beside the usual forecast. | No link |
+| [Users](data-dictionary/accounting.md#accountingusers) | A user of the standalone app. Always empty inside BrightPAS, which looks after its own users. | No link |
 
 ## [adc](data-dictionary/adc.md)
 

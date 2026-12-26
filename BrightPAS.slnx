@@ -59,6 +59,8 @@
     <Project Path="src/Modules/BrightPAS.Modules.Smart/BrightPAS.Modules.Smart.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Safety/BrightPAS.Modules.Safety.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Studies/BrightPAS.Modules.Studies.csproj" />
+    <Project Path="src/Modules/BrightPas.Accounting/BrightPas.Accounting.csproj" />
+    <Project Path="src/Modules/BrightPAS.Modules.Accounting/BrightPAS.Modules.Accounting.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.AgedCare/BrightPAS.Modules.AgedCare.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Labs/BrightPAS.Modules.Labs.csproj" />
     <Project Path="src/Modules/BrightPAS.Modules.Letters/BrightPAS.Modules.Letters.csproj" />
@@ -78,6 +80,7 @@
     <Project Path="src/Platform/BrightPAS.Web/BrightPAS.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/BrightPas.Accounting.Tests/BrightPas.Accounting.Tests.csproj" />
     <Project Path="tests/BrightPAS.Gateway.Tests/BrightPAS.Gateway.Tests.csproj" />
     <Project Path="tests/BrightPAS.DocGen.Tests/BrightPAS.DocGen.Tests.csproj" />
     <Project Path="tests/BrightPAS.Core.Tests/BrightPAS.Core.Tests.csproj" />

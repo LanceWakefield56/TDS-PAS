@@ -110,6 +110,7 @@ import Booking from './pages/Booking';
 import { AuBilling, Eligibility, EquityPage, StaffHealth, Visitors, WardAudits } from './pages/EquityPages';
 import { AiAssist, Alarms, Cabinets, Pumps } from './pages/SmartPages';
 import { ClinicalPhotos, MedRec, Safeguarding, TheatreUtil } from './pages/SafetyPages';
+import { OpenAccounting } from './pages/OpenAccounting';
 import { AgedCare, Rehab } from './pages/AgedCarePages';
 import { Studies, StudyVisits } from './pages/StudiesPages';
 import { Biobank, ResearchData, ResearchFinance, StudyMonitor, TrialMeds, TrialSafety } from './pages/Research2Pages';
@@ -301,6 +302,7 @@ export default function App() {
           <Route path="/safeguarding" element={allowed(mod('safeguarding') && [Perm.SgScreen, Perm.SgView, Perm.SgRestraint, Perm.SgManage].some(can), <Safeguarding />)} />
           <Route path="/photos" element={allowed(mod('clinicalphotos') && [Perm.CphView, Perm.CphTake, Perm.CphManage].some(can), <ClinicalPhotos />)} />
           <Route path="/theatreutil" element={allowed(mod('theatreutil') && [Perm.TuView, Perm.TuRecord, Perm.TuManage].some(can), <TheatreUtil />)} />
+          <Route path="/accounting" element={allowed(mod('accounting') && [Perm.AccView, Perm.AccEdit, Perm.AccManage].some(can), <OpenAccounting />)} />
           <Route path="/agedcare" element={allowed(mod('agedcare') && [Perm.AgeView, Perm.AgeWrite, Perm.AgeSign, Perm.AgeManage].some(can), <AgedCare />)} />
           <Route path="/rehab" element={allowed(mod('rehab') && [Perm.RehView, Perm.RehWrite, Perm.RehManage].some(can), <Rehab />)} />
           <Route path="/studies" element={allowed(mod('studies') && [Perm.StdView, Perm.StdEnrol, Perm.StdManage].some(can), <Studies />)} />

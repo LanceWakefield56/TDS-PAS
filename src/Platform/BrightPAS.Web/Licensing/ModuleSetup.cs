@@ -26,7 +26,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["agedcare", "rehab", "trialsafety", "trialmeds", "biobank", "researchfinance", "researchdata", "studies", "studyvisits", "theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth", "aiassist", "pumps", "alarms", "cabinets", "medrec", "safeguarding", "clinicalphotos", "theatreutil"];
+    public static readonly string[] WithWizard = ["accounting", "agedcare", "rehab", "trialsafety", "trialmeds", "biobank", "researchfinance", "researchdata", "studies", "studyvisits", "theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth", "aiassist", "pumps", "alarms", "cabinets", "medrec", "safeguarding", "clinicalphotos", "theatreutil"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -147,6 +147,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "safeguarding" => await SafeguardingChecksAsync(ct),
         "clinicalphotos" => ClinicalPhotoChecks(),
         "theatreutil" => await TheatreUtilChecksAsync(ct),
+        "accounting" => await AccountingChecksAsync(ct),
         "agedcare" => await AgedCareChecksAsync(ct),
         "rehab" => await RehabChecksAsync(ct),
         "studies" => await StudiesChecksAsync(ct),
@@ -897,6 +898,20 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
 
     private static IReadOnlyList<SetupCheck> ClinicalPhotoChecks() =>
         [new("phones", "Take photos on a phone", "Open BrightPAS on a hospital phone or tablet; photos go straight into the record and are not kept on the device.", true, "Ready.", true, "Open clinical photos", "/photos", Permissions.CphTake)];
+
+    private async Task<IReadOnlyList<SetupCheck>> AccountingChecksAsync(CancellationToken ct)
+    {
+        var db = Svc<BrightPas.Accounting.BooksDb>();
+        var books = await db.Companies.AsNoTracking().OrderBy(c => c.Id).FirstOrDefaultAsync(ct);
+        var bankLines = await db.BankLines.CountAsync(ct);
+        var mail = await db.Mail.AnyAsync(ct);
+        return
+        [
+            new("books", "Set up the books", "Open Accounting and choose Set up my business: name, GST and year end. It starts with a standard New Zealand chart of accounts.", books is not null, books is null ? "Not set up yet." : books.IsDemo ? "Made-up demo books are in use. Clear them in Accounting to start your own." : $"Books for {books.Name}.", false, "Open accounting", "/accounting", Permissions.AccManage),
+            new("bank", "Bring in a bank statement", "Download a statement from your bank (CSV, OFX or QIF) and import it under Bank.", bankLines > 0, $"{bankLines} bank line(s).", true, "Open accounting", "/accounting", Permissions.AccEdit),
+            new("mail", "Set up email for invoices", "Only needed to email invoices from Accounting. It has its own mail server settings.", mail, mail ? "Set up." : "Not set up: invoices can still be downloaded as PDF.", true, "Open accounting", "/accounting", Permissions.AccManage),
+        ];
+    }
 
     private async Task<IReadOnlyList<SetupCheck>> AgedCareChecksAsync(CancellationToken ct)
     {
