@@ -37,7 +37,7 @@ Patient information: **No link**. Class `FixedAsset` in [Model.cs](../../src/Mod
 | Serial | nvarchar(500) | Yes | Maker's serial number. |
 | Notes | nvarchar(2000) | Yes | Free-text notes. |
 | DepartmentId | int | Yes | The department it belongs to; its depreciation is reported there. |
-| PurchaseDate | date | No |  |
+| PurchaseDate | date | No | The day it was bought. Depreciation starts in that month. |
 | Cost | bigint | No | Whole cents, without the GST that was claimed. |
 | Residual | bigint | No | What it should still be worth at the end, in cents. Depreciation stops there. |
 | Method | int | No | How it loses value. Values: 0 = DiminishingValue; 1 = StraightLine; 2 = None. |
@@ -613,8 +613,8 @@ Patient information: **No link**. Class `SourceLink` in [Model.cs](../../src/Mod
 | Kind | int | No | Whether SourceId is an invoice or a payment. Values: 0 = Invoice; 1 = Payment. |
 | SourceId | nvarchar(64) | No | The host application's own id for it. |
 | Number | nvarchar(500) | Yes | The invoice or credit note number, to show on screen. |
-| DocumentId | int | Yes |  |
-| JournalEntryId | int | Yes |  |
+| DocumentId | int | Yes | The invoice it became. Empty for a payment, or while there is a problem. |
+| JournalEntryId | int | Yes | The entry a payment became. Empty for an invoice, or while there is a problem. |
 | WasThere | bit | No | True when it was already in the books, so it was joined up instead of posted. |
 | Undone | bit | No | True once the host has voided it and it has been taken out here too. |
 | Problem | nvarchar(500) | Yes | Why it couldn't be posted. It is tried again each time. |

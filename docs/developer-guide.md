@@ -196,8 +196,11 @@ Edit and add forms go in `<Modal title=… onClose=…>` (`components/Modal.tsx`
 
 ## Accounting (ADR 0110)
 - `src/Modules/BrightPas.Accounting` is a shared library: the standalone accounting app runs the same code. **This is the master copy.** Change it here, then run `scripts/copy-accounting-to-standalone.sh <standalone Source folder>` and test there too. Never make it depend on a BrightPAS project; what a host must supply goes in the options in `Hosting.cs`.
-- In the library: `Endpoints.cs` (all addresses), `Ledger.cs` (posting rules), `Setup.cs` (new books, chart of accounts, demo), `wwwroot` (screens in plain JavaScript, no build step).
+- In the library: `Endpoints.cs` and `PlanningEndpoints.cs` (all addresses; the documentation tool reads only these two), `Ledger.cs` (posting rules), `Setup.cs` (new books, chart of accounts, demo), `wwwroot` (screens in plain JavaScript, no build step).
 - `src/Modules/BrightPAS.Modules.Accounting` connects it to BrightPAS (schema `accounting`). `Web/Api/AccountingEndpoints.cs` adds the licence gate, permissions and audit trail.
+- Posting from BrightPAS (ADR 0111): `Web/Integration/AccountingFeed.cs` says what to post and must never pass on patient details; the library's `HostFeed.cs` posts it once. `DailyWork.cs` is the regular work: `AccountingWorker` runs it here, the library's own timer in the standalone app.
+- A new file for people to take out goes through `PlanningEndpoints.FileAsync`, by POST, so the password rule and the audit trail cover it.
+- A new table must also be cleared in `Setup.RemoveDemoAsync`, in foreign key order (a test checks).
 - Money is whole cents (`long`). Debits are positive and credits negative, and every entry adds up to nothing.
 - API calls from the screens go through `api()` or `apiUrl()` in `core.js`, so they work under any address and send the header BrightPAS asks for.
 - After a table change: a new migration for both kinds of database, `Migrations/SqlServer` (BrightPAS and standalone) and `Migrations/Sqlite` (standalone only), then `scripts/generate-db-scripts.sh`.

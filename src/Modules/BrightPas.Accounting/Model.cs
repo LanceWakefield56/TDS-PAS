@@ -578,6 +578,7 @@ public class FixedAsset
     public string? Notes { get; set; }
     /// <summary>The department it belongs to; its depreciation is reported there.</summary>
     public int? DepartmentId { get; set; }
+    /// <summary>The day it was bought. Depreciation starts in that month.</summary>
     public DateOnly PurchaseDate { get; set; }
     /// <summary>Whole cents, without the GST that was claimed.</summary>
     public long Cost { get; set; }
@@ -696,7 +697,9 @@ public class SourceLink
     public string SourceId { get; set; } = "";
     /// <summary>The invoice or credit note number, to show on screen.</summary>
     public string? Number { get; set; }
+    /// <summary>The invoice it became. Empty for a payment, or while there is a problem.</summary>
     public int? DocumentId { get; set; }
+    /// <summary>The entry a payment became. Empty for an invoice, or while there is a problem.</summary>
     public int? JournalEntryId { get; set; }
     /// <summary>True when it was already in the books, so it was joined up instead of posted.</summary>
     public bool WasThere { get; set; }
