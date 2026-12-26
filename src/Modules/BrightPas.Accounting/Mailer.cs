@@ -9,8 +9,8 @@ using MimeKit;
 
 namespace BrightPas.Accounting;
 
-/// <summary>An email to send with an invoice or credit note, as changed by the user.</summary>
-public sealed record EmailInput(string? To, string? Subject, string? Message);
+/// <summary>An email to send with an invoice or credit note, as changed by the user. Password is only for saving it as a file.</summary>
+public sealed record EmailInput(string? To, string? Subject, string? Message, string? Password = null);
 /// <summary>The suggested email. Ready is false until a mail server is set up.</summary>
 public sealed record EmailDraft(bool Ready, string? From, string? To, string Subject, string Message);
 /// <summary>Mail server settings as typed. An empty password keeps the saved one, unless the server changed.</summary>

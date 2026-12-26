@@ -68,10 +68,10 @@ public sealed class Purchasing(BooksContext ctx, Documents documents, Mailer mai
 
     public Task ApproveAsync(int id) => ctx.AtomicAsync(async () => { await SubmitOrApproveAsync(await FindAsync(id, OrderStatus.Draft)); await Db.SaveChangesAsync(); });
 
-    /// <summary>A second person approves an order that was sent for approval.</summary>
-    public Task SignOffAsync(int id) => ctx.AtomicAsync(async () =>
+    /// <summary>A second person approves an order that was sent for approval. <paramref name="seen"/> is the total they were shown.</summary>
+    public Task SignOffAsync(int id, long? seen = null) => ctx.AtomicAsync(async () =>
     {
-        var o = await FindAsync(id, OrderStatus.Submitted); if (string.Equals(o.SubmittedBy, ctx.User, StringComparison.OrdinalIgnoreCase)) throw new UserError("You sent this for approval, so someone else has to approve it.");
+        var o = await FindAsync(id, OrderStatus.Submitted); if (seen is { } s && s != o.Total) throw new UserError("This order has changed since you opened it. Look at it again before approving."); if (string.Equals(o.SubmittedBy, ctx.User, StringComparison.OrdinalIgnoreCase)) throw new UserError("You sent this for approval, so someone else has to approve it.");
         o.Status = OrderStatus.Approved; o.ApprovedBy = ctx.User; ctx.Log("Approved purchase order", o.Number); await Db.SaveChangesAsync();
     });
 

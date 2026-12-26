@@ -34,7 +34,7 @@ public enum ForecastKind { Cash, SalesChangePercent, CostChangePercent, Customer
 /// <summary>When GST counts: on the invoice, when money moves, or sales by invoice and purchases by payment.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<GstBasis>))]
 public enum GstBasis { Invoice, Payments, Hybrid }
-/// <summary>What a user of the standalone app may do. Not used inside BrightPAS, which has its own permissions.</summary>
+/// <summary>What a user of the standalone app may do. An Approver can do what an Editor can, and approve bills others have sent. Not used inside BrightPAS, which has its own permissions.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<UserRole>))]
 public enum UserRole { Viewer, Editor, Owner, Approver }
 /// <summary>How the connection to the mail server is protected.</summary>

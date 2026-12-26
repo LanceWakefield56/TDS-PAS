@@ -36,6 +36,12 @@ public sealed class AccountingOptions
     public string? ViewPolicy { get; set; }
     public string? EditPolicy { get; set; }
     public string? ManagePolicy { get; set; }
+    /// <summary>For approving bills and purchase orders that someone else has sent.</summary>
+    public string? ApprovePolicy { get; set; }
+    /// <summary>The host's rules about passwords on downloads. Without it a password is offered but not required.</summary>
+    public Func<IServiceProvider, Task<ExportRules>>? ExportRules { get; set; }
+    /// <summary>True to run <see cref="DailyWork"/> on the library's own timer. False when the host runs it.</summary>
+    public bool RunsItself { get; set; } = true;
     /// <summary>Replaces the database set-up, so the books use the host application's own connection, provider and retry rules.
     /// <see cref="ConnectionString"/> is then not needed. Only for <see cref="DatabaseKind.SqlServer"/>.</summary>
     public Action<IServiceProvider, DbContextOptionsBuilder>? ConfigureDatabase { get; set; }
@@ -50,20 +56,20 @@ public sealed class AccountingOptions
     public string? SetupCode { get; set; }
 }
 
-/// <summary>Who may use an address: anyone, or people who may view, edit or manage the books.</summary>
-public enum Access { Open, View, Edit, Manage }
+/// <summary>Who may use an address: anyone, or people who may view, edit or manage the books, or approve what others send.</summary>
+public enum Access { Open, View, Edit, Manage, Approve }
 
 /// <summary>The way in for any host: add the services, bring the tables up to date, and map the screens and API.</summary>
 public static class AccountingHosting
 {
-    private const string ViewDefault = "BrightPasAccounting.View", EditDefault = "BrightPasAccounting.Edit", ManageDefault = "BrightPasAccounting.Manage";
+    private const string ViewDefault = "BrightPasAccounting.View", EditDefault = "BrightPasAccounting.Edit", ManageDefault = "BrightPasAccounting.Manage", ApproveDefault = "BrightPasAccounting.Approve";
 
     /// <summary>Adds the books to an application. In the standalone app this also sets up its own sign-in; inside another application that application's sign-in and permissions are used.</summary>
     public static IServiceCollection AddBrightPasAccounting(this IServiceCollection services, Action<AccountingOptions> configure)
     {
         var o = new AccountingOptions(); configure(o);
         if (o.ConfigureDatabase is null && string.IsNullOrWhiteSpace(o.ConnectionString)) throw new InvalidOperationException("BrightPas Accounting needs a connection string.");
-        if (o.SignIn == SignInMode.HostApplication && (o.ViewPolicy is null || o.EditPolicy is null || o.ManagePolicy is null)) throw new InvalidOperationException("BrightPas Accounting needs the View, Edit and Manage policy names when another application handles sign-in.");
+        if (o.SignIn == SignInMode.HostApplication && (o.ViewPolicy is null || o.EditPolicy is null || o.ManagePolicy is null || o.ApprovePolicy is null)) throw new InvalidOperationException("BrightPas Accounting needs the View, Edit, Manage and Approve policy names when another application handles sign-in.");
         if (o.ConfigureDatabase is not null && o.Database != DatabaseKind.SqlServer) throw new InvalidOperationException("ConfigureDatabase is for books kept in the host application's database, so Database must be SqlServer.");
         services.AddSingleton(o); services.TryAddSingleton(TimeProvider.System); services.AddHttpContextAccessor(); services.AddDataProtection(); services.AddAuthorization();
         if (o.ConfigureDatabase is { } host)
@@ -81,7 +87,11 @@ public static class AccountingHosting
             services.AddDbContext<SqliteBooksDb>(b => b.UseSqlite(o.ConnectionString, s => s.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
             services.AddScoped<BooksDb>(p => p.GetRequiredService<SqliteBooksDb>());
         }
-        foreach (var t in new[] { typeof(BooksContext), typeof(Ledger), typeof(Documents), typeof(Banking), typeof(DataImport), typeof(Reports), typeof(Gst), typeof(Forecasting), typeof(Setup), typeof(Users), typeof(Mailer) }) services.AddScoped(t);
+        foreach (var t in new[] { typeof(BooksContext), typeof(Ledger), typeof(Documents), typeof(Banking), typeof(DataImport), typeof(Reports), typeof(Gst), typeof(Forecasting), typeof(Setup), typeof(Users), typeof(Mailer),
+            typeof(Contacts), typeof(Repeating), typeof(Statements), typeof(PaymentRuns), typeof(Budgets), typeof(Assets), typeof(Purchasing), typeof(DailyWork) }) services.AddScoped(t);
+        // Asked for by hand because the feed is there only when a host supplies one.
+        services.AddScoped(p => new HostFeeds(p.GetRequiredService<BooksContext>(), p.GetRequiredService<Documents>(), p.GetService<IHostFeed>()));
+        if (o.RunsItself) services.AddHostedService<BooksWorker>();
 
         if (o.SignIn == SignInMode.Accounts)
         {
@@ -93,10 +103,11 @@ public static class AccountingHosting
                 c.Events.OnRedirectToAccessDenied = x => { x.Response.StatusCode = 403; return Task.CompletedTask; };
                 c.Events.OnValidatePrincipal = async x => { if (x.Principal is null || !await x.HttpContext.RequestServices.GetRequiredService<Users>().StillValidAsync(x.Principal)) x.RejectPrincipal(); };
             });
-            o.ViewPolicy = ViewDefault; o.EditPolicy = EditDefault; o.ManagePolicy = ManageDefault;
+            o.ViewPolicy = ViewDefault; o.EditPolicy = EditDefault; o.ManagePolicy = ManageDefault; o.ApprovePolicy = ApproveDefault;
             services.AddAuthorizationBuilder()
                 .AddPolicy(ViewDefault, p => p.AddAuthenticationSchemes(Users.Scheme).RequireAuthenticatedUser())
-                .AddPolicy(EditDefault, p => p.AddAuthenticationSchemes(Users.Scheme).RequireRole(nameof(UserRole.Editor), nameof(UserRole.Owner)))
+                .AddPolicy(EditDefault, p => p.AddAuthenticationSchemes(Users.Scheme).RequireRole(nameof(UserRole.Editor), nameof(UserRole.Approver), nameof(UserRole.Owner)))
+                .AddPolicy(ApproveDefault, p => p.AddAuthenticationSchemes(Users.Scheme).RequireRole(nameof(UserRole.Approver), nameof(UserRole.Owner)))
                 .AddPolicy(ManageDefault, p => p.AddAuthenticationSchemes(Users.Scheme).RequireRole(nameof(UserRole.Owner)));
         }
         return services;

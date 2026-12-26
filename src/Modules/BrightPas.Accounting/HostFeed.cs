@@ -35,6 +35,8 @@ public sealed class HostFeeds(BooksContext ctx, Documents documents, IHostFeed? 
     // One run at a time in this program. Between two servers, the unique index on SourceLinks does the same job.
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private BooksDb Db => ctx.Db;
+    /// <summary>What to call the host, or null when there is none.</summary>
+    public string? HostName => feed?.Name;
 
     public async Task<FeedStatus> StatusAsync()
     {

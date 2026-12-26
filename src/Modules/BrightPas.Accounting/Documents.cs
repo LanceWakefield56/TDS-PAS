@@ -129,10 +129,10 @@ public sealed class Documents(BooksContext ctx, Ledger ledger)
         ctx.Log("Bill sent for approval", $"{d.Number} {d.Contact.Name} {d.Total / 100m:0.00}");
     }
 
-    /// <summary>A second person approves a bill that was sent for approval, which puts it in the books.</summary>
-    public Task SignOffAsync(int id) => ctx.AtomicAsync(async () =>
+    /// <summary>A second person approves a bill that was sent for approval, which puts it in the books. <paramref name="seen"/> is the total they were shown.</summary>
+    public Task SignOffAsync(int id, long? seen = null) => ctx.AtomicAsync(async () =>
     {
-        var d = await WaitingAsync(id);
+        var d = await WaitingAsync(id); if (seen is { } s && s != d.Total) throw new UserError("This bill has changed since you opened it. Look at it again before approving.");
         if (string.Equals(d.SubmittedBy, ctx.User, StringComparison.OrdinalIgnoreCase)) throw new UserError("You sent this for approval, so someone else has to approve it.");
         await PostAsync(d);
         await Db.SaveChangesAsync();
