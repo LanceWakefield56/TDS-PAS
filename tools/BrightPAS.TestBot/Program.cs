@@ -80,7 +80,7 @@ try
     if (o.Wants("signin") || o.Wants("pages") || o.Wants("buttons") || o.Wants("forms") || o.Wants("screens") || o.Wants("permissions"))
     {
         Console.WriteLine("Every account, every page:");
-        foreach (var a in demo.Accounts) await crawler.RunAccountAsync(a, o.Full);
+        foreach (var a in demo.Accounts.Where(a => o.Accounts.Count == 0 || o.Accounts.Contains(a.UserName))) await crawler.RunAccountAsync(a, o.Full);
         // Wrong password and wrong code must be refused politely.
         await SignInRefusalsAsync(bot, demo);
     }
@@ -88,7 +88,7 @@ try
     {
         Console.WriteLine("Menus, tabs, pop-ups and flows:");
         var flows = new Flows(bot, crawler);
-        foreach (var a in demo.Accounts) await flows.RunAccountAsync(a);
+        foreach (var a in demo.Accounts.Where(a => o.Accounts.Count == 0 || o.Accounts.Contains(a.UserName))) await flows.RunAccountAsync(a);
     }
     if (o.Wants("attack"))
     {

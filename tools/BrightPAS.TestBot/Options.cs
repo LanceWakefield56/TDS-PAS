@@ -20,6 +20,8 @@ public sealed class Options
     public HashSet<string> Skip { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>--area: run only the scenario steps whose area contains this text (for checking one area quickly).</summary>
     public string? Area { get; set; }
+    /// <summary>--accounts: only these demo accounts in the page and flow checks (to split a long run, or carry on after one stopped). Empty = all.</summary>
+    public HashSet<string> Accounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public int SlowMo { get; set; }
     public int ModicaPort { get; set; } = 9443;
     /// <summary>Virtual speech server and language model for BrightPAS Scribe (OpenAI-compatible and Claude-compatible APIs, http on loopback).</summary>
@@ -44,6 +46,7 @@ public sealed class Options
                                  forms, screen checks, phone/tablet sizes and the virtual devices
           --only <areas>         comma list: signin,pages,buttons,forms,screens,permissions,devices,sizes,flows
           --skip <areas>         comma list of areas to leave out
+          --accounts <names>     comma list of demo accounts to check (default all; for splitting a long run)
           --no-simulators        do not start the virtual printers, phones, email, HealthLink and lab
           --no-trust             do not trust the virtual SMS company's certificate (SMS vendor test is skipped)
           --keep-settings        leave BrightPAS pointed at the virtual devices afterwards
@@ -68,6 +71,7 @@ public sealed class Options
                 case "--out": o.Out = Path.GetFullPath(Next()); break;
                 case "--depth": o.Depth = Next(); break;
                 case "--only": foreach (var a in Next().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) o.Only.Add(a); break;
+                case "--accounts": foreach (var a in Next().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) o.Accounts.Add(a); break;
                 case "--area": o.Area = Next(); break;
                 case "--skip": foreach (var a in Next().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) o.Skip.Add(a); break;
                 case "--no-simulators": o.Simulators = false; break;
