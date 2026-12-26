@@ -62,4 +62,7 @@ public class AssetTests
         await using var t = await TestBooks.NewAsync(); const string csv = "Name,Number,Purchase date,Cost,Rate,Method,Depreciation so far,Depreciated to\nTheatre table,T1,1/05/2024,\"20,000.00\",20,DV,5000,31/03/2026\nBad one,T2,,100,20,DV,,\nLand,T3,1/01/2020,500000,,None,,\n";
         var r = await t.Assets.ImportAsync(csv); Assert.Equal((2, 1), (r.Added, r.Problems.Count)); var a = (await t.Assets.ListAsync()).Single(x => x.Number == "T1"); Assert.Equal(1_500_000, a.BookValue); Assert.Equal(2, (await t.Assets.ImportAsync(csv)).Skipped);
     }
+
+    [Fact]
+    public async Task Importing_nothing_is_refused_politely() { await using var t = await TestBooks.NewAsync(); foreach (var text in new[] { null, "" }) await Assert.ThrowsAsync<UserError>(() => t.Assets.ImportAsync(text)); }
 }

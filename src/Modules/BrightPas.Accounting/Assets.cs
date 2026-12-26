@@ -170,9 +170,9 @@ public sealed class Assets(BooksContext ctx, Ledger ledger)
     }
 
     /// <summary>Adds assets from a CSV file. Each uses the account codes given, or the first pair of asset accounts. Ones already there by number, or by name and date, are left out.</summary>
-    public async Task<DataImportResult> ImportAsync(string text)
+    public async Task<DataImportResult> ImportAsync(string? text)
     {
-        var t = new DataImport.Table(text); int name = t.Col("name", "assetname", "description"), number = t.Col("number", "assetnumber", "code"), bought = t.Col("purchasedate", "datepurchased", "dateacquired", "date"), cost = t.Col("cost", "purchaseprice", "price"), rate = t.Col("rate", "depreciationrate"), method = t.Col("method", "depreciationmethod"),
+        var t = new DataImport.Table(text ?? ""); int name = t.Col("name", "assetname", "description"), number = t.Col("number", "assetnumber", "code"), bought = t.Col("purchasedate", "datepurchased", "dateacquired", "date"), cost = t.Col("cost", "purchaseprice", "price"), rate = t.Col("rate", "depreciationrate"), method = t.Col("method", "depreciationmethod"),
             so = t.Col("depreciationsofar", "accumulateddepreciation", "openingaccumulateddepreciation", "openingdepreciation"), to = t.Col("depreciatedto"), serial = t.Col("serial", "serialnumber"), residual = t.Col("residualvalue", "residual"), department = t.Col("department"), account = t.Col("assetaccount", "costaccount", "accountcode"), accumulated = t.Col("accumulatedaccount", "accumulateddepreciationaccount"), expense = t.Col("expenseaccount", "depreciationexpenseaccount");
         if (name < 0 || bought < 0 || cost < 0) throw new UserError("Needs at least Name, Purchase date and Cost columns.");
         var accounts = await Db.Accounts.AsNoTracking().OrderBy(a => a.Code).ToListAsync(); var departments = await Db.Departments.AsNoTracking().ToListAsync(); var there = await Db.Assets.AsNoTracking().Select(a => new { a.Name, a.Number, a.PurchaseDate }).ToListAsync();
