@@ -24,7 +24,8 @@ public sealed record RiskEdit(bool IsHazard, string Title, RiskCategory Category
 /// <summary>Request body for POST /api/quality/actions.</summary>
 public sealed record ActionEdit(ActionSource Source, Guid? SourceId, string? SourceRef, string Title, string? Detail, string Owner, DateOnly DueOn);
 /// <summary>Request body for POST /api/quality/policies and PUT /api/quality/policies/{id:guid}.</summary>
-public sealed record PolicyEdit(string Code, string Title, string Version, string Owner, string? Link, DateOnly ReviewBy, bool RequiresAcknowledgement, bool IsActive);
+public sealed record PolicyEdit(string Code, string Title, string Version, string Owner, string? Link, DateOnly ReviewBy, bool RequiresAcknowledgement, bool IsActive,
+    PolicyKind Kind = PolicyKind.Policy, string? Area = null, int ReviewMonths = 24, bool ManagersOnly = false);
 
 /// <summary>Incidents, complaints, compliments, risks and hazards, corrective actions and the policy register (spec 7.12, 7.14.5–7.14.7).</summary>
 public sealed class QualityService(QualityDbContext db, AuditWriter audit, TimeProvider clock)
@@ -369,6 +370,7 @@ public sealed class QualityService(QualityDbContext db, AuditWriter audit, TimeP
         await db.Actions.AsNoTracking().Where(x => (!open || x.Status != ActionStatus.Verified) && (sourceId == null || x.SourceId == sourceId)).OrderBy(x => x.Status).ThenBy(x => x.DueOn).Take(500).ToListAsync(ct);
 
     // ------------------------------------------------------------------ policies
+    /// <summary>Adds or changes a document in the register. Once a file is approved the version comes from that file and can't be typed over.</summary>
     public async Task<(PolicyDocument? Policy, IReadOnlyList<string> Errors)> SavePolicyAsync(Guid? id, PolicyEdit e, string user, CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -378,10 +380,14 @@ public sealed class QualityService(QualityDbContext db, AuditWriter audit, TimeP
         if (string.IsNullOrWhiteSpace(e.Version)) errors.Add("Give the version.");
         if (e.Link is { Length: > 0 } l && !(Uri.TryCreate(l, UriKind.Absolute, out var u) && u.Scheme is "https" or "http" or "file")) errors.Add("The link must be a web address (https://…) or a file path.");
         if (await db.Policies.AnyAsync(x => x.Code == code && x.Id != (id ?? Guid.Empty), ct)) errors.Add($"Another document already uses the code {code}.");
+        if (!Enum.IsDefined(e.Kind)) errors.Add("Choose what kind of document it is.");
+        if (e.ReviewMonths is < 1 or > 120) errors.Add("Months between reviews must be 1 to 120.");
         if (errors.Count > 0) return (null, errors);
         PolicyDocument? p;
         if (id is { } pid) p = await db.Policies.SingleOrDefaultAsync(x => x.Id == pid, ct) ?? throw new KeyNotFoundException("Document not found.");
         else { p = new PolicyDocument(); db.Policies.Add(p); }
+        if (p.CurrentVersionId is not null && !string.Equals(p.Version, e.Version.Trim(), StringComparison.Ordinal)) return (null, ["The version comes from the approved file. Upload a new version instead."]);
+        p.Kind = e.Kind; p.Area = Clip(e.Area, 100); p.ReviewMonths = e.ReviewMonths; p.ManagersOnly = e.ManagersOnly;
         p.Code = code; p.Title = Clip(e.Title, 200)!; p.Version = Clip(e.Version, 20)!; p.Owner = Clip(e.Owner, 100) ?? ""; p.Link = Clip(e.Link, 500); p.ReviewBy = e.ReviewBy;
         p.RequiresAcknowledgement = e.RequiresAcknowledgement; p.IsActive = e.IsActive; p.UpdatedAt = clock.GetUtcNow(); p.UpdatedBy = user;
         await db.SaveChangesAsync(ct);

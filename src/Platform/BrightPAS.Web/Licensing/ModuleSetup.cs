@@ -26,7 +26,7 @@ public sealed record ModuleRow(string Id, string Name, string Description, bool 
 public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, AuditWriter audit, TimeProvider clock, IServiceProvider sp, IConfiguration config)
 {
     /// <summary>Modules that are built and have a set-up wizard.</summary>
-    public static readonly string[] WithWizard = ["agedcare", "rehab", "trialsafety", "trialmeds", "biobank", "researchfinance", "researchdata", "studies", "studyvisits", "theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth", "aiassist", "pumps", "alarms", "cabinets", "medrec", "safeguarding", "clinicalphotos", "theatreutil"];
+    public static readonly string[] WithWizard = ["accreditation", "agedcare", "rehab", "trialsafety", "trialmeds", "biobank", "researchfinance", "researchdata", "studies", "studyvisits", "theatre", "referrals", "labs", "forms", "billing", "reminders", "letters", "rostering", "credentialing", "portal", "messaging", "assets", "emr", "endoscopy", "scribe", "devices", "quality", "reporting", "estimates", "triage", "medicines", "followup", "claims", "ebookings", "consent", "payments", "prescribing", "imaging", "nursing", "ed", "beds", "outpatients", "pharmacy", "radiology", "lis", "revenue", "drg", "empi", "analytics", "publichealth", "services", "records", "dicom", "orders", "maternity", "icu", "oncology", "mentalhealth", "renal", "bloodbank", "cardiology", "medicine", "packs", "staffapp", "kiosk", "nursecall", "flow", "community", "endoflife", "pastoral", "exchange", "terminology", "openehr", "reports", "warehouse", "governance", "returns", "dataquality", "benchmarking", "costing", "registries", "pophealth", "awareness", "training", "helpdesk", "migration", "erp", "labrequests", "selfbook", "esign", "contact", "proxy", "medcerts", "recordreq", "eligibility", "equity", "aubilling", "wardaudits", "visitors", "staffhealth", "aiassist", "pumps", "alarms", "cabinets", "medrec", "safeguarding", "clinicalphotos", "theatreutil"];
 
     public async Task<IReadOnlyDictionary<string, bool>> SetUpModulesAsync(CancellationToken ct = default) =>
         (await core.ModuleSetup.AsNoTracking().Select(m => m.ModuleId).ToListAsync(ct)).ToDictionary(m => m, _ => true, StringComparer.OrdinalIgnoreCase);
@@ -147,6 +147,7 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         "safeguarding" => await SafeguardingChecksAsync(ct),
         "clinicalphotos" => ClinicalPhotoChecks(),
         "theatreutil" => await TheatreUtilChecksAsync(ct),
+        "accreditation" => await AccreditationChecksAsync(ct),
         "agedcare" => await AgedCareChecksAsync(ct),
         "rehab" => await RehabChecksAsync(ct),
         "studies" => await StudiesChecksAsync(ct),
@@ -1443,7 +1444,22 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
             new("indicators", "Indicator targets", "The starter indicators have suggested targets – Clinical Governance confirms or changes them.",
                 indicators > 0, $"{indicators} indicator(s) with a target.", false, "Open indicators", "/quality?tab=indicators", Permissions.QualityManage),
             new("risks", "Risk register", "Enter TDS's current risks (or import them from the existing register).", risks > 0, $"{risks} risk(s).", true, "Open risks", "/quality?tab=risks", Permissions.QualityManage),
-            new("policies", "Policy register", "List the policies and procedures (with their SharePoint links) and mark those staff must read and acknowledge.", policies > 0, $"{policies} document(s).", true, "Open policies", "/quality?tab=policies", Permissions.QualityManage),
+            new("policies", "Policies and procedures", "Upload your policies and procedures (many at once if you like) or link to where they are kept, and mark those staff must read and acknowledge.", policies > 0, $"{policies} document(s).", true, "Open policies", "/policies", Permissions.QualityManage),
+            new("approvers", "Someone else approves policies", "A policy file is approved by a second person. At least two people need 'Approve policy files', because nobody can approve a file they uploaded.",
+                await UsersWithAsync(Permissions.PolicyApprove, ct) > 1, $"{await UsersWithAsync(Permissions.PolicyApprove, ct)} user(s) can approve.", true, "Open users", "/admin/users", Permissions.UsersManage),
+        ];
+    }
+
+    private async Task<IReadOnlyList<SetupCheck>> AccreditationChecksAsync(CancellationToken ct)
+    {
+        var list = await Svc<BrightPAS.Modules.Quality.AccreditationService>().ListAsync(ct);
+        var active = list.Where(s => s.Standard.IsActive).ToList();
+        return
+        [
+            new("standards", "Choose your standards", "Add the standards you are audited against. The clause lists give numbers and our own short descriptions only.", active.Count > 0, $"{active.Count} standard(s).", false, "Open accreditation", "/accreditation", Permissions.AccrManage),
+            new("copies", "Keep your own copy of each standard", "Standards are copyright. Buy a copy, check the clause list against it, and record where it is kept.",
+                active.Count > 0 && active.All(s => !string.IsNullOrWhiteSpace(s.Standard.OwnCopy)), $"{active.Count(s => !string.IsNullOrWhiteSpace(s.Standard.OwnCopy))} of {active.Count} recorded.", true, "Open accreditation", "/accreditation", Permissions.AccrManage),
+            new("evidence", "Link your evidence", "Link policies, certificates and records to the clauses they prove. The gap list shows what is left.", active.Any(s => s.Ready > 0), $"{active.Sum(s => s.Ready)} clause(s) ready, {active.Sum(s => s.Gaps)} gap(s).", true, "Open accreditation", "/accreditation", Permissions.AccrManage),
         ];
     }
 

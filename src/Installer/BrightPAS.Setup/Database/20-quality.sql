@@ -523,3 +523,155 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [quality].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226014925_PolicyFiles092'
+)
+BEGIN
+    ALTER TABLE [quality].[Settings] ADD [PolicyReminderDays] int NOT NULL DEFAULT 60;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [quality].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226014925_PolicyFiles092'
+)
+BEGIN
+    ALTER TABLE [quality].[Settings] ADD [PolicyReminderEmail] nvarchar(200) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [quality].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226014925_PolicyFiles092'
+)
+BEGIN
+    ALTER TABLE [quality].[Settings] ADD [PolicyReminderSentOn] date NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [quality].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226014925_PolicyFiles092'
+)
+BEGIN
+    ALTER TABLE [quality].[Policies] ADD [Area] nvarchar(100) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [quality].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226014925_PolicyFiles092'
+)
+BEGIN
+    ALTER TABLE [quality].[Policies] ADD [CurrentVersionId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [quality].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226014925_PolicyFiles092'
+)
+BEGIN
+    ALTER TABLE [quality].[Policies] ADD [Kind] nvarchar(20) NOT NULL DEFAULT N'Policy';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [quality].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226014925_PolicyFiles092'
+)
+BEGIN
+    ALTER TABLE [quality].[Policies] ADD [ManagersOnly] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [quality].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226014925_PolicyFiles092'
+)
+BEGIN
+    ALTER TABLE [quality].[Policies] ADD [ReviewMonths] int NOT NULL DEFAULT 24;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [quality].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226014925_PolicyFiles092'
+)
+BEGIN
+    CREATE TABLE [quality].[PolicyReviews] (
+        [Id] uniqueidentifier NOT NULL,
+        [DocumentId] uniqueidentifier NOT NULL,
+        [Version] nvarchar(20) NOT NULL,
+        [On] date NOT NULL,
+        [By] nvarchar(100) NOT NULL,
+        [NeedsChange] bit NOT NULL,
+        [Note] nvarchar(1000) NULL,
+        [NextReviewBy] date NOT NULL,
+        CONSTRAINT [PK_PolicyReviews] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_PolicyReviews_Policies_DocumentId] FOREIGN KEY ([DocumentId]) REFERENCES [quality].[Policies] ([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [quality].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226014925_PolicyFiles092'
+)
+BEGIN
+    CREATE TABLE [quality].[PolicyVersions] (
+        [Id] uniqueidentifier NOT NULL,
+        [DocumentId] uniqueidentifier NOT NULL,
+        [Version] nvarchar(20) NOT NULL,
+        [Status] nvarchar(12) NOT NULL,
+        [FileName] nvarchar(150) NOT NULL,
+        [ContentType] nvarchar(100) NOT NULL,
+        [SizeBytes] bigint NOT NULL,
+        [Sha256] nvarchar(64) NOT NULL,
+        [Content] varbinary(max) NOT NULL,
+        [SearchText] varbinary(max) NULL,
+        [TextStatus] nvarchar(10) NOT NULL,
+        [TextAttempts] int NOT NULL,
+        [ChangeNote] nvarchar(1000) NULL,
+        [UploadedAt] datetimeoffset NOT NULL,
+        [UploadedBy] nvarchar(100) NOT NULL,
+        [ApprovedBy] nvarchar(100) NULL,
+        [ApprovedOn] date NULL,
+        [ApprovedBefore] bit NOT NULL,
+        [DecidedBy] nvarchar(100) NULL,
+        [DecidedAt] datetimeoffset NULL,
+        [DecisionNote] nvarchar(1000) NULL,
+        CONSTRAINT [PK_PolicyVersions] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_PolicyVersions_Policies_DocumentId] FOREIGN KEY ([DocumentId]) REFERENCES [quality].[Policies] ([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [quality].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226014925_PolicyFiles092'
+)
+BEGIN
+    CREATE INDEX [IX_PolicyReviews_DocumentId_On] ON [quality].[PolicyReviews] ([DocumentId], [On]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [quality].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226014925_PolicyFiles092'
+)
+BEGIN
+    CREATE INDEX [IX_PolicyVersions_DocumentId_Status] ON [quality].[PolicyVersions] ([DocumentId], [Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [quality].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226014925_PolicyFiles092'
+)
+BEGIN
+    CREATE INDEX [IX_PolicyVersions_TextStatus] ON [quality].[PolicyVersions] ([TextStatus]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [quality].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226014925_PolicyFiles092'
+)
+BEGIN
+    INSERT INTO [quality].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261226014925_PolicyFiles092', N'10.0.16');
+END;
+
+COMMIT;
+GO
+

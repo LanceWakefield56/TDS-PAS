@@ -36,6 +36,10 @@ public static class QualityEndpoints
     public sealed record ValueRequest(DateOnly Month, decimal Numerator, decimal? Denominator);
     /// <summary>Request body for PUT /api/quality/settings.</summary>
     public sealed record SettingsRequest(string EscalateTo, string? ExtraNonWorkingDays);
+    /// <summary>Request body for approving or returning a policy file.</summary>
+    public sealed record DecisionRequest(bool Approve, string? Note);
+    /// <summary>Request body for PUT /api/quality/policies/reminders.</summary>
+    public sealed record ReminderRequest(int Days, string? Email);
     /// <summary>Request body for POST /api/quality/pack.</summary>
     public sealed record PackRequest(string? Month, ExportOptions? Export);
 
@@ -43,6 +47,21 @@ public static class QualityEndpoints
     {
         var list = ids.Where(i => i is not null).Select(i => i!.Value).Distinct().ToList();
         return list.Count == 0 ? [] : await patients.Patients.AsNoTracking().Where(p => list.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => $"{p.FamilyName.ToUpperInvariant()}, {p.GivenNames}{(p.Nhi is null ? "" : $" ({p.Nhi})")}");
+    }
+
+    /// <summary>True for people who may see drafts, old versions, retired and managers-only documents.</summary>
+    private static bool SeesAll(ClaimsPrincipal u) => new[] { Permissions.QualityView, Permissions.QualityManage, Permissions.PolicyApprove }.Any(p => u.HasClaim(Permissions.ClaimType, p));
+
+    /// <summary>
+    /// Sends a stored policy or evidence file to the browser. PDFs and pictures open in a sandboxed tab (no scripts, no way back into BrightPAS);
+    /// Office files are always downloaded.
+    /// </summary>
+    internal static IResult SendFile(HttpContext http, PolicyFile? f, bool? download)
+    {
+        if (f is null) return Results.NotFound();
+        http.Response.Headers["Content-Security-Policy"] = "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; object-src 'self'";
+        http.Response.Headers["Cache-Control"] = "no-store";
+        return Results.File(f.Bytes, f.ContentType, download == true || OfficeFile.IsOffice(f.ContentType) ? f.FileName : null);
     }
 
     public static void MapQualityEndpoints(this IEndpointRouteBuilder app)
@@ -58,8 +77,8 @@ public static class QualityEndpoints
             var mine = await db.Incidents.AsNoTracking().Where(i => i.ReportedBy == me).OrderByDescending(i => i.ReportedAt).Take(30)
                 .Select(i => new { i.Id, i.Number, i.ReportedAt, category = i.Category.ToString(), status = i.Status.ToString(), i.LearningSummary }).ToListAsync();
             var acks = (await svc.AcknowledgementsAsync(user: me)).Select(a => (a.DocumentId, a.Version)).ToHashSet();
-            var toRead = (await svc.PoliciesAsync()).Where(p => p.IsActive && p.RequiresAcknowledgement && !acks.Contains((p.Id, p.Version)))
-                .Select(p => new { p.Id, p.Code, p.Title, p.Version, p.Link });
+            var toRead = (await svc.PoliciesAsync()).Where(p => p.IsActive && !p.ManagersOnly && p.RequiresAcknowledgement && !acks.Contains((p.Id, p.Version)))
+                .Select(p => new { p.Id, p.Code, p.Title, p.Version, p.Link, p.CurrentVersionId });
             return Results.Ok(new
             {
                 incidents = mine,
@@ -71,8 +90,8 @@ public static class QualityEndpoints
         g.MapGet("/policies", async (ClaimsPrincipal u, QualityService svc) =>
         {
             var acks = (await svc.AcknowledgementsAsync(user: Me(u))).Select(a => (a.DocumentId, a.Version)).ToHashSet();
-            return Results.Ok((await svc.PoliciesAsync()).Where(p => p.IsActive || u.HasClaim(Permissions.ClaimType, Permissions.QualityManage))
-                .Select(p => new { p.Id, p.Code, p.Title, p.Version, p.Owner, p.Link, p.ReviewBy, p.RequiresAcknowledgement, p.IsActive, acknowledged = acks.Contains((p.Id, p.Version)) }));
+            return Results.Ok((await svc.PoliciesAsync()).Where(p => SeesAll(u) || p.IsActive && !p.ManagersOnly)
+                .Select(p => new { p.Id, p.Code, p.Title, p.Version, p.Owner, p.Link, p.ReviewBy, p.RequiresAcknowledgement, p.IsActive, kind = p.Kind.ToString(), p.Area, p.ReviewMonths, p.ManagersOnly, p.CurrentVersionId, acknowledged = acks.Contains((p.Id, p.Version)) }));
         }).RequireAuthorization(Permissions.QualityReport);
         g.MapPost("/policies/{id:guid}/acknowledge", (Guid id, ClaimsPrincipal u, QualityService svc) => Guard(async () =>
             await svc.AcknowledgeAsync(id, Me(u)) is { } e ? Results.BadRequest(new { errors = new[] { e } }) : Results.Ok())).RequireAuthorization(Permissions.QualityReport);
@@ -281,6 +300,29 @@ public static class QualityEndpoints
         g.MapPost("/policies", (PolicyEdit r, ClaimsPrincipal u, QualityService svc) => Guard(async () => Saved(await svc.SavePolicyAsync(null, r, Me(u)), p => new { p.Id }))).RequireAuthorization(Permissions.QualityManage);
         g.MapPut("/policies/{id:guid}", (Guid id, PolicyEdit r, ClaimsPrincipal u, QualityService svc) => Guard(async () => Saved(await svc.SavePolicyAsync(id, r, Me(u)), p => new { p.Id }))).RequireAuthorization(Permissions.QualityManage);
         g.MapGet("/policies/{id:guid}/acknowledgements", async (Guid id, QualityService svc) => Results.Ok(await svc.AcknowledgementsAsync(id))).RequireAuthorization(Permissions.QualityManage);
+
+        // ------------------------------------------------------------ policy files (0.92.0, ADR 0109)
+        g.MapGet("/policies/search", async (string? q, ClaimsPrincipal u, PolicyFileService svc) => Results.Ok(await svc.SearchAsync(q, SeesAll(u)))).RequireAuthorization(Permissions.QualityReport);
+        g.MapGet("/policies/versions/{versionId:guid}/file", (Guid versionId, bool? download, ClaimsPrincipal u, HttpContext http, PolicyFileService svc) => Guard(async () =>
+            SendFile(http, await svc.OpenAsync(versionId, SeesAll(u), Me(u)), download))).RequireAuthorization(Permissions.QualityReport);
+        g.MapGet("/policies/due", async (PolicyFileService svc) => Results.Ok(await svc.DueAsync())).RequireAuthorization(Permissions.PolicyAny);
+        g.MapGet("/policies/{id:guid}/history", async (Guid id, QualityDbContext db, PolicyFileService svc, AccreditationService accreditation, LicenceCache licence) =>
+        {
+            if (!await db.Policies.AnyAsync(p => p.Id == id)) return Results.NotFound();
+            var on = licence.Status.AccessTo(AccreditationModule.Id) != BrightPAS.Licensing.ModuleAccess.None;
+            return Results.Ok(new { versions = await svc.VersionsAsync(id), reviews = await svc.ReviewsAsync(id), usedFor = on ? await accreditation.UsedForAsync(id) : [] });
+        }).RequireAuthorization(Permissions.PolicyAny);
+        g.MapPost("/policies/{id:guid}/versions", (Guid id, PolicyUpload r, ClaimsPrincipal u, PolicyFileService svc) => Guard(async () =>
+        {
+            var (made, errors) = await svc.UploadAsync(id, r, Me(u));
+            return made is null ? Errors(errors) : Results.Ok(new { id = made });
+        })).RequireAuthorization(Permissions.QualityManage);
+        g.MapPost("/policies/versions/{versionId:guid}/decide", (Guid versionId, DecisionRequest r, ClaimsPrincipal u, PolicyFileService svc) => Guard(async () =>
+            Errors(await svc.DecideAsync(versionId, r.Approve, r.Note, Me(u))))).RequireAuthorization(Permissions.PolicyApprove);
+        g.MapPost("/policies/versions/{versionId:guid}/withdraw", (Guid versionId, ClaimsPrincipal u, PolicyFileService svc) => Guard(async () => Errors(await svc.WithdrawAsync(versionId, Me(u))))).RequireAuthorization(Permissions.QualityManage);
+        g.MapPost("/policies/{id:guid}/reviews", (Guid id, PolicyReviewEdit r, ClaimsPrincipal u, PolicyFileService svc) => Guard(async () => Errors(await svc.ReviewAsync(id, r, Me(u))))).RequireAuthorization(Permissions.QualityManage);
+        g.MapGet("/policies/reminders", async (QualityService svc) => { var s = await svc.SettingsAsync(); return Results.Ok(new { days = s.PolicyReminderDays, email = s.PolicyReminderEmail, sentOn = s.PolicyReminderSentOn }); }).RequireAuthorization(Permissions.QualityManage);
+        g.MapPut("/policies/reminders", async (ReminderRequest r, ClaimsPrincipal u, PolicyFileService svc) => Errors(await svc.SaveReminderAsync(r.Days, r.Email, Me(u)))).RequireAuthorization(Permissions.QualityManage);
 
         // ------------------------------------------------------------ indicators
         g.MapGet("/indicators", async (IndicatorService svc) => Results.Ok(new { indicators = await svc.ListAsync(false), calculators = svc.AvailableCalculators.Select(c => new { key = c.Key, name = c.Name }) })).RequireAuthorization(Permissions.QualityAny);

@@ -50,6 +50,8 @@ EXEC [maintenance].[usp_EnsureForeignKey] N'FK_reminders_Replies_Patient', N'[re
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_reminders_Preferences_Patient', N'[reminders].[Preferences]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_portal_Access_Patient', N'[portal].[Access]', N'PatientId', N'[patients].[Patients]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_portal_Requests_Patient', N'[portal].[Requests]', N'PatientId', N'[patients].[Patients]';
+-- Accreditation evidence → the policy register (0.92.0)
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_accr_Evidence_Policy', N'[accr].[Evidence]', N'PolicyId', N'[quality].[Policies]';
 -- Booking references → theatre.Bookings
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_forms_Requests_Booking', N'[forms].[Requests]', N'BookingId', N'[theatre].[Bookings]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_billing_Documents_Booking', N'[billing].[Documents]', N'BookingId', N'[theatre].[Bookings]';

@@ -74,6 +74,14 @@ public sealed class SecureExportService(SettingsService settings, AuditWriter au
         return Results.File(bytes, "application/pdf", $"{baseName}-{stamp}-protected.pdf");
     }
 
+    /// <summary>The refusal ExportAsync would give for these options, or null – for exports that take long to make, to check first.</summary>
+    public async Task<IResult?> ProblemAsync(ExportOptions? options, CancellationToken ct = default)
+    {
+        var policy = await settings.SecurityAsync(ct);
+        if (options is { Protect: false } && policy.ExportProtection != ExportProtection.Required) return null;
+        return PasswordProblem(options?.Password, policy.MinExportPasswordLength) is { } p ? Results.BadRequest(new { errors = new[] { p }, passwordRequired = true, minLength = policy.MinExportPasswordLength }) : null;
+    }
+
     public static string? PasswordProblem(string? password, int minLength)
     {
         if (string.IsNullOrEmpty(password)) return $"Enter a password for the protected file (at least {minLength} characters).";
@@ -92,7 +100,7 @@ public sealed class SecureExportService(SettingsService settings, AuditWriter au
             if (password is not null) zip.Password = password;
             foreach (var f in files)
             {
-                var entry = new ZipEntry(ZipEntry.CleanName(f.Name)) { DateTime = DateTimeOffset.UtcNow.ToNz().DateTime, Size = f.Content.Length };
+                var entry = new ZipEntry(ZipEntry.CleanName(f.Name)) { IsUnicodeText = true, DateTime = DateTimeOffset.UtcNow.ToNz().DateTime, Size = f.Content.Length };
                 if (password is not null) entry.AESKeySize = 256;
                 zip.PutNextEntry(entry);
                 zip.Write(f.Content, 0, f.Content.Length);

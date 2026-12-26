@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\Platform\BrightPAS.Core\BrightPAS.Core.csproj" />
+    <ProjectReference Include="..\BrightPAS.Modules.Patients\BrightPAS.Modules.Patients.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">

@@ -21,6 +21,7 @@ public sealed class QualityModule : IPasModule
     {
         services.AddDbContext<QualityDbContext>((sp, o) => sp.GetRequiredService<PasDatabaseOptions>().Configure(o, QualityDbContext.Schema));
         services.AddScoped<QualityService>();
+        services.AddScoped<PolicyFileService>(); // 0.92.0: uploaded policy files, approval, reviews and search
         services.AddScoped<IndicatorService>();
     }
 }
@@ -236,7 +237,14 @@ public sealed class CorrectiveAction
 }
 
 // ------------------------------------------------------------------ policy register (7.14.7)
-/// <summary>A policy or procedure document in the register.</summary>
+/// <summary>Choices for PolicyDocument.Kind and PolicyEdit.Kind.</summary>
+public enum PolicyKind { Policy = 1, Procedure = 2, Guideline = 3, WorkInstruction = 4, Form = 5, Manual = 6, Plan = 7, Other = 8 }
+/// <summary>Choices for PolicyVersion.Status. Waiting → Current (approved) → Superseded; or Waiting → Returned / Withdrawn. Only one version of a document is Current.</summary>
+public enum PolicyVersionStatus { Waiting = 1, Current = 2, Superseded = 3, Returned = 4, Withdrawn = 5 }
+/// <summary>Choices for PolicyVersion.TextStatus: whether the words in the file can be searched yet.</summary>
+public enum PolicyTextStatus { Pending = 1, Done = 2, NoText = 3, Failed = 4 }
+
+/// <summary>A policy or procedure document in the register. The file itself is in PolicyVersion (0.92.0), or stays elsewhere and is linked.</summary>
 public sealed class PolicyDocument
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -245,7 +253,17 @@ public sealed class PolicyDocument
     public string Version { get; set; } = "";
     /// <summary>Person responsible.</summary>
     public string Owner { get; set; } = "";
-    /// <summary>Where the document lives (e.g. TDS SharePoint) – BrightPAS keeps the register, not the file.</summary>
+    /// <summary>What sort of document it is.</summary>
+    public PolicyKind Kind { get; set; } = PolicyKind.Policy;
+    /// <summary>Part of the hospital or subject it belongs to, e.g. "Infection prevention" (free text, used to filter the list).</summary>
+    public string? Area { get; set; }
+    /// <summary>Months between reviews; the next review date is worked out from this when a version is approved or reviewed.</summary>
+    public int ReviewMonths { get; set; } = 24;
+    /// <summary>True when only quality managers, governance and approvers may see it (e.g. an audit report). Hidden from every staff list and from search.</summary>
+    public bool ManagersOnly { get; set; }
+    /// <summary>The approved PolicyVersion staff read; null when the document is only a link. Also the concurrency check, so two people can't approve at once.</summary>
+    public Guid? CurrentVersionId { get; set; }
+    /// <summary>Where the document lives when it is not uploaded (e.g. SharePoint).</summary>
     public string? Link { get; set; }
     /// <summary>Date it must be reviewed by.</summary>
     public DateOnly ReviewBy { get; set; }
@@ -254,6 +272,62 @@ public sealed class PolicyDocument
     public bool IsActive { get; set; } = true;
     public DateTimeOffset UpdatedAt { get; set; }
     public string UpdatedBy { get; set; } = "";
+}
+
+/// <summary>One uploaded file of a policy document. Rows are never deleted, so an auditor can see every version and who approved it.</summary>
+public sealed class PolicyVersion
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid DocumentId { get; set; }
+    /// <summary>Version label, e.g. "2.1"; unique within the document except for returned and withdrawn files.</summary>
+    public string Version { get; set; } = "";
+    public PolicyVersionStatus Status { get; set; } = PolicyVersionStatus.Waiting;
+    public string FileName { get; set; } = "";
+    /// <summary>File type found from the contents, not from the name.</summary>
+    public string ContentType { get; set; } = "";
+    public long SizeBytes { get; set; }
+    /// <summary>SHA-256 of the original file, hex. Checked each time the file is opened.</summary>
+    public string Sha256 { get; set; } = "";
+    /// <summary>Encrypted file contents (IDocumentCipher).</summary>
+    public byte[] Content { get; set; } = [];
+    /// <summary>Encrypted words of the file, for searching.</summary>
+    public byte[]? SearchText { get; set; }
+    /// <summary>Whether the words have been read from the file.</summary>
+    public PolicyTextStatus TextStatus { get; set; } = PolicyTextStatus.Pending;
+    /// <summary>Times the background worker tried to read the words (stops at 3).</summary>
+    public int TextAttempts { get; set; }
+    /// <summary>What changed since the last version.</summary>
+    public string? ChangeNote { get; set; }
+    public DateTimeOffset UploadedAt { get; set; }
+    public string UploadedBy { get; set; } = "";
+    /// <summary>Who approved it: a BrightPAS user, or the name typed in when it was approved before BrightPAS.</summary>
+    public string? ApprovedBy { get; set; }
+    /// <summary>NZ date it was approved.</summary>
+    public DateOnly? ApprovedOn { get; set; }
+    /// <summary>True when it was already approved before it was brought into BrightPAS (no second person checked it here).</summary>
+    public bool ApprovedBefore { get; set; }
+    /// <summary>User who approved, returned or withdrew it here.</summary>
+    public string? DecidedBy { get; set; }
+    public DateTimeOffset? DecidedAt { get; set; }
+    /// <summary>Approval comment, or why it was returned.</summary>
+    public string? DecisionNote { get; set; }
+}
+
+/// <summary>A review that found the current version still right, or in need of a new version.</summary>
+public sealed class PolicyReview
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid DocumentId { get; set; }
+    /// <summary>Version that was reviewed.</summary>
+    public string Version { get; set; } = "";
+    /// <summary>NZ date of the review.</summary>
+    public DateOnly On { get; set; }
+    public string By { get; set; } = "";
+    /// <summary>True when it needs a new version; the review date then stays as it is until one is approved.</summary>
+    public bool NeedsChange { get; set; }
+    public string? Note { get; set; }
+    /// <summary>Next review date set by this review.</summary>
+    public DateOnly NextReviewBy { get; set; }
 }
 
 /// <summary>A staff member's confirmation that they read a version of a policy.</summary>
@@ -322,6 +396,12 @@ public sealed class QualitySettings
     public string EscalateTo { get; set; } = "General Manager; Clinical Governance chair";
     /// <summary>Extra non-working days for complaint timeframes (e.g. Nelson Anniversary, TDS closure days), ISO dates separated by commas.</summary>
     public string? ExtraNonWorkingDays { get; set; }
+    /// <summary>Days before a policy's review date that it shows as due (0.92.0).</summary>
+    public int PolicyReminderDays { get; set; } = 60;
+    /// <summary>Email address that gets the weekly list of policies due for review or waiting for approval; empty = no email.</summary>
+    public string? PolicyReminderEmail { get; set; }
+    /// <summary>NZ date the last list was emailed.</summary>
+    public DateOnly? PolicyReminderSentOn { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public string UpdatedBy { get; set; } = "";
 }
@@ -345,6 +425,8 @@ public sealed class QualityDbContext(DbContextOptions<QualityDbContext> options)
     public DbSet<Risk> Risks => Set<Risk>();
     public DbSet<CorrectiveAction> Actions => Set<CorrectiveAction>();
     public DbSet<PolicyDocument> Policies => Set<PolicyDocument>();
+    public DbSet<PolicyVersion> PolicyVersions => Set<PolicyVersion>();
+    public DbSet<PolicyReview> PolicyReviews => Set<PolicyReview>();
     public DbSet<PolicyAcknowledgement> Acknowledgements => Set<PolicyAcknowledgement>();
     public DbSet<Indicator> Indicators => Set<Indicator>();
     public DbSet<IndicatorValue> IndicatorValues => Set<IndicatorValue>();
@@ -418,7 +500,24 @@ public sealed class QualityDbContext(DbContextOptions<QualityDbContext> options)
             e.ToTable("Policies");
             e.Property(x => x.Code).HasMaxLength(30); e.Property(x => x.Title).HasMaxLength(200); e.Property(x => x.Version).HasMaxLength(20); e.Property(x => x.Owner).HasMaxLength(100);
             e.Property(x => x.Link).HasMaxLength(500); e.Property(x => x.UpdatedBy).HasMaxLength(100);
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20).HasDefaultValue(PolicyKind.Policy).HasSentinel((PolicyKind)0); e.Property(x => x.Area).HasMaxLength(100);
+            e.Property(x => x.ReviewMonths).HasDefaultValue(24).HasSentinel(0); e.Property(x => x.CurrentVersionId).IsConcurrencyToken();
             e.HasIndex(x => x.Code).IsUnique(); e.HasIndex(x => x.ReviewBy);
+        });
+        b.Entity<PolicyVersion>(e =>
+        {
+            e.Property(x => x.Version).HasMaxLength(20); e.Property(x => x.Status).HasConversion<string>().HasMaxLength(12); e.Property(x => x.FileName).HasMaxLength(150);
+            e.Property(x => x.ContentType).HasMaxLength(100); e.Property(x => x.Sha256).HasMaxLength(64); e.Property(x => x.TextStatus).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.ChangeNote).HasMaxLength(1000); e.Property(x => x.UploadedBy).HasMaxLength(100); e.Property(x => x.ApprovedBy).HasMaxLength(100);
+            e.Property(x => x.DecidedBy).HasMaxLength(100); e.Property(x => x.DecisionNote).HasMaxLength(1000);
+            e.HasIndex(x => new { x.DocumentId, x.Status }); e.HasIndex(x => x.TextStatus);
+            e.HasOne<PolicyDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<PolicyReview>(e =>
+        {
+            e.Property(x => x.Version).HasMaxLength(20); e.Property(x => x.By).HasMaxLength(100); e.Property(x => x.Note).HasMaxLength(1000);
+            e.HasIndex(x => new { x.DocumentId, x.On });
+            e.HasOne<PolicyDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<PolicyAcknowledgement>(e =>
         {
@@ -444,7 +543,7 @@ public sealed class QualityDbContext(DbContextOptions<QualityDbContext> options)
         b.Entity<QualitySettings>(e =>
         {
             e.ToTable("Settings"); e.Property(x => x.Id).ValueGeneratedNever();
-            e.Property(x => x.EscalateTo).HasMaxLength(300); e.Property(x => x.ExtraNonWorkingDays).HasMaxLength(1000); e.Property(x => x.UpdatedBy).HasMaxLength(100);
+            e.Property(x => x.EscalateTo).HasMaxLength(300); e.Property(x => x.ExtraNonWorkingDays).HasMaxLength(1000); e.Property(x => x.PolicyReminderEmail).HasMaxLength(200); e.Property(x => x.PolicyReminderDays).HasDefaultValue(60).HasSentinel(0); e.Property(x => x.UpdatedBy).HasMaxLength(100);
         });
         b.Entity<Sequence>(e => { e.HasKey(x => x.Key); e.Property(x => x.Key).HasMaxLength(20); });
     }
