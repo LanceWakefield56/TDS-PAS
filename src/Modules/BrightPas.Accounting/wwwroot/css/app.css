@@ -87,4 +87,4 @@ dialog { border: 0; border-radius: 12px; padding: 0; width: min(620px, calc(100v
 @media (prefers-reduced-motion: no-preference) { .toast { animation: rise .18s ease-out; } @keyframes rise { from { transform: translateY(8px); opacity: 0; } } }
 
 /* Planning: tick boxes in tables, narrow boxes, and the budget's fixed first column */
-input.tick { width: 20px; height: 20px; min-height: 0; accent-color: var(--navy); } .w-q { width: 90px; } .w-b { width: 78px; min-height: 34px; padding: 4px 6px; font-size: .88rem; } .stick { position: sticky; left: 0; background: var(--card); min-width: 150px; z-index: 1; }
+td.edit.grow { min-width: 230px; } input.tick { width: 20px; height: 20px; min-height: 0; accent-color: var(--navy); } .w-q { width: 90px; } .w-b { width: 78px; min-height: 34px; padding: 4px 6px; font-size: .88rem; } .stick { position: sticky; left: 0; background: var(--card); min-width: 150px; z-index: 1; }
