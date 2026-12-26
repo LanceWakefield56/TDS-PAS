@@ -111,8 +111,18 @@ public sealed partial class Scenarios
         var page = fin.Page;
         await page.GotoAsync($"{bot.O.Url}/estimates/{_estimateId}");
         await page.GetByRole(AriaRole.Button, new() { Name = "Email…", Exact = true }).ClickAsync();
+        // The patient's own address loads after the pop-up opens; changing the address clears the tick, so the address comes first.
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        var address = page.GetByLabel("Email address", new() { Exact = true });
+        if (await address.InputValueAsync() == "") await address.FillAsync("robot.estimate@example.nz");
         await page.GetByLabel("I have checked this is the right patient and the right email address.").CheckAsync();
-        var download = await page.RunAndWaitForDownloadAsync(() => page.GetByRole(AriaRole.Button, new() { Name = "Create Outlook draft" }).ClickAsync(), new() { Timeout = 60000 });
+        IDownload download;
+        try { download = await page.RunAndWaitForDownloadAsync(() => page.GetByRole(AriaRole.Button, new() { Name = "Create Outlook draft" }).ClickAsync(), new() { Timeout = 20000 }); }
+        catch (Exception ex) when (ex is TimeoutException or PlaywrightException)
+        {
+            R.Gallery("/estimates — email problem", await fin.ShotAsync("estimate-email-problem"));
+            return (Outcome.Fail, "No Outlook draft came. On screen: " + string.Join(" ", await page.Locator("[role=alert], .error").AllInnerTextsAsync()));
+        }
         var path = await download.PathAsync();
         var eml = Readable(await File.ReadAllTextAsync(path));
         var ok = eml.Contains("X-Unsent: 1", StringComparison.Ordinal) && eml.Contains("application/pdf", StringComparison.Ordinal) && eml.Contains("DDMMYY", StringComparison.Ordinal) && !eml.Contains("010170", StringComparison.Ordinal);
