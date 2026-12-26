@@ -105,6 +105,9 @@ public sealed partial class Scenarios
         var list = await n.GetAsync("/api/labrequests/standing");
         var inr = list.Json?.EnumerateArray().FirstOrDefault(x => x.GetProperty("title").GetString()!.Contains("INR", StringComparison.Ordinal));
         if (inr is not { } i) return (Outcome.Fail, $"No INR standing order ({list.Status}).");
+        // Once the background job has run, the request is already made and the order has moved on to its next date: that is right too.
+        var made = i.TryGetProperty("lastMade", out var last) && last.ValueKind == System.Text.Json.JsonValueKind.String;
+        if (!i.GetProperty("due").GetBoolean() && made) return (Outcome.Pass, $"The INR request was made automatically; next due {i.GetProperty("nextDue").GetString()}.");
         if (!i.GetProperty("due").GetBoolean()) return (Outcome.Fail, "The INR standing order is due in 2 days but not on the recall list.");
         var page = n.Page;
         await page.GotoAsync($"{bot.O.Url}/labrequests?tab=standing");
