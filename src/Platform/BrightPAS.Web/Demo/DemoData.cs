@@ -202,6 +202,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await SafetyAsync(ct);
         await StudiesAsync(ct);
         await AgedCareAsync(ct);
+        await S<BrightPas.Accounting.Setup>().RunAsync(new(null, Demo: true, GstRegistered: true, BrightPas.Accounting.GstBasis.Payments, 2, 3)); // two years of a made-up joinery business
         await ResilienceAsync(ct);
         await AccessAsync(ct);
         await DeploymentAsync(ct);

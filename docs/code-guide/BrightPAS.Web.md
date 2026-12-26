@@ -16,6 +16,12 @@ The web app: API endpoints, background workers, PDFs, security, links between mo
 | AccessEndpoints.ScimBody | record | Request body for PUT /api/access/sync. |
 | AccessEndpoints.CardRootsBody | record | Request body for PUT /api/access/card-roots. |
 
+## [Api/AccountingEndpoints.cs](../../src/Platform/BrightPAS.Web/Api/AccountingEndpoints.cs)
+
+| Name | Kind | Note |
+|---|---|---|
+| AccountingEndpoints | class | Accounting (ADR 0110): /accounting (screens) and /api/accounting. The addresses themselves are in the shared accounting library (src/Modules/BrightPas.Accounting/Endpoints.cs); this puts the BrightPAS permissions, licence gate and audit trail on them. |
+
 ## [Api/AdminEndpoints.cs](../../src/Platform/BrightPAS.Web/Api/AdminEndpoints.cs)
 
 | Name | Kind | Note |
