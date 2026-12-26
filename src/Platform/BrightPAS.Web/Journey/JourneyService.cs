@@ -49,7 +49,7 @@ public sealed record DayCard(Guid BookingId, Guid PatientId, string Patient, str
 public sealed class JourneyService(
     PatientsDbContext patients, TheatreDbContext theatre, ReferralsDbContext referrals, FormsDbContext forms, TriageDbContext triage,
     EstDbContext estimates, BillingDbContext billing, EmrDbContext emr, CodingDbContext coding, RemindersDbContext reminders, FollowUpDbContext followup,
-    BrightPAS.Modules.Claims.ClaimsDbContext claimsDb, ConsentDbContext consentDb, LicenceCache licence, TimeProvider clock)
+    BrightPAS.Modules.Claims.ClaimsDbContext claimsDb, ConsentDbContext consentDb, BrightPAS.Modules.Medicines.MedicinesDbContext medicinesDb, LicenceCache licence, TimeProvider clock)
 {
     private bool On(string module) => licence.Status.AccessTo(module) != ModuleAccess.None;
 
@@ -427,6 +427,17 @@ public sealed class JourneyService(
                 };
                 Add("Theatre today", d.PatientId, what, $"{d.StartTime:HH\\:mm} {d.Procedure}", today, On("emr") ? new("Open", $"/emr/{d.Id}", perm) : new("Open the day board", "/day", Permissions.TheatreView), 1);
             }
+        }
+        // Reaction reports not yet sent to Medsafe, or changed since (0.93.0).
+        if (On("medicines") && can(Permissions.MedicinesReactions))
+        {
+            var rr = await medicinesDb.ReactionReports.AsNoTracking()
+                .Where(x => x.Status == BrightPAS.Modules.Medicines.ReactionStatus.Draft || (x.Status == BrightPAS.Modules.Medicines.ReactionStatus.Sent && x.ChangedSinceSent))
+                .OrderBy(x => x.CreatedAt).Take(50).Select(x => new { x.PatientId, x.Number, x.Reaction, x.Status, x.CreatedAt }).ToListAsync(ct);
+            await Names(rr.Select(x => x.PatientId));
+            foreach (var x in rr)
+                Add("After surgery", x.PatientId, x.Status == BrightPAS.Modules.Medicines.ReactionStatus.Draft ? "Send the reaction report" : "Send a follow-up reaction report", $"{x.Number} · {x.Reaction}", x.CreatedAt.NzDate(),
+                    new("Open the reaction report", $"/reactions?patient={x.PatientId}", Permissions.MedicinesReactions), 2);
         }
         if (On("referrals") && can(Permissions.ReferralsTriage))
         {

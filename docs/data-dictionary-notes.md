@@ -726,6 +726,8 @@ Cross-schema references (not enforced as keys): PatientId → patients.Patients;
 | NzfSettings | Single row: download addresses, automatic download, watched folder, last check | Id = 1 |
 DoseRules also has MinWeightKg / MaxWeightKg (body-weight band).
 
+0.93.0 (ADR 0110) adds reaction reports: **ReactionReports** (Number RR00001 unique; PatientId → patients.Patients and AlertId → patients.Alerts, foreign keys in 90-reporting.sql; Seriousness is the sum of 1 Death, 2 LifeThreatening, 4 Hospital, 8 Disabling, 16 BirthDefect, 32 OtherImportant, and 0 = not serious; ChangedSinceSent = a follow-up is due), **ReactionMedicines** ((ReportId, Sequence); rows are replaced on every save), **ReactionSends** (one row per report sent; never changed, and they stop the report from being deleted), **ReactionCounters** (one row; the row is locked while a number is taken) and Settings.ReactionReportEmail (default carmreport@health.govt.nz). Reactions of research participants are in tsaf, not here.
+
 ## 0.28.0 – Bookings from specialists' rooms (schema `ebookings`)
 | Table | Purpose | Key columns |
 |---|---|---|

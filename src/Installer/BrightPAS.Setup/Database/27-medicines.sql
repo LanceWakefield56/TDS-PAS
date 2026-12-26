@@ -703,3 +703,171 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [meds].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226111446_ReactionReports093'
+)
+BEGIN
+    ALTER TABLE [meds].[Settings] ADD [ReactionReportEmail] nvarchar(200) NOT NULL DEFAULT N'carmreport@health.govt.nz';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [meds].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226111446_ReactionReports093'
+)
+BEGIN
+    CREATE TABLE [meds].[ReactionCounters] (
+        [Id] int NOT NULL,
+        [Next] int NOT NULL,
+        CONSTRAINT [PK_ReactionCounters] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_ReactionCounters_SingleRow] CHECK ([Id] = 1)
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [meds].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226111446_ReactionReports093'
+)
+BEGIN
+    CREATE TABLE [meds].[ReactionReports] (
+        [Id] uniqueidentifier NOT NULL,
+        [Number] nvarchar(10) NOT NULL,
+        [PatientId] uniqueidentifier NOT NULL,
+        [Status] nvarchar(10) NOT NULL,
+        [Reaction] nvarchar(250) NOT NULL,
+        [Description] nvarchar(4000) NULL,
+        [StartedOn] date NOT NULL,
+        [StoppedOn] date NULL,
+        [Outcome] nvarchar(24) NOT NULL,
+        [Seriousness] int NOT NULL,
+        [SeriousOther] nvarchar(200) NULL,
+        [Pregnant] bit NULL,
+        [LastPeriodOn] date NULL,
+        [WeightKg] decimal(6,2) NULL,
+        [HeightCm] int NULL,
+        [OtherInformation] nvarchar(4000) NULL,
+        [IncludeNhi] bit NOT NULL,
+        [ReporterName] nvarchar(150) NOT NULL,
+        [ReporterProfession] nvarchar(60) NOT NULL,
+        [ReporterPhone] nvarchar(40) NULL,
+        [ReporterEmail] nvarchar(200) NULL,
+        [MedsafeReference] nvarchar(60) NULL,
+        [AlertId] uniqueidentifier NULL,
+        [ClosedReason] nvarchar(300) NULL,
+        [ChangedSinceSent] bit NOT NULL,
+        [CreatedAt] datetimeoffset NOT NULL,
+        [CreatedBy] nvarchar(100) NOT NULL,
+        [UpdatedAt] datetimeoffset NOT NULL,
+        [UpdatedBy] nvarchar(100) NOT NULL,
+        CONSTRAINT [PK_ReactionReports] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [meds].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226111446_ReactionReports093'
+)
+BEGIN
+    CREATE TABLE [meds].[ReactionMedicines] (
+        [ReportId] uniqueidentifier NOT NULL,
+        [Sequence] int NOT NULL,
+        [Name] nvarchar(250) NOT NULL,
+        [IsVaccine] bit NOT NULL,
+        [Role] nvarchar(12) NOT NULL,
+        [Batch] nvarchar(60) NULL,
+        [Dose] nvarchar(150) NULL,
+        [Route] nvarchar(60) NULL,
+        [StartedOn] date NULL,
+        [StoppedOn] date NULL,
+        [Indication] nvarchar(200) NULL,
+        CONSTRAINT [PK_ReactionMedicines] PRIMARY KEY ([ReportId], [Sequence]),
+        CONSTRAINT [FK_ReactionMedicines_ReactionReports_ReportId] FOREIGN KEY ([ReportId]) REFERENCES [meds].[ReactionReports] ([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [meds].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226111446_ReactionReports093'
+)
+BEGIN
+    CREATE TABLE [meds].[ReactionSends] (
+        [Id] uniqueidentifier NOT NULL,
+        [ReportId] uniqueidentifier NOT NULL,
+        [SentAt] datetimeoffset NOT NULL,
+        [SentBy] nvarchar(100) NOT NULL,
+        [Method] nvarchar(10) NOT NULL,
+        [Recipient] nvarchar(200) NULL,
+        [FollowUp] bit NOT NULL,
+        CONSTRAINT [PK_ReactionSends] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_ReactionSends_ReactionReports_ReportId] FOREIGN KEY ([ReportId]) REFERENCES [meds].[ReactionReports] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [meds].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226111446_ReactionReports093'
+)
+BEGIN
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'Next') AND [object_id] = OBJECT_ID(N'[meds].[ReactionCounters]'))
+        SET IDENTITY_INSERT [meds].[ReactionCounters] ON;
+    EXEC(N'INSERT INTO [meds].[ReactionCounters] ([Id], [Next])
+    VALUES (1, 1)');
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'Next') AND [object_id] = OBJECT_ID(N'[meds].[ReactionCounters]'))
+        SET IDENTITY_INSERT [meds].[ReactionCounters] OFF;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [meds].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226111446_ReactionReports093'
+)
+BEGIN
+    EXEC(N'UPDATE [meds].[Settings] SET [ReactionReportEmail] = N''carmreport@health.govt.nz''
+    WHERE [Id] = 1;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [meds].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226111446_ReactionReports093'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_ReactionReports_Number] ON [meds].[ReactionReports] ([Number]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [meds].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226111446_ReactionReports093'
+)
+BEGIN
+    CREATE INDEX [IX_ReactionReports_PatientId_CreatedAt] ON [meds].[ReactionReports] ([PatientId], [CreatedAt]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [meds].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226111446_ReactionReports093'
+)
+BEGIN
+    CREATE INDEX [IX_ReactionReports_Status_ChangedSinceSent] ON [meds].[ReactionReports] ([Status], [ChangedSinceSent]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [meds].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226111446_ReactionReports093'
+)
+BEGIN
+    CREATE INDEX [IX_ReactionSends_ReportId_SentAt] ON [meds].[ReactionSends] ([ReportId], [SentAt]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [meds].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226111446_ReactionReports093'
+)
+BEGIN
+    INSERT INTO [meds].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261226111446_ReactionReports093', N'10.0.16');
+END;
+
+COMMIT;
+GO
+

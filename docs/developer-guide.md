@@ -187,6 +187,13 @@ Edit and add forms go in `<Modal title=… onClose=…>` (`components/Modal.tsx`
 - Web: `Api/EstimatesEndpoints.cs` (`/api/estimates/*`), `Pdf/EstimatePdf.cs` (printed layout; logo/footer embedded from `Pdf/Estimates`), `Integration/EstimatesIntegration.cs` (`EstimateMailer` on the Reminders SMTP settings, `EstimatesWorker` for held emails and scheduled prices), merge participant `EstimatesMerge`, set-up checks `EstimatesChecksAsync`, demo data `EstimatesAsync` (spreadsheets in `Demo/Estimates`). UI: `pages/Estimates.tsx` (list, builder, outbox, patient panel), `pages/EstimatesAdmin.tsx`.
 - Tests: `EstimatesTests` imports `Fixtures/estimates-pricing.xlsx` (TDS's real price list) and runs the TDS Estimates v1.5 self-test – every procedure total against the old 2026 estimates and the add-on/special/extended-time/email/archive/template/safe-delete scenarios. Keep it passing when prices or rules change; update the `Known` totals only from a signed-off estimate.
 
+## Reaction reports to Medsafe (0.93.0, ADR 0110)
+- `Modules/BrightPAS.Modules.Medicines`: `ReactionModel.cs` (tables in `meds`) and `ReactionService.cs` (all rules). `Check` stops a save, `SendProblems` stops sending, `Hints` only advises. Change these with a test in `ReactionTests`.
+- `Web/Api/ReactionEndpoints.cs` sends the email (`IEstimateMailer`) and then records it. `KnownAsync` reads the medicines already on the record; add a source there. `Web/Pdf/ReactionPdf.cs` decides what identifies the patient: keep names out of the PDF, the email subject and the text.
+- A test patient (NHI starting with Z) must never be emailed to a regulator. The endpoint and the screen both check.
+- If Medsafe opens E2B: Medsafe's guideline part 8, section 4.4, says it will tell sponsors. Make the file from `ReactionReport` in a new class and add a `ReactionSendMethod` value (never renumber or rename the old ones).
+- Trial events stay in `Modules.Studies` with their own clocks and CIOMS form.
+
 ## Policies and accreditation (0.92.0, ADR 0109)
 - Everything is in `Modules/BrightPAS.Modules.Quality`. `PolicyFileService` has the rules for versions, approval, reviews and search; `AccreditationService`
   and `GapRules` have the rules for clauses and evidence. `QualityModel.cs` and `AccreditationModel.cs` hold the tables (two DbContexts, two licences).

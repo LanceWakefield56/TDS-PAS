@@ -70,6 +70,7 @@ The SMS & email reminders module. Booking confirmations, reminders, questionnair
 |---|---|---|---|
 | POST `/api/hooks/sms/{key}/inbound` | public | RemindersModule.Id | ReminderService.WebhookKeyMatchesAsync, ReminderService.SettingsAsync, ReminderService.HandleReplyAsync |
 | POST `/api/hooks/sms/{key}/status` | public | RemindersModule.Id | ReminderService.WebhookKeyMatchesAsync, ReminderService.HandleDeliveryReceiptAsync |
+| POST `/api/medicines/reactions/{id:guid}/email` | MedicinesReactions | MedicinesModule.Id | ReactionService.EmailAddressAsync, ReminderService.SettingsAsync, ReactionService.RecordSentAsync |
 | POST `/api/outbox/messages/{id:guid}/recall` | RemindersView |  | ReminderService.RecallAsync |
 | POST `/api/outbox/messages/{id:guid}/release` | RemindersView |  | ReminderService.ReleaseAsync |
 | POST `/api/outbox/messages/{id:guid}/send-now` | RemindersManage |  | ReminderService.SendNowAsync |

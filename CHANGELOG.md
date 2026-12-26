@@ -1,5 +1,15 @@
 ﻿# Changelog
 
+## 0.93.0 – (not yet released) – **Reaction reports to Medsafe**
+- **Report a reaction (ADR 0110, guide H110, part of Medicines):** doctors, nurses, pharmacists and quality managers can report a suspected reaction to a medicine or vaccine for any patient, from the patient's page or the new Reaction reports page. Before this, only research participants' reactions could be reported.
+- **Less typing:** medicines already on the record (given here, on the chart, taken at home) are added with one press. Allergies, weight and the reporter's details are filled in.
+- **Sending:** BrightPAS emails the PDF to Medsafe, makes an Outlook draft, or opens Medsafe's web form; each report sent is recorded. A change after sending asks for a follow-up report that quotes Medsafe's reference.
+- **Privacy:** the report shows initials, age and sex. The NHI and date of birth are added only when ticked. Test patients can't be emailed to Medsafe.
+- **Allergy alert:** make one from the report with one press (staff who may manage alerts).
+- Reports not yet sent show on My list. New permission medicines.reactions.
+- Medsafe can't take electronic (E2B) files from hospitals yet; the report is a PDF.
+- Demo reports, tests (ReactionTests, ReactionWebTests) and robot area "Reaction reports" (2 steps).
+
 ## 0.92.0 – (not yet released) – **Policies and accreditation**
 - **Policies and procedures (ADR 0109, guide H109, part of Quality):** upload the documents themselves (PDF, Word, Excel, PowerPoint, pictures) with full version history. A second person approves each version; staff only ever see the current one. Files with macros are refused.
 - **Find a policy:** a new page for all staff with search in titles and inside the files; capitals and macrons don't matter. Documents can be kept to managers only.

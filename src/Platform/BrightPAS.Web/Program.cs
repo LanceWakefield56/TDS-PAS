@@ -463,6 +463,7 @@ app.MapCodingEndpoints();
 app.MapEstimatesEndpoints();
 app.MapTriageEndpoints();
 app.MapMedicinesEndpoints();
+app.MapReactionEndpoints();
 app.MapEBookingsEndpoints();
 app.MapConsentEndpoints();
 app.MapPaymentsEndpoints();

@@ -124,6 +124,28 @@ Medicines and medicine safety checks (0.27.0, ADR 0040). The medicines list (NZU
 | NzfSuggestion | record | Returned by NzfService.SuggestAsync. |
 | NzfService | class | The NZ Formulary (NZF) and NZ Formulary for Children (NZFC) inside BrightPAS (0.27.0): imports the monthly PDFs (uploaded, or downloaded on the first working day of the month), keeps the current release's monographs, dosing lines and preparations, adds ingredient names and other names to the medicines list, gives dose information when TDS has no dose limit, and suggests dose limits for a draft rule set. The NZF contains no interaction data (it links to an online checker), so interactions remain TDS's own rules. |
 
+## [ReactionModel.cs](../../src/Modules/BrightPAS.Modules.Medicines/ReactionModel.cs)
+
+| Name | Kind | Note |
+|---|---|---|
+| ReactionStatus | enum | Draft: being written. Sent: at least one report has gone. Closed: decided not to report, with a reason. |
+| ReactionOutcome | enum | How the patient is now, in the choices of the CARM form. |
+| ReactionSeriousness | enum | Why the reaction is serious (several can apply), as on the CARM form. None = not serious. Stored as the sum of the values. |
+| ReactionMedicineRole | enum | What part a medicine played, in Medsafe's three roles. |
+| ReactionSendMethod | enum | How a report went to Medsafe. Email is sent by BrightPAS; the others are recorded by the person who sent it. |
+| ReactionReport | class | A suspected reaction to a medicine or vaccine in one patient, and the report made from it. After the first report has gone it can still be changed; ChangedSinceSent then shows that a follow-up report is due. |
+| ReactionMedicine | class | A medicine or vaccine on a reaction report. At least one must be a suspect. |
+| ReactionSend | class | One report that went to Medsafe: the first or a follow-up. Rows are never changed or deleted. |
+| ReactionCounter | class | The next reaction report number (one row). |
+
+## [ReactionService.cs](../../src/Modules/BrightPAS.Modules.Medicines/ReactionService.cs)
+
+| Name | Kind | Note |
+|---|---|---|
+| ReactionMedicineEdit | record | A medicine line as typed on the reaction report form. |
+| ReactionEdit | record | Request body for POST /api/medicines/reactions and PUT /api/medicines/reactions/{id}. Seriousness is a list of names, empty = not serious. |
+| ReactionService | class | Reaction reports (0.93.0, ADR 0110): write, check, send and follow up reports of suspected adverse reactions. Medsafe needs four things for a valid report: a patient, a reporter who can be contacted, a suspect medicine and a reaction. A draft can be saved without the contact details; SendProblems stops it from being sent. The email itself is sent by the endpoint, which then calls RecordSentAsync. |
+
 ## Tables
 
 - [meds.AllergyLinks](../data-dictionary/meds.md#medsallergylinks)
@@ -146,6 +168,10 @@ Medicines and medicine safety checks (0.27.0, ADR 0040). The medicines list (NZU
 - [meds.NzfPreparations](../data-dictionary/meds.md#medsnzfpreparations)
 - [meds.NzfReleases](../data-dictionary/meds.md#medsnzfreleases)
 - [meds.NzfSettings](../data-dictionary/meds.md#medsnzfsettings)
+- [meds.ReactionCounters](../data-dictionary/meds.md#medsreactioncounters)
+- [meds.ReactionMedicines](../data-dictionary/meds.md#medsreactionmedicines)
+- [meds.ReactionReports](../data-dictionary/meds.md#medsreactionreports)
+- [meds.ReactionSends](../data-dictionary/meds.md#medsreactionsends)
 - [meds.RuleSets](../data-dictionary/meds.md#medsrulesets)
 - [meds.Settings](../data-dictionary/meds.md#medssettings)
 
@@ -177,6 +203,17 @@ Medicines and medicine safety checks (0.27.0, ADR 0040). The medicines list (NZU
 | GET `/api/medicines/patients/{id:guid}/checks` | MedicinesAny | MedicinesModule.Id | MedicineSafetyService.ChecksAsync |
 | DELETE `/api/medicines/patients/{pid:guid}/allergies/{alertId:guid}` | PatientAlertsManage | MedicinesModule.Id | MedicineSafetyService.UnlinkAsync |
 | PUT `/api/medicines/patients/{pid:guid}/allergies/{alertId:guid}` | PatientAlertsManage | MedicinesModule.Id | MedicineSafetyService.LinkAsync |
+| GET `/api/medicines/reactions/` | MedicinesReactions | MedicinesModule.Id | ReactionService.ListAsync |
+| POST `/api/medicines/reactions/` | MedicinesReactions | MedicinesModule.Id | ReactionService.SaveAsync |
+| GET `/api/medicines/reactions/settings` | MedicinesReactions | MedicinesModule.Id | ReactionService.EmailAddressAsync |
+| PUT `/api/medicines/reactions/settings` | MedicinesApprove | MedicinesModule.Id | ReactionService.SaveEmailAddressAsync |
+| PUT `/api/medicines/reactions/{id:guid}` | MedicinesReactions | MedicinesModule.Id | ReactionService.SaveAsync |
+| POST `/api/medicines/reactions/{id:guid}/alert` | PatientAlertsManage | MedicinesModule.Id | ReactionService.FindAsync, PatientService.AddAlertAsync, ReactionService.LinkAlertAsync |
+| POST `/api/medicines/reactions/{id:guid}/close` | MedicinesReactions | MedicinesModule.Id | ReactionService.CloseAsync |
+| POST `/api/medicines/reactions/{id:guid}/email` | MedicinesReactions | MedicinesModule.Id | ReactionService.EmailAddressAsync, ReminderService.SettingsAsync, ReactionService.RecordSentAsync |
+| POST `/api/medicines/reactions/{id:guid}/reference` | MedicinesReactions | MedicinesModule.Id | ReactionService.ReferenceAsync |
+| POST `/api/medicines/reactions/{id:guid}/reopen` | MedicinesReactions | MedicinesModule.Id | ReactionService.CloseAsync |
+| POST `/api/medicines/reactions/{id:guid}/sent` | MedicinesReactions | MedicinesModule.Id | ReactionService.RecordSentAsync |
 | GET `/api/medicines/report` | MedicinesGovern | MedicinesModule.Id | MedicineSafetyService.SummaryAsync, MedicineSafetyService.ChecksAsync |
 | GET `/api/medicines/rules` | MedicinesAny | MedicinesModule.Id | MedicineRulesService.ListAsync |
 | POST `/api/medicines/rules/example` | MedicinesRules | MedicinesModule.Id | MedicineRulesService.SeedExampleAsync |

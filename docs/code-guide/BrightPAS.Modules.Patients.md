@@ -100,6 +100,7 @@ Base patients module: demographics, NHI, alerts, documents and patient merge (al
 | POST `/api/admin/printers` | OrganisationManage |  | LabelService.SavePrinterAsync |
 | GET `/api/esign/requests/{id:guid}/document` | EsgAny | ESignModule.Id | ESignService.GetAsync, DocumentService.OpenAsync |
 | POST `/api/labrequests/requests/{id:guid}/labels` | LreqRequest | LabRequestsModule.Id | LabRequestService.FindAsync, LabelService.PrinterAsync |
+| POST `/api/medicines/reactions/{id:guid}/alert` | PatientAlertsManage | MedicinesModule.Id | ReactionService.FindAsync, PatientService.AddAlertAsync, ReactionService.LinkAlertAsync |
 | POST `/api/my/{token}/documents` | public | PortalModule.Id | PortalService.TryCountUploadAsync, DocumentService.AddAsync |
 | GET `/api/patients/` | PatientView |  | PatientService.SearchAsync |
 | POST `/api/patients/` | PatientRegister |  | PatientService.RegisterAsync |

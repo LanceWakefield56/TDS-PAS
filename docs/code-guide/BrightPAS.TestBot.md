@@ -336,6 +336,12 @@ The test robot: signs in as each role, opens every screen, runs scenarios and at
 |---|---|---|
 | Scenarios | class | Radiology (0.58.0): the radiologist vets the urgent ED chest X-ray; the radiographer books it, marks arrival and records the examination; the radiologist reports a critical result and records who was told. |
 
+## [ScenariosReactions.cs](../../tools/BrightPAS.TestBot/ScenariosReactions.cs)
+
+| Name | Kind | Note |
+|---|---|---|
+| Scenarios | class | Reaction reports to Medsafe (0.93.0): started from the patient's page, saved, checked, recorded as sent, and never emailed for a test patient. |
+
 ## [ScenariosRecords.cs](../../tools/BrightPAS.TestBot/ScenariosRecords.cs)
 
 | Name | Kind | Note |

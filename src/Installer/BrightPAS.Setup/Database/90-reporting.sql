@@ -128,6 +128,8 @@ EXEC [maintenance].[usp_EnsureForeignKey] N'FK_meds_Checks_Patient', N'[meds].[C
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_meds_Checks_Episode', N'[meds].[Checks]', N'EpisodeId', N'[emr].[Episodes]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_meds_Checks_Medication', N'[meds].[Checks]', N'MedicationId', N'[emr].[MedicationsGiven]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_meds_AllergyLinks_Patient', N'[meds].[AllergyLinks]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_meds_ReactionReports_Patient', N'[meds].[ReactionReports]', N'PatientId', N'[patients].[Patients]';
+EXEC [maintenance].[usp_EnsureForeignKey] N'FK_meds_ReactionReports_Alert', N'[meds].[ReactionReports]', N'AlertId', N'[patients].[Alerts]';
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_meds_AllergyLinks_Alert', N'[meds].[AllergyLinks]', N'AlertId', N'[patients].[Alerts]';
 -- Bookings from specialists' rooms (0.28.0)
 EXEC [maintenance].[usp_EnsureForeignKey] N'FK_ebookings_Requests_Patient', N'[ebookings].[Requests]', N'PatientId', N'[patients].[Patients]';

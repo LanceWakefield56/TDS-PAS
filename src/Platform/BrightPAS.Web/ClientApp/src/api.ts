@@ -73,7 +73,7 @@ export const Perm = {
   ResearchBuild: 'research.build', ResearchApprove: 'research.approve',
   ClaimsView: 'claims.view', ClaimsManage: 'claims.manage', ClaimsAdmin: 'claims.admin', PaymentsTake: 'payments.take', IdentityLookup: 'identity.lookup',
   FollowUpView: 'followup.view', FollowUpRecord: 'followup.record', FollowUpPlans: 'followup.plans', FollowUpSsi: 'followup.ssi', FollowUpReport: 'followup.report',
-  MedicinesView: 'medicines.view', MedicinesCatalogue: 'medicines.catalogue', MedicinesRules: 'medicines.rules', MedicinesApprove: 'medicines.approve',
+  MedicinesView: 'medicines.view', MedicinesCatalogue: 'medicines.catalogue', MedicinesRules: 'medicines.rules', MedicinesApprove: 'medicines.approve', MedicinesReactions: 'medicines.reactions',
   EBookingsSend: 'ebookings.send', EBookingsManage: 'ebookings.manage',
   ConsentView: 'consent.view', ConsentManage: 'consent.manage', ConsentConfirm: 'consent.confirm', ConsentSheets: 'consent.sheets', ConsentApprove: 'consent.approve',
   ImagingView: 'imaging.view', ImagingImport: 'imaging.import', ImagingManage: 'imaging.manage',

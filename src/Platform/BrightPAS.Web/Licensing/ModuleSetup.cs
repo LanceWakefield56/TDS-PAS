@@ -1388,6 +1388,8 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
                 approved is not null, approved is null ? (anyRules ? "A draft exists – not yet approved." : "No rule set yet.") : $"Version {approved.Version} approved by {approved.ApprovedBy} {(approved.ApprovedAt is { } at ? D(at) : "")}.",
                 false, "Open rules", "/medicines?tab=rules", Permissions.MedicinesRules),
             new("people", "Rule approvers", "Anaesthetists approve the medicine rules by default (adjust in roles).", approvers > 0, $"{approvers} can approve.", false, "Open roles", "/admin/roles", Permissions.UsersManage),
+            new("reactions", "Reaction reports to Medsafe", "Staff report suspected reactions from the patient's record. BrightPAS emails them to the address in Reaction reports › Settings, through the mail server in Reminders › Settings; without one, use an Outlook draft or Medsafe's web form.",
+                true, $"Reports go to {await Svc<BrightPAS.Modules.Medicines.ReactionService>().EmailAddressAsync(ct)}.", true, "Open reaction reports", "/reactions", Permissions.MedicinesReactions),
             new("mode", "How strict the checks are", "Advise shows what the checks find; Enforce also needs a reason before giving a medicine the checks stop. Start with Advise, then Enforce once the rules are approved.",
                 s.Mode != BrightPAS.Modules.Medicines.CheckMode.Off, s.Mode.ToString() + ".", true, "Open settings", "/medicines?tab=settings", Permissions.MedicinesApprove),
         ];

@@ -120,7 +120,7 @@ export default function Shell() {
             {mod('devices') && (can(Perm.DevicesUse) || can(Perm.DevicesManage)) && <NavLink to="/devices">{tx('Monitors & SaferSleep')}</NavLink>}
             {mod('assets') && can(Perm.AssetsView) && <NavLink to="/cssd">{tx('Sterile services (CSSD)')}</NavLink>}
           </Group>
-          <Group title={tx('Clinical services')} paths={['/pharmacy', '/medrec', '/cabinets', '/aiassist', '/radiology', '/lis', '/labrequests', '/medicines', '/prescribing', '/imaging', '/dicom', '/orders']}>
+          <Group title={tx('Clinical services')} paths={['/pharmacy', '/medrec', '/cabinets', '/aiassist', '/radiology', '/lis', '/labrequests', '/medicines', '/reactions', '/prescribing', '/imaging', '/dicom', '/orders']}>
             {mod('pharmacy') && [Perm.PharmView, Perm.PharmRequest, Perm.PharmDispense, Perm.PharmCheck, Perm.PharmManage].some(can) && <NavLink to="/pharmacy">{tx('Pharmacy')}</NavLink>}
             {mod('medrec') && [Perm.MrecView, Perm.MrecWrite, Perm.MrecManage].some(can) && <NavLink to="/medrec">{tx('Medicines reconciliation')}</NavLink>}
             {mod('cabinets') && [Perm.AdcUse, Perm.AdcManage].some(can) && <NavLink to="/cabinets">{tx('Dispensing cabinets')}</NavLink>}
@@ -129,6 +129,7 @@ export default function Shell() {
             {mod('lis') && [Perm.LisView, Perm.LisRequest, Perm.LisCollect, Perm.LisTest, Perm.LisAuthorise, Perm.LisManage].some(can) && <NavLink to="/lis">{tx('Laboratory')}</NavLink>}
             {mod('labrequests') && [Perm.LreqRequest, Perm.LreqRelease, Perm.LreqManage].some(can) && <NavLink to="/labrequests">{tx('Lab requests')}</NavLink>}
             {mod('medicines') && (can(Perm.MedicinesView) || can(Perm.MedicinesCatalogue) || can(Perm.MedicinesRules) || can(Perm.MedicinesApprove)) && <NavLink to="/medicines">{tx('Medicines')}</NavLink>}
+            {mod('medicines') && can(Perm.MedicinesReactions) && <NavLink to="/reactions">{tx('Reaction reports')}</NavLink>}
             {mod('prescribing') && [Perm.RxView, Perm.RxPrescribe, Perm.RxManage].some(can) && <NavLink to="/prescribing">{tx('Prescribing')}</NavLink>}
             {mod('imaging') && [Perm.ImagingView, Perm.ImagingImport, Perm.ImagingManage].some(can) && <NavLink to="/imaging">{tx('Imaging (X-ray, scans)')}</NavLink>}
             {mod('dicom') && [Perm.DcmView, Perm.DcmUse, Perm.DcmManage].some(can) && <NavLink to="/dicom">{tx('DICOM services')}</NavLink>}

@@ -11,6 +11,7 @@ import { PatientTriage } from '../pages/Triage';
 import { PatientFollowUp } from '../pages/FollowUp';
 import { PatientForms } from '../pages/FormDesigner';
 import { PatientMedicines } from '../pages/Medicines';
+import { PatientReactions } from '../pages/Reactions';
 import { PatientImaging } from '../pages/Imaging';
 import { tx, uiLocale } from '../i18n';
 
@@ -139,6 +140,7 @@ export default function PatientModules({ patientId }: { patientId: string }) {
       )}
       {mod('triage') && (can(Perm.TriageView) || can(Perm.TriageAssess) || can(Perm.TriageReview)) && <div id="triage"><PatientTriage patientId={patientId} /></div>}
       {mod('medicines') && (can(Perm.MedicinesView) || can(Perm.MedicinesRules)) && <PatientMedicines patientId={patientId} />}
+      {mod('medicines') && can(Perm.MedicinesReactions) && <PatientReactions patientId={patientId} />}
       {mod('imaging') && (can(Perm.ImagingView) || can(Perm.ImagingImport)) && <PatientImaging patientId={patientId} />}
       {mod('followup') && (can(Perm.FollowUpView) || can(Perm.FollowUpRecord)) && <PatientFollowUp patientId={patientId} />}
       {mod('forms') && (can(Perm.FormsFill) || can(Perm.FormsDesign)) && <PatientForms patientId={patientId} />}

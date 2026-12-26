@@ -2,7 +2,7 @@
 
 <!-- Made by scripts/generate-docs.sh from the source code. Do not edit: change the note in the code instead. -->
 
-Every table BrightPAS creates: **638 tables, 6888 columns**, read from the same model the database scripts are made from.
+Every table BrightPAS creates: **642 tables, 6938 columns**, read from the same model the database scripts are made from.
 
 - **Patient information** is marked Yes when rows are about a patient, directly or through a linked table. Treat those tables as restricted. "No link" means no column or key leads to a patient; notes and message text there may still name one, so treat free text with care.
 - Times (`datetimeoffset`) are stored with their offset and shown in New Zealand time through `NzTime`.
@@ -638,17 +638,21 @@ Every table BrightPAS creates: **638 tables, 6888 columns**, read from the same 
 | [Groups](data-dictionary/meds.md#medsgroups) | A group of medicines – an allergy class (penicillins, cephalosporins, NSAIDs) and/or a class used in interaction rules (QT-prolonging, anticoagulants). Members are ingredient names; keywords are extra words that identify the group in allergy text ("penicillin", "sulpha"). | No link |
 | [ImportProfiles](data-dictionary/meds.md#medsimportprofiles) | A saved column layout for importing a medicines file (e.g. the NZULM monthly file), so each month is one click. | No link |
 | [ImportRuns](data-dictionary/meds.md#medsimportruns) | One import of a medicines file – what it did, kept for the audit trail. | No link |
-| [IngredientAliases](data-dictionary/meds.md#medsingredientaliases) | Another name for an ingredient – brand names, older or overseas names (lignocaine, Panadol, acetaminophen). Lower case, unique. | No link |
+| [IngredientAliases](data-dictionary/meds.md#medsingredientaliases) | Another name for an ingredient – brand names, older or overseas names (lignocaine, Panadol, acetaminophen). Lower case, unique. | Yes |
 | [Ingredients](data-dictionary/meds.md#medsingredients) | An active ingredient (substance), named as in the NZMT, lower case (e.g. "paracetamol"). Rules refer to ingredients by name. | No link |
 | [Interactions](data-dictionary/meds.md#medsinteractions) | Two medicines that should not be given together, or only with care. Each side is an ingredient name or "group:CODE". The same group on both sides means any two different members (two QT-prolonging medicines). | No link |
-| [MedicineGtins](data-dictionary/meds.md#medsmedicinegtins) | A pack barcode (GTIN-8/12/13/14) for a medicine – scanned when giving it. | No link |
-| [MedicineIngredients](data-dictionary/meds.md#medsmedicineingredients) | An ingredient of a medicine with its strength per dose unit (tablet, capsule, vial) or per PerMl mL for liquids. | No link |
+| [MedicineGtins](data-dictionary/meds.md#medsmedicinegtins) | A pack barcode (GTIN-8/12/13/14) for a medicine – scanned when giving it. | Yes |
+| [MedicineIngredients](data-dictionary/meds.md#medsmedicineingredients) | An ingredient of a medicine with its strength per dose unit (tablet, capsule, vial) or per PerMl mL for liquids. | Yes |
 | [Medicines](data-dictionary/meds.md#medsmedicines) | A medicine as it is given: product, strength and form (e.g. "Paracetamol 1 g/100 mL injection"). | No link |
 | [NzfDoses](data-dictionary/meds.md#medsnzfdoses) | One dosing line: indication, route, population and dose as published, with the limits BrightPAS read from it. | No link |
 | [NzfMonographs](data-dictionary/meds.md#medsnzfmonographs) | A drug monograph from the NZF or NZFC: the sections a clinician checks, as published. | No link |
 | [NzfPreparations](data-dictionary/meds.md#medsnzfpreparations) | A product listed under a formulary entry. | No link |
 | [NzfReleases](data-dictionary/meds.md#medsnzfreleases) | One imported NZ Formulary PDF (monthly, first working day). Only the current release of each edition keeps its monographs. | No link |
 | [NzfSettings](data-dictionary/meds.md#medsnzfsettings) | Where to download the NZF PDFs from each month (optional – files can always be uploaded). | No link |
+| [ReactionCounters](data-dictionary/meds.md#medsreactioncounters) | The next reaction report number (one row). | No link |
+| [ReactionMedicines](data-dictionary/meds.md#medsreactionmedicines) | A medicine or vaccine on a reaction report. At least one must be a suspect. | Yes |
+| [ReactionReports](data-dictionary/meds.md#medsreactionreports) | A suspected reaction to a medicine or vaccine in one patient, and the report made from it. After the first report has gone it can still be changed; ChangedSinceSent then shows that a follow-up report is due. | Yes |
+| [ReactionSends](data-dictionary/meds.md#medsreactionsends) | One report that went to Medsafe: the first or a follow-up. Rows are never changed or deleted. | Yes |
 | [RuleSets](data-dictionary/meds.md#medsrulesets) | A version of TDS's medicine rules. One approved set is used for patients; an approved set never changes – edits start a new draft. | No link |
 | [Settings](data-dictionary/meds.md#medssettings) | Settings for medicine checks (one row). | No link |
 

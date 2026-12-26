@@ -993,6 +993,20 @@ Permission names are constants in `BrightPAS.Identity/Permissions.cs`. "see code
 | GET `/api/medicines/patients/{id:guid}/checks` | MedicinesAny | MedicinesModule.Id | MedicineSafetyService.ChecksAsync |
 | DELETE `/api/medicines/patients/{pid:guid}/allergies/{alertId:guid}` | PatientAlertsManage | MedicinesModule.Id | MedicineSafetyService.UnlinkAsync |
 | PUT `/api/medicines/patients/{pid:guid}/allergies/{alertId:guid}` | PatientAlertsManage | MedicinesModule.Id | MedicineSafetyService.LinkAsync |
+| GET `/api/medicines/reactions/` | MedicinesReactions | MedicinesModule.Id | ReactionService.ListAsync |
+| POST `/api/medicines/reactions/` | MedicinesReactions | MedicinesModule.Id | ReactionService.SaveAsync |
+| GET `/api/medicines/reactions/settings` | MedicinesReactions | MedicinesModule.Id | ReactionService.EmailAddressAsync |
+| PUT `/api/medicines/reactions/settings` | MedicinesApprove | MedicinesModule.Id | ReactionService.SaveEmailAddressAsync |
+| GET `/api/medicines/reactions/start` | MedicinesReactions | MedicinesModule.Id | ReactionEndpoints.cs |
+| GET `/api/medicines/reactions/{id:guid}` | MedicinesReactions | MedicinesModule.Id | ReactionEndpoints.cs |
+| PUT `/api/medicines/reactions/{id:guid}` | MedicinesReactions | MedicinesModule.Id | ReactionService.SaveAsync |
+| POST `/api/medicines/reactions/{id:guid}/alert` | PatientAlertsManage | MedicinesModule.Id | ReactionService.FindAsync, PatientService.AddAlertAsync, ReactionService.LinkAlertAsync |
+| POST `/api/medicines/reactions/{id:guid}/close` | MedicinesReactions | MedicinesModule.Id | ReactionService.CloseAsync |
+| POST `/api/medicines/reactions/{id:guid}/email` | MedicinesReactions | MedicinesModule.Id | ReactionService.EmailAddressAsync, ReminderService.SettingsAsync, ReactionService.RecordSentAsync |
+| POST `/api/medicines/reactions/{id:guid}/pdf` | MedicinesReactions | MedicinesModule.Id | SecureExportService.ExportPdfAsync |
+| POST `/api/medicines/reactions/{id:guid}/reference` | MedicinesReactions | MedicinesModule.Id | ReactionService.ReferenceAsync |
+| POST `/api/medicines/reactions/{id:guid}/reopen` | MedicinesReactions | MedicinesModule.Id | ReactionService.CloseAsync |
+| POST `/api/medicines/reactions/{id:guid}/sent` | MedicinesReactions | MedicinesModule.Id | ReactionService.RecordSentAsync |
 | GET `/api/medicines/report` | MedicinesGovern | MedicinesModule.Id | MedicineSafetyService.SummaryAsync, MedicineSafetyService.ChecksAsync |
 | GET `/api/medicines/rules` | MedicinesAny | MedicinesModule.Id | MedicineRulesService.ListAsync |
 | POST `/api/medicines/rules/example` | MedicinesRules | MedicinesModule.Id | MedicineRulesService.SeedExampleAsync |

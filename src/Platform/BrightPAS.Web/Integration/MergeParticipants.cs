@@ -181,10 +181,10 @@ public sealed class EBookingsMerge(BrightPAS.Modules.EBookings.EBookingService s
 }
 
 /// <summary>When two patient records are merged, moves this data to the patient that is kept: Medicine checks.</summary>
-public sealed class MedicinesMerge(BrightPAS.Modules.Medicines.MedicineSafetyService svc) : IPatientMergeParticipant
+public sealed class MedicinesMerge(BrightPAS.Modules.Medicines.MedicineSafetyService svc, BrightPAS.Modules.Medicines.ReactionService reactions) : IPatientMergeParticipant
 {
-    public string Name => "Medicine checks";
-    public Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => svc.MergeAsync(from, to, ct);
+    public string Name => "Medicine checks and reaction reports";
+    public async Task<int> MoveAsync(Guid from, Guid to, CancellationToken ct) => await svc.MergeAsync(from, to, ct) + await reactions.MergeAsync(from, to, ct);
 }
 
 /// <summary>When two patient records are merged, moves this data to the patient that is kept: Follow-up.</summary>

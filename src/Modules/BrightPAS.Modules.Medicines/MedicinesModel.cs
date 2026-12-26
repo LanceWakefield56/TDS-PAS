@@ -26,6 +26,7 @@ public sealed class MedicinesModule : IPasModule
         services.AddScoped<MedicineRulesService>();
         services.AddScoped<MedicineSafetyService>();
         services.AddScoped<NzfService>();
+        services.AddScoped<ReactionService>();
     }
 }
 
@@ -308,6 +309,8 @@ public sealed class MedSettings
     public bool CheckRegularMedicines { get; set; } = true;
     /// <summary>The same ingredient given again within this many minutes (with no interval rule) is flagged as a possible double dose.</summary>
     public int DuplicateWithinMinutes { get; set; } = 60;
+    /// <summary>Where reaction reports are emailed (0.93.0): Medsafe's CARM address unless the hospital changes it.</summary>
+    public string ReactionReportEmail { get; set; } = ReactionService.MedsafeEmail;
     public DateTimeOffset? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
 }
@@ -512,6 +515,10 @@ public sealed class MedicinesDbContext(DbContextOptions<MedicinesDbContext> opti
     public DbSet<NzfDose> NzfDoses => Set<NzfDose>();
     public DbSet<NzfPreparation> NzfPreparations => Set<NzfPreparation>();
     public DbSet<NzfSettings> NzfSettings => Set<NzfSettings>();
+    public DbSet<ReactionReport> ReactionReports => Set<ReactionReport>();
+    public DbSet<ReactionMedicine> ReactionMedicines => Set<ReactionMedicine>();
+    public DbSet<ReactionSend> ReactionSends => Set<ReactionSend>();
+    public DbSet<ReactionCounter> ReactionCounters => Set<ReactionCounter>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
     {
@@ -652,6 +659,7 @@ public sealed class MedicinesDbContext(DbContextOptions<MedicinesDbContext> opti
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Mode).HasConversion<string>().HasMaxLength(8);
             e.Property(x => x.UpdatedBy).HasMaxLength(100);
+            e.Property(x => x.ReactionReportEmail).HasMaxLength(200).HasDefaultValue(ReactionService.MedsafeEmail);
             e.HasData(new MedSettings());
         });
         b.Entity<MedicineCheck>(e =>
@@ -712,6 +720,40 @@ public sealed class MedicinesDbContext(DbContextOptions<MedicinesDbContext> opti
             e.Property(x => x.NzfUrl).HasMaxLength(500); e.Property(x => x.NzfcUrl).HasMaxLength(500); e.Property(x => x.WatchFolder).HasMaxLength(500);
             e.Property(x => x.LastProblem).HasMaxLength(1000); e.Property(x => x.UpdatedBy).HasMaxLength(100);
             e.HasData(new NzfSettings { NzfUrl = BrightPAS.Modules.Medicines.NzfSettings.DefaultUrl });
+        });
+        b.Entity<ReactionReport>(e =>
+        {
+            e.ToTable("ReactionReports");
+            e.Property(x => x.Number).HasMaxLength(10); e.HasIndex(x => x.Number).IsUnique();
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(10); e.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(24);
+            e.Property(x => x.Seriousness).HasConversion<int>();
+            e.Property(x => x.Reaction).HasMaxLength(250); e.Property(x => x.Description).HasMaxLength(4000); e.Property(x => x.SeriousOther).HasMaxLength(200);
+            e.Property(x => x.OtherInformation).HasMaxLength(4000); e.Property(x => x.WeightKg).HasPrecision(6, 2);
+            e.Property(x => x.ReporterName).HasMaxLength(150); e.Property(x => x.ReporterProfession).HasMaxLength(60); e.Property(x => x.ReporterPhone).HasMaxLength(40);
+            e.Property(x => x.ReporterEmail).HasMaxLength(200); e.Property(x => x.MedsafeReference).HasMaxLength(60); e.Property(x => x.ClosedReason).HasMaxLength(300);
+            e.Property(x => x.CreatedBy).HasMaxLength(100); e.Property(x => x.UpdatedBy).HasMaxLength(100);
+            e.HasMany(x => x.Medicines).WithOne().HasForeignKey(x => x.ReportId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.Sends).WithOne().HasForeignKey(x => x.ReportId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.PatientId, x.CreatedAt }); e.HasIndex(x => new { x.Status, x.ChangedSinceSent });
+        });
+        b.Entity<ReactionMedicine>(e =>
+        {
+            e.ToTable("ReactionMedicines");
+            e.HasKey(x => new { x.ReportId, x.Sequence });
+            e.Property(x => x.Name).HasMaxLength(250); e.Property(x => x.Role).HasConversion<string>().HasMaxLength(12); e.Property(x => x.Batch).HasMaxLength(60);
+            e.Property(x => x.Dose).HasMaxLength(150); e.Property(x => x.Route).HasMaxLength(60); e.Property(x => x.Indication).HasMaxLength(200);
+        });
+        b.Entity<ReactionSend>(e =>
+        {
+            e.ToTable("ReactionSends");
+            e.Property(x => x.SentBy).HasMaxLength(100); e.Property(x => x.Method).HasConversion<string>().HasMaxLength(10); e.Property(x => x.Recipient).HasMaxLength(200);
+            e.HasIndex(x => new { x.ReportId, x.SentAt });
+        });
+        b.Entity<ReactionCounter>(e =>
+        {
+            e.ToTable("ReactionCounters", t => t.HasCheckConstraint("CK_ReactionCounters_SingleRow", "[Id] = 1"));
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.HasData(new ReactionCounter());
         });
     }
 }

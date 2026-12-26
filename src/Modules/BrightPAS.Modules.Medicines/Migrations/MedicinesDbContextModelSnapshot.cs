@@ -18,7 +18,7 @@ namespace BrightPAS.Modules.Medicines.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("meds")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -471,6 +471,13 @@ namespace BrightPAS.Modules.Medicines.Migrations
                         .HasMaxLength(8)
                         .HasColumnType("nvarchar(8)");
 
+                    b.Property<string>("ReactionReportEmail")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasDefaultValue("carmreport@health.govt.nz");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -491,7 +498,8 @@ namespace BrightPAS.Modules.Medicines.Migrations
                             Id = 1,
                             CheckRegularMedicines = true,
                             DuplicateWithinMinutes = 60,
-                            Mode = "Advise"
+                            Mode = "Advise",
+                            ReactionReportEmail = "carmreport@health.govt.nz"
                         });
                 });
 
@@ -1035,6 +1043,239 @@ namespace BrightPAS.Modules.Medicines.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BrightPAS.Modules.Medicines.ReactionCounter", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Next")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ReactionCounters", "meds", t =>
+                        {
+                            t.HasCheckConstraint("CK_ReactionCounters_SingleRow", "[Id] = 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Next = 1
+                        });
+                });
+
+            modelBuilder.Entity("BrightPAS.Modules.Medicines.ReactionMedicine", b =>
+                {
+                    b.Property<Guid>("ReportId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Batch")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Dose")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Indication")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsVaccine")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<string>("Route")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<DateOnly?>("StartedOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("StoppedOn")
+                        .HasColumnType("date");
+
+                    b.HasKey("ReportId", "Sequence");
+
+                    b.ToTable("ReactionMedicines", "meds");
+                });
+
+            modelBuilder.Entity("BrightPAS.Modules.Medicines.ReactionReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AlertId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("ChangedSinceSent")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ClosedReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int?>("HeightCm")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IncludeNhi")
+                        .HasColumnType("bit");
+
+                    b.Property<DateOnly?>("LastPeriodOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("MedsafeReference")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("OtherInformation")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool?>("Pregnant")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Reaction")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("ReporterEmail")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ReporterName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ReporterPhone")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("ReporterProfession")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("SeriousOther")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Seriousness")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("StartedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateOnly?>("StoppedOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal?>("WeightKg")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.HasIndex("PatientId", "CreatedAt");
+
+                    b.HasIndex("Status", "ChangedSinceSent");
+
+                    b.ToTable("ReactionReports", "meds");
+                });
+
+            modelBuilder.Entity("BrightPAS.Modules.Medicines.ReactionSend", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("FollowUp")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("Recipient")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("ReportId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("SentBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportId", "SentAt");
+
+                    b.ToTable("ReactionSends", "meds");
+                });
+
             modelBuilder.Entity("BrightPAS.Modules.Medicines.CrossReaction", b =>
                 {
                     b.HasOne("BrightPAS.Modules.Medicines.MedRuleSet", null)
@@ -1157,6 +1398,24 @@ namespace BrightPAS.Modules.Medicines.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("BrightPAS.Modules.Medicines.ReactionMedicine", b =>
+                {
+                    b.HasOne("BrightPAS.Modules.Medicines.ReactionReport", null)
+                        .WithMany("Medicines")
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BrightPAS.Modules.Medicines.ReactionSend", b =>
+                {
+                    b.HasOne("BrightPAS.Modules.Medicines.ReactionReport", null)
+                        .WithMany("Sends")
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BrightPAS.Modules.Medicines.Ingredient", b =>
                 {
                     b.Navigation("Aliases");
@@ -1195,6 +1454,13 @@ namespace BrightPAS.Modules.Medicines.Migrations
                     b.Navigation("Doses");
 
                     b.Navigation("Preparations");
+                });
+
+            modelBuilder.Entity("BrightPAS.Modules.Medicines.ReactionReport", b =>
+                {
+                    b.Navigation("Medicines");
+
+                    b.Navigation("Sends");
                 });
 #pragma warning restore 612, 618
         }

@@ -696,6 +696,20 @@ The web app: API endpoints, background workers, PDFs, security, links between mo
 | RadiologyEndpoints.VetBody | record | Request body for POST /api/radiology/orders/{id:guid}/vet. |
 | RadiologyEndpoints.TextBody | record | Request body for POST /api/radiology/orders/{id:guid}/addendum and POST /api/radiology/orders/{id:guid}/cancel. |
 
+## [Api/ReactionEndpoints.cs](../../src/Platform/BrightPAS.Web/Api/ReactionEndpoints.cs)
+
+| Name | Kind | Note |
+|---|---|---|
+| ReactionEndpoints | class | Reaction reports to Medsafe (0.93.0, ADR 0110): /api/medicines/reactions. Part of the medicines licence. Everything needs the permission medicines.reactions, because a report holds health information; the email address is set by those who approve the medicine rules. |
+| ReactionEndpoints.PdfBody | record | Request body for POST /api/medicines/reactions/{id}/pdf. |
+| ReactionEndpoints.MailBody | record | Request body for POST /api/medicines/reactions/{id}/email. Draft = an Outlook draft to send yourself; it isn't recorded as sent. |
+| ReactionEndpoints.SentBody | record | Request body for POST /api/medicines/reactions/{id}/sent: a report that went another way. |
+| ReactionEndpoints.CloseBody | record | Request body for POST /api/medicines/reactions/{id}/close. |
+| ReactionEndpoints.ReferenceBody | record | Request body for POST /api/medicines/reactions/{id}/reference. |
+| ReactionEndpoints.AlertBody | record | Request body for POST /api/medicines/reactions/{id}/alert. |
+| ReactionEndpoints.SettingsBody | record | Request body for PUT /api/medicines/reactions/settings. |
+| ReactionEndpoints.KnownMedicine | record | A medicine already on the patient's record, offered for the report so it needn't be typed. |
+
 ## [Api/RecordsEndpoints.cs](../../src/Platform/BrightPAS.Web/Api/RecordsEndpoints.cs)
 
 | Name | Kind | Note |
@@ -1510,6 +1524,13 @@ The web app: API endpoints, background workers, PDFs, security, links between mo
 | QualityPackData | record | Input to QualityPdf.Pack. |
 | QualityPdf | class | Clinical Governance quality pack (spec 7.14.9): indicators with RAG and SPC signals, incidents by SAC with escalations, complaints against Right 10 timeframes, compliments, high and extreme risks, overdue corrective actions and policies due for review. Aggregate only – no patient names (incidents and complaints are listed by number and category). |
 
+## [Pdf/ReactionPdf.cs](../../src/Platform/BrightPAS.Web/Pdf/ReactionPdf.cs)
+
+| Name | Kind | Note |
+|---|---|---|
+| ReactionPdfModel | record | What goes on a reaction report. Patient holds the record it came from; the PDF decides how much of it is shown. |
+| ReactionPdf | class | The suspected adverse reaction report for Medsafe (0.93.0, ADR 0110). Our own layout, with the questions of Medsafe's form for health professionals in the same order. The patient shows as initials, age and sex; the NHI and date of birth only when the reporter ticked it. |
+
 ## [Pdf/StatementPdf.cs](../../src/Platform/BrightPAS.Web/Pdf/StatementPdf.cs)
 
 | Name | Kind | Note |
@@ -1820,6 +1841,7 @@ The web app: API endpoints, background workers, PDFs, security, links between mo
 | GET `/api/me` | signed in |  | BrightPAS.Core.Setup.SettingsService.GetAsync, UiPreferencesService.ForAsync, BrightPAS.Web.Licensing.ModuleSetupService.SetUpModulesAsync |
 | PUT `/api/me/preferences` | signed in |  | UiPreferencesService.SaveOwnAsync |
 | POST `/api/medcerts/certificates/{id:guid}/pdf` | McAny | MedCertsModule.Id | MedCertService.GetAsync, BrightPAS.Core.Organisation.OrganisationService.MainSiteAsync, SecureExportService.ExportPdfAsync |
+| POST `/api/medicines/reactions/{id:guid}/pdf` | MedicinesReactions | MedicinesModule.Id | SecureExportService.ExportPdfAsync |
 | POST `/api/messaging/interfaces/{id:guid}/import` | IntegrationManage | MessagingModule.Id | MessagingService.InterfaceAsync, FileImportService.ImportToInterfaceAsync |
 | POST `/api/openehr/compositions/{id:guid}/download` | EhrCompose | OpenEhrModule.Id | OpenEhrService.CompositionAsync, SecureExportService.ExportAsync |
 | POST `/api/orders/place` | OrdOrder | OrdersModule.Id | OrderService.PlaceAsync, OrdersLink.SendAsync, OrderService.ForPatientAsync |

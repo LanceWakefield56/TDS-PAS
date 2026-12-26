@@ -585,6 +585,20 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await safety.CheckAsync(new Meds.SafetyRequest(pen.Id, null, "Cefazolin 2 g injection", "2 g", "IV", now, null, null, null, null, "nurse", true), await facts.ForAsync(pen.Id, now, ct), ct);
         var cod = _patients[25];
         await safety.CheckAsync(new Meds.SafetyRequest(cod.Id, null, "Oxycodone 5 mg capsule", "1 capsule", "Oral", now, null, null, null, null, "nurse", true), await facts.ForAsync(cod.Id, now, ct), ct);
+
+        // Reaction reports (0.93.0): one sent on Medsafe's web form, one vaccine reaction still to send. Demo patients are test patients, so neither can be emailed.
+        var reactions = S<Meds.ReactionService>();
+        var today = NzTime.Today(_clock);
+        Meds.ReactionMedicineEdit Line(string name, Meds.ReactionMedicineRole role, string dose, string route, int daysAgo, bool vaccine = false, string? batch = null, string? why = null) =>
+            new(name, vaccine, role, batch, dose, route, today.AddDays(-daysAgo), today.AddDays(-daysAgo), why);
+        var (rash, e1) = await reactions.SaveAsync(null, new(pen.Id, "Widespread itchy rash (DEMO)", "Started 20 minutes after the dose. Settled in 4 hours with loratadine.", today.AddDays(-12), today.AddDays(-12), Meds.ReactionOutcome.Recovered, [],
+            null, null, null, 72, 168, "Penicillin allergy on record.", false, "Demo Nurse", "Nurse", "03 555 0100", "nurse@example.org",
+            [Line("Cefazolin 2 g injection", Meds.ReactionMedicineRole.Suspect, "2 g once", "IV", 12, why: "Preventing infection"), Line("Paracetamol 1 g", Meds.ReactionMedicineRole.Concomitant, "1 g once", "Oral", 12)]), "nurse", ct);
+        Ok(e1, "reaction report");
+        Ok(await reactions.RecordSentAsync(rash!.Value, Meds.ReactionSendMethod.WebForm, null, "DEMO-0001", "nurse", ct), "reaction report sent");
+        Ok((await reactions.SaveAsync(null, new(cod.Id, "Fainted after vaccination (DEMO)", "Kept overnight to watch.", today.AddDays(-2), today.AddDays(-2), Meds.ReactionOutcome.Recovered, [Meds.ReactionSeriousness.Hospital],
+            null, null, null, null, null, null, false, "Demo Nurse", "Nurse", null, "nurse@example.org",
+            [Line("Influenza vaccine", Meds.ReactionMedicineRole.Suspect, "0.5 mL once", "IM", 2, vaccine: true, batch: "DEMO123")]), "nurse", ct)).Errors, "vaccine reaction report");
     }
 
     private async Task EmrAsync(CancellationToken ct)

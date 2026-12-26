@@ -209,7 +209,7 @@ Patient information: **No link**. Class `ImportRun` in [MedicinesModel.cs](../..
 
 Another name for an ingredient – brand names, older or overseas names (lignocaine, Panadol, acetaminophen). Lower case, unique.
 
-Patient information: **No link**. Class `IngredientAlias` in [MedicinesModel.cs](../../src/Modules/BrightPAS.Modules.Medicines/MedicinesModel.cs).
+Patient information: **Yes**. Class `IngredientAlias` in [MedicinesModel.cs](../../src/Modules/BrightPAS.Modules.Medicines/MedicinesModel.cs).
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
@@ -265,7 +265,7 @@ Patient information: **No link**. Class `InteractionRule` in [MedicinesModel.cs]
 
 A pack barcode (GTIN-8/12/13/14) for a medicine – scanned when giving it.
 
-Patient information: **No link**. Class `MedicineGtin` in [MedicinesModel.cs](../../src/Modules/BrightPAS.Modules.Medicines/MedicinesModel.cs).
+Patient information: **Yes**. Class `MedicineGtin` in [MedicinesModel.cs](../../src/Modules/BrightPAS.Modules.Medicines/MedicinesModel.cs).
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
@@ -280,7 +280,7 @@ Patient information: **No link**. Class `MedicineGtin` in [MedicinesModel.cs](..
 
 An ingredient of a medicine with its strength per dose unit (tablet, capsule, vial) or per PerMl mL for liquids.
 
-Patient information: **No link**. Class `MedicineIngredient` in [MedicinesModel.cs](../../src/Modules/BrightPAS.Modules.Medicines/MedicinesModel.cs).
+Patient information: **Yes**. Class `MedicineIngredient` in [MedicinesModel.cs](../../src/Modules/BrightPAS.Modules.Medicines/MedicinesModel.cs).
 
 | Column | Type | Empty? | Description |
 |---|---|---|---|
@@ -441,6 +441,97 @@ Patient information: **No link**. Class `NzfSettings` in [MedicinesModel.cs](../
 
 **Rules and history.** Single row: download addresses, automatic download, watched folder, last check. Id = 1
 
+## meds.ReactionCounters
+
+The next reaction report number (one row).
+
+Patient information: **No link**. Class `ReactionCounter` in [ReactionModel.cs](../../src/Modules/BrightPAS.Modules.Medicines/ReactionModel.cs).
+
+| Column | Type | Empty? | Description |
+|---|---|---|---|
+| **Id** (key) | int | No | Primary key. |
+| Next | int | No | The next number to give out. |
+
+## meds.ReactionMedicines
+
+A medicine or vaccine on a reaction report. At least one must be a suspect.
+
+Patient information: **Yes**. Class `ReactionMedicine` in [ReactionModel.cs](../../src/Modules/BrightPAS.Modules.Medicines/ReactionModel.cs).
+
+| Column | Type | Empty? | Description |
+|---|---|---|---|
+| **ReportId** (key) | uniqueidentifier | No | Link to meds.ReactionReports. |
+| **Sequence** (key) | int | No | Position in the list, lowest first. |
+| Name | nvarchar(250) | No | Medicine or vaccine, with the brand when known. |
+| IsVaccine | bit | No | True for a vaccine: Medsafe then needs the batch number. |
+| Role | nvarchar(12) | No | What part it played; see the values. Values: Suspect, Concomitant, Interacting. |
+| Batch | nvarchar(60) | Yes | Batch number. |
+| Dose | nvarchar(150) | Yes | Strength and how often. |
+| Route | nvarchar(60) | Yes | How the medicine is given, for example oral or IV. |
+| StartedOn | date | Yes | First day it was taken. |
+| StoppedOn | date | Yes | Last day it was taken; empty = still taking it or not known. |
+| Indication | nvarchar(200) | Yes | What it was for. |
+
+## meds.ReactionReports
+
+A suspected reaction to a medicine or vaccine in one patient, and the report made from it. After the first report has gone it can still be changed; ChangedSinceSent then shows that a follow-up report is due.
+
+Patient information: **Yes**. Class `ReactionReport` in [ReactionModel.cs](../../src/Modules/BrightPAS.Modules.Medicines/ReactionModel.cs).
+
+| Column | Type | Empty? | Description |
+|---|---|---|---|
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| Number | nvarchar(10) | No | Our number, RR00001. It goes on the report so Medsafe can quote it back. |
+| PatientId | uniqueidentifier | No | The patient this row is about (patients.Patients). |
+| Status | nvarchar(10) | No | Where the record is in its life; see the values. Values: Draft, Sent, Closed. |
+| Reaction | nvarchar(250) | No | The reaction in a few words, e.g. "Widespread itchy rash". Medsafe's web form takes 250 characters. |
+| Description | nvarchar(4000) | Yes | What happened, tests and treatment. |
+| StartedOn | date | No | Day the reaction started. |
+| StoppedOn | date | Yes | Day the reaction stopped, when it has. |
+| Outcome | nvarchar(24) | No | How the patient is now; see the values. Values: Unknown, Recovered, Recovering, NotRecovered, RecoveredWithSequelae, Fatal. |
+| Seriousness | int | No | Why it is serious: the sum of the values, 0 = not serious. Values: 0 = None; 1 = Death; 2 = LifeThreatening; 4 = Hospital; 8 = Disabling; 16 = BirthDefect; 32 = OtherImportant. |
+| SeriousOther | nvarchar(200) | Yes | The important medical condition, when "other" is ticked. |
+| Pregnant | bit | Yes | Pregnant at the time; empty = not known or does not apply. |
+| LastPeriodOn | date | Yes | First day of the last period, when pregnant. |
+| WeightKg | decimal(6,2) | Yes | Weight in kg. |
+| HeightCm | int | Yes | Height in cm. |
+| OtherInformation | nvarchar(4000) | Yes | Allergies, other illnesses, kidney or liver disease, and what happened if the medicine was given again. |
+| IncludeNhi | bit | No | True puts the patient's NHI on the report. Otherwise it shows initials and our number only. |
+| ReporterName | nvarchar(150) | No | Who is reporting: the person Medsafe can ask. |
+| ReporterProfession | nvarchar(60) | No | Doctor, nurse, pharmacist and so on. |
+| ReporterPhone | nvarchar(40) | Yes | Reporter's phone. |
+| ReporterEmail | nvarchar(200) | Yes | Reporter's email. A phone or an email is needed before sending. |
+| MedsafeReference | nvarchar(60) | Yes | The number Medsafe gave the report. Follow-up reports quote it. |
+| AlertId | uniqueidentifier | Yes | The allergy alert made from this report on the patient's record. → patients.Alerts. |
+| ClosedReason | nvarchar(300) | Yes | Why it was closed without a report. |
+| ChangedSinceSent | bit | No | True when something on the report changed after it was last sent: a follow-up report is due. |
+| CreatedAt | datetimeoffset | No | When the row was created. |
+| CreatedBy | nvarchar(100) | No | User who created the row. |
+| UpdatedAt | datetimeoffset | No | When the row was last changed. |
+| UpdatedBy | nvarchar(100) | No | User who last changed the row. |
+
+- Index: PatientId, CreatedAt
+- Index: Status, ChangedSinceSent
+- Unique: Number
+
+## meds.ReactionSends
+
+One report that went to Medsafe: the first or a follow-up. Rows are never changed or deleted.
+
+Patient information: **Yes**. Class `ReactionSend` in [ReactionModel.cs](../../src/Modules/BrightPAS.Modules.Medicines/ReactionModel.cs).
+
+| Column | Type | Empty? | Description |
+|---|---|---|---|
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| ReportId | uniqueidentifier | No | Link to meds.ReactionReports. |
+| SentAt | datetimeoffset | No | When it was sent. |
+| SentBy | nvarchar(100) | No | User who sent it. |
+| Method | nvarchar(10) | No | How it went; see the values. Values: Email, OwnEmail, WebForm, Post. |
+| Recipient | nvarchar(200) | Yes | The address it was emailed to. |
+| FollowUp | bit | No | True for every report after the first. |
+
+- Index: ReportId, SentAt
+
 ## meds.RuleSets
 
 A version of TDS's medicine rules. One approved set is used for patients; an approved set never changes – edits start a new draft.
@@ -479,6 +570,7 @@ Patient information: **No link**. Class `MedSettings` in [MedicinesModel.cs](../
 | Mode | nvarchar(8) | No | New installs and upgrades start at Advise (shown, never blocked) so nothing is held up until the rules are approved. Values: Off, Advise, Enforce. |
 | CheckRegularMedicines | bit | No | Check against the medicines the patient listed in the pre-admission questionnaire. |
 | DuplicateWithinMinutes | int | No | The same ingredient given again within this many minutes (with no interval rule) is flagged as a possible double dose. |
+| ReactionReportEmail | nvarchar(200) | No | Where reaction reports are emailed (0.93.0): Medsafe's CARM address unless the hospital changes it. |
 | UpdatedAt | datetimeoffset | Yes | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | Yes | User who last changed the row. |
 

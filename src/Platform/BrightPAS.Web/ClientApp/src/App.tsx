@@ -74,6 +74,7 @@ import Claims, { ClaimPage, ClaimsSettings, EftposDay, XeroPage } from './pages/
 import FollowUp, { FollowUpContact, FollowUpPlans, FollowUpReport, PatientCheckIn, SsiCase, SsiList } from './pages/FollowUp';
 import Triage, { TriageAssessment, TriageReport, TriageRules } from './pages/Triage';
 import Medicines from './pages/Medicines';
+import Reactions from './pages/Reactions';
 import RoomsBookings from './pages/RoomsBookings';
 import Consent, { ConsentDetail, PatientConsent, SheetEditor } from './pages/Consent';
 import Payments, { PatientPay } from './pages/Payments';
@@ -344,6 +345,7 @@ export default function App() {
           <Route path="/consent/sheets/:id" element={allowed(mod('consent') && consentAny, <SheetEditor />)} />
           <Route path="/consent/:id" element={allowed(mod('consent') && consentAny, <ConsentDetail />)} />
           <Route path="/rooms-bookings" element={allowed(mod('ebookings') && can(Perm.EBookingsManage), <RoomsBookings />)} />
+          <Route path="/reactions" element={allowed(mod('medicines') && can(Perm.MedicinesReactions), <Reactions />)} />
           <Route path="/medicines" element={allowed(mod('medicines') && medsAny, <Medicines />)} />
           <Route path="/triage/rules" element={allowed(mod('triage') && triageAny, <TriageRules />)} />
           <Route path="/triage/report" element={allowed(mod('triage') && triageAny, <TriageReport />)} />
