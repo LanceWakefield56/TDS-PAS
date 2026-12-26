@@ -132,4 +132,19 @@ public class BooksTests
         for (var i = 0; i < 5; i++) await Assert.ThrowsAsync<UserError>(() => t.Users.SignInAsync("lee", "nope")); await Assert.ThrowsAsync<UserError>(() => t.Users.SignInAsync("lee", "correct horse battery"));
         t.Clock.Now += TimeSpan.FromMinutes(16); await t.Users.SignInAsync("lee", "correct horse battery"); var id = t.Db.Users.Single().Id; await Assert.ThrowsAsync<UserError>(() => t.Users.UpdateAsync(id, UserRole.Viewer, false, null)); await t.Users.UpdateAsync(id, UserRole.Owner, false, "another long phrase"); Assert.False(await t.Users.StillValidAsync(p));
     }
+
+    [Fact]
+    public async Task Demo_books_show_every_feature_and_clear_completely()
+    {
+        await using var t = await TestBooks.NewAsync(demo: true); var db = t.Db; Assert.All(new[] { await db.Departments.CountAsync(), await db.Budgets.CountAsync(), await db.Repeating.CountAsync(), await db.Depreciation.CountAsync(), await db.Orders.CountAsync() }, n => Assert.True(n > 0)); Assert.All(await t.Assets.CheckAsync(), c => Assert.Equal(c.Books, c.Register));
+        // Things only a person or a host adds, so that clearing is tried on them too.
+        var bill = await db.Documents.FirstAsync(d => d.Type == DocType.Bill && d.Paid == 0 && d.Status == DocStatus.Approved); await t.Runs.CreateAsync(new(TestBooks.Today, t.Acc["090"], PaymentFileFormat.List, [new(bill.Id, 100)])); db.RemindersSent.Add(new() { DocumentId = bill.Id, Stage = 1, SentUtc = DateTime.UtcNow, To = "a@example.com" }); db.ReminderSettings.Add(new()); db.SourceLinks.Add(new() { SourceId = "1", DocumentId = bill.Id });
+        db.Feed.Add(new() { IncomeAccountId = t.Acc["200"], BankAccountId = t.Acc["090"], TakingsAccountId = t.Acc["091"] }); await db.SaveChangesAsync(); await t.Setup.RemoveDemoAsync();
+        await db.Database.OpenConnectionAsync(); using var ask = db.Database.GetDbConnection().CreateCommand();
+        foreach (var type in db.Model.GetEntityTypes().Where(e => e.ClrType != typeof(MailSettings) && e.ClrType != typeof(AppUser)))
+        {
+            // Every table by name, so that one added later can't be forgotten.
+            ask.CommandText = $"SELECT COUNT(*) FROM {(type.GetSchema() is { } schema ? $"[{schema}]." : "")}[{type.GetTableName()}]"; Assert.True(Convert.ToInt32(await ask.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture) == 0, type.GetTableName());
+        }
+    }
 }

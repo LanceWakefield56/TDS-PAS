@@ -6,7 +6,7 @@ namespace BrightPas.Accounting;
 public sealed record SetupInput(string? CompanyName, bool Demo, bool GstRegistered, GstBasis GstBasis, int GstPeriodMonths, int YearEndMonth);
 
 /// <summary>Starts new books: company, standard New Zealand chart of accounts, opening balances and the demo.</summary>
-public sealed class Setup(BooksContext ctx, Ledger ledger, Documents documents, Banking banking)
+public sealed class Setup(BooksContext ctx, Ledger ledger, Documents documents, Banking banking, Mailer mailer)
 {
     private BooksDb Db => ctx.Db;
 
@@ -51,13 +51,29 @@ public sealed class Setup(BooksContext ctx, Ledger ledger, Documents documents, 
     public Task RemoveDemoAsync() => ctx.AtomicAsync(async () =>
     {
         if (!(await ctx.CompanyAsync()).IsDemo) throw new UserError("These are real books, so they can't be cleared here.");
-        await Db.BankLines.ExecuteDeleteAsync(); await Db.ReceiptFiles.ExecuteDeleteAsync(); await Db.Receipts.ExecuteDeleteAsync(); await Db.Payments.ExecuteDeleteAsync(); await Db.DocumentLines.ExecuteDeleteAsync(); await Db.Documents.ExecuteDeleteAsync();
-        await Db.Lines.ExecuteDeleteAsync(); await Db.Entries.ExecuteDeleteAsync(); await Db.BankRules.ExecuteDeleteAsync(); await Db.ForecastItems.ExecuteDeleteAsync(); await Db.Scenarios.ExecuteDeleteAsync();
+        await Db.SourceLinks.ExecuteDeleteAsync(); await Db.Feed.ExecuteDeleteAsync(); await Db.RemindersSent.ExecuteDeleteAsync(); await Db.ReminderSettings.ExecuteDeleteAsync(); await Db.PaymentRunItems.ExecuteDeleteAsync(); await Db.PaymentRuns.ExecuteDeleteAsync(); await Db.Depreciation.ExecuteDeleteAsync(); await Db.Assets.ExecuteDeleteAsync();
+        await Db.Budgets.ExecuteDeleteAsync(); await Db.RepeatingLines.ExecuteDeleteAsync(); await Db.Repeating.ExecuteDeleteAsync();
+        await Db.BankLines.ExecuteDeleteAsync(); await Db.ReceiptFiles.ExecuteDeleteAsync(); await Db.Receipts.ExecuteDeleteAsync(); await Db.Payments.ExecuteDeleteAsync(); await Db.DocumentLines.ExecuteDeleteAsync(); await Db.Documents.ExecuteDeleteAsync(); await Db.OrderLines.ExecuteDeleteAsync(); await Db.Orders.ExecuteDeleteAsync();
+        await Db.Lines.ExecuteDeleteAsync(); await Db.Entries.ExecuteDeleteAsync(); await Db.BankRules.ExecuteDeleteAsync(); await Db.ForecastItems.ExecuteDeleteAsync(); await Db.Scenarios.ExecuteDeleteAsync(); await Db.Departments.ExecuteDeleteAsync();
         await Db.Contacts.ExecuteDeleteAsync(); await Db.Accounts.ExecuteDeleteAsync(); await Db.Companies.ExecuteDeleteAsync(); await Db.Audit.ExecuteDeleteAsync();
         Db.ChangeTracker.Clear();
     });
 
     /// <summary>Just over two years of a made-up joinery business, always ending today.</summary>
+    /// <summary>A little of each planning feature: bank numbers, an asset with its depreciation, a budget, an order and a repeating invoice.</summary>
+    private async Task DemoPlanningAsync(int bank, Dictionary<string, int> id, int timber, int hardware, int[] customers, int workshop, DateOnly today, DateOnly sawBought)
+    {
+        // Sample account numbers from Inland Revenue's published specification, so nobody's real account is in the demo.
+        (await Db.Accounts.FindAsync(bank))!.BankNumber = BankNumbers.Read("08-6523-1954512-001"); foreach (var s in new[] { timber, hardware }) (await Db.Contacts.FindAsync(s))!.BankNumber = BankNumbers.Read("01-902-0068389-00");
+        foreach (var c in customers) (await Db.Contacts.FindAsync(c))!.Email = "accounts@example.com";
+        await Db.SaveChangesAsync();
+        var assets = new Assets(ctx, ledger); await assets.SaveAsync(null, new("Panel saw", "A-001", null, null, workshop, sawBought, 1_600_000, 0, DepreciationMethod.DiminishingValue, 16m, id["740"], id["741"], id["416"], 0, null)); await assets.DepreciateAsync(new DateOnly(today.Year, today.Month, 1).AddDays(-1)); Db.ChangeTracker.Clear();
+        var budgets = new Budgets(ctx, new Reports(ctx)); var year = Reports.YearStart(today, (await ctx.CompanyAsync()).YearEndMonth); await budgets.SaveAsync(new(year, await budgets.FromLastYearAsync(year, 4)));
+        // Neither sends anything here, so the mail set-up isn't needed.
+        await new Purchasing(ctx, documents, mailer).SaveAsync(null, new(hardware, null, today.AddDays(-3), today.AddDays(10), "12 Example Wharf\nNelson 7010", null, false, [new("Soft-close hinges, box of 50", 6, 148.50m, id["310"], TaxCode.Gst, workshop), new("Drawer runners, pair", 40, 23.90m, id["310"], TaxCode.Gst, workshop)], true));
+        await new Repeating(ctx, documents, mailer).SaveAsync(null, new(DocType.Invoice, customers[^1], null, null, null, false, Frequency.Monthly, new DateOnly(today.Year, today.Month, 1).AddMonths(1), null, DueRule.DaysAfter, 20, RepeatAction.SaveDraft, false, [new("Maintenance visit, {month}", 1, 380m, id["210"], TaxCode.Gst)]));
+    }
+
     private async Task DemoAsync()
     {
         var company = await ctx.CompanyAsync(); company.CashBuffer = 1_000_000; company.TaxNumber = "49-091-850"; company.Address = "12 Example Wharf\nNelson 7010"; company.PaymentDetails = "Demo only. Do not pay.";
@@ -68,6 +84,8 @@ public sealed class Setup(BooksContext ctx, Ledger ledger, Documents documents, 
         int[] customerIds = new int[customers.Length]; for (var c = 0; c < customers.Length; c++) customerIds[c] = (await documents.ContactAsync(null, customers[c].Name)).Id;
         int timber = (await documents.ContactAsync(null, "Southern Timber Supplies")).Id, hardware = (await documents.ContactAsync(null, "Anchor Hardware")).Id; var bill = 4410;
         double[] season = [0.62, 0.95, 1.12, 0.98, 1.05, 0.92, 0.88, 0.96, 1.05, 1.12, 1.22, 1.13]; string[] jobs = ["Kitchen cabinetry", "Window joinery", "Reception counter", "Built-in shelving", "Door set and frames", "Stair balustrade", "Bathroom vanity units"];
+
+        Department workshop = new() { Name = "Workshop" }, site = new() { Name = "On site" }; Db.Departments.AddRange(workshop, site); await Db.SaveChangesAsync();
 
         // Recent bank activity goes in as an uncoded statement, so there is something to match.
         async Task Bank(DateOnly date, string text, long amount, string account, TaxCode tax)
@@ -92,7 +110,7 @@ public sealed class Setup(BooksContext ctx, Ledger ledger, Documents documents, 
             {
                 var date = month.AddDays(random.Next(1, 27)); if (date > today) continue;
                 var c = random.Next(customers.Length); var price = Math.Round((decimal)(4600 * size * customers[c].Weight * (0.55 + random.NextDouble() * 0.9)) / 10) * 10;
-                var doc = await documents.SaveAsync(null, new(DocType.Invoice, null, customerIds[c], null, date, date.AddDays(20), null, null, false, [new(jobs[random.Next(jobs.Length)], 1, price, id["200"], TaxCode.Gst)], true, null, null));
+                var doc = await documents.SaveAsync(null, new(DocType.Invoice, null, customerIds[c], null, date, date.AddDays(20), null, null, false, [new(jobs[random.Next(jobs.Length)], 1, price, id["200"], TaxCode.Gst, j % 3 == 0 ? site.Id : workshop.Id)], true, null, null));
                 var d = (await Db.Documents.FindAsync(doc))!; var paidOn = date.AddDays(20 + customers[c].Late + random.Next(-5, 8)); if (paidOn < date) paidOn = date;
                 await Pay(doc, paidOn, d.Total, $"{customers[c].Name.ToUpperInvariant()} {d.Number}", true);
             }
@@ -100,7 +118,7 @@ public sealed class Setup(BooksContext ctx, Ledger ledger, Documents documents, 
             {
                 var date = month.AddDays(DateTime.DaysInMonth(month.Year, month.Month) - 3); if (date > today) continue;
                 var price = Math.Round((decimal)(33_000 * size * share * (0.85 + random.NextDouble() * 0.3)), 2); var number = $"{(supplier == timber ? "ST" : "AH")}-{bill++}"; var due = new DateOnly(date.Year, date.Month, 20).AddMonths(1);
-                var doc = await documents.SaveAsync(null, new(DocType.Bill, number, supplier, null, date, due, null, null, false, [new(supplier == timber ? "Timber and board" : "Fittings and fixings", 1, price, id["310"], TaxCode.Gst)], true, null, null));
+                var doc = await documents.SaveAsync(null, new(DocType.Bill, number, supplier, null, date, due, null, null, false, [new(supplier == timber ? "Timber and board" : "Fittings and fixings", 1, price, id["310"], TaxCode.Gst, supplier == timber ? workshop.Id : site.Id)], true, null, null));
                 await Pay(doc, due, (await Db.Documents.FindAsync(doc))!.Total, $"{name} {number}", false);
             }
             long Vary(long cents, double by) => (long)(cents * (1 + (random.NextDouble() - 0.5) * by));
@@ -125,6 +143,7 @@ public sealed class Setup(BooksContext ctx, Ledger ledger, Documents documents, 
         statement.Add(new(today.AddDays(-2), "CITY LOCKSMITH NELSON", null, -23_000, null)); statement.Add(new(today.AddDays(-5), "TRANSFER TO SAVINGS", null, -100_000, null));
         await banking.ImportAsync(bank, new("CSV", [], [], null, [.. statement.Where(s => s.Date <= today).OrderBy(s => s.Date)], []));
 
+        await DemoPlanningAsync(bank, id, timber, hardware, customerIds, workshop.Id, today, start.AddMonths(15).AddDays(9));
         var nextPay = payday; var next = new DateOnly(today.Year, today.Month, 1).AddMonths(1);
         Db.ForecastItems.AddRange(
             new ForecastItem { Name = "Rent", Amount = -287_500, StartDate = next, Frequency = Frequency.Monthly, IncludesGst = true, MatchText = "WHARF PROPERTIES RENT" },
