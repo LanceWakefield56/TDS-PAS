@@ -128,7 +128,7 @@ export function PolicyRegister() {
         {!rows ? <p>{tx('Loading…')}</p> : (
           <Table label="Policies and procedures" heads={heads} empty={list.length === 0}>
             {list.map((p: any) => (
-              <tr key={p.id}><td>{p.code}</td>
+              <tr key={p.id}><td className="nowrap">{p.code}</td>
                 <td><PolicyLink p={p} /> {!p.isActive && <span className="badge off">{tx('Retired')}</span>} {p.managersOnly && <span className="badge off">{tx('Managers only')}</span>}
                   {byHit?.get(p.id)?.snippet && <div className="muted">…{byHit.get(p.id).snippet}…</div>}</td>
                 <td>{nameOf(kinds, p.kind)}{p.area && <span className="muted"> · {p.area}</span>}</td><td>{p.version}</td>

@@ -53,6 +53,12 @@ The test robot: signs in as each role, opens every screen, runs scenarios and at
 |---|---|---|
 | Scenarios | class | Security and access (0.86.0): the admin screens, badge tap-and-go on the sign-in screen, passkey screen, an access review decision on screen, and user sync (SCIM) with a token. |
 
+## [ScenariosAccreditation.cs](../../tools/BrightPAS.TestBot/ScenariosAccreditation.cs)
+
+| Name | Kind | Note |
+|---|---|---|
+| Scenarios | class | 0.92.0: policies (search inside files, approval by a second person, managers-only documents, a new version) and accreditation (gaps, evidence, pack). |
+
 ## [ScenariosAdoption.cs](../../tools/BrightPAS.TestBot/ScenariosAdoption.cs)
 
 | Name | Kind | Note |

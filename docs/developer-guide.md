@@ -187,6 +187,15 @@ Edit and add forms go in `<Modal title=… onClose=…>` (`components/Modal.tsx`
 - Web: `Api/EstimatesEndpoints.cs` (`/api/estimates/*`), `Pdf/EstimatePdf.cs` (printed layout; logo/footer embedded from `Pdf/Estimates`), `Integration/EstimatesIntegration.cs` (`EstimateMailer` on the Reminders SMTP settings, `EstimatesWorker` for held emails and scheduled prices), merge participant `EstimatesMerge`, set-up checks `EstimatesChecksAsync`, demo data `EstimatesAsync` (spreadsheets in `Demo/Estimates`). UI: `pages/Estimates.tsx` (list, builder, outbox, patient panel), `pages/EstimatesAdmin.tsx`.
 - Tests: `EstimatesTests` imports `Fixtures/estimates-pricing.xlsx` (TDS's real price list) and runs the TDS Estimates v1.5 self-test – every procedure total against the old 2026 estimates and the add-on/special/extended-time/email/archive/template/safe-delete scenarios. Keep it passing when prices or rules change; update the `Known` totals only from a signed-off estimate.
 
+## Policies and accreditation (0.92.0, ADR 0109)
+- Everything is in `Modules/BrightPAS.Modules.Quality`. `PolicyFileService` has the rules for versions, approval, reviews and search; `AccreditationService`
+  and `GapRules` have the rules for clauses and evidence. `QualityModel.cs` and `AccreditationModel.cs` hold the tables (two DbContexts, two licences).
+- **To add or correct a starter standard**, edit `StarterStandards.cs`: one `number|description` line per clause, in our own words and under 120
+  characters. Never paste text from a standard. Hospitals that already added it bring changes in with "Bring in a clause list".
+- **To accept another file type**, change `OfficeFile.Detect`, `Extension` and `fileTypes` in `PoliciesPages.tsx`, and add a test. The type must come from the contents.
+- **To change what counts as a gap**, change `GapRules.Check` and its test. Nothing is stored, so old data follows the new rule at once.
+- `PolicyWorker` reads the words from PDFs and pictures and sends the weekly reminder. Office files are read during the upload.
+
 ## Aged care and rehab (0.91.0, ADR 0108)
 - `src/Modules/BrightPAS.Modules.AgedCare`: `AgedCareModel.cs` (entities and contexts for both licences – `agedcare` schema `age`, `rehab` schema `reh`), `AgedCareService.cs` (residents, `NextAssessment` – the due date rule, change it here only, with a test – results import, care plans, periods as settings), `RehabService.cs` (`GasT` – the goal attainment formula, `Range` – allowed values for each measure, episodes, goals, report).
 - **Licensed instruments:** never add interRAI or FIM questions, item wording, codes or scoring. Read ADR 0108 first.

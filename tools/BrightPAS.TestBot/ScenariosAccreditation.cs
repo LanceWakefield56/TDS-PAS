@@ -99,6 +99,7 @@ public sealed partial class Scenarios
         var s = await As("quality");
         var page = s.Page;
         await page.GotoAsync(bot.O.Url + "/accreditation");
+        if (!await Sees(page.Locator("main"), "NZS 8134:2021")) return (Outcome.Fail, "The standards list is empty.");
         R.Gallery("/accreditation — standards", await s.ShotAsync("accreditation", fullPage: true));
         await page.GetByRole(AriaRole.Button, new() { Name = "NZS 8134:2021" }).ClickAsync();
         if (!await Sees(page.Locator("main"), "Building warrant of fitness")) return (Outcome.Fail, "The clause list did not show the evidence.");

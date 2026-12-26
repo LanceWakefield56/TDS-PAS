@@ -16,6 +16,16 @@ The web app: API endpoints, background workers, PDFs, security, links between mo
 | AccessEndpoints.ScimBody | record | Request body for PUT /api/access/sync. |
 | AccessEndpoints.CardRootsBody | record | Request body for PUT /api/access/card-roots. |
 
+## [Api/AccreditationEndpoints.cs](../../src/Platform/BrightPAS.Web/Api/AccreditationEndpoints.cs)
+
+| Name | Kind | Note |
+|---|---|---|
+| AccreditationEndpoints | class | Accreditation (0.92.0, ADR 0109): standards, clauses, evidence, gap list and evidence pack under /api/accreditation. The rules are in AccreditationService. |
+| AccreditationEndpoints.StarterRequest | record | Request body for POST /api/accreditation/starter. |
+| AccreditationEndpoints.ClauseListRequest | record | Request body for POST /api/accreditation/{id:guid}/clauses. |
+| AccreditationEndpoints.GapActionRequest | record | Request body for POST /api/accreditation/clauses/{id:guid}/action. |
+| AccreditationEndpoints.AccreditationDownload | record | Request body for the gap list and evidence pack downloads. |
+
 ## [Api/AdminEndpoints.cs](../../src/Platform/BrightPAS.Web/Api/AdminEndpoints.cs)
 
 | Name | Kind | Note |
@@ -674,6 +684,8 @@ The web app: API endpoints, background workers, PDFs, security, links between mo
 | QualityEndpoints.EvidenceRequest | record | Request body for POST /api/quality/actions/{id:guid}/done. |
 | QualityEndpoints.ValueRequest | record | Request body for POST /api/quality/indicators/{id:guid}/values. |
 | QualityEndpoints.SettingsRequest | record | Request body for PUT /api/quality/settings. |
+| QualityEndpoints.DecisionRequest | record | Request body for approving or returning a policy file. |
+| QualityEndpoints.ReminderRequest | record | Request body for PUT /api/quality/policies/reminders. |
 | QualityEndpoints.PackRequest | record | Request body for POST /api/quality/pack. |
 
 ## [Api/RadiologyEndpoints.cs](../../src/Platform/BrightPAS.Web/Api/RadiologyEndpoints.cs)
@@ -1267,6 +1279,12 @@ The web app: API endpoints, background workers, PDFs, security, links between mo
 |---|---|---|
 | PerformanceLinks | class | Quality and costing (0.77.0, ADR 0094): gathers the patient events to cost, the theatre cases for registries and our own indicator figures for benchmarking, from whichever modules are licensed. |
 
+## [Integration/PolicyWorker.cs](../../src/Platform/BrightPAS.Web/Integration/PolicyWorker.cs)
+
+| Name | Kind | Note |
+|---|---|---|
+| PolicyWorker | class | Background work for policies (0.92.0, ADR 0109): reads the words from uploaded PDFs and pictures so they can be searched (every 30 seconds), and once a week emails the list of policies due for review or waiting for approval. Safe on several servers: PolicyFileService.ClaimReminderAsync lets only one of them send, and reading a file twice does no harm. |
+
 ## [Integration/PopulationLinks.cs](../../src/Platform/BrightPAS.Web/Integration/PopulationLinks.cs)
 
 | Name | Kind | Note |
@@ -1404,6 +1422,12 @@ The web app: API endpoints, background workers, PDFs, security, links between mo
 | Name | Kind | Note |
 |---|---|---|
 | DocText | class | Patient documents in the patient's language (0.46.0, ADR 0063). Uses the same catalogues as the screens (ClientApp src/i18n/locales, embedded) with the organisation's own translations on top (core.Translations, refreshed every minute by RegionalWorker). English texts are the keys; a missing translation prints the English. Off until an administrator ticks "Patient documents in the patient's language" in Regional settings. |
+
+## [Pdf/AccreditationPdf.cs](../../src/Platform/BrightPAS.Web/Pdf/AccreditationPdf.cs)
+
+| Name | Kind | Note |
+|---|---|---|
+| AccreditationPdf | class | The index of an evidence pack (0.92.0, ADR 0109): each clause, how it was assessed, and which file in the pack proves it. |
 
 ## [Pdf/BarcodePng.cs](../../src/Platform/BrightPAS.Web/Pdf/BarcodePng.cs)
 
@@ -1705,6 +1729,8 @@ The web app: API endpoints, background workers, PDFs, security, links between mo
 | POST `/api/access/sync/token` | AccessManage |  | ScimService.NewTokenAsync |
 | GET `/api/access/unused` | AccessAny |  | AccessService.UnusedAsync |
 | POST `/api/access/unused/lock` | AccessManage |  | AccessService.AutoLockAsync |
+| POST `/api/accreditation/gaps/download` | AccrManage | AccreditationModule.Id | AccreditationService.GapsAsync, SecureExportService.ExportAsync |
+| POST `/api/accreditation/{id:guid}/pack` | AccrManage | AccreditationModule.Id | SecureExportService.ProblemAsync, AccreditationService.PackAsync, SecureExportService.ExportAsync |
 | GET `/api/admin/appearance/` | OrganisationManage |  | UiPreferencesService.DefaultsAsync, UiPreferencesService.PersonalCountAsync |
 | PUT `/api/admin/appearance/` | OrganisationManage |  | UiPreferencesService.SaveDefaultsAsync |
 | POST `/api/admin/appearance/reset-everyone` | OrganisationManage |  | UiPreferencesService.ClearPersonalAsync |

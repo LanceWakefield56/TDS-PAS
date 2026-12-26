@@ -31,6 +31,24 @@ Permission names are constants in `BrightPAS.Identity/Permissions.cs`. "see code
 | POST `/api/access/sync/token` | AccessManage |  | ScimService.NewTokenAsync |
 | GET `/api/access/unused` | AccessAny |  | AccessService.UnusedAsync |
 | POST `/api/access/unused/lock` | AccessManage |  | AccessService.AutoLockAsync |
+| GET `/api/accreditation/` | AccrAny | AccreditationModule.Id | AccreditationService.ListAsync |
+| POST `/api/accreditation/` | AccrManage | AccreditationModule.Id | AccreditationService.SaveAsync |
+| POST `/api/accreditation/clauses/{id:guid}` | AccrManage | AccreditationModule.Id | AccreditationService.SaveClauseAsync |
+| POST `/api/accreditation/clauses/{id:guid}/action` | AccrManage | AccreditationModule.Id | AccreditationService.NewActionAsync |
+| POST `/api/accreditation/clauses/{id:guid}/evidence` | AccrManage | AccreditationModule.Id | AccreditationService.AddEvidenceAsync |
+| POST `/api/accreditation/evidence/{id:guid}/remove` | AccrManage | AccreditationModule.Id | AccreditationService.RemoveEvidenceAsync |
+| GET `/api/accreditation/files` | AccrAny | AccreditationModule.Id | AccreditationService.FilesAsync |
+| POST `/api/accreditation/files` | AccrManage | AccreditationModule.Id | AccreditationService.UploadAsync |
+| GET `/api/accreditation/files/{id:guid}` | AccrAny | AccreditationModule.Id | AccreditationService.OpenFileAsync |
+| GET `/api/accreditation/gaps` | AccrAny | AccreditationModule.Id | AccreditationService.GapsAsync |
+| POST `/api/accreditation/gaps/download` | AccrManage | AccreditationModule.Id | AccreditationService.GapsAsync, SecureExportService.ExportAsync |
+| GET `/api/accreditation/policies` | AccrManage | AccreditationModule.Id | QualityService.PoliciesAsync |
+| GET `/api/accreditation/policyfile/{versionId:guid}` | AccrAny | AccreditationModule.Id | PolicyFileService.OpenAsync |
+| POST `/api/accreditation/starter` | AccrManage | AccreditationModule.Id | AccreditationService.AddStarterAsync |
+| GET `/api/accreditation/starters` | AccrAny | AccreditationModule.Id | AccreditationEndpoints.cs |
+| GET `/api/accreditation/{id:guid}` | AccrAny | AccreditationModule.Id | AccreditationService.GetAsync |
+| POST `/api/accreditation/{id:guid}/clauses` | AccrManage | AccreditationModule.Id | AccreditationService.ImportClausesAsync |
+| POST `/api/accreditation/{id:guid}/pack` | AccrManage | AccreditationModule.Id | SecureExportService.ProblemAsync, AccreditationService.PackAsync, SecureExportService.ExportAsync |
 | GET `/api/admin/appearance/` | OrganisationManage |  | UiPreferencesService.DefaultsAsync, UiPreferencesService.PersonalCountAsync |
 | PUT `/api/admin/appearance/` | OrganisationManage |  | UiPreferencesService.SaveDefaultsAsync |
 | POST `/api/admin/appearance/reset-everyone` | OrganisationManage |  | UiPreferencesService.ClearPersonalAsync |
@@ -1453,9 +1471,19 @@ Permission names are constants in `BrightPAS.Identity/Permissions.cs`. "see code
 | POST `/api/quality/pack` | QualityAny | QualityModule.Id | IndicatorService.ListAsync, IndicatorService.SeriesAsync, SecureExportService.ExportPdfAsync |
 | GET `/api/quality/policies` | QualityReport | QualityModule.Id | QualityService.AcknowledgementsAsync, QualityService.PoliciesAsync |
 | POST `/api/quality/policies` | QualityManage | QualityModule.Id | QualityService.SavePolicyAsync |
+| GET `/api/quality/policies/due` | PolicyAny | QualityModule.Id | PolicyFileService.DueAsync |
+| GET `/api/quality/policies/reminders` | QualityManage | QualityModule.Id | QualityService.SettingsAsync |
+| PUT `/api/quality/policies/reminders` | QualityManage | QualityModule.Id | PolicyFileService.SaveReminderAsync |
+| GET `/api/quality/policies/search` | QualityReport | QualityModule.Id | PolicyFileService.SearchAsync |
+| POST `/api/quality/policies/versions/{versionId:guid}/decide` | PolicyApprove | QualityModule.Id | PolicyFileService.DecideAsync |
+| GET `/api/quality/policies/versions/{versionId:guid}/file` | QualityReport | QualityModule.Id | PolicyFileService.OpenAsync |
+| POST `/api/quality/policies/versions/{versionId:guid}/withdraw` | QualityManage | QualityModule.Id | PolicyFileService.WithdrawAsync |
 | PUT `/api/quality/policies/{id:guid}` | QualityManage | QualityModule.Id | QualityService.SavePolicyAsync |
 | POST `/api/quality/policies/{id:guid}/acknowledge` | QualityReport | QualityModule.Id | QualityService.AcknowledgeAsync |
 | GET `/api/quality/policies/{id:guid}/acknowledgements` | QualityManage | QualityModule.Id | QualityService.AcknowledgementsAsync |
+| GET `/api/quality/policies/{id:guid}/history` | PolicyAny | QualityModule.Id | PolicyFileService.VersionsAsync, PolicyFileService.ReviewsAsync, AccreditationService.UsedForAsync |
+| POST `/api/quality/policies/{id:guid}/reviews` | QualityManage | QualityModule.Id | PolicyFileService.ReviewAsync |
+| POST `/api/quality/policies/{id:guid}/versions` | QualityManage | QualityModule.Id | PolicyFileService.UploadAsync |
 | GET `/api/quality/risks` | QualityAny | QualityModule.Id | QualityService.RisksAsync |
 | POST `/api/quality/risks` | QualityManage | QualityModule.Id | QualityService.SaveRiskAsync |
 | PUT `/api/quality/risks/{id:guid}` | QualityManage | QualityModule.Id | QualityService.SaveRiskAsync |

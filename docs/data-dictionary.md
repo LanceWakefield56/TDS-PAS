@@ -2,12 +2,21 @@
 
 <!-- Made by scripts/generate-docs.sh from the source code. Do not edit: change the note in the code instead. -->
 
-Every table BrightPAS creates: **632 tables, 6808 columns**, read from the same model the database scripts are made from.
+Every table BrightPAS creates: **638 tables, 6888 columns**, read from the same model the database scripts are made from.
 
 - **Patient information** is marked Yes when rows are about a patient, directly or through a linked table. Treat those tables as restricted. "No link" means no column or key leads to a patient; notes and message text there may still name one, so treat free text with care.
 - Times (`datetimeoffset`) are stored with their offset and shown in New Zealand time through `NzTime`.
 - Business rules and history by release are hand-written in [data-dictionary-notes.md](data-dictionary-notes.md) and repeated under each table.
 - Reporting views and the links between modules are in `src/Installer/BrightPAS.Setup/Database/90-reporting.sql`.
+
+## [accr](data-dictionary/accr.md)
+
+| Table | What it holds | Patient information |
+|---|---|---|
+| [Clauses](data-dictionary/accr.md#accrclauses) | One clause of a standard, by number, with the hospital's own assessment. | No link |
+| [Evidence](data-dictionary/accr.md#accrevidence) | One thing that proves a clause: a policy in the register, an uploaded file, a link or a note. | No link |
+| [Files](data-dictionary/accr.md#accrfiles) | An evidence file that isn't a policy, e.g. a certificate, audit report or training record. One file can prove several clauses. | No link |
+| [Standards](data-dictionary/accr.md#accrstandards) | A standard the hospital works to, e.g. Ngā Paerewa or ISO 9001. | No link |
 
 ## [adc](data-dictionary/adc.md)
 
@@ -876,8 +885,10 @@ Every table BrightPAS creates: **632 tables, 6808 columns**, read from the same 
 | [IndicatorValues](data-dictionary/quality.md#qualityindicatorvalues) | Monthly figures for a manually entered indicator (e.g. patient satisfaction from an external survey). | No link |
 | [Indicators](data-dictionary/quality.md#qualityindicators) | A quality indicator: definition, target and where its numbers come from (a built-in calculation or monthly manual entry). | No link |
 | [Notifications](data-dictionary/quality.md#qualitynotifications) | An external notification the incident needs (or has had). | Yes |
-| [Policies](data-dictionary/quality.md#qualitypolicies) | A policy or procedure document in the register. | No link |
+| [Policies](data-dictionary/quality.md#qualitypolicies) | A policy or procedure document in the register. The file itself is in PolicyVersion (0.92.0), or stays elsewhere and is linked. | No link |
 | [PolicyAcknowledgements](data-dictionary/quality.md#qualitypolicyacknowledgements) | A staff member's confirmation that they read a version of a policy. | No link |
+| [PolicyReviews](data-dictionary/quality.md#qualitypolicyreviews) | A review that found the current version still right, or in need of a new version. | No link |
+| [PolicyVersions](data-dictionary/quality.md#qualitypolicyversions) | One uploaded file of a policy document. Rows are never deleted, so an auditor can see every version and who approved it. | No link |
 | [Risks](data-dictionary/quality.md#qualityrisks) | A risk on the risk register. | No link |
 | [Sequences](data-dictionary/quality.md#qualitysequences) | Running numbers per register and year (INC-2026-0001 …). | No link |
 | [Settings](data-dictionary/quality.md#qualitysettings) | Settings and next numbers for quality (one row). | No link |

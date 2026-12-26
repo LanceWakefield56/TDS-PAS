@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 0.92.0 – (not yet released) – **Policies and accreditation**
+- **Policies and procedures (ADR 0109, guide H109, part of Quality):** upload the documents themselves (PDF, Word, Excel, PowerPoint, pictures) with full version history. A second person approves each version; staff only ever see the current one. Files with macros are refused.
+- **Find a policy:** a new page for all staff with search in titles and inside the files; capitals and macrons don't matter. Documents can be kept to managers only.
+- **Reviews:** a list of what is due or waiting, reviews recorded with their result, and one reminder email a week if you want it.
+- **First load:** upload many files at once; BrightPAS guesses the code, title and version from each file name for you to check.
+- **Accreditation (new licence "accreditation"):** ten starter clause lists (Ngā Paerewa, ISO 9001 and 14001 in the old and new editions, 27001, 15189, 13485, 45001, 22301) or your own; evidence, your own assessment and an owner for each clause; a gap list; corrective actions; and a password-protected evidence pack for auditors.
+- Standards are copyright: BrightPAS holds clause numbers and our own short descriptions only. Each hospital needs its own copy, and should check the clause list against it.
+- Demo policies and standards, tests (AccreditationTests, AccreditationWebTests) and robot area "Policies and accreditation" (5 steps).
+
 ## 0.91.0 – (not yet released) – **Aged care and rehab**
 - **Aged care (ADR 0108, guide H108, licence "agedcare"):** residents with room, level of care, funding, agreement and attorney; a due list for interRAI assessments (21 days, then 6 months, sooner after a change in condition), care plans and reviews – all periods can be changed.
 - **interRAI results:** typed in, or brought in from a file that is checked before anything is saved. BrightPAS holds no interRAI questions or scoring, because those need a licence from interRAI; assessments stay in the approved interRAI system.

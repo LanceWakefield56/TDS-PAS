@@ -25,6 +25,7 @@ The rest of sections A–F, grouped by theme. Each release still gets full tests
 - **0.89 Research 2 (done 0.89.0, ADR 0106):** adverse events (E7), trial medicines (E8), biobank (E9), research finance (E10), sponsor exports (E11), trusted research environment (E12), OMOP exports (D10).
 - **0.90 Loose ends (done 0.90.0, ADR 0107; Lance 25 Dec "yes please"):** HealthLink lab order checks and acknowledgements, CIOMS safety reports for Medsafe, automatic failover (patient gateway standby, Always On listener, readiness check), smart card authority and "check my card", robot sign-in pacing.
 - **0.91 Aged care and rehab (done 0.91.0, ADR 0108; Lance 25 Dec "yes please"):** residents and level of care, interRAI due dates and results (typed or from a file), signed care plans and reviews; rehab episodes, goals with goal attainment scoring, therapy, measures, team meetings and outcomes.
+- **0.92 Policies and accreditation (done 0.92.0, ADR 0109; Lance chose "Build it after aged care"):** policy files with versions, approval, reviews and search; standards, evidence, gap list and evidence pack.
 
 ## A. Global plan modules already approved (6 Dec 2026)
 ED (done 0.54.0, ADR 0071); bed management / ADT (done 0.55.0, ADR 0072); outpatients and telehealth (done 0.56.0, ADR 0073); pharmacy (done 0.57.0, ADR 0074); radiology (RIS) (done 0.58.0, ADR 0075); laboratory (LIS) (done 0.59.0, ADR 0076); revenue cycle per country (done 0.60.0, ADR 0077); DRG

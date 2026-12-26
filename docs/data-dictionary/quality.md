@@ -230,7 +230,7 @@ Patient information: **Yes**. Class `Notification` in [QualityModel.cs](../../sr
 
 ## quality.Policies
 
-A policy or procedure document in the register.
+A policy or procedure document in the register. The file itself is in PolicyVersion (0.92.0), or stays elsewhere and is linked.
 
 Patient information: **No link**. Class `PolicyDocument` in [QualityModel.cs](../../src/Modules/BrightPAS.Modules.Quality/QualityModel.cs).
 
@@ -241,7 +241,12 @@ Patient information: **No link**. Class `PolicyDocument` in [QualityModel.cs](..
 | Title | nvarchar(200) | No | Title shown on screen. |
 | Version | nvarchar(20) | No | Version number, starting at 1. |
 | Owner | nvarchar(100) | No | Person responsible. |
-| Link | nvarchar(500) | Yes | Where the document lives (e.g. TDS SharePoint) – BrightPAS keeps the register, not the file. |
+| Kind | nvarchar(20) | No | What sort of document it is. Values: Policy, Procedure, Guideline, WorkInstruction, Form, Manual, Plan, Other. |
+| Area | nvarchar(100) | Yes | Part of the hospital or subject it belongs to, e.g. "Infection prevention" (free text, used to filter the list). |
+| ReviewMonths | int | No | Months between reviews; the next review date is worked out from this when a version is approved or reviewed. |
+| ManagersOnly | bit | No | True when only quality managers, governance and approvers may see it (e.g. an audit report). Hidden from every staff list and from search. |
+| CurrentVersionId | uniqueidentifier | Yes | The approved PolicyVersion staff read; null when the document is only a link. Also the concurrency check, so two people can't approve at once. |
+| Link | nvarchar(500) | Yes | Where the document lives when it is not uploaded (e.g. SharePoint). |
 | ReviewBy | date | No | Date it must be reviewed by. |
 | RequiresAcknowledgement | bit | No | Staff must read and acknowledge the current version (training evidence). |
 | IsActive | bit | No | False when no longer used; kept for history and hidden from new work. |
@@ -251,7 +256,7 @@ Patient information: **No link**. Class `PolicyDocument` in [QualityModel.cs](..
 - Index: ReviewBy
 - Unique: Code
 
-**Rules and history.** **quality.Policies**: Code (unique), Title, Version, Owner, Link, ReviewBy, RequiresAcknowledgement, IsActive, UpdatedAt/By. **quality.PolicyAcknowledgements**: DocumentId, Version, UserName (unique together), At.
+**Rules and history.** **quality.Policies**: Code (unique), Title, Version, Owner, Link, ReviewBy, RequiresAcknowledgement, IsActive, UpdatedAt/By; 0.92.0: Kind, Area, ReviewMonths, ManagersOnly, CurrentVersionId (null = the document is only a link; checked on save so two approvals can't both win). **quality.PolicyVersions** (0.92.0): DocumentId, Version, Status (Waiting, Current, Superseded, Returned, Withdrawn), the encrypted file and its encrypted search text, who uploaded and decided; rows are never deleted. **quality.PolicyReviews** (0.92.0): one row per review. **quality.PolicyAcknowledgements**: DocumentId, Version, UserName (unique together), At.
 
 ## quality.PolicyAcknowledgements
 
@@ -269,7 +274,63 @@ Patient information: **No link**. Class `PolicyAcknowledgement` in [QualityModel
 
 - Unique: DocumentId, Version, UserName
 
-**Rules and history.** **quality.Policies**: Code (unique), Title, Version, Owner, Link, ReviewBy, RequiresAcknowledgement, IsActive, UpdatedAt/By. **quality.PolicyAcknowledgements**: DocumentId, Version, UserName (unique together), At.
+**Rules and history.** **quality.Policies**: Code (unique), Title, Version, Owner, Link, ReviewBy, RequiresAcknowledgement, IsActive, UpdatedAt/By; 0.92.0: Kind, Area, ReviewMonths, ManagersOnly, CurrentVersionId (null = the document is only a link; checked on save so two approvals can't both win). **quality.PolicyVersions** (0.92.0): DocumentId, Version, Status (Waiting, Current, Superseded, Returned, Withdrawn), the encrypted file and its encrypted search text, who uploaded and decided; rows are never deleted. **quality.PolicyReviews** (0.92.0): one row per review. **quality.PolicyAcknowledgements**: DocumentId, Version, UserName (unique together), At.
+
+## quality.PolicyReviews
+
+A review that found the current version still right, or in need of a new version.
+
+Patient information: **No link**. Class `PolicyReview` in [QualityModel.cs](../../src/Modules/BrightPAS.Modules.Quality/QualityModel.cs).
+
+| Column | Type | Empty? | Description |
+|---|---|---|---|
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| DocumentId | uniqueidentifier | No | Link to quality.Policies. |
+| Version | nvarchar(20) | No | Version that was reviewed. |
+| On | date | No | NZ date of the review. |
+| By | nvarchar(100) | No | User who did it. |
+| NeedsChange | bit | No | True when it needs a new version; the review date then stays as it is until one is approved. |
+| Note | nvarchar(1000) | Yes | Free-text note. |
+| NextReviewBy | date | No | Next review date set by this review. |
+
+- Index: DocumentId, On
+
+**Rules and history.** **quality.Policies**: Code (unique), Title, Version, Owner, Link, ReviewBy, RequiresAcknowledgement, IsActive, UpdatedAt/By; 0.92.0: Kind, Area, ReviewMonths, ManagersOnly, CurrentVersionId (null = the document is only a link; checked on save so two approvals can't both win). **quality.PolicyVersions** (0.92.0): DocumentId, Version, Status (Waiting, Current, Superseded, Returned, Withdrawn), the encrypted file and its encrypted search text, who uploaded and decided; rows are never deleted. **quality.PolicyReviews** (0.92.0): one row per review. **quality.PolicyAcknowledgements**: DocumentId, Version, UserName (unique together), At.
+
+## quality.PolicyVersions
+
+One uploaded file of a policy document. Rows are never deleted, so an auditor can see every version and who approved it.
+
+Patient information: **No link**. Class `PolicyVersion` in [QualityModel.cs](../../src/Modules/BrightPAS.Modules.Quality/QualityModel.cs).
+
+| Column | Type | Empty? | Description |
+|---|---|---|---|
+| **Id** (key) | uniqueidentifier | No | Primary key. |
+| DocumentId | uniqueidentifier | No | Link to quality.Policies. |
+| Version | nvarchar(20) | No | Version label, e.g. "2.1"; unique within the document except for returned and withdrawn files. |
+| Status | nvarchar(12) | No | Waiting, Current, Superseded, Returned, Withdrawn. Values: Waiting, Current, Superseded, Returned, Withdrawn. |
+| FileName | nvarchar(150) | No | Name of the file as it was given. |
+| ContentType | nvarchar(100) | No | File type found from the contents, not from the name. |
+| SizeBytes | bigint | No | Size in bytes. |
+| Sha256 | nvarchar(64) | No | SHA-256 of the original file, hex. Checked each time the file is opened. |
+| Content | varbinary(max) | No | Encrypted file contents (IDocumentCipher). |
+| SearchText | varbinary(max) | Yes | Encrypted words of the file, for searching. |
+| TextStatus | nvarchar(10) | No | Whether the words have been read from the file. Values: Pending, Done, NoText, Failed. |
+| TextAttempts | int | No | Times the background worker tried to read the words (stops at 3). |
+| ChangeNote | nvarchar(1000) | Yes | What changed since the last version. |
+| UploadedAt | datetimeoffset | No | When it was uploaded. |
+| UploadedBy | nvarchar(100) | No | User who uploaded it. |
+| ApprovedBy | nvarchar(100) | Yes | Who approved it: a BrightPAS user, or the name typed in when it was approved before BrightPAS. |
+| ApprovedOn | date | Yes | NZ date it was approved. |
+| ApprovedBefore | bit | No | True when it was already approved before it was brought into BrightPAS (no second person checked it here). |
+| DecidedBy | nvarchar(100) | Yes | User who approved, returned or withdrew it here. |
+| DecidedAt | datetimeoffset | Yes | When it was decided. |
+| DecisionNote | nvarchar(1000) | Yes | Approval comment, or why it was returned. |
+
+- Index: DocumentId, Status
+- Index: TextStatus
+
+**Rules and history.** **quality.Policies**: Code (unique), Title, Version, Owner, Link, ReviewBy, RequiresAcknowledgement, IsActive, UpdatedAt/By; 0.92.0: Kind, Area, ReviewMonths, ManagersOnly, CurrentVersionId (null = the document is only a link; checked on save so two approvals can't both win). **quality.PolicyVersions** (0.92.0): DocumentId, Version, Status (Waiting, Current, Superseded, Returned, Withdrawn), the encrypted file and its encrypted search text, who uploaded and decided; rows are never deleted. **quality.PolicyReviews** (0.92.0): one row per review. **quality.PolicyAcknowledgements**: DocumentId, Version, UserName (unique together), At.
 
 ## quality.Risks
 
@@ -329,6 +390,9 @@ Patient information: **No link**. Class `QualitySettings` in [QualityModel.cs](.
 | **Id** (key) | int | No | Primary key. |
 | EscalateTo | nvarchar(300) | No | Who is alerted about SAC 1–2 and Always Report and Review events (names or roles; shown on the incident). |
 | ExtraNonWorkingDays | nvarchar(1000) | Yes | Extra non-working days for complaint timeframes (e.g. Nelson Anniversary, TDS closure days), ISO dates separated by commas. |
+| PolicyReminderDays | int | No | Days before a policy's review date that it shows as due (0.92.0). |
+| PolicyReminderEmail | nvarchar(200) | Yes | Email address that gets the weekly list of policies due for review or waiting for approval; empty = no email. |
+| PolicyReminderSentOn | date | Yes | NZ date the last list was emailed. |
 | UpdatedAt | datetimeoffset | No | When the row was last changed. |
 | UpdatedBy | nvarchar(100) | No | User who last changed the row. |
 
