@@ -89,9 +89,10 @@ public class AccountingWebTests(PasWebFactory factory) : IClassFixture<PasWebFac
         Assert.Contains("wasm-unsafe-eval", Assert.Single(page.Headers.GetValues("Content-Security-Policy")), StringComparison.Ordinal);
         Assert.DoesNotContain("wasm-unsafe-eval", Assert.Single((await finance.GetAsync("/health")).Headers.GetValues("Content-Security-Policy")), StringComparison.Ordinal);
 
-        // BrightPAS's own request header is needed (the screens send both), and the books' one as well.
+        // Changing anything needs the BrightPAS request header, which another website can't send.
+        finance.DefaultRequestHeaders.Remove("X-BrightPAS-Request");
         Assert.Equal(HttpStatusCode.BadRequest, (await finance.PostAsJsonAsync("/api/accounting/setup", NewBooks)).StatusCode);
-        finance.DefaultRequestHeaders.Add("X-BrightPas", "1");
+        finance.DefaultRequestHeaders.Add("X-BrightPAS-Request", "1");
         Assert.Equal(HttpStatusCode.OK, (await finance.PostAsJsonAsync("/api/accounting/setup", NewBooks)).StatusCode);
         var state = await (await finance.GetAsync("/api/accounting/state")).Json();
         Assert.Equal("accfin", state.GetProperty("user").GetString());

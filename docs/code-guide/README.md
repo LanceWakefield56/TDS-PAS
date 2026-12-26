@@ -86,4 +86,4 @@ One page per project: what each file and class is for, its tables and its web ad
 | [BrightPAS.LicenceManager](BrightPAS.LicenceManager.md) | 1 | The vendor's tool that makes licences. Never given to customers. |
 | [BrightPAS.LicenceServer](BrightPAS.LicenceServer.md) | 1 | The vendor's activation service. |
 | [BrightPAS.LoadTest](BrightPAS.LoadTest.md) | 1 | Acts as many staff at once and reports speed. |
-| [BrightPAS.TestBot](BrightPAS.TestBot.md) | 69 | The test robot: signs in as each role, opens every screen, runs scenarios and attack tests, and writes a report. |
+| [BrightPAS.TestBot](BrightPAS.TestBot.md) | 70 | The test robot: signs in as each role, opens every screen, runs scenarios and attack tests, and writes a report. |

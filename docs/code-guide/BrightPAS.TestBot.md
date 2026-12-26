@@ -53,6 +53,12 @@ The test robot: signs in as each role, opens every screen, runs scenarios and at
 |---|---|---|
 | Scenarios | class | Security and access (0.86.0): the admin screens, badge tap-and-go on the sign-in screen, passkey screen, an access review decision on screen, and user sync (SCIM) with a token. |
 
+## [ScenariosAccounting.cs](../../tools/BrightPAS.TestBot/ScenariosAccounting.cs)
+
+| Name | Kind | Note |
+|---|---|---|
+| Scenarios | class | Accounting: the books open from the menu, the reports and forecast work, wrong entries are refused, and a nurse can't get in. |
+
 ## [ScenariosAdoption.cs](../../tools/BrightPAS.TestBot/ScenariosAdoption.cs)
 
 | Name | Kind | Note |

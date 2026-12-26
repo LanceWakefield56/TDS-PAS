@@ -134,8 +134,8 @@ public static class AccountingHosting
         {
             var http = c.HttpContext; Headers(http.Response);
             if (o.SignIn == SignInMode.ThisComputer && !FromThisComputer(http)) return Results.Json(new { error = "These books can only be opened on the computer they are on." }, statusCode: 403);
-            // Another website can make a browser send a request, but not with this header.
-            if (!HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method) && !http.Request.Headers.ContainsKey("X-BrightPas")) return Results.Json(new { error = "Request refused." }, statusCode: 400);
+            // Another website can make a browser send a request, but not with this header. BrightPAS's own name for it counts too.
+            if (!HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method) && !http.Request.Headers.ContainsKey("X-BrightPas") && !http.Request.Headers.ContainsKey("X-BrightPAS-Request")) return Results.Json(new { error = "Request refused." }, statusCode: 400);
             try { return await next(c); }
             catch (UserError e) { return Results.Json(new { error = e.Message }, statusCode: 400); }
             catch (DbUpdateConcurrencyException) { return Results.Json(new { error = "Someone else changed this at the same time. Refresh and try again." }, statusCode: 409); }
