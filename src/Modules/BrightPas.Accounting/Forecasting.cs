@@ -69,7 +69,8 @@ public sealed class Forecasting(BooksContext ctx, Gst gst)
         var from = new DateOnly(today.Year, today.Month, 1).AddMonths(-36);
         var entries = await Db.Entries.AsNoTracking().Where(e => !e.Voided && e.Source != EntrySource.Opening && e.Source != EntrySource.Document && e.Date >= from && e.Date <= today && e.Lines.Any(l => l.Account.Type == AccountType.Bank))
             .Select(e => new { e.Id, e.Date, e.Description, e.Source, Lines = e.Lines.Select(l => new { l.Amount, l.TaxAmount, l.Account.Type, l.Account.SystemKey }).ToList() }).ToListAsync();
-        var paymentGst = await Db.Payments.AsNoTracking().Where(p => p.Date >= from && Db.Entries.Any(e => e.Id == p.JournalEntryId && e.Source == EntrySource.Payment)).Select(p => new { p.JournalEntryId, p.Amount, p.Document.Gst, p.Document.Total }).ToDictionaryAsync(p => p.JournalEntryId, p => Money.Share(p.Gst, p.Amount, p.Total));
+        var paymentGst = (await Db.Payments.AsNoTracking().Where(p => p.Date >= from && Db.Entries.Any(e => e.Id == p.JournalEntryId && e.Source == EntrySource.Payment)).Select(p => new { p.JournalEntryId, p.Amount, p.Document.Gst, p.Document.Total }).ToListAsync())
+            .GroupBy(p => p.JournalEntryId).ToDictionary(g => g.Key, g => g.Sum(p => Money.Share(p.Gst, p.Amount, p.Total))); // One payment run pays many bills.
         var result = new List<Movement>(entries.Count);
         foreach (var e in entries)
         {

@@ -1,15 +1,22 @@
+// Starts the app: sign-in, set-up, the menu, and which page to show.
 import { state, h, api, post, del, attempt, btn, linkBtn, accounts, field, select, confirm, toast, go } from './core.js';
-import home from './home.js';
+import home, { approvals } from './home.js';
 import bank from './bank.js';
 import { documentList, documentPage, documentEdit } from './documents.js';
 import receipts from './receipts.js';
 import forecast from './forecast.js';
+import { repeatingList, repeatingEdit } from './repeating.js';
+import { overdue, statement } from './owed.js';
+import pay from './pay.js';
+import { orders, orderPage, orderEdit } from './orders.js';
+import assets from './assets.js';
+import budgets from './budgets.js';
 import { reports, entryPage } from './reports.js';
 import { contacts, chart, settings } from './setup.js';
 
-const pages = { home, bank, sales: p => documentList('Invoice', p), purchases: p => documentList('Bill', p), document: documentPage, edit: documentEdit, receipts, forecast, reports, entry: entryPage, contacts, accounts: chart, settings };
-const menu = [['home', 'Home'], ['bank', 'Bank'], ['sales', 'Invoices'], ['purchases', 'Bills'], ['receipts', 'Receipts'], ['forecast', 'Forecast'], ['reports', 'Reports'], ['contacts', 'Contacts'], ['accounts', 'Accounts'], ['settings', 'Settings']];
-const parents = { document: null, edit: null, entry: 'reports' };
+const pages = { home, approvals, bank, sales: p => documentList('Invoice', p), purchases: p => documentList('Bill', p), document: documentPage, edit: documentEdit, receipts, forecast, reports, entry: entryPage, repeating: repeatingList, repeat: repeatingEdit, overdue, statement, pay, orders, order: orderPage, orderedit: orderEdit, assets, budgets, contacts, accounts: chart, settings };
+const menu = [['home', 'Home'], ['bank', 'Bank'], ['sales', 'Invoices'], ['purchases', 'Bills'], ['orders', 'Orders'], ['receipts', 'Receipts'], ['assets', 'Assets'], ['forecast', 'Forecast'], ['budgets', 'Budget'], ['reports', 'Reports'], ['contacts', 'Contacts'], ['accounts', 'Accounts'], ['settings', 'Settings']];
+const parents = { approvals: 'home', document: null, edit: null, entry: 'reports', overdue: 'sales', pay: 'purchases', order: 'orders', orderedit: 'orders' };
 const shell = document.getElementById('shell'); let main, nav, turn = 0;
 
 export async function refreshState() { Object.assign(state, await api('state')); }

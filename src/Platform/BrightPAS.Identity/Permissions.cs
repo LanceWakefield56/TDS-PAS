@@ -361,6 +361,8 @@ public static class Permissions
     public const string AccEdit = "accounting.edit";
     /// <summary>Set up the books, change settings, lock dates and the mail server, and see the books' own log.</summary>
     public const string AccManage = "accounting.manage";
+    /// <summary>Approve bills and purchase orders that someone else has sent for approval.</summary>
+    public const string AccApprove = "accounting.approve";
 
     // Aged care and rehabilitation (0.91.0)
     /// <summary>See residents, assessments, care plans and what is due.</summary>
@@ -798,7 +800,7 @@ public static class Permissions
     public static string BioWork => AnyOf(BioCollect, BioManage);
     public static string RfinAny => AnyOf(RfinView, RfinManage);
     public static string RdatAny => AnyOf(RdatExport, RdatAnalyse, RdatManage);
-    public static string AccAny => AnyOf(AccView, AccEdit, AccManage);
+    public static string AccAny => AnyOf(AccView, AccEdit, AccManage, AccApprove);
     public static string AccWriteAny => AnyOf(AccEdit, AccManage);
     public static string AgeAny => AnyOf(AgeView, AgeWrite, AgeSign, AgeManage);
     public static string AgeWriteAny => AnyOf(AgeWrite, AgeSign);
@@ -833,7 +835,7 @@ public static class Permissions
     [
         AccessView, AccessReview, AccessManage,
         ResilienceView, ResilienceRecover, ResilienceManage,
-        AccView, AccEdit, AccManage,
+        AccView, AccEdit, AccManage, AccApprove,
         AgeView, AgeWrite, AgeSign, AgeManage, RehView, RehWrite, RehManage,
         StdView, StdEnrol, StdManage, StvRecord, StvManage,
         TsafView, TsafRecord, TsafReport, TmedView, TmedDispense, TmedManage, TmedUnblind, BioView, BioCollect, BioManage, RfinView, RfinManage, RdatExport, RdatMonitor, RdatAnalyse, RdatManage,
@@ -925,7 +927,7 @@ public static class DefaultRoles
                  Permissions.LettersView, Permissions.LettersWrite, Permissions.PortalSpecialist, Permissions.MedicinesView, Permissions.EBookingsSend, Permissions.ConsentView, Permissions.ConsentManage, Permissions.ConsentConfirm, Permissions.ConsentSheets, Permissions.ConsentApprove, Permissions.RxView, Permissions.RxPrescribe, Permissions.ImagingView, Permissions.ImagingImport, Permissions.EdView, Permissions.EdWrite, Permissions.BedsView, Permissions.BedsRequest, Permissions.OpdView, Permissions.OpdClinical, Permissions.PharmView, Permissions.PharmRequest, Permissions.RisView, Permissions.RisRequest, Permissions.LisView, Permissions.LisRequest]),
             [CssdTechnician] = ("Sterile services: trays, loads and traceability (patient view limited to traceability).",
                 [Permissions.PatientView, Permissions.FormsFill, Permissions.RosterView, Permissions.TheatreView, Permissions.AssetsView, Permissions.AssetsManage, Permissions.CssdProcess, Permissions.CssdRelease, Permissions.StockManage, Permissions.QualityReport]),
-            [Finance] = ("Billing, invoices and payments; procedure estimates and the estimates price list.", [Permissions.AccView, Permissions.AccEdit, Permissions.AccManage, Permissions.RfinView, Permissions.RfinManage, Permissions.EligCheck, Permissions.EligManage, Permissions.AubClaim, Permissions.AubManage, Permissions.ErpExport, Permissions.ErpManage, Permissions.CostView, Permissions.CostManage, Permissions.DqView, Permissions.RptUse, Permissions.DwView, Permissions.GovView, Permissions.GovRequest, Permissions.PatientView, Permissions.BillingView, Permissions.BillingManage, Permissions.BillingFees, Permissions.AssetsView, Permissions.PurchasingApprove, Permissions.QualityReport, Permissions.EstimatesBuild, Permissions.EstimatesManage, Permissions.ClaimsView, Permissions.ClaimsManage, Permissions.ClaimsAdmin, Permissions.PaymentsTake, Permissions.IdentityLookup, Permissions.OnlinePayView, Permissions.OnlinePayManage, Permissions.OnlinePaySettings, Permissions.OnlinePayRefund, Permissions.OnlinePayPlans, Permissions.RcmView, Permissions.RcmCharge, Permissions.RcmClaim, Permissions.DrgView]),
+            [Finance] = ("Billing, invoices and payments; procedure estimates and the estimates price list.", [Permissions.AccView, Permissions.AccEdit, Permissions.AccManage, Permissions.AccApprove, Permissions.RfinView, Permissions.RfinManage, Permissions.EligCheck, Permissions.EligManage, Permissions.AubClaim, Permissions.AubManage, Permissions.ErpExport, Permissions.ErpManage, Permissions.CostView, Permissions.CostManage, Permissions.DqView, Permissions.RptUse, Permissions.DwView, Permissions.GovView, Permissions.GovRequest, Permissions.PatientView, Permissions.BillingView, Permissions.BillingManage, Permissions.BillingFees, Permissions.AssetsView, Permissions.PurchasingApprove, Permissions.QualityReport, Permissions.EstimatesBuild, Permissions.EstimatesManage, Permissions.ClaimsView, Permissions.ClaimsManage, Permissions.ClaimsAdmin, Permissions.PaymentsTake, Permissions.IdentityLookup, Permissions.OnlinePayView, Permissions.OnlinePayManage, Permissions.OnlinePaySettings, Permissions.OnlinePayRefund, Permissions.OnlinePayPlans, Permissions.RcmView, Permissions.RcmCharge, Permissions.RcmClaim, Permissions.DrgView]),
             [PracticeAssistant] = ("Specialist's practice assistant: bookings for their specialist's patients.",
                 [Permissions.SbkRooms, Permissions.PatientView, Permissions.PatientRegister, Permissions.TheatreView, Permissions.TheatreDetails, Permissions.TheatreBook, Permissions.FormsSend, Permissions.LabsView,
                  Permissions.ReferralsView, Permissions.ReferralsManage, Permissions.LettersView, Permissions.LettersWrite, Permissions.PortalSpecialist, Permissions.EBookingsSend, Permissions.ConsentView, Permissions.ConsentManage]),

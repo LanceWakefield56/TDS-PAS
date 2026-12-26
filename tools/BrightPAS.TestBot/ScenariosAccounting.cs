@@ -14,6 +14,8 @@ public sealed partial class Scenarios
         await Step(AccountingArea, "Finance opens the books from the menu and can get back to BrightPAS", AccountingOpenAsync);
         await Step(AccountingArea, "Profit and loss, balance sheet and GST return open, and the balance sheet balances", AccountingReportsAsync);
         await Step(AccountingArea, "A what-if changes the cash forecast", AccountingWhatIfAsync);
+        await Step(AccountingArea, "Orders, assets, budget, reminders, bulk payment and repeating pages open with demo figures", AccountingPlanningAsync);
+        await Step(AccountingArea, "A file can't be taken out without a password, and the invoice link says it is off", AccountingFilesAsync);
         await Step(AccountingArea, "A journal that doesn't balance is refused; a nurse can't open the books", AccountingRefusedAsync);
     }
 
@@ -63,6 +65,30 @@ public sealed partial class Scenarios
             return (Outcome.Pass, "Spending $50,000 next month shows as $50,000 worse off.");
         }
         finally { await s.ApiAsync("DELETE", $"/api/accounting/scenarios/{id}", null); }
+    }
+
+    private async Task<(Outcome, string)> AccountingPlanningAsync()
+    {
+        var s = await As("finance");
+        foreach (var (at, words) in new[] { ("orders", "PO-0001"), ("assets", "Panel saw"), ("budgets", "Materials and stock"), ("overdue", "Reminders are sent only when you press the button"), ("pay", "Southern Timber Supplies"), ("repeating?type=Invoice&from=sales", "Fern Lodge Motel"), ("reports?show=budget", "Budget against actual"), ("reports?show=departments", "Workshop") })
+        {
+            await s.Page.GotoAsync($"{bot.O.Url}/accounting/#/{at}");
+            if (!await Sees(s.Page.Locator("main"), words)) return (Outcome.Fail, $"The accounting page \"{at}\" did not show \"{words}\".");
+            R.Gallery($"/accounting — {at.Split('?')[0]}", await s.ShotAsync("accounting-" + at.Split('?')[0] + (at.Contains("departments", StringComparison.Ordinal) ? "-departments" : ""), fullPage: true));
+        }
+        return (Outcome.Pass, "All eight pages open and show the demo books.");
+    }
+
+    private async Task<(Outcome, string)> AccountingFilesAsync()
+    {
+        var s = await As("finance");
+        var state = (await s.GetAsync("/api/accounting/state")).Json!.Value;
+        var required = state.GetProperty("exports").GetProperty("required").GetBoolean();
+        var plain = await s.PostAsync("/api/accounting/export", new { name = "robot.csv", text = "a,b" });
+        if (required != (plain.Status == 400)) return (Outcome.Fail, $"Files {(required ? "need" : "don't need")} a password here, but asking without one was answered with {plain.Status}.");
+        var link = (await s.GetAsync("/api/accounting/posting")).Json!.Value;
+        if (!link.GetProperty("available").GetBoolean()) return (Outcome.Fail, "Accounting does not offer to post BrightPAS invoices.");
+        return (Outcome.Pass, required ? "A file without a password is refused, and posting from BrightPAS is offered." : "This site allows files without a password, and posting from BrightPAS is offered.");
     }
 
     private async Task<(Outcome, string)> AccountingRefusedAsync()

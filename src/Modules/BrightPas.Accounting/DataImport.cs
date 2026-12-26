@@ -11,7 +11,7 @@ public sealed class DataImport(BooksContext ctx, Documents documents)
     private BooksDb Db => ctx.Db;
 
     /// <summary>A CSV file with its headings, so a value can be found by any of several heading names.</summary>
-    private sealed class Table
+    internal sealed class Table
     {
         private readonly string[] _heads; public List<string[]> Rows { get; }
         public Table(string text)
@@ -27,16 +27,17 @@ public sealed class DataImport(BooksContext ctx, Documents documents)
 
     public Task<DataImportResult> ContactsAsync(string text) => ctx.AtomicAsync(async () =>
     {
-        var t = new Table(text); int name = t.Col("contactname", "name", "companyname", "colastname", "customername", "suppliername"), email = t.Col("emailaddress", "email", "addr1email"), phone = t.Col("phonenumber", "phone", "mobile", "addr1phoneno1"), tax = t.Col("taxnumber", "gstnumber", "irdnumber", "abn");
+        var t = new Table(text); int name = t.Col("contactname", "name", "companyname", "colastname", "customername", "suppliername"), email = t.Col("emailaddress", "email", "addr1email"), phone = t.Col("phonenumber", "phone", "mobile", "addr1phoneno1"), tax = t.Col("taxnumber", "gstnumber", "irdnumber", "abn"), bank = t.Col("bankaccountnumber", "bankaccount", "accountnumber");
         if (name < 0) throw new UserError("No name column found. The first row should have headings such as Name, Email and Phone.");
-        var known = (await Db.Contacts.Select(c => c.Name).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase); int added = 0, skipped = 0;
+        var known = (await Db.Contacts.Select(c => c.Name).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase); int added = 0, skipped = 0; var problems = new List<string>();
         foreach (var r in t.Rows)
         {
             if (Ledger.Trim(Table.At(r, name), 200) is not { } n || !known.Add(n)) { skipped++; continue; }
-            Db.Contacts.Add(new Contact { Name = n, Email = Ledger.Trim(Table.At(r, email), 200), Phone = Ledger.Trim(Table.At(r, phone), 100), TaxNumber = Ledger.Trim(Table.At(r, tax), 50) }); added++;
+            string? account = null; try { account = Table.At(r, bank) is { } b ? BankNumbers.Read(b) : null; } catch (UserError e) { problems.Add($"{n} was added without a bank account. {e.Message}"); }
+            Db.Contacts.Add(new Contact { Name = n, BankNumber = account, Email = Ledger.Trim(Table.At(r, email), 200), Phone = Ledger.Trim(Table.At(r, phone), 100), TaxNumber = Ledger.Trim(Table.At(r, tax), 50) }); added++;
         }
         ctx.Log("Contacts imported", $"{added}"); await Db.SaveChangesAsync();
-        return new DataImportResult(added, skipped, []);
+        return new DataImportResult(added, skipped, problems);
     });
 
     public Task<DataImportResult> AccountsAsync(string text) => ctx.AtomicAsync(async () =>
@@ -80,7 +81,7 @@ public sealed class DataImport(BooksContext ctx, Documents documents)
         return u.Contains("GST") || u.StartsWith("OUTPUT", StringComparison.Ordinal) || u.StartsWith("INPUT", StringComparison.Ordinal) || u.Contains("15%") || u.Contains("10%") ? TaxCode.Gst : null;
     }
 
-    /// <summary>Everything arrives as a draft unless told otherwise. One bad invoice does not stop the rest.</summary>
+    /// <summary>Everything arrives as a draft unless told otherwise. One bad invoice does not stop the rest. A minus total is a credit, as in Xero's file, and is set against the invoice its reference names.</summary>
     public async Task<DataImportResult> DocumentsAsync(DocType type, string text, bool approve)
     {
         var t = new Table(text);
@@ -90,7 +91,8 @@ public sealed class DataImport(BooksContext ctx, Documents documents)
         var accounts = await Db.Accounts.AsNoTracking().ToDictionaryAsync(a => a.Code, StringComparer.OrdinalIgnoreCase);
         var fallback = accounts.Values.Where(a => a.Type == (type == DocType.Invoice ? AccountType.Income : AccountType.Expense)).OrderBy(a => a.Code).FirstOrDefault() ?? throw new UserError("Add an income and an expense account first.");
         var monthFirst = Csv.MonthFirst(t.Rows.SelectMany(r => new[] { Table.At(r, date) ?? "", Table.At(r, due) ?? "" }));
-        var existing = (await Db.Documents.Where(d => d.Type == type && d.Status != DocStatus.Void).Select(d => new { d.Number, d.Contact.Name }).ToListAsync()).Select(d => Key(d.Number, d.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var creditType = type.Opposite();
+        var existing = (await Db.Documents.Where(d => (d.Type == type || d.Type == creditType) && d.Status != DocStatus.Void).Select(d => new { d.Number, d.Contact.Name }).ToListAsync()).Select(d => Key(d.Number, d.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         int added = 0, skipped = 0; var problems = new List<string>();
         string Key(string? num, string? name) => type == DocType.Invoice ? num ?? "" : num + "|" + name;
         foreach (var g in t.Rows.Where(r => Table.At(r, number) is not null).GroupBy(r => Key(Table.At(r, number), Table.At(r, contact)), StringComparer.OrdinalIgnoreCase))
@@ -106,8 +108,14 @@ public sealed class DataImport(BooksContext ctx, Documents documents)
                     var a = codeText is null ? fallback : accounts.GetValueOrDefault(codeText) ?? throw new UserError($"account code {codeText} doesn't exist here");
                     return new DocumentLineInput(Table.At(r, desc) ?? "", Csv.Amount(Table.At(r, qty)) ?? 1, Csv.Amount(Table.At(r, unit)) ?? throw new UserError("the amount can't be read"), a.Id, Tax(Table.At(r, tax)) ?? a.DefaultTax);
                 }).ToList();
-                await documents.SaveAsync(null, new(type, num, null, Table.At(f, contact), d, Csv.Date(Table.At(f, due), monthFirst) ?? d.AddDays(20), Table.At(f, reference), null,
-                    (Table.At(f, inclusive) ?? "").StartsWith("Incl", StringComparison.OrdinalIgnoreCase), lines, approve, null, null));
+                var credit = lines.Sum(l => l.Quantity * l.UnitPrice) < 0; int? creditFor = null; var refer = Table.At(f, reference); var contactName = Table.At(f, contact);
+                if (credit)
+                {
+                    lines = [.. lines.Select(l => l with { UnitPrice = -l.UnitPrice })]; const string marker = "Credit for ";
+                    if (refer is not null && refer.StartsWith(marker, StringComparison.OrdinalIgnoreCase)) { var original = refer[marker.Length..].Trim(); creditFor = await Db.Documents.Where(x => x.Type == type && x.Number == original && x.Contact.Name == contactName && x.Status != DocStatus.Void).Select(x => (int?)x.Id).FirstOrDefaultAsync(); }
+                }
+                await documents.SaveAsync(null, new(credit ? creditType : type, num, null, contactName, d, Csv.Date(Table.At(f, due), monthFirst) ?? d.AddDays(20), refer, null,
+                    (Table.At(f, inclusive) ?? "").StartsWith("Incl", StringComparison.OrdinalIgnoreCase), lines, approve, null, null, creditFor));
                 added++;
             }
             catch (UserError e) { Db.ChangeTracker.Clear(); problems.Add($"{num}: {e.Message}"); }

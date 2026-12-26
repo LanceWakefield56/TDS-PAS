@@ -26,6 +26,7 @@ The rest of sections A–F, grouped by theme. Each release still gets full tests
 - **0.90 Loose ends (done 0.90.0, ADR 0107; Lance 25 Dec "yes please"):** HealthLink lab order checks and acknowledgements, CIOMS safety reports for Medsafe, automatic failover (patient gateway standby, Always On listener, readiness check), smart card authority and "check my card", robot sign-in pacing.
 - **0.91 Aged care and rehab (done 0.91.0, ADR 0108; Lance 25 Dec "yes please"):** residents and level of care, interRAI due dates and results (typed or from a file), signed care plans and reviews; rehab episodes, goals with goal attainment scoring, therapy, measures, team meetings and outcomes.
 - **Accounting (built on its own branch, ADR 0110; Lance 26 Dec "Plug it into BrightPAS"):** the accounting app as a licensed module, with the same code still running on its own.
+- **Accounting, missing features (same release, ADR 0111; Lance 26 Dec "Both lists"):** posting from BrightPAS, repeating, statements and reminders, bank payment files, approval, budgets; departments, assets, purchase orders, passwords on files.
 
 ## A. Global plan modules already approved (6 Dec 2026)
 ED (done 0.54.0, ADR 0071); bed management / ADT (done 0.55.0, ADR 0072); outpatients and telehealth (done 0.56.0, ADR 0073); pharmacy (done 0.57.0, ADR 0074); radiology (RIS) (done 0.58.0, ADR 0075); laboratory (LIS) (done 0.59.0, ADR 0076); revenue cycle per country (done 0.60.0, ADR 0077); DRG

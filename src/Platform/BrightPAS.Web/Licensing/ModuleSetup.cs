@@ -905,9 +905,12 @@ public sealed class ModuleSetupService(PasDbContext core, LicenceCache licence, 
         var books = await db.Companies.AsNoTracking().OrderBy(c => c.Id).FirstOrDefaultAsync(ct);
         var bankLines = await db.BankLines.CountAsync(ct);
         var mail = await db.Mail.AnyAsync(ct);
+        var feed = await db.Feed.AsNoTracking().FirstOrDefaultAsync(ct);
+        var problems = await db.SourceLinks.CountAsync(l => l.Problem != null, ct);
         return
         [
             new("books", "Set up the books", "Open Accounting and choose Set up my business: name, GST and year end. It starts with a standard New Zealand chart of accounts.", books is not null, books is null ? "Not set up yet." : books.IsDemo ? "Made-up demo books are in use. Clear them in Accounting to start your own." : $"Books for {books.Name}.", false, "Open accounting", "/accounting", Permissions.AccManage),
+            new("feed", "Post BrightPAS invoices by themselves", "In Accounting, open Settings and find Invoices from BrightPAS. Choose the start date with your accountant. Needs the Estimates & invoices module.", feed is { On: true } && problems == 0, feed is not { On: true } ? "Off." : problems == 0 ? $"On, from {feed.StartDate:d MMM yyyy}." : $"On, but {problems} could not be posted. Accounting > Settings says why.", true, "Open accounting", "/accounting", Permissions.AccManage),
             new("bank", "Bring in a bank statement", "Download a statement from your bank (CSV, OFX or QIF) and import it under Bank.", bankLines > 0, $"{bankLines} bank line(s).", true, "Open accounting", "/accounting", Permissions.AccEdit),
             new("mail", "Set up email for invoices", "Only needed to email invoices from Accounting. It has its own mail server settings.", mail, mail ? "Set up." : "Not set up: invoices can still be downloaded as PDF.", true, "Open accounting", "/accounting", Permissions.AccManage),
         ];

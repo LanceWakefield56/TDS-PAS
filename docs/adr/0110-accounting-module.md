@@ -26,8 +26,7 @@ releases. It has no version number yet: it takes the number of the release it is
   uses them.
 
 ## Not done (honest limits)
-- BrightPAS invoices are **not posted by themselves**. The Xero sales CSV that BrightPAS exports can be imported in Accounting.
-- CSV and PDF files from Accounting are not password-protected (they don't go through SecureExportService).
+- ADR 0111 has since added posting BrightPAS invoices, passwords on files, and other features.
 - Invoice email uses Accounting's own mail settings, not the Reminders ones.
 - Receipt pictures rely on database encryption (TDE); Accounting doesn't encrypt them itself.
 - The screens are in English only.

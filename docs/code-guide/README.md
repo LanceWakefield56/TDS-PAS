@@ -4,7 +4,7 @@
 
 One page per project: what each file and class is for, its tables and its web addresses. Start with [the developer guide](../developer-guide.md) for how it all fits together.
 
-- [All 2048 web addresses (API)](api.md): permission, module and the code behind each
+- [All 2105 web addresses (API)](api.md): permission, module and the code behind each
 - [Screens](screens.md): what each screen file does
 - [Data dictionary](../data-dictionary.md)
 
@@ -75,13 +75,13 @@ One page per project: what each file and class is for, its tables and its web ad
 | [BrightPAS.Modules.Studies](BrightPAS.Modules.Studies.md) | 5 | The Trial adverse events module. Adverse events in research participants: seriousness, causality and expectedness, sponsor (24 hours) and regulator (7 or 15 days – Medsafe, TGA, MHRA, FDA) clocks, reports and follow-ups. The Trial medicines module. Trial medicines kept apart from hospital stock: kits received by number, blinded labels, dispensing a kit to a participant, returns and accountability, temperature excursions and emergency unblinding. The Samples and biobank module. Research samples from collection to storage to use: freezer, rack, box and position, consent rules for future use, movements, shipping and destruction when consent is withdrawn. The Research finance module. Study budgets and grant costing, budget against actual, and sponsor invoices made from the sponsor-paid study visit items done. The Research data module. Sponsor exports (REDCap and CDISC ODM for Medidata), time-limited monitor access to one study, a trusted research environment for counts without patient-level data, and OMOP exports. The Research studies module. A register of research studies (ANZCTR, ClinicalTrials.gov, EU), ethics and locality approvals with expiry reminders, research consent, re-consent and withdrawal, The Study visits module. Study visits made from the protocol schedule with their windows, each test or procedure marked paid by the sponsor or by the hospital, and a billing split so trial work is not charged to the patient. |
 | [BrightPAS.Modules.Theatre](BrightPAS.Modules.Theatre.md) | 1 | The Theatre bookings module. Theatre lists, procedure bookings and the day's list. |
 | [BrightPAS.Modules.Triage](BrightPAS.Modules.Triage.md) | 5 | Patient triage and day-surgery suitability (0.22.0, spec 7.25, ADR 0035). Builds a risk profile from the pre-admission questionnaire, staff findings, the patient record and lab results: scores (BMI, STOP-BANG, clinical frailty, VTE, cardiac risk, suggested ASA), medicine prompts and versioned, clinician-approved suitability rules, giving a suggested outcome that a nurse or anaesthetist signs off. Re-triage runs when new information arrives or the booking changes. BrightPAS suggests; a clinician always decides. |
-| [BrightPas.Accounting](BrightPas.Accounting.md) | 22 |  |
+| [BrightPas.Accounting](BrightPas.Accounting.md) | 34 |  |
 | [BrightPAS.Core](BrightPAS.Core.md) | 36 | The base every module uses: database set-up, audit trail, settings, NZ time, organisation and hospitals, and the contracts modules use to talk to each other. |
 | [BrightPAS.Identity](BrightPAS.Identity.md) | 13 | Staff accounts, sign-in, two-step codes, roles and the list of permissions. |
 | [BrightPAS.Licensing](BrightPAS.Licensing.md) | 4 | Signs and reads licences, and decides which modules may be used. |
 | [BrightPAS.Messaging](BrightPAS.Messaging.md) | 2 | Reads and writes HL7 v2 messages. No database. |
 | [BrightPAS.Shared](BrightPAS.Shared.md) | 5 | Small code shared by Setup, the web app and the gateway, such as which tables belong to which module. |
-| [BrightPAS.Web](BrightPAS.Web.md) | 173 | The web app: API endpoints, background workers, PDFs, security, links between modules, demonstration data and the React screens (ClientApp). |
+| [BrightPAS.Web](BrightPAS.Web.md) | 174 | The web app: API endpoints, background workers, PDFs, security, links between modules, demonstration data and the React screens (ClientApp). |
 | [BrightPAS.DocGen](BrightPAS.DocGen.md) | 8 | Makes the data dictionary and this code guide, and stops a build when notes are missing. |
 | [BrightPAS.LicenceManager](BrightPAS.LicenceManager.md) | 1 | The vendor's tool that makes licences. Never given to customers. |
 | [BrightPAS.LicenceServer](BrightPAS.LicenceServer.md) | 1 | The vendor's activation service. |

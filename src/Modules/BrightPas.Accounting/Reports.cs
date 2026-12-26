@@ -18,7 +18,8 @@ public sealed class Reports(BooksContext ctx)
 {
     private BooksDb Db => ctx.Db;
 
-    private async Task<Dictionary<int, long>> SumsAsync(DateOnly? from, DateOnly to) =>
+    /// <summary>What each account adds up to between two dates, debits positive.</summary>
+    internal async Task<Dictionary<int, long>> SumsAsync(DateOnly? from, DateOnly to) =>
         await Db.Lines.Where(l => !l.Entry.Voided && l.Entry.Date <= to && (from == null || l.Entry.Date >= from)).GroupBy(l => l.AccountId).Select(g => new { g.Key, Sum = g.Sum(l => l.Amount) }).ToDictionaryAsync(x => x.Key, x => x.Sum);
 
     public static DateOnly YearStart(DateOnly date, int yearEndMonth)
@@ -32,9 +33,31 @@ public sealed class Reports(BooksContext ctx)
     {
         if (periods.Count is 0 or > 24) throw new UserError("Choose between 1 and 24 columns.");
         if (periods.Any(p => p.From > p.To)) throw new UserError("The start date is after the end date.");
-        var accounts = (await Db.Accounts.AsNoTracking().OrderBy(a => a.Code).ToListAsync()).Where(a => Account.IsProfitAndLoss(a.Type)).ToList();
         var sums = new List<Dictionary<int, long>>();
         foreach (var p in periods) sums.Add(await SumsAsync(p.From, p.To));
+        return await StatementAsync("Profit and loss", $"{periods[^1].From:d MMM yyyy} to {periods[^1].To:d MMM yyyy}", [.. periods.Select(p => p.Label)], sums);
+    }
+
+    /// <summary>Profit and loss between two dates with a column for each department, one for lines without a department, and the total.</summary>
+    public async Task<Report> ByDepartmentAsync(DateOnly from, DateOnly to)
+    {
+        if (from > to) throw new UserError("The start date is after the end date.");
+        const int most = 20; // Columns, before the smaller ones are put together.
+        var sums = await Db.Lines.Where(l => !l.Entry.Voided && l.Entry.Date >= from && l.Entry.Date <= to && (l.Account.Type == AccountType.Income || l.Account.Type == AccountType.CostOfSales || l.Account.Type == AccountType.Expense))
+            .GroupBy(l => new { l.DepartmentId, l.AccountId }).Select(g => new { g.Key.DepartmentId, g.Key.AccountId, Sum = g.Sum(l => l.Amount) }).ToListAsync();
+        var names = await Db.Departments.AsNoTracking().ToDictionaryAsync(d => d.Id, d => d.Name); var used = sums.Where(s => s.DepartmentId != null).GroupBy(s => s.DepartmentId!.Value).OrderByDescending(g => g.Sum(s => Math.Abs(s.Sum))).Select(g => g.Key).ToList();
+        var shown = used.Take(most).OrderBy(d => names[d], StringComparer.OrdinalIgnoreCase).ToList(); var columns = new List<(string, Dictionary<int, long>)>();
+        Dictionary<int, long> Where(Func<int?, bool> which) => sums.Where(s => which(s.DepartmentId)).GroupBy(s => s.AccountId).ToDictionary(g => g.Key, g => g.Sum(s => s.Sum));
+        foreach (var d in shown) columns.Add((names[d], Where(x => x == d)));
+        if (used.Count > most) columns.Add(("Others", Where(x => x is { } v && !shown.Contains(v))));
+        columns.Add(("None", Where(x => x is null))); columns.Add(("Total", Where(_ => true)));
+        return await StatementAsync("Profit and loss by department", $"{from:d MMM yyyy} to {to:d MMM yyyy}", [.. columns.Select(c => c.Item1)], [.. columns.Select(c => c.Item2)]);
+    }
+
+    /// <summary>Lays out income, costs and profit with a column for each set of account sums.</summary>
+    internal async Task<Report> StatementAsync(string title, string period, string[] columns, IReadOnlyList<Dictionary<int, long>> sums)
+    {
+        var accounts = (await Db.Accounts.AsNoTracking().OrderBy(a => a.Code).ToListAsync()).Where(a => Account.IsProfitAndLoss(a.Type)).ToList();
         long[] Values(Account a, int sign) => sums.Select(s => sign * s.GetValueOrDefault(a.Id)).ToArray();
         long[] Total(AccountType t, int sign) => sums.Select(s => accounts.Where(a => a.Type == t).Sum(a => sign * s.GetValueOrDefault(a.Id))).ToArray();
         List<ReportRow> Rows(AccountType t, int sign, string total) => [.. accounts.Where(a => a.Type == t).Select(a => new ReportRow(a.Name, a.Id, Values(a, sign))).Where(r => r.Values.Any(v => v != 0)), new(total, null, Total(t, sign), "total")];
@@ -44,7 +67,7 @@ public sealed class Reports(BooksContext ctx)
         if (cost.Any(v => v != 0) || accounts.Any(a => a.Type == AccountType.CostOfSales && sums.Any(s => s.ContainsKey(a.Id)))) sections.Add(new("Cost of sales", [.. Rows(AccountType.CostOfSales, 1, "Total cost of sales"), new("Gross profit", null, gross, "total")]));
         sections.Add(new("Expenses", Rows(AccountType.Expense, 1, "Total expenses")));
         sections.Add(new("", [new("Net profit", null, gross.Zip(expense, (a, b) => a - b).ToArray(), "grand")]));
-        return new("Profit and loss", $"{periods[^1].From:d MMM yyyy} to {periods[^1].To:d MMM yyyy}", [.. periods.Select(p => p.Label)], sections);
+        return new(title, period, columns, sections);
     }
 
     public async Task<Report> BalanceSheetAsync(DateOnly asAt)

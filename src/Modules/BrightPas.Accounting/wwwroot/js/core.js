@@ -116,7 +116,6 @@ export function accountSelect(value, { props = {}, first = [], only, blank = 'Ch
 }
 export const banks = () => state.accounts.filter(a => a.type === 'Bank' && !a.archived);
 export const taxes = [['Gst', 'GST'], ['ZeroRated', 'Zero-rated'], ['None', 'No GST']];
-export function saveFile(name, text, type = 'text/csv') { const a = h('a', { href: URL.createObjectURL(new Blob(['\uFEFF', text], { type })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 export const csv = rows => rows.map(r => r.map(c => { let s = String(c ?? ''); if (typeof c !== 'number' && /^[=+\-@\t]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; }).join(',')).join('\r\n');
 /** Asks the server for a file and saves it under the name the server gives. */
 export async function saveFrom(path, body) {
@@ -127,3 +126,10 @@ export async function saveFrom(path, body) {
 /** Reads a text file whatever encoding the bank used. */
 export async function readText(file) { const b = await file.arrayBuffer(); const u = new Uint8Array(b); if (u[0] === 0xFF && u[1] === 0xFE) return new TextDecoder('utf-16le').decode(b); try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('windows-1252').decode(b); } }
 export function pickFile(accept, multiple) { return new Promise(r => { const i = h('input', { type: 'file', accept, multiple }); i.addEventListener('change', () => r([...i.files])); i.addEventListener('cancel', () => r([])); i.click(); }); }
+/** Asks whether the file should have a password, then downloads it. A hospital can insist on one. */
+export async function download(path, body) {
+  const { required, minLength } = state.exports;
+  return dialog({ title: 'Download', ok: 'Download', intro: required ? 'Files taken out of here need a password. Tell it to the person who opens the file, but not in the same email.' : 'Add a password if anyone else might see the file. Leave it blank if not.', fields: [{ name: 'password', label: required ? 'Password' : 'Password (optional)', wide: true, hint: `At least ${minLength} characters. A PDF asks for it when opened. Other files come in a locked zip, which needs a program such as 7-Zip to open.` }], submit: v => saveFrom(path, { ...body, password: v.password }) });
+}
+/** Downloads a table that is on the screen as a CSV file. */
+export const downloadCsv = (name, rows) => download('export', { name, text: csv(rows) });

@@ -9,7 +9,7 @@ public sealed record Suggestion(string Kind, int Id, TaxCode Tax, string Label, 
 /// <summary>A bank line as the Bank screen shows it, with what it was matched to or what is suggested.</summary>
 public sealed record BankLineView(int Id, DateOnly Date, string Description, string? Reference, long Amount, BankLineStatus Status, int? EntryId, string? MatchedTo, Suggestion? Suggestion);
 /// <summary>Codes a bank line straight to an account. Remember also saves a rule for next time.</summary>
-public sealed record CodeInput(int AccountId, TaxCode Tax, int? ContactId, string? Description, bool Remember, string? RememberText);
+public sealed record CodeInput(int AccountId, TaxCode Tax, int? ContactId, string? Description, bool Remember, string? RememberText, int? DepartmentId = null);
 
 /// <summary>Bank statements: importing them, suggesting matches, and matching, coding or undoing each line.</summary>
 public sealed class Banking(BooksContext ctx, Ledger ledger, Documents documents)
@@ -109,7 +109,7 @@ public sealed class Banking(BooksContext ctx, Ledger ledger, Documents documents
     public Task CodeAsync(int id, CodeInput i) => ctx.AtomicAsync(async () =>
     {
         var l = await NewLineAsync(id);
-        var e = await ledger.PostMoneyAsync(new(l.Date, Ledger.Trim(i.Description, 500) ?? l.Description, l.Reference, l.BankAccountId, l.Amount, i.AccountId, i.Tax, null, i.ContactId, null), EntrySource.BankLine);
+        var e = await ledger.PostMoneyAsync(new(l.Date, Ledger.Trim(i.Description, 500) ?? l.Description, l.Reference, l.BankAccountId, l.Amount, i.AccountId, i.Tax, null, i.ContactId, null, i.DepartmentId), EntrySource.BankLine);
         if (i.Remember)
         {
             var text = Ledger.Trim(i.RememberText, 200) ?? l.Description;

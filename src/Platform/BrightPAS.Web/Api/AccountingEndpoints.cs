@@ -16,8 +16,8 @@ namespace BrightPAS.Web.Api;
 /// </summary>
 public static class AccountingEndpoints
 {
-    /// <summary>The module, with BrightPAS permissions: looking needs any accounting permission, changing needs edit or manage.</summary>
-    public static AccountingModule Module() => new(new(Permissions.AccAny, Permissions.AccWriteAny, Permissions.AccManage), Rules);
+    /// <summary>The module, with BrightPAS permissions: looking needs any accounting permission, changing needs edit or manage, and approving has its own.</summary>
+    public static AccountingModule Module() => new(new(Permissions.AccAny, Permissions.AccWriteAny, Permissions.AccManage, Permissions.AccApprove), Rules);
 
     /// <summary>On every address: the licence gate, then a line in the BrightPAS audit trail for each change or file taken out.</summary>
     private static void Rules(RouteGroupBuilder group) => group.RequireModule(AccountingModule.Id).AddEndpointFilter(async (ctx, next) =>
@@ -26,11 +26,12 @@ public static class AccountingEndpoints
         var http = ctx.HttpContext;
         var path = http.Request.Path.Value ?? "";
         var change = !HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method);
-        var file = path.EndsWith(".csv", StringComparison.Ordinal) || path.EndsWith("/pdf", StringComparison.Ordinal);
-        if ((change || file) && result is not IStatusCodeHttpResult { StatusCode: >= 400 })
+        // Files are made by a POST, because the password goes in the request, but taking one out changes nothing.
+        var file = http.Items[FileExport.DownloadItem] as string;
+        if ((change || file is not null) && result is not IStatusCodeHttpResult { StatusCode: >= 400 })
             // The books keep their own fuller log (accounting.Audit). This line puts who and what beside everything else done in BrightPAS.
             await http.RequestServices.GetRequiredService<AuditWriter>().WriteAsync(http.User.Identity?.Name ?? "unknown",
-                change ? "AccountingChanged" : "AccountingExported", "Accounting", path, reason: http.Request.Method);
+                file is null ? "AccountingChanged" : "AccountingExported", "Accounting", path, reason: file is null ? http.Request.Method : $"File taken out {file}");
         return result;
     });
 

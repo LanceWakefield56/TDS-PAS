@@ -95,7 +95,7 @@ export const Perm = {
   PopView: 'pophealth.view', PopManage: 'pophealth.manage', PopOutreach: 'pophealth.outreach', DqView: 'dataquality.view', DqManage: 'dataquality.manage', BenchView: 'benchmarking.view', BenchManage: 'benchmarking.manage', CostView: 'costing.view', CostManage: 'costing.manage', RegView: 'registries.view', RegRecord: 'registries.record', RegSend: 'registries.send',
   EligCheck: 'eligibility.check', EligManage: 'eligibility.manage', EqView: 'equity.view', EqEdit: 'equity.edit', EqReport: 'equity.report', AubClaim: 'aubilling.claim', AubRecord: 'aubilling.record', AubPbs: 'aubilling.pbs', AubManage: 'aubilling.manage',
   WaAudit: 'wardaudits.audit', WaManage: 'wardaudits.manage', VisDesk: 'visitors.desk', VisManage: 'visitors.manage', ShSelf: 'staffhealth.self', ShManage: 'staffhealth.manage',
-  AccView: 'accounting.view', AccEdit: 'accounting.edit', AccManage: 'accounting.manage',
+  AccView: 'accounting.view', AccEdit: 'accounting.edit', AccManage: 'accounting.manage', AccApprove: 'accounting.approve',
   AgeView: 'agedcare.view', AgeWrite: 'agedcare.write', AgeSign: 'agedcare.sign', AgeManage: 'agedcare.manage', RehView: 'rehab.view', RehWrite: 'rehab.write', RehManage: 'rehab.manage',
   StdView: 'studies.view', StdEnrol: 'studies.enrol', StdManage: 'studies.manage', StvRecord: 'studyvisits.record', StvManage: 'studyvisits.manage',
   TsafView: 'trialsafety.view', TsafRecord: 'trialsafety.record', TsafReport: 'trialsafety.report', TmedView: 'trialmeds.view', TmedDispense: 'trialmeds.dispense', TmedManage: 'trialmeds.manage', TmedUnblind: 'trialmeds.unblind',

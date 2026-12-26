@@ -4,8 +4,13 @@
 - **Accounting (ADR 0110, guide H110, licence "accounting"):** the hospital's own books – invoices, bills and credit notes, bank statement import and matching, receipts read from photos in the browser, GST return, profit and loss, balance sheet, who owes what, a cash forecast with the chance of running short, and what-ifs for things that may or may not happen.
 - The same code also runs as a program of its own; this repository has the master copy.
 - Permissions accounting.view, accounting.edit and accounting.manage: Finance has all three, System Administrator view and manage. Every change is in the audit trail.
-- BrightPAS invoices are not posted by themselves: import the Xero sales CSV. Accounting's CSV and PDF files are not password-protected.
-- Demo books, tests (AccountingWebTests and BrightPas.Accounting.Tests) and robot area "Accounting" (4 steps).
+- **Added next (ADR 0111):**
+  - BrightPAS invoices, payments, refunds and credit notes post by themselves (off until set up in Accounting › Settings). Nothing is counted twice, also when the Xero file was imported, and patient details stay out.
+  - Repeating invoices and bills; customer statements; overdue reminders (off by default).
+  - Bank payment files for ANZ, ASB, BNZ and Westpac; approval of bills and purchase orders by a second person (new permission accounting.approve, Finance has it).
+  - Budget and budget against actual; departments (theatres) on every line with a report for each; asset register with depreciation; purchase orders.
+  - Files can have a password and follow the BrightPAS export policy; the audit trail says whether they had one.
+- Demo books, tests (AccountingWebTests and BrightPas.Accounting.Tests) and robot area "Accounting" (6 steps).
 
 ## 0.91.0 – (not yet released) – **Aged care and rehab**
 - **Aged care (ADR 0108, guide H108, licence "agedcare"):** residents with room, level of care, funding, agreement and attorney; a due list for interRAI assessments (21 days, then 6 months, sooner after a change in condition), care plans and reviews – all periods can be changed.

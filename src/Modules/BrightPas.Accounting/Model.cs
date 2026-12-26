@@ -18,7 +18,7 @@ public enum DocType { Invoice, Bill, CreditNote, SupplierCredit }
 public enum DocStatus { Draft, Approved, Void }
 /// <summary>What made the entry. Entries made by documents, payments and bank lines are undone there, not on their own.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<EntrySource>))]
-public enum EntrySource { Manual, Opening, Document, Payment, BankLine, Expense, Transfer, Credit }
+public enum EntrySource { Manual, Opening, Document, Payment, BankLine, Expense, Transfer, Credit, Depreciation, AssetDisposal }
 /// <summary>New lines wait to be matched. Ignored ones are left out of the books on purpose.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<BankLineStatus>))]
 public enum BankLineStatus { New, Matched, Ignored }
@@ -34,12 +34,31 @@ public enum ForecastKind { Cash, SalesChangePercent, CostChangePercent, Customer
 /// <summary>When GST counts: on the invoice, when money moves, or sales by invoice and purchases by payment.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<GstBasis>))]
 public enum GstBasis { Invoice, Payments, Hybrid }
-/// <summary>What a user of the standalone app may do. Not used inside BrightPAS, which has its own permissions.</summary>
+/// <summary>What a user of the standalone app may do. An Approver can do what an Editor can, and approve bills others have sent. Not used inside BrightPAS, which has its own permissions.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<UserRole>))]
-public enum UserRole { Viewer, Editor, Owner }
+public enum UserRole { Viewer, Editor, Owner, Approver }
 /// <summary>How the connection to the mail server is protected.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<MailSecurity>))]
 public enum MailSecurity { StartTls, Tls, None }
+
+/// <summary>What a repeating invoice or bill does by itself when its day comes.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<RepeatAction>))]
+public enum RepeatAction { SaveDraft, Approve, ApproveAndEmail }
+/// <summary>How the due date of a repeating invoice or bill is worked out: days after its date, or a day in the month after.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<DueRule>))]
+public enum DueRule { DaysAfter, DayOfNextMonth }
+/// <summary>The bank a payment file is laid out for. List is a plain spreadsheet for banks that publish no layout.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<PaymentFileFormat>))]
+public enum PaymentFileFormat { Anz, Asb, Bnz, Westpac, List }
+/// <summary>How an asset loses value: a share of what is left, the same amount each year, or not at all.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<DepreciationMethod>))]
+public enum DepreciationMethod { DiminishingValue, StraightLine, None }
+/// <summary>Where a purchase order is up to. Submitted ones wait for someone else to approve them.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<OrderStatus>))]
+public enum OrderStatus { Draft, Submitted, Approved, Closed, Cancelled }
+/// <summary>What a host record is: an invoice, or a payment, refund or credit on one.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<SourceKind>))]
+public enum SourceKind { Invoice, Payment }
 
 /// <summary>Questions about a kind of document, and its name on screen.</summary>
 public static class DocTypes
@@ -68,6 +87,8 @@ public class Account
     public string? SystemKey { get; set; }
     /// <summary>True when no longer used; kept for history and hidden from new work.</summary>
     public bool Archived { get; set; }
+    /// <summary>For a bank account: its number at the bank, digits only (2-4-7-3). Payment files are drawn on it.</summary>
+    public string? BankNumber { get; set; }
 
     public static bool IsProfitAndLoss(AccountType t) => t is AccountType.Income or AccountType.CostOfSales or AccountType.Expense;
 }
@@ -75,7 +96,7 @@ public class Account
 /// <summary>Keys of the accounts the app posts to by itself. They can be renamed but not removed.</summary>
 public static class SystemAccounts
 {
-    public const string Receivable = "AR", Payable = "AP", Gst = "GST", RetainedEarnings = "RE", OpeningBalances = "OB";
+    public const string Receivable = "AR", Payable = "AP", Gst = "GST", RetainedEarnings = "RE", OpeningBalances = "OB", Takings = "TK", AssetSales = "AS";
 }
 
 /// <summary>A customer or supplier, or both.</summary>
@@ -90,6 +111,12 @@ public class Contact
     public string? TaxNumber { get; set; }
     /// <summary>True when no longer used; kept for history and hidden from new work.</summary>
     public bool Archived { get; set; }
+    /// <summary>Bank account to pay them into, digits only (2-4-7-3).</summary>
+    public string? BankNumber { get; set; }
+    /// <summary>When the bank account last changed, in UTC. Shown before paying, because a changed account is a common fraud.</summary>
+    public DateTime? BankChangedUtc { get; set; }
+    /// <summary>True to never send them overdue reminders, such as people chased from another system.</summary>
+    public bool NoReminders { get; set; }
 }
 
 /// <summary>One balanced entry in the books. Entries are never changed or deleted, only voided. Its lines always add up to nothing.</summary>
@@ -127,6 +154,8 @@ public class JournalLine
     public TaxCode Tax { get; set; }
     /// <summary>GST belonging to this line, same sign as Amount.</summary>
     public long TaxAmount { get; set; }
+    /// <summary>The department it belongs to, if any. Not a foreign key, so that SQLite need not rebuild the table; departments are never deleted.</summary>
+    public int? DepartmentId { get; set; }
 }
 
 /// <summary>An invoice, bill, credit note or supplier credit. Its journal entry is made when it is approved.</summary>
@@ -161,6 +190,14 @@ public class Document
     public string? EmailedTo { get; set; }
     /// <summary>The entry it made when approved. Empty for a draft.</summary>
     public int? JournalEntryId { get; set; }
+    /// <summary>Who sent a bill for approval. Someone else has to approve it. Empty when it isn't waiting.</summary>
+    public string? SubmittedBy { get; set; }
+    /// <summary>When it was sent for approval, in UTC.</summary>
+    public DateTime? SubmittedUtc { get; set; }
+    /// <summary>Why an approver sent it back, until it is sent for approval again.</summary>
+    public string? ReturnReason { get; set; }
+    /// <summary>The purchase order a bill came from. Not a foreign key, for the same reason as CreditForId.</summary>
+    public int? PurchaseOrderId { get; set; }
     public List<DocumentLine> Lines { get; set; } = [];
     public List<Payment> Payments { get; set; } = [];
 }
@@ -181,6 +218,10 @@ public class DocumentLine
     public long Net { get; set; }
     /// <summary>GST on this line, in cents.</summary>
     public long Gst { get; set; }
+    /// <summary>The department it belongs to, if any.</summary>
+    public int? DepartmentId { get; set; }
+    /// <summary>The purchase order line this bills, which is how the order knows what is still to come.</summary>
+    public int? OrderLineId { get; set; }
 }
 
 /// <summary>Money paid or refunded on a document. A credit set against an invoice is two of these sharing one entry, with the control account in place of the bank.</summary>
@@ -329,6 +370,10 @@ public class Company
     public int NextCreditNumber { get; set; } = 1;
     /// <summary>True for the made-up demo books, which can be cleared. Real books can't.</summary>
     public bool IsDemo { get; set; }
+    /// <summary>True when bills and purchase orders need a second person to approve them.</summary>
+    public bool BillApproval { get; set; }
+    /// <summary>Only those over this total, in cents, need the second person. 0 means all.</summary>
+    public long BillApprovalOver { get; set; }
 }
 
 /// <summary>The mail server invoices are sent through. One row at most.</summary>
@@ -379,4 +424,289 @@ public class AuditEvent
     /// <summary>What was done.</summary>
     public string Action { get; set; } = "";
     public string Detail { get; set; } = "";
+}
+
+/// <summary>A department, theatre or ward that income and spending can be reported by.</summary>
+public class Department
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    /// <summary>True when no longer used; kept for history and hidden from new work.</summary>
+    public bool Archived { get; set; }
+}
+
+/// <summary>What is planned for one account in one month.</summary>
+public class Budget
+{
+    public int Id { get; set; }
+    public int AccountId { get; set; }
+    /// <summary>First day of the month.</summary>
+    public DateOnly Month { get; set; }
+    /// <summary>Whole cents, positive for both income and spending.</summary>
+    public long Amount { get; set; }
+}
+
+/// <summary>An invoice or bill that is made again and again by itself.</summary>
+public class RepeatingDocument
+{
+    public int Id { get; set; }
+    /// <summary>Invoice or Bill.</summary>
+    public DocType Type { get; set; }
+    public int ContactId { get; set; }
+    public Contact Contact { get; set; } = null!;
+    public string? Reference { get; set; }
+    public string? Notes { get; set; }
+    /// <summary>True when the prices typed on the lines already include GST.</summary>
+    public bool AmountsIncludeGst { get; set; }
+    public Frequency Frequency { get; set; }
+    /// <summary>The first date. Later dates are counted from it, so one on the 31st goes back to the 31st after a short month.</summary>
+    public DateOnly StartDate { get; set; }
+    /// <summary>Date of the next one to be made.</summary>
+    public DateOnly NextDate { get; set; }
+    /// <summary>Last date it repeats. Empty means it carries on.</summary>
+    public DateOnly? EndDate { get; set; }
+    /// <summary>How the due date is worked out.</summary>
+    public DueRule DueRule { get; set; }
+    /// <summary>Days after the date, or the day of the next month, depending on DueRule.</summary>
+    public int DueDays { get; set; } = 20;
+    /// <summary>What happens to each one when it is made.</summary>
+    public RepeatAction Action { get; set; }
+    /// <summary>True to stop making them for now.</summary>
+    public bool Paused { get; set; }
+    /// <summary>Who last set it up. Bills it makes are sent for approval in their name.</summary>
+    public string? ChangedBy { get; set; }
+    /// <summary>Why the last try failed, until one works.</summary>
+    public string? Problem { get; set; }
+    public List<RepeatingLine> Lines { get; set; } = [];
+}
+
+/// <summary>One line of a repeating invoice or bill.</summary>
+public class RepeatingLine
+{
+    public int Id { get; set; }
+    public int RepeatingDocumentId { get; set; }
+    public string Description { get; set; } = "";
+    public decimal Quantity { get; set; } = 1;
+    /// <summary>Price of one in dollars, with or without GST as the repeating document says.</summary>
+    public decimal UnitPrice { get; set; }
+    public int AccountId { get; set; }
+    /// <summary>GST treatment of this line.</summary>
+    public TaxCode Tax { get; set; }
+    /// <summary>The department it belongs to, if any.</summary>
+    public int? DepartmentId { get; set; }
+}
+
+/// <summary>When overdue reminders go out. One row at most.</summary>
+public class ReminderSettings
+{
+    public int Id { get; set; }
+    /// <summary>True to send them by themselves each day. Otherwise a person sends them from the Overdue screen.</summary>
+    public bool Automatic { get; set; }
+    /// <summary>Days late for the first reminder.</summary>
+    public int FirstDays { get; set; } = 7;
+    /// <summary>Days late for the second.</summary>
+    public int SecondDays { get; set; } = 21;
+    /// <summary>Days late for the last.</summary>
+    public int FinalDays { get; set; } = 45;
+    /// <summary>Invoices owing less than this, in cents, are left alone.</summary>
+    public long Minimum { get; set; } = 500;
+    /// <summary>When reminders were last sent by themselves, or tried, in UTC.</summary>
+    public DateTime? LastRunUtc { get; set; }
+    /// <summary>What went wrong last time, if anything.</summary>
+    public string? Problem { get; set; }
+}
+
+/// <summary>A reminder sent about one invoice, so each one is only sent once.</summary>
+public class ReminderSent
+{
+    public int Id { get; set; }
+    public int DocumentId { get; set; }
+    /// <summary>1 for the first reminder, 3 for the last.</summary>
+    public int Stage { get; set; }
+    /// <summary>When it was sent, in UTC.</summary>
+    public DateTime SentUtc { get; set; }
+    /// <summary>The address it went to.</summary>
+    public string To { get; set; } = "";
+}
+
+/// <summary>Several bills paid together with one file for the bank. It makes one entry in the books; voiding that entry undoes the run.</summary>
+public class PaymentRun
+{
+    public int Id { get; set; }
+    /// <summary>The day the bank is asked to pay.</summary>
+    public DateOnly Date { get; set; }
+    public int BankAccountId { get; set; }
+    /// <summary>The bank account's number when the run was made.</summary>
+    public string BankNumber { get; set; } = "";
+    /// <summary>The bank the file is laid out for.</summary>
+    public PaymentFileFormat Format { get; set; }
+    /// <summary>Whole cents.</summary>
+    public long Total { get; set; }
+    public int JournalEntryId { get; set; }
+    /// <summary>When it was made, in UTC.</summary>
+    public DateTime CreatedUtc { get; set; }
+    /// <summary>User who made it.</summary>
+    public string? CreatedBy { get; set; }
+    public List<PaymentRunItem> Items { get; set; } = [];
+}
+
+/// <summary>One bill in a payment run, with the bank details used, so the same file can be made again.</summary>
+public class PaymentRunItem
+{
+    public int Id { get; set; }
+    public int PaymentRunId { get; set; }
+    public int DocumentId { get; set; }
+    /// <summary>The supplier's name when the run was made.</summary>
+    public string Name { get; set; } = "";
+    /// <summary>The supplier's bank account when the run was made, digits only.</summary>
+    public string BankNumber { get; set; } = "";
+    /// <summary>The bill number, which the supplier sees on their statement.</summary>
+    public string Reference { get; set; } = "";
+    /// <summary>Whole cents.</summary>
+    public long Amount { get; set; }
+}
+
+/// <summary>Something the business owns for years, such as an endoscope or a theatre table, and how it loses value.</summary>
+public class FixedAsset
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    /// <summary>Your own number for it, such as the one on its label.</summary>
+    public string? Number { get; set; }
+    /// <summary>Maker's serial number.</summary>
+    public string? Serial { get; set; }
+    public string? Notes { get; set; }
+    /// <summary>The department it belongs to; its depreciation is reported there.</summary>
+    public int? DepartmentId { get; set; }
+    /// <summary>The day it was bought. Depreciation starts in that month.</summary>
+    public DateOnly PurchaseDate { get; set; }
+    /// <summary>Whole cents, without the GST that was claimed.</summary>
+    public long Cost { get; set; }
+    /// <summary>What it should still be worth at the end, in cents. Depreciation stops there.</summary>
+    public long Residual { get; set; }
+    /// <summary>How it loses value.</summary>
+    public DepreciationMethod Method { get; set; }
+    /// <summary>Percent a year.</summary>
+    public decimal Rate { get; set; }
+    /// <summary>The fixed asset account its cost is in.</summary>
+    public int CostAccountId { get; set; }
+    /// <summary>The account that adds up its depreciation.</summary>
+    public int AccumulatedAccountId { get; set; }
+    /// <summary>The expense account its depreciation goes to.</summary>
+    public int ExpenseAccountId { get; set; }
+    /// <summary>Depreciation already in the books when it was added here, in cents.</summary>
+    public long OpeningDepreciation { get; set; }
+    /// <summary>The last day depreciation has been worked out to. Empty when none has yet.</summary>
+    public DateOnly? DepreciatedTo { get; set; }
+    /// <summary>The day it was sold or thrown away.</summary>
+    public DateOnly? DisposedOn { get; set; }
+    /// <summary>The entry that took it off the books.</summary>
+    public int? DisposalEntryId { get; set; }
+}
+
+/// <summary>One month of depreciation on one asset. All the assets in a month share an entry.</summary>
+public class AssetDepreciation
+{
+    public int Id { get; set; }
+    public int FixedAssetId { get; set; }
+    /// <summary>Last day of the month.</summary>
+    public DateOnly Month { get; set; }
+    /// <summary>Whole cents.</summary>
+    public long Amount { get; set; }
+    /// <summary>What the asset was depreciated to before this month, so it can be put back.</summary>
+    public DateOnly? Before { get; set; }
+    public int JournalEntryId { get; set; }
+}
+
+/// <summary>An order sent to a supplier. It is not in the books until it is billed.</summary>
+public class PurchaseOrder
+{
+    public int Id { get; set; }
+    /// <summary>PO-0001 and so on.</summary>
+    public string Number { get; set; } = "";
+    public int ContactId { get; set; }
+    public Contact Contact { get; set; } = null!;
+    public DateOnly Date { get; set; }
+    /// <summary>When it is wanted by.</summary>
+    public DateOnly? ExpectedDate { get; set; }
+    /// <summary>Where it is up to.</summary>
+    public OrderStatus Status { get; set; }
+    /// <summary>Where to deliver it, printed on the order.</summary>
+    public string? DeliverTo { get; set; }
+    public string? Notes { get; set; }
+    /// <summary>True when the prices typed on the lines already include GST.</summary>
+    public bool AmountsIncludeGst { get; set; }
+    /// <summary>Total with GST, in cents.</summary>
+    public long Total { get; set; }
+    /// <summary>GST within the total, in cents.</summary>
+    public long Gst { get; set; }
+    /// <summary>Who sent it for approval, or approved it when no second person was needed.</summary>
+    public string? SubmittedBy { get; set; }
+    /// <summary>Who approved it.</summary>
+    public string? ApprovedBy { get; set; }
+    /// <summary>Why an approver sent it back, until it is sent for approval again.</summary>
+    public string? ReturnReason { get; set; }
+    /// <summary>When it was last emailed from the app, in UTC.</summary>
+    public DateTime? EmailedUtc { get; set; }
+    /// <summary>The addresses it was last emailed to.</summary>
+    public string? EmailedTo { get; set; }
+    public List<PurchaseOrderLine> Lines { get; set; } = [];
+}
+
+/// <summary>One line of a purchase order. How much has been billed is counted from the bills, not kept here.</summary>
+public class PurchaseOrderLine
+{
+    public int Id { get; set; }
+    public int PurchaseOrderId { get; set; }
+    public string Description { get; set; } = "";
+    public decimal Quantity { get; set; } = 1;
+    /// <summary>Price of one in dollars, with or without GST as the order says.</summary>
+    public decimal UnitPrice { get; set; }
+    public int AccountId { get; set; }
+    /// <summary>GST treatment of this line.</summary>
+    public TaxCode Tax { get; set; }
+    /// <summary>The department it belongs to, if any.</summary>
+    public int? DepartmentId { get; set; }
+}
+
+/// <summary>How invoices and payments from the host application (BrightPAS) are posted. One row at most; none means it has never been turned on.</summary>
+public class FeedSettings
+{
+    public int Id { get; set; }
+    /// <summary>True to post them by themselves.</summary>
+    public bool On { get; set; }
+    /// <summary>Only invoices issued on or after this day are posted.</summary>
+    public DateOnly StartDate { get; set; }
+    /// <summary>The income account they go to.</summary>
+    public int IncomeAccountId { get; set; }
+    /// <summary>Where bank transfers and payments from insurers and ACC arrive.</summary>
+    public int BankAccountId { get; set; }
+    /// <summary>Holds card, EFTPOS and cash takings until they reach the bank as one deposit.</summary>
+    public int TakingsAccountId { get; set; }
+    /// <summary>When it last ran, in UTC.</summary>
+    public DateTime? LastRunUtc { get; set; }
+}
+
+/// <summary>Remembers which host invoice or payment became which one here, so nothing is ever posted twice. It holds no names.</summary>
+public class SourceLink
+{
+    public int Id { get; set; }
+    /// <summary>Whether SourceId is an invoice or a payment.</summary>
+    public SourceKind Kind { get; set; }
+    /// <summary>The host application's own id for it.</summary>
+    public string SourceId { get; set; } = "";
+    /// <summary>The invoice or credit note number, to show on screen.</summary>
+    public string? Number { get; set; }
+    /// <summary>The invoice it became. Empty for a payment, or while there is a problem.</summary>
+    public int? DocumentId { get; set; }
+    /// <summary>The entry a payment became. Empty for an invoice, or while there is a problem.</summary>
+    public int? JournalEntryId { get; set; }
+    /// <summary>True when it was already in the books, so it was joined up instead of posted.</summary>
+    public bool WasThere { get; set; }
+    /// <summary>True once the host has voided it and it has been taken out here too.</summary>
+    public bool Undone { get; set; }
+    /// <summary>Why it couldn't be posted. It is tried again each time.</summary>
+    public string? Problem { get; set; }
+    /// <summary>When this last changed, in UTC.</summary>
+    public DateTime AtUtc { get; set; }
 }
