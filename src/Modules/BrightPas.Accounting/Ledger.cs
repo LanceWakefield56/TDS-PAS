@@ -3,11 +3,11 @@ using Microsoft.EntityFrameworkCore;
 namespace BrightPas.Accounting;
 
 /// <summary>One line of a manual journal, in cents. Positive is a debit.</summary>
-public sealed record LineInput(int AccountId, long Amount, string? Memo);
+public sealed record LineInput(int AccountId, long Amount, string? Memo, int? DepartmentId = null);
 /// <summary>A manual journal. Its lines must add up to nothing.</summary>
 public sealed record JournalInput(DateOnly Date, string Description, string? Reference, List<LineInput> Lines);
 /// <summary>Money spent or received without an invoice or bill. Amount is in cents, positive for money in.</summary>
-public sealed record MoneyInput(DateOnly Date, string Description, string? Reference, int BankAccountId, long Amount, int AccountId, TaxCode Tax, long? Gst, int? ContactId, int? ReceiptId);
+public sealed record MoneyInput(DateOnly Date, string Description, string? Reference, int BankAccountId, long Amount, int AccountId, TaxCode Tax, long? Gst, int? ContactId, int? ReceiptId, int? DepartmentId = null);
 /// <summary>Money moved between two bank accounts, in cents.</summary>
 public sealed record TransferInput(DateOnly Date, int FromAccountId, int ToAccountId, long Amount, string? Description);
 
@@ -45,7 +45,8 @@ public sealed class Ledger(BooksContext ctx)
     {
         var control = await Db.Accounts.Where(a => a.SystemKey == SystemAccounts.Receivable || a.SystemKey == SystemAccounts.Payable).Select(a => a.Id).ToListAsync();
         if (i.Lines.Any(l => control.Contains(l.AccountId))) throw new UserError("Use an invoice or bill instead of posting straight to Accounts receivable or payable, so the aged reports stay right.");
-        var e = await PostAsync(i.Date, i.Description, i.Reference, EntrySource.Manual, i.Lines.Select(l => new JournalLine { AccountId = l.AccountId, Amount = l.Amount, Memo = Trim(l.Memo, 500) }));
+        await Documents.CheckDepartmentsAsync(Db, i.Lines.Select(l => l.DepartmentId));
+        var e = await PostAsync(i.Date, i.Description, i.Reference, EntrySource.Manual, i.Lines.Select(l => new JournalLine { AccountId = l.AccountId, Amount = l.Amount, Memo = Trim(l.Memo, 500), DepartmentId = l.DepartmentId }));
         ctx.Log("Journal posted", $"{e.Date:yyyy-MM-dd} {e.Description}");
         await Db.SaveChangesAsync();
         return e.Id;
@@ -60,13 +61,14 @@ public sealed class Ledger(BooksContext ctx)
         var account = await Db.Accounts.FindAsync(i.AccountId) ?? throw new UserError("Choose an account.");
         if (account.SystemKey is SystemAccounts.Receivable or SystemAccounts.Payable) throw new UserError("Match this to an invoice or bill instead.");
         if (account.Type == AccountType.Bank) throw new UserError("Record this as a transfer between accounts.");
+        await Documents.CheckDepartmentsAsync(Db, [i.DepartmentId]);
         var tax = company.GstRegistered ? i.Tax : TaxCode.None;
         long gst = tax == TaxCode.Gst ? i.Gst ?? Money.GstInGross(i.Amount, company.GstRate) : 0;
         if (Math.Sign(gst) * Math.Sign(i.Amount) < 0 || Math.Abs(gst) >= Math.Abs(i.Amount)) throw new UserError("GST must be less than the amount.");
         var lines = new List<JournalLine>
         {
             new() { AccountId = i.BankAccountId, Amount = i.Amount },
-            new() { AccountId = i.AccountId, Amount = -(i.Amount - gst), Tax = tax, TaxAmount = -gst }
+            new() { AccountId = i.AccountId, Amount = -(i.Amount - gst), Tax = tax, TaxAmount = -gst, DepartmentId = i.DepartmentId }
         };
         if (gst != 0) lines.Add(new() { AccountId = (await ctx.SystemAccountAsync(SystemAccounts.Gst)).Id, Amount = -gst });
         return await PostAsync(i.Date, i.Description, i.Reference, source, lines, i.ContactId);
@@ -116,8 +118,14 @@ public sealed class Ledger(BooksContext ctx)
         var e = await Db.Entries.FindAsync(id) ?? throw new UserError("That entry no longer exists.");
         if (e.Voided) return;
         if (e.Source == EntrySource.Document) throw new UserError("Void the document itself.");
+        if (e.Source == EntrySource.Depreciation) throw new UserError("Undo depreciation from the Assets screen instead, so the assets stay right.");
+        if (e.Source == EntrySource.AssetDisposal) throw new UserError("Undo this from the asset instead, so the asset stays right.");
         await ctx.CheckUnlockedAsync(e.Date);
-        foreach (var payment in await Db.Payments.Include(p => p.Document).Where(p => p.JournalEntryId == id).ToListAsync()) { payment.Document.Paid -= payment.Amount; Db.Payments.Remove(payment); }
+        foreach (var payment in await Db.Payments.Include(p => p.Document).Where(p => p.JournalEntryId == id).ToListAsync()) 
+        {
+            payment.Document.Paid -= payment.Amount; Db.Payments.Remove(payment);
+            if (payment.Document.Paid < 0 || payment.Document.Paid > payment.Document.Total) throw new UserError($"{payment.Document.Number} has later payments or refunds that rely on this one. Void those first.");
+        }
         foreach (var l in await Db.BankLines.Where(l => l.JournalEntryId == id).ToListAsync())
         { l.Status = BankLineStatus.New; l.JournalEntryId = null; l.CreatedEntry = false; }
         foreach (var r in await Db.Receipts.Where(r => r.JournalEntryId == id).ToListAsync())

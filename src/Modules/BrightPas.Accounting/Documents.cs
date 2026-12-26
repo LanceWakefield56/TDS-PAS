@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BrightPas.Accounting;
 
-/// <summary>One line typed on an invoice, bill or credit. UnitPrice is in dollars.</summary>
-public sealed record DocumentLineInput(string Description, decimal Quantity, decimal UnitPrice, int AccountId, TaxCode Tax);
+/// <summary>One line typed on an invoice, bill or credit. UnitPrice is in dollars. OrderLineId is the purchase order line it bills.</summary>
+public sealed record DocumentLineInput(string Description, decimal Quantity, decimal UnitPrice, int AccountId, TaxCode Tax, int? DepartmentId = null, int? OrderLineId = null);
 /// <summary>An invoice, bill or credit as typed. ContactName makes a new contact when ContactId is empty; Gst (cents) overrides the worked-out GST on a bill.</summary>
 public sealed record DocumentInput(DocType Type, string? Number, int? ContactId, string? ContactName, DateOnly Date, DateOnly DueDate, string? Reference, string? Notes,
     bool AmountsIncludeGst, List<DocumentLineInput> Lines, bool Approve, int? ReceiptId, long? Gst, int? CreditForId = null);
@@ -17,8 +17,9 @@ public sealed class Documents(BooksContext ctx, Ledger ledger)
 {
     private BooksDb Db => ctx.Db;
 
-    /// <summary>Saves a draft, new or changed, and approves it when asked. Approved documents can't be edited, only voided. Returns the document's id.</summary>
-    public Task<int> SaveAsync(int? id, DocumentInput i) => ctx.AtomicAsync(async () =>
+    /// <summary>Saves a draft, new or changed, and approves it when asked, or sends it for approval when a second person is needed. Approved documents can't be edited, only voided.
+    /// <paramref name="sentBy"/> is who sent it when that isn't the person asking, such as whoever set up a repeating bill. Returns the document's id.</summary>
+    public Task<int> SaveAsync(int? id, DocumentInput i, string? sentBy = null) => ctx.AtomicAsync(async () =>
     {
         var company = await ctx.CompanyAsync();
         if (i.Lines is null || i.Lines.Count == 0) throw new UserError("Add at least one line.");
@@ -31,6 +32,8 @@ public sealed class Documents(BooksContext ctx, Ledger ledger)
             d = await Db.Documents.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == existing) ?? throw new UserError("That document no longer exists.");
             if (d.Status != DocStatus.Draft) throw new UserError($"This {d.Type.Noun()} is approved, so it can't be edited. Void it and make a new one.");
             Db.DocumentLines.RemoveRange(d.Lines); d.Lines.Clear();
+            // Whoever approves must see what was sent, so any change means sending it again.
+            d.SubmittedBy = null; d.SubmittedUtc = null;
         }
         else { d = new Document { Type = i.Type }; Db.Documents.Add(d); }
 
@@ -59,6 +62,8 @@ public sealed class Documents(BooksContext ctx, Ledger ledger)
                 && (d.Type == DocType.Invoice || d.Type == DocType.CreditNote || x.ContactId == d.Contact.Id)))
             throw new UserError($"There is already {d.Type switch { DocType.Invoice => "an invoice", DocType.CreditNote => "a credit note", var t => $"a {t.Noun()} from this supplier" }} numbered {d.Number}.");
 
+        await CheckDepartmentsAsync(Db, i.Lines.Select(l => l.DepartmentId));
+        d.PurchaseOrderId = await OrderOfAsync(d, i.Lines);
         foreach (var l in i.Lines)
         {
             if (l.AccountId == 0) throw new UserError("Choose an account for every line.");
@@ -74,7 +79,9 @@ public sealed class Documents(BooksContext ctx, Ledger ledger)
                 AccountId = l.AccountId,
                 Tax = tax,
                 Net = i.AmountsIncludeGst ? amount - gst : amount,
-                Gst = gst
+                Gst = gst,
+                DepartmentId = l.DepartmentId,
+                OrderLineId = l.OrderLineId
             });
         }
         // A supplier's own GST figure can differ from ours by a rounding cent or two; keep theirs.
@@ -89,7 +96,7 @@ public sealed class Documents(BooksContext ctx, Ledger ledger)
         await Db.SaveChangesAsync();
         if (i.ReceiptId is { } rid) await ledger.FileReceiptAsync(rid, d.Id, null);
         ctx.Log($"{(id is null ? "Created" : "Edited")} {d.Type.Noun()}", $"{d.Number} {d.Contact.Name} {d.Total / 100m:0.00}");
-        if (i.Approve) await PostAsync(d);
+        if (i.Approve) await SubmitOrPostAsync(d, sentBy);
         await Db.SaveChangesAsync();
         return d.Id;
     });
@@ -107,14 +114,68 @@ public sealed class Documents(BooksContext ctx, Ledger ledger)
     {
         var d = await Db.Documents.Include(x => x.Lines).Include(x => x.Contact).FirstOrDefaultAsync(x => x.Id == id) ?? throw new UserError("That document no longer exists.");
         if (d.Status != DocStatus.Draft) throw new UserError("Only drafts can be approved.");
+        if (d.SubmittedBy is { } by && await NeedsSecondAsync(d.Type, d.Total)) throw new UserError($"{by} has sent this for approval. Someone else who can approve bills has to approve it.");
+        await SubmitOrPostAsync(d, null);
+        await Db.SaveChangesAsync();
+    });
+
+    /// <summary>True when the settings say a second person has to approve this before it counts.</summary>
+    private async Task<bool> NeedsSecondAsync(DocType type, long total) => type == DocType.Bill && await ctx.CompanyAsync() is { BillApproval: true } c && total > c.BillApprovalOver;
+
+    private async Task SubmitOrPostAsync(Document d, string? sentBy)
+    {
+        if (!await NeedsSecondAsync(d.Type, d.Total)) { await PostAsync(d); return; }
+        d.SubmittedBy = sentBy ?? ctx.User; d.SubmittedUtc = ctx.UtcNow; d.ReturnReason = null;
+        ctx.Log("Bill sent for approval", $"{d.Number} {d.Contact.Name} {d.Total / 100m:0.00}");
+    }
+
+    /// <summary>A second person approves a bill that was sent for approval, which puts it in the books.</summary>
+    public Task SignOffAsync(int id) => ctx.AtomicAsync(async () =>
+    {
+        var d = await WaitingAsync(id);
+        if (string.Equals(d.SubmittedBy, ctx.User, StringComparison.OrdinalIgnoreCase)) throw new UserError("You sent this for approval, so someone else has to approve it.");
         await PostAsync(d);
         await Db.SaveChangesAsync();
     });
 
+    /// <summary>Sends a waiting bill back to be put right, with the reason.</summary>
+    public Task ReturnAsync(int id, string? reason) => ctx.AtomicAsync(async () =>
+    {
+        var d = await WaitingAsync(id);
+        d.ReturnReason = Ledger.Trim(reason, 500) ?? throw new UserError("Say why, so it can be put right.");
+        d.SubmittedBy = null; d.SubmittedUtc = null;
+        ctx.Log("Bill sent back", $"{d.Number} {d.Contact.Name}: {d.ReturnReason}");
+        await Db.SaveChangesAsync();
+    });
+
+    private async Task<Document> WaitingAsync(int id)
+    {
+        var d = await Db.Documents.Include(x => x.Lines).Include(x => x.Contact).FirstOrDefaultAsync(x => x.Id == id) ?? throw new UserError("That document no longer exists.");
+        return d is { Status: DocStatus.Draft, SubmittedBy: not null } ? d : throw new UserError("That isn't waiting for approval.");
+    }
+
+    /// <summary>Refuses a department that isn't there.</summary>
+    public static async Task CheckDepartmentsAsync(BooksDb db, IEnumerable<int?> ids)
+    {
+        var wanted = ids.OfType<int>().Distinct().ToList();
+        if (wanted.Count > 0 && await db.Departments.CountAsync(d => wanted.Contains(d.Id)) != wanted.Count) throw new UserError("Choose a department from the list.");
+    }
+
+    /// <summary>The purchase order a bill's lines come from, after checking it is one order, from the same supplier, that has been approved.</summary>
+    private async Task<int?> OrderOfAsync(Document d, List<DocumentLineInput> lines)
+    {
+        var ids = lines.Select(l => l.OrderLineId).OfType<int>().Distinct().ToList();
+        if (ids.Count == 0) return null;
+        var orders = await Db.OrderLines.Where(l => ids.Contains(l.Id)).Select(l => l.PurchaseOrderId).Distinct().ToListAsync();
+        if (d.Type != DocType.Bill || orders.Count != 1 || await Db.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orders[0]) is not { Status: OrderStatus.Approved or OrderStatus.Closed } order || order.ContactId != d.Contact.Id)
+            throw new UserError("The bill has to be for the same supplier as its purchase order, and the order has to be approved.");
+        return order.Id;
+    }
+
     private async Task PostAsync(Document d)
     {
         var sign = d.Type.IsSale() != d.Type.IsCredit() ? -1 : 1;
-        var lines = d.Lines.Select(l => new JournalLine { AccountId = l.AccountId, Amount = sign * l.Net, Memo = l.Description, Tax = l.Tax, TaxAmount = sign * l.Gst }).ToList();
+        var lines = d.Lines.Select(l => new JournalLine { AccountId = l.AccountId, Amount = sign * l.Net, Memo = l.Description, Tax = l.Tax, TaxAmount = sign * l.Gst, DepartmentId = l.DepartmentId }).ToList();
         if (d.Gst != 0) lines.Add(new() { AccountId = (await ctx.SystemAccountAsync(SystemAccounts.Gst)).Id, Amount = sign * d.Gst });
         lines.Add(new() { AccountId = (await ControlAsync(d.Type)).Id, Amount = -sign * d.Total });
         var e = await ledger.PostAsync(d.Date, $"{d.Type.Title()} {d.Number} {d.Contact.Name}".Replace("  ", " "), d.Reference, EntrySource.Document, lines, d.ContactId);
@@ -143,20 +204,22 @@ public sealed class Documents(BooksContext ctx, Ledger ledger)
 
     public Task<int> PayAsync(int id, PaymentInput i) => ctx.AtomicAsync(async () => (await PostPaymentAsync(id, i, null)).Id);
 
-    public async Task<JournalEntry> PostPaymentAsync(int id, PaymentInput i, string? description)
+    /// <summary>Records money on a document. <paramref name="refund"/> allows a minus amount that gives back money already paid, which only the host feed uses.</summary>
+    public async Task<JournalEntry> PostPaymentAsync(int id, PaymentInput i, string? description, bool refund = false)
     {
         var d = await Db.Documents.Include(x => x.Contact).FirstOrDefaultAsync(x => x.Id == id) ?? throw new UserError("That document no longer exists.");
         if (d.Status != DocStatus.Approved) throw new UserError($"Approve the {d.Type.Noun()} first.");
-        if (i.Amount <= 0) throw new UserError("Enter an amount.");
+        if (i.Amount == 0 || i.Amount < 0 && !refund) throw new UserError("Enter an amount.");
+        if (d.Paid + i.Amount < 0) throw new UserError("That gives back more than has been paid.");
         if (i.Amount > d.Total - d.Paid) throw new UserError($"That is more than the {(d.Total - d.Paid) / 100m:N2} {(d.Type.IsCredit() ? "left on this credit" : "still owing")}.");
         await ledger.RequireBankAsync(i.BankAccountId);
         var sign = d.Type.IsSale() != d.Type.IsCredit() ? 1 : -1;
         var control = await ControlAsync(d.Type);
-        var e = await ledger.PostAsync(i.Date, description ?? $"{(d.Type.IsCredit() ? "Refund" : "Payment")} {d.Number} {d.Contact.Name}", d.Number, EntrySource.Payment,
+        var e = await ledger.PostAsync(i.Date, description ?? $"{(d.Type.IsCredit() || i.Amount < 0 ? "Refund" : "Payment")} {d.Number} {d.Contact.Name}", d.Number, EntrySource.Payment,
             [new() { AccountId = i.BankAccountId, Amount = sign * i.Amount }, new() { AccountId = control.Id, Amount = -sign * i.Amount }], d.ContactId);
         Db.Payments.Add(new Payment { DocumentId = d.Id, Date = i.Date, BankAccountId = i.BankAccountId, Amount = i.Amount, JournalEntryId = e.Id });
         d.Paid += i.Amount;
-        ctx.Log(d.Type.IsCredit() ? "Refund recorded" : "Payment recorded", $"{d.Number} {i.Amount / 100m:0.00}");
+        ctx.Log(d.Type.IsCredit() || i.Amount < 0 ? "Refund recorded" : "Payment recorded", $"{d.Number} {i.Amount / 100m:0.00}");
         await Db.SaveChangesAsync();
         return e;
     }

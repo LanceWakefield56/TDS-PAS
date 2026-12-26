@@ -9,7 +9,9 @@ public sealed class BooksContext(BooksDb db, TimeProvider clock, IHttpContextAcc
     private Company? _company;
     public BooksDb Db => db;
     public DateTime UtcNow => clock.GetUtcNow().UtcDateTime;
-    public string User => http.HttpContext?.User.Identity?.Name ?? "Local user";
+    /// <summary>The name to act under when no person is asking, such as the timer that makes repeating bills.</summary>
+    public string? ActingAs { get; set; }
+    public string User => ActingAs ?? http.HttpContext?.User.Identity?.Name ?? "Local user";
 
     public async Task<Company> CompanyAsync() =>
         _company ??= await db.Companies.OrderBy(c => c.Id).FirstOrDefaultAsync() ?? throw new UserError("The books have not been set up yet.");

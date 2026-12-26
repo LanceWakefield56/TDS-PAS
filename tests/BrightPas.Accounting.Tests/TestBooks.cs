@@ -22,6 +22,7 @@ public sealed class TestBooks : IAsyncDisposable
     public DataImport Import { get; }
     public Users Users { get; }
     public Mailer Mail { get; }
+    public Repeating Repeating { get; }
     public FixedClock Clock { get; } = new(new(2026, 6, 14, 22, 0, 0, TimeSpan.Zero)); // 10 am on 15 June in Auckland
     public Dictionary<string, int> Acc { get; private set; } = []; public int BankId => Acc["090"];
     private readonly SqliteConnection? _sqlite;
@@ -31,7 +32,7 @@ public sealed class TestBooks : IAsyncDisposable
         if (Environment.GetEnvironmentVariable("BPA_TEST_SQLSERVER") is { Length: > 0 } sql)
             Db = new SqlServerBooksDb(new DbContextOptionsBuilder<SqlServerBooksDb>().UseSqlServer($"{sql};Database=bpa_test_{Guid.NewGuid():N}", s => s.MigrationsHistoryTable("__EFMigrationsHistory", SqlServerBooksDb.Schema)).Options);
         else { _sqlite = new("Data Source=:memory:"); _sqlite.Open(); Db = new SqliteBooksDb(new DbContextOptionsBuilder<SqliteBooksDb>().UseSqlite(_sqlite).Options); }
-        Ctx = new(Db, Clock, new HttpContextAccessor()); Ledger = new(Ctx); Docs = new(Ctx, Ledger); Bank = new(Ctx, Ledger, Docs); Gst = new(Ctx); Reports = new(Ctx); Forecast = new(Ctx, Gst); Setup = new(Ctx, Ledger, Docs, Bank); Import = new(Ctx, Docs); Users = new(Ctx); Mail = new(Ctx, new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider());
+        Ctx = new(Db, Clock, new HttpContextAccessor()); Ledger = new(Ctx); Docs = new(Ctx, Ledger); Bank = new(Ctx, Ledger, Docs); Gst = new(Ctx); Reports = new(Ctx); Forecast = new(Ctx, Gst); Setup = new(Ctx, Ledger, Docs, Bank); Import = new(Ctx, Docs); Users = new(Ctx); Mail = new(Ctx, new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider()); Repeating = new(Ctx, Docs, Mail);
     }
     public static async Task<TestBooks> NewAsync(GstBasis basis = GstBasis.Invoice, bool demo = false)
     {
