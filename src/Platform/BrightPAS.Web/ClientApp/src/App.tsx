@@ -110,7 +110,9 @@ import Booking from './pages/Booking';
 import { AuBilling, Eligibility, EquityPage, StaffHealth, Visitors, WardAudits } from './pages/EquityPages';
 import { AiAssist, Alarms, Cabinets, Pumps } from './pages/SmartPages';
 import { ClinicalPhotos, MedRec, Safeguarding, TheatreUtil } from './pages/SafetyPages';
+import { Accreditation } from './pages/AccreditationPages';
 import { AgedCare, Rehab } from './pages/AgedCarePages';
+import { Policies } from './pages/PoliciesPages';
 import { Studies, StudyVisits } from './pages/StudiesPages';
 import { Biobank, ResearchData, ResearchFinance, StudyMonitor, TrialMeds, TrialSafety } from './pages/Research2Pages';
 import { ContactCentre, ESign, MedCerts, OncReadinessPage, PatientSign, ProxyAccess, RecordRequests } from './pages/EngagementPages';
@@ -399,6 +401,8 @@ export default function App() {
           <Route path="/quality" element={allowed(mod('quality') && (can(Perm.QualityView) || can(Perm.QualityManage)), <Quality />)} />
           <Route path="/quality/incidents/:id" element={allowed(mod('quality') && (can(Perm.QualityView) || can(Perm.QualityManage)), <QualityIncident />)} />
           <Route path="/quality/complaints/:id" element={allowed(mod('quality') && (can(Perm.QualityView) || can(Perm.QualityManage)), <QualityComplaint />)} />
+          <Route path="/policies" element={allowed(mod('quality') && can(Perm.QualityReport), <Policies />)} />
+          <Route path="/accreditation" element={allowed(mod('accreditation') && [Perm.AccrView, Perm.AccrManage].some(can), <Accreditation />)} />
           <Route path="/quality/report" element={allowed(mod('quality') && can(Perm.QualityReport), <ReportIncident />)} />
           <Route path="/coding" element={allowed(mod('reporting') && (can(Perm.CodingCode) || can(Perm.CodingSubmit) || can(Perm.CodingManage)), <Coding />)} />
           <Route path="/coding/events/:id" element={allowed(mod('reporting') && (can(Perm.CodingCode) || can(Perm.CodingSubmit) || can(Perm.CodingManage)), <CodingWorkbench />)} />

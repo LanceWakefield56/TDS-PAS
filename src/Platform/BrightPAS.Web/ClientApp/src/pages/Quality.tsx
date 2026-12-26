@@ -4,6 +4,7 @@ import { api, errText, formatDate, nzDateTime, Perm, todayIso } from '../api';
 import { useSession } from '../App';
 import ExportButton from '../components/ExportButton';
 import { tx, uiLocale } from '../i18n';
+import { PolicyLink, PolicyRegister } from './PoliciesPages';
 
 const CATEGORIES: [string, string][] = [['Fall', 'Fall'], ['Medication', 'Medication'], ['ClinicalCare', 'Clinical care'], ['SurgicalProcedural', 'Surgical / procedural'], ['Anaesthetic', 'Anaesthetic'],
   ['Infection', 'Infection'], ['PressureInjury', 'Pressure injury'], ['EquipmentDevice', 'Equipment / device'], ['InformationPrivacy', 'Information / privacy'], ['StaffInjury', 'Staff injury'], ['Security', 'Security'], ['Other', 'Other']];
@@ -90,12 +91,12 @@ export function QualityMine() {
       <section className="card stack"><h2>{tx('Policies to read and acknowledge')}</h2>
         {!d ? <p>{tx('Loading…')}</p> : d.toRead.length === 0 ? <p className="muted">{tx('Nothing waiting – thank you.')}</p> : (
           <table className="results"><thead><tr><th>{tx('Document')}</th><th>{tx('Version')}</th><th><span className="sr-only">{tx('Actions')}</span></th></tr></thead>
-            <tbody>{d.toRead.map((p: any) => <tr key={p.id}><td><strong>{p.code}</strong> {p.title}{p.link && <> · <a href={p.link} target="_blank" rel="noopener noreferrer">{tx('Open')}</a></>}</td><td>{p.version}</td>
+            <tbody>{d.toRead.map((p: any) => <tr key={p.id}><td><strong>{p.code}</strong> <PolicyLink p={p} /></td><td>{p.version}</td>
               <td><button className="btn btn-light btn-small" onClick={() => ack(p.id, p.code)}>{tx('I have read this')}</button></td></tr>)}</tbody></table>)}
       </section>
-      <section className="card stack"><h2>{tx('All policies')}</h2>
+      <section className="card stack"><h2>{tx('All policies')}</h2><p><Link to="/policies">{tx('Search policies and procedures')}</Link></p>
         {pol && <table className="results compact"><thead><tr><th>{tx('Code')}</th><th>{tx('Title')}</th><th>{tx('Version')}</th><th>{tx('Review by')}</th><th>{tx('Read')}</th></tr></thead>
-          <tbody>{pol.map((p) => <tr key={p.id}><td>{p.code}</td><td>{p.link ? <a href={p.link} target="_blank" rel="noopener noreferrer">{p.title}</a> : p.title}</td><td>{p.version}</td><td>{formatDate(p.reviewBy)}</td>
+          <tbody>{pol.map((p) => <tr key={p.id}><td>{p.code}</td><td><PolicyLink p={p} /></td><td>{p.version}</td><td>{formatDate(p.reviewBy)}</td>
             <td>{p.requiresAcknowledgement ? (p.acknowledged ? <span className="badge ok">{tx('Acknowledged')}</span> : <span className="badge warn">{tx('To read')}</span>) : '—'}</td></tr>)}</tbody></table>}
       </section>
       <section className="card stack"><h2>{tx('Incidents I have reported')}</h2>
@@ -129,7 +130,7 @@ export function Quality() {
       {tab === 'risks' && <Risks hazards={false} manage={manage} />}
       {tab === 'hazards' && <Risks hazards manage={manage} />}
       {tab === 'actions' && <Actions manage={manage} />}
-      {tab === 'policies' && <Policies manage={manage} />}
+      {tab === 'policies' && <PolicyRegister />}
       {tab === 'indicators' && <Indicators manage={manage} />}
       {tab === 'settings' && manage && <Settings />}
     </div>
@@ -420,35 +421,6 @@ function Actions({ manage }: { manage: boolean }) {
           <td>{manage && a.status === 'Open' && <div className="row"><input aria-label={tx('Evidence for {0}', a.number)} value={ev[a.id] ?? ''} onChange={(e) => setEv({ ...ev, [a.id]: e.target.value })} placeholder={tx('Evidence')} />
             <button className="btn btn-link" onClick={() => run(() => api(`/api/quality/actions/${a.id}/done`, { body: { evidence: ev[a.id] ?? '' } }), `${a.number} done.`)}>{tx('Done')}</button></div>}
             {manage && a.status === 'Done' && <button className="btn btn-link" onClick={() => run(() => api(`/api/quality/actions/${a.id}/verify`, { body: {} }), `${a.number} signed off.`)}>{tx('Sign off')}</button>}</td></tr>)}</tbody></table>)}
-    </section>
-  );
-}
-
-function Policies({ manage }: { manage: boolean }) {
-  const [rows, setRows] = useState<any[] | null>(null);
-  const [e, setE] = useState<any>(null);
-  const [error, setError] = useState<string | null>(null);
-  const load = () => api<any[]>('/api/quality/policies').then(setRows).catch((x) => setError(errText(x)));
-  useEffect(() => { load(); }, []);
-  const save = async () => { setError(null); try { await api(e.id ? `/api/quality/policies/${e.id}` : '/api/quality/policies', { method: e.id ? 'PUT' : 'POST', body: { ...e, link: e.link || null } }); setE(null); load(); } catch (x) { setError(errText(x)); } };
-  return (
-    <section className="card stack">
-      <p className="hint">{tx('Policy and procedure register. The documents stay in SharePoint; BrightPAS keeps the version, owner, review date and who has read the current version.')}</p>
-      {error && <p className="error">{error}</p>}
-      {manage && !e && <div><button className="btn btn-primary" onClick={() => setE({ id: null, code: '', title: '', version: '1.0', owner: '', link: '', reviewBy: todayIso(), requiresAcknowledgement: true, isActive: true })}>{tx('Add document')}</button></div>}
-      {e && <div className="card side-panel stack"><div className="form-grid">
-        <label>{tx('Code')}<input value={e.code} onChange={(x) => setE({ ...e, code: x.target.value })} placeholder={tx('e.g. TDS-5.9')} /></label>
-        <label>{tx('Title')}<input value={e.title} onChange={(x) => setE({ ...e, title: x.target.value })} /></label>
-        <label>{tx('Version')}<input value={e.version} onChange={(x) => setE({ ...e, version: x.target.value })} /></label>
-        <label>{tx('Owner')}<input value={e.owner} onChange={(x) => setE({ ...e, owner: x.target.value })} /></label>
-        <label>{tx('Link (SharePoint)')}<input value={e.link ?? ''} onChange={(x) => setE({ ...e, link: x.target.value })} placeholder={tx('https://…')} /></label>
-        <label>{tx('Review by')}<input type="date" value={e.reviewBy} onChange={(x) => setE({ ...e, reviewBy: x.target.value })} /></label></div>
-        <label className="check"><input type="checkbox" checked={e.requiresAcknowledgement} onChange={(x) => setE({ ...e, requiresAcknowledgement: x.target.checked })} />{' '}{tx('Staff must read and acknowledge it')}</label>
-        <label className="check"><input type="checkbox" checked={e.isActive} onChange={(x) => setE({ ...e, isActive: x.target.checked })} />{' '}{tx('Current')}</label>
-        <div className="row"><button className="btn btn-primary" onClick={save}>{tx('Save')}</button><button className="btn btn-light" onClick={() => setE(null)}>{tx('Cancel')}</button></div></div>}
-      {rows && <table className="results"><thead><tr><th>{tx('Code')}</th><th>{tx('Title')}</th><th>{tx('Version')}</th><th>{tx('Owner')}</th><th>{tx('Review by')}</th><th>{tx('Read and acknowledge')}</th></tr></thead>
-        <tbody>{rows.map((p) => <tr key={p.id} className={manage ? 'clickable' : ''} onClick={() => manage && setE({ ...p, link: p.link ?? '' })}><td>{p.code}</td><td>{p.title}{!p.isActive && <span className="badge off">{' '}{tx('Retired')}</span>}</td><td>{p.version}</td><td>{p.owner}</td>
-          <td>{formatDate(p.reviewBy)}{p.reviewBy < todayIso() && <span className="badge warn">{' '}{tx('Due')}</span>}</td><td>{p.requiresAcknowledgement ? tx('Yes') : tx('No')}</td></tr>)}</tbody></table>}
     </section>
   );
 }

@@ -66,7 +66,7 @@ export const Perm = {
   LabsView: 'labs.view', LabsAck: 'labs.acknowledge', LabsMatch: 'labs.match',
   ScribeUse: 'scribe.use', ScribeApprove: 'scribe.approve', ScribeManage: 'scribe.manage',
   DevicesUse: 'devices.use', DevicesManage: 'devices.manage',
-  QualityReport: 'quality.report', QualityView: 'quality.view', QualityManage: 'quality.manage',
+  QualityReport: 'quality.report', QualityView: 'quality.view', QualityManage: 'quality.manage', PolicyApprove: 'quality.policyapprove', AccrView: 'accreditation.view', AccrManage: 'accreditation.manage',
   CodingCode: 'coding.code', CodingSubmit: 'coding.submit', CodingManage: 'coding.manage',
   EstimatesBuild: 'estimates.build', EstimatesManage: 'estimates.manage',
   FormsDesign: 'forms.design', FormsApprove: 'forms.approve', FormsFill: 'forms.fill',

@@ -202,6 +202,7 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         await SafetyAsync(ct);
         await StudiesAsync(ct);
         await AgedCareAsync(ct);
+        await AccreditationAsync(ct);
         await ResilienceAsync(ct);
         await AccessAsync(ct);
         await DeploymentAsync(ct);
@@ -4275,6 +4276,93 @@ public sealed class DemoDataSeeder(IServiceProvider sp, ILogger<DemoDataSeeder> 
         var psat = (await ind.ListAsync(false, ct)).Single(i => i.Code == "PSAT");
         var first = new DateOnly(_today.Year, _today.Month, 1);
         for (var m = 6; m >= 1; m--) Ok(await ind.EnterValueAsync(psat.Id, first.AddMonths(-m), 92 + _rng.Next(0, 8), 100, "quality", ct), "psat");
+    }
+
+    // ------------------------------------------------------------------ policies and accreditation (0.92.0, ADR 0109)
+    /// <summary>A one-page Word file, so searching inside files works straight after loading (PDFs are read by the background job).</summary>
+    private static string DemoDocx(params string[] paragraphs)
+    {
+        using var ms = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, true))
+        {
+            void Add(string name, string text) { using var w = new StreamWriter(zip.CreateEntry(name).Open()); w.Write("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + text); }
+            Add("[Content_Types].xml", "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/></Types>");
+            Add("_rels/.rels", "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>");
+            Add("word/document.xml", "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>"
+                + string.Concat(paragraphs.Select(x => $"<w:p><w:r><w:t>{System.Security.SecurityElement.Escape(x)}</w:t></w:r></w:p>")) + "</w:body></w:document>");
+        }
+        return Convert.ToBase64String(ms.ToArray());
+    }
+
+    private static string DemoPdf(string title, params string[] paragraphs)
+    {
+        var doc = Pdf.PdfReports.NewDocument(title);
+        doc.LastSection.AddParagraph(title).Format.Font.Bold = true;
+        foreach (var x in paragraphs) doc.LastSection.AddParagraph(x);
+        return Convert.ToBase64String(Pdf.PdfReports.Render(doc, null));
+    }
+
+    /// <summary>
+    /// Files for the policies QualityAsync made, and two standards. The robot (ScenariosAccreditation.cs) relies on: TDS-6.4 version 1.4 waiting for
+    /// approval, TDS-9.1 for managers only, "tourniquet" inside TDS-5.9 only, NZS 8134 clause 4.2 without evidence, and TDS-1.6 past its review date.
+    /// </summary>
+    private async Task AccreditationAsync(CancellationToken ct)
+    {
+        var q = S<Qm.QualityService>(); var f = S<Qm.PolicyFileService>(); var acc = S<Qm.AccreditationService>();
+        var docs = (await q.PoliciesAsync(ct)).ToDictionary(p => p.Code, p => p.Id);
+        const string demo = "Demonstration document. Not for clinical use.";
+        async Task<Guid> Upload(string code, string ver, string file, string content, string? change, DateOnly? approvedOn = null)
+        {
+            var (id, e) = await f.UploadAsync(docs[code], new Qm.PolicyUpload(ver, file, content, change, approvedOn, approvedOn is null ? null : "Clinical Governance Committee"), "quality", ct);
+            Ok(e, "policy file " + code);
+            return id!.Value;
+        }
+        // Replaced version, then the current one approved in BrightPAS by a second person.
+        using (At(_today.AddMonths(-14), 9)) await Upload("TDS-5.9", "2.0", "TDS-5.9 Emergency blood collection v2.0.docx", DemoDocx("Emergency blood collection procedure", demo, "Two people check the unit against the patient's wristband."), null, _today.AddMonths(-20));
+        using (At(_today.AddMonths(-2), 10))
+        {
+            var v = await Upload("TDS-5.9", "2.1", "TDS-5.9 Emergency blood collection v2.1.docx", DemoDocx("Emergency blood collection procedure", demo, "Two people check the unit against the patient's wristband.", "Release the tourniquet before the needle is taken out.", "Kōrero with the whānau before the transfusion where time allows."), "Added the tourniquet step.");
+            Ok(await f.DecideAsync(v, true, "Agreed at Clinical Governance.", "privacy", ct), "approve policy");
+        }
+        await Upload("TDS-3.2", "4.0", "TDS-3.2 Falls prevention v4.0.pdf", DemoPdf("Falls prevention and management", demo, "Check falls risk again after sedation. Put the call bell in the patient's hand."), null, _today.AddMonths(-20));
+        await Upload("TDS-4.1", "3.0", "TDS-4.1 Incident management v3.0.docx", DemoDocx("Incident management and open disclosure", demo, "Report every incident the same day. Tell the patient and their whānau what happened."), null, _today.AddMonths(-10));
+        Ok(await f.ReviewAsync(docs["TDS-4.1"], new Qm.PolicyReviewEdit(false, "Checked against the current notification rules; no change.", _today.AddMonths(14)), "quality", ct), "policy review");
+        await Upload("TDS-6.4", "1.4", "TDS-6.4 Surgical site infection surveillance v1.4.docx", DemoDocx("Surgical site infection surveillance", demo, "Phone each patient 30 days after surgery."), "Follow-up call moved from 14 to 30 days.");
+        var (m, me) = await q.SavePolicyAsync(null, new Qm.PolicyEdit("TDS-9.1", "Staff concerns and performance", "1.0", "General Manager", null, _today.AddMonths(20), false, true, Qm.PolicyKind.Procedure, "People", 24, true), "quality", ct);
+        docs["TDS-9.1"] = Must(m, me, "managers' policy").Id;
+        await Upload("TDS-9.1", "1.0", "TDS-9.1 Staff concerns v1.0.docx", DemoDocx("Staff concerns and performance", demo, "Managers only."), null, _today.AddMonths(-4));
+
+        async Task<Dictionary<string, Guid>> Standard(string key, string? certificate, int auditInDays)
+        {
+            var (id, e) = await acc.AddStarterAsync(key, "quality", ct);
+            Ok(e, "standard " + key);
+            var d = (await acc.GetAsync(id!.Value, ct))!;
+            Ok((await acc.SaveAsync(new Qm.StandardEdit(id, d.Row.Standard.Code, d.Row.Standard.Name, "Morgan Hayes", certificate is null ? null : "Demo Audit Agency", certificate, certificate is null ? null : _today.AddMonths(11), _today.AddDays(auditInDays), "Quality office, shelf 2 (demo)"), "quality", ct)).Errors, "certificate");
+            return d.Clauses.ToDictionary(c => c.Number, c => c.Id);
+        }
+        async Task Prove(Guid clause, Qm.EvidenceEdit ev, Qm.ClauseAssessment a, string? note = null, string? owner = null)
+        {
+            Ok(await acc.AddEvidenceAsync(clause, ev, "quality", ct), "evidence");
+            var c = await S<Qm.AccreditationDbContext>().Clauses.AsNoTracking().SingleAsync(x => x.Id == clause, ct);
+            Ok(await acc.SaveClauseAsync(clause, new Qm.ClauseEdit(c.Description, true, null, owner, a, note), "quality", ct), "assessment");
+        }
+        Qm.EvidenceEdit Doc(string code) => new(Qm.EvidenceKind.Policy, docs[code], null, null, null);
+        Qm.EvidenceEdit Page(string link, string note) => new(Qm.EvidenceKind.Link, null, null, link, note);
+
+        var nz = await Standard("ngapaerewa", "DEMO-8134", 75);
+        await Prove(nz["1.8"], Doc("TDS-1.6"), Qm.ClauseAssessment.Met, "Right 10 dates are worked out in the complaints register.", "Morgan Hayes");
+        await Prove(nz["2.2"], Doc("TDS-4.1"), Qm.ClauseAssessment.Met, "Incidents, risks and actions are followed up monthly.", "Morgan Hayes");
+        Ok(await acc.AddEvidenceAsync(nz["2.2"], Page("/quality?tab=risks", "Risk register"), "quality", ct), "risk evidence");
+        await Prove(nz["2.4"], Doc("TDS-9.1"), Qm.ClauseAssessment.PartlyMet, "Yearly reviews are done for nursing, not yet for reception.", "General Manager");
+        using (At(_today.AddMonths(-14), 9)) await Prove(nz["3.2"], Doc("TDS-3.2"), Qm.ClauseAssessment.Met);
+        await Prove(nz["5.4"], Doc("TDS-6.4"), Qm.ClauseAssessment.Met, null, "IPC nurse");
+        var (cert, ce) = await acc.UploadAsync(new Qm.EvidenceUpload("Building warrant of fitness (demo)", "warrant of fitness.pdf", DemoPdf("Building warrant of fitness (demonstration)", demo), _today.AddDays(-12)), "quality", ct);
+        Ok(ce, "evidence file");
+        await Prove(nz["4.1"], new(Qm.EvidenceKind.File, null, cert, null, null), Qm.ClauseAssessment.Met, null, "General Manager");
+        Ok(await acc.SaveClauseAsync(nz["6.4"], new Qm.ClauseEdit("Seclusion", false, "Day surgery: seclusion is never used.", null, Qm.ClauseAssessment.NotAssessed, null), "quality", ct), "does not apply");
+
+        var iso = await Standard("iso9001-2026", null, 200);
+        await Prove(iso["7.5"], Page("/policies", "Policies and procedures, with versions and approval"), Qm.ClauseAssessment.Met);
     }
 
     // ------------------------------------------------------------------ messaging engine
