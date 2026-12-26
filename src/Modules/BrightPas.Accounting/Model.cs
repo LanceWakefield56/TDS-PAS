@@ -643,6 +643,8 @@ public class PurchaseOrder
     public string? SubmittedBy { get; set; }
     /// <summary>Who approved it.</summary>
     public string? ApprovedBy { get; set; }
+    /// <summary>Why an approver sent it back, until it is sent for approval again.</summary>
+    public string? ReturnReason { get; set; }
     /// <summary>When it was last emailed from the app, in UTC.</summary>
     public DateTime? EmailedUtc { get; set; }
     /// <summary>The addresses it was last emailed to.</summary>

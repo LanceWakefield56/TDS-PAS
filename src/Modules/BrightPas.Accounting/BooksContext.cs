@@ -16,11 +16,11 @@ public sealed class BooksContext(BooksDb db, TimeProvider clock, IHttpContextAcc
     public async Task<Company> CompanyAsync() =>
         _company ??= await db.Companies.OrderBy(c => c.Id).FirstOrDefaultAsync() ?? throw new UserError("The books have not been set up yet.");
 
-    public async Task<DateOnly> TodayAsync()
-    {
-        var zone = TimeZoneInfo.TryFindSystemTimeZoneById((await CompanyAsync()).TimeZone, out var z) ? z : TimeZoneInfo.Local;
-        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
-    }
+    public async Task<DateOnly> TodayAsync() => DateOnly.FromDateTime(await NowAsync());
+
+    /// <summary>The time now where the business is.</summary>
+    public async Task<DateTime> NowAsync() =>
+        TimeZoneInfo.ConvertTime(clock.GetUtcNow(), TimeZoneInfo.TryFindSystemTimeZoneById((await CompanyAsync()).TimeZone, out var z) ? z : TimeZoneInfo.Local).DateTime;
 
     public async Task CheckUnlockedAsync(DateOnly date)
     {

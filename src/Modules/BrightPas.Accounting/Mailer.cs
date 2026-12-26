@@ -61,7 +61,9 @@ public sealed class Mailer(BooksContext ctx, IDataProtectionProvider protection)
             await Db.Payments.AnyAsync(p => p.DocumentId == id && Db.Entries.Any(e => e.Id == p.JournalEntryId && e.Source == EntrySource.Credit)));
     }
 
-    private static string FileName(Document d, string extension) => new string([.. $"{d.Type.Title()} {d.Number}".Select(ch => char.IsLetterOrDigit(ch) || ch is ' ' or '-' or '_' ? ch : '-')]) + extension;
+    private static string FileName(Document d, string extension) => FileName($"{d.Type.Title()} {d.Number}", extension);
+    /// <summary>A name safe to use for a file.</summary>
+    public static string FileName(string name, string extension) => new string([.. name.Select(ch => char.IsLetterOrDigit(ch) || ch is ' ' or '-' or '_' ? ch : '-')]) + extension;
 
     public async Task<(string Name, byte[] Data)> PdfAsync(int id) { var (d, c, f, credited) = await LoadAsync(id); return (FileName(d, ".pdf"), DocumentPdf.Render(d, c, f, credited)); }
 
@@ -81,9 +83,7 @@ public sealed class Mailer(BooksContext ctx, IDataProtectionProvider protection)
     {
         var (d, c, creditFor, credited) = await LoadAsync(id);
         if (d.Status != DocStatus.Approved) throw new UserError($"Approve the {d.Type.Noun()} before sending it.");
-        var to = (i.To ?? "").Split([',', ';', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(a => Address(a, "")).ToList();
-        if (to.Count == 0) throw new UserError("Enter an email address to send it to.");
-        if (to.Count > 10) throw new UserError("Send to ten addresses at most.");
+        var to = Recipients(i.To);
         var subject = Ledger.Trim(i.Subject, 200) ?? throw new UserError("Enter a subject.");
         return (Build(m?.FromAddress, c.Name, to, subject, Ledger.Trim(i.Message, 5000) ?? "", (FileName(d, ".pdf"), DocumentPdf.Render(d, c, creditFor, credited))), string.Join(", ", to.Select(a => a.Address)), d);
     }
@@ -106,6 +106,24 @@ public sealed class Mailer(BooksContext ctx, IDataProtectionProvider protection)
         var (message, _, d) = await ComposeAsync(id, i, await Db.Mail.AsNoTracking().FirstOrDefaultAsync());
         message.Headers.Add("X-Unsent", "1"); // Tells Outlook it is a draft, not something received.
         using var ms = new MemoryStream(); await message.WriteToAsync(ms); return (FileName(d, ".eml"), ms.ToArray());
+    }
+
+    private static List<MailboxAddress> Recipients(string? text)
+    {
+        var to = (text ?? "").Split([',', ';', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(a => Address(a, "")).ToList();
+        return to.Count switch { 0 => throw new UserError("Enter an email address to send it to."), > 10 => throw new UserError("Send to ten addresses at most."), _ => to };
+    }
+
+    /// <summary>Who emails come from, or null when email isn't set up.</summary>
+    public async Task<string?> FromAsync() => (await Db.Mail.AsNoTracking().FirstOrDefaultAsync())?.FromAddress;
+
+    /// <summary>Sends a PDF that isn't an invoice, such as a statement or a purchase order. Returns the addresses it went to.</summary>
+    public async Task<string> SendFileAsync(EmailInput i, string name, byte[] pdf)
+    {
+        var m = await RequireAsync(); var to = Recipients(i.To);
+        var message = Build(m.FromAddress, (await ctx.CompanyAsync()).Name, to, Ledger.Trim(i.Subject, 200) ?? throw new UserError("Enter a subject."), Ledger.Trim(i.Message, 5000) ?? "", (name, pdf));
+        if (m.CopyToSelf) message.Bcc.Add(MailboxAddress.Parse(m.FromAddress));
+        await SendAsync(m, message); return string.Join(", ", to.Select(a => a.Address));
     }
 
     private static MailboxAddress Address(string? text, string missing)

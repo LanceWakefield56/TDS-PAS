@@ -238,6 +238,7 @@ namespace BrightPas.Accounting.Migrations.Sqlite
                     Gst = table.Column<long>(type: "INTEGER", nullable: false),
                     SubmittedBy = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true),
                     ApprovedBy = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true),
+                    ReturnReason = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true),
                     EmailedUtc = table.Column<DateTime>(type: "TEXT", nullable: true),
                     EmailedTo = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true)
                 },

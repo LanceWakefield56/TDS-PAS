@@ -11,7 +11,7 @@ public sealed class DataImport(BooksContext ctx, Documents documents)
     private BooksDb Db => ctx.Db;
 
     /// <summary>A CSV file with its headings, so a value can be found by any of several heading names.</summary>
-    private sealed class Table
+    internal sealed class Table
     {
         private readonly string[] _heads; public List<string[]> Rows { get; }
         public Table(string text)

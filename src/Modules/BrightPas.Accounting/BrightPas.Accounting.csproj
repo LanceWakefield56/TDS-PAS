@@ -11,6 +11,7 @@
     <!-- Keep to 6.2.x, which is MIT. From 6.5 it is AGPL, which would oblige this app to publish its source.
          BrightPAS pins 6.2.0, so the lowest version allowed here is the same. The standalone app asks for a later 6.2 itself. -->
     <PackageReference Include="PDFsharp-MigraDoc" Version="[6.2.0,6.5.0)" />
+    <PackageReference Include="SharpZipLib" Version="1.4.2" />
     <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />

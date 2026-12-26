@@ -17,8 +17,6 @@ public sealed record SignInInput(string? UserName, string? Password, string? Set
 public sealed record UserInput(string? UserName, string? Password, UserRole Role, bool Disabled);
 /// <summary>Body for adding or changing an account. The opening balance (cents) is used only for a new bank account or its own address.</summary>
 public sealed record AccountInput(string Code, string Name, AccountType Type, TaxCode DefaultTax, bool Archived, long OpeningBalance, DateOnly? OpeningDate);
-/// <summary>Body for adding or changing a customer or supplier.</summary>
-public sealed record ContactInput(string Name, string? Email, string? Phone, string? Address, string? TaxNumber, bool Archived);
 /// <summary>Body for the settings page. GstRate is in hundredths of a percent and CashBuffer in cents.</summary>
 public sealed record CompanyInput(string Name, string? Address, string? TaxNumber, string? PaymentDetails, string Currency, string Culture, string TimeZone, bool GstRegistered, int GstRate, GstBasis GstBasis, int GstPeriodMonths, int GstPeriodEndMonth, int YearEndMonth, DateOnly? LockDate, long CashBuffer, int NextInvoiceNumber);
 /// <summary>A bank statement file as text. Preview only reads it; Map says which column is which when the app could not tell.</summary>
@@ -136,14 +134,7 @@ internal static class Endpoints
             OwesYou = db.Documents.Where(d => d.ContactId == c.Id && (d.Type == DocType.Invoice || d.Type == DocType.CreditNote) && d.Status == DocStatus.Approved).Sum(d => (long?)(d.Type == DocType.Invoice ? d.Total - d.Paid : d.Paid - d.Total)) ?? 0,
             YouOwe = db.Documents.Where(d => d.ContactId == c.Id && (d.Type == DocType.Bill || d.Type == DocType.SupplierCredit) && d.Status == DocStatus.Approved).Sum(d => (long?)(d.Type == DocType.Bill ? d.Total - d.Paid : d.Paid - d.Total)) ?? 0
         }).ToListAsync());
-        async Task<int> SaveContact(int? id, ContactInput i, BooksDb db)
-        {
-            var c = id is { } e ? await db.Contacts.FindAsync(e) ?? throw new UserError("That contact no longer exists.") : new Contact();
-            c.Name = Ledger.Trim(i.Name, 200) ?? throw new UserError("Enter a name."); if (await db.Contacts.AnyAsync(x => x.Name == c.Name && x.Id != c.Id)) throw new UserError("There is already a contact with that name.");
-            c.Email = Ledger.Trim(i.Email, 200); c.Phone = Ledger.Trim(i.Phone, 100); c.Address = Ledger.Trim(i.Address, 500); c.TaxNumber = Ledger.Trim(i.TaxNumber, 50); c.Archived = i.Archived;
-            if (id is null) db.Contacts.Add(c); await db.SaveChangesAsync(); return c.Id;
-        }
-        Post("/contacts", (ContactInput i, BooksDb db) => SaveContact(null, i, db)); Put("/contacts/{id:int}", (int id, ContactInput i, BooksDb db) => SaveContact(id, i, db));
+        Post("/contacts", (ContactInput i, Contacts c) => c.SaveAsync(null, i)); Put("/contacts/{id:int}", (int id, ContactInput i, Contacts c) => c.SaveAsync(id, i));
 
         // ---- Invoices and bills
         // Lists an invoice or bill side with its credits; "credits" shows only those.

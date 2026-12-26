@@ -264,6 +264,7 @@ namespace BrightPas.Accounting.Migrations.SqlServer
                     Gst = table.Column<long>(type: "bigint", nullable: false),
                     SubmittedBy = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
                     ApprovedBy = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    ReturnReason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
                     EmailedUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
                     EmailedTo = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true)
                 },
